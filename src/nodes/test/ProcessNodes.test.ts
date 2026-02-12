@@ -1,62 +1,51 @@
 import { describe, it, expect, vi } from 'vitest'
-import { registerProcessNodes } from '../process'
+import { nodeRegistry } from '../registry'
+
+// Import process nodes to register them with the registry
+import '../process'
 
 describe('Process Nodes', () => {
-  it('should register process nodes without errors', () => {
-    // 模拟LogicFlow实例
+  it('should have process nodes registered in the registry', () => {
+    const processNodes = nodeRegistry.getNodesByCategory('process')
+    expect(processNodes).toHaveLength(3)
+  })
+
+  it('should register function process node with correct configuration', () => {
+    const processNodes = nodeRegistry.getNodesByCategory('process')
+    const functionProcessNode = processNodes.find(node => node.type === 'function-process')
+    expect(functionProcessNode).toBeDefined()
+    expect(functionProcessNode?.type).toBe('function-process')
+  })
+
+  it('should register template process node with correct configuration', () => {
+    const processNodes = nodeRegistry.getNodesByCategory('process')
+    const templateProcessNode = processNodes.find(node => node.type === 'template-process')
+    expect(templateProcessNode).toBeDefined()
+    expect(templateProcessNode?.type).toBe('template-process')
+  })
+
+  it('should register convert process node with correct configuration', () => {
+    const processNodes = nodeRegistry.getNodesByCategory('process')
+    const convertProcessNode = processNodes.find(node => node.type === 'convert-process')
+    expect(convertProcessNode).toBeDefined()
+    expect(convertProcessNode?.type).toBe('convert-process')
+  })
+
+  it('should register process nodes to LogicFlow correctly', () => {
     const mockLf = {
       register: vi.fn()
     }
 
-    // 测试注册函数是否能正常执行
-    expect(() => registerProcessNodes(mockLf as any)).not.toThrow()
+    nodeRegistry.registerToLogicFlow({ lf: mockLf as any })
 
-    // 验证register方法被调用了3次（函数处理、模板处理、转换处理）
-    expect(mockLf.register).toHaveBeenCalledTimes(3)
-  })
-
-  it('should register function process node with correct configuration', () => {
-    const registeredNodes = []
-    const mockLf = {
-      register: config => {
-        registeredNodes.push(config)
-      }
-    }
-
-    registerProcessNodes(mockLf as any)
-
-    const functionProcessNode = registeredNodes.find(node => node.type === 'function-process')
-    expect(functionProcessNode).toBeDefined()
-    expect(functionProcessNode.type).toBe('function-process')
-  })
-
-  it('should register template process node with correct configuration', () => {
-    const registeredNodes = []
-    const mockLf = {
-      register: config => {
-        registeredNodes.push(config)
-      }
-    }
-
-    registerProcessNodes(mockLf as any)
-
-    const templateProcessNode = registeredNodes.find(node => node.type === 'template-process')
-    expect(templateProcessNode).toBeDefined()
-    expect(templateProcessNode.type).toBe('template-process')
-  })
-
-  it('should register convert process node with correct configuration', () => {
-    const registeredNodes = []
-    const mockLf = {
-      register: config => {
-        registeredNodes.push(config)
-      }
-    }
-
-    registerProcessNodes(mockLf as any)
-
-    const convertProcessNode = registeredNodes.find(node => node.type === 'convert-process')
-    expect(convertProcessNode).toBeDefined()
-    expect(convertProcessNode.type).toBe('convert-process')
+    // Verify that all process nodes were registered
+    const processNodes = nodeRegistry.getNodesByCategory('process')
+    processNodes.forEach(node => {
+      expect(mockLf.register).toHaveBeenCalledWith({
+        type: node.type,
+        view: node.view,
+        model: node.model
+      })
+    })
   })
 })
