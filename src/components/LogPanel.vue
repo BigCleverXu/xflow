@@ -1,10 +1,11 @@
 <script setup lang="ts">
-  import { ref, computed } from 'vue'
+  import { ref, watch } from 'vue'
   import { useLogs } from '@/composables/useLogs'
   import type { LogLevel } from '@/types/log'
   import { Button } from '@/components/ui/button'
   import { Input } from '@/components/ui/input'
-  import { FileText, Trash2, Search, Filter, Info, AlertTriangle, AlertCircle, Bug, X } from 'lucide-vue-next'
+  import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+  import { FileText, Trash2, Search, Filter, Info, AlertTriangle, AlertCircle, Bug } from 'lucide-vue-next'
 
   const emit = defineEmits<{
     close: []
@@ -12,13 +13,12 @@
 
   const { filteredLogs, stats, setLevelFilter, setSearchFilter, clearLogs, formatTimestamp } = useLogs()
 
-  const selectedLevel = ref<LogLevel | ''>('')
+  const selectedLevel = ref<string>('ALL')
   const searchQuery = ref('')
 
-  const handleLevelChange = (event: Event) => {
-    const target = event.target as HTMLSelectElement
-    setLevelFilter(target.value as LogLevel | undefined)
-  }
+  watch(selectedLevel, newValue => {
+    setLevelFilter(newValue === 'ALL' ? undefined : (newValue as LogLevel))
+  })
 
   const handleSearchInput = (event: Event) => {
     const target = event.target as HTMLInputElement
@@ -78,16 +78,19 @@
         <Search class="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
         <Input v-model="searchQuery" type="text" placeholder="搜索日志..." class="pl-9 pr-4 py-2 text-sm" @input="handleSearchInput" />
       </div>
-      <div class="relative">
-        <Filter class="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-        <select v-model="selectedLevel" class="pl-9 pr-8 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white" @change="handleLevelChange">
-          <option value="">全部</option>
-          <option value="INFO">INFO</option>
-          <option value="WARNING">WARNING</option>
-          <option value="ERROR">ERROR</option>
-          <option value="DEBUG">DEBUG</option>
-        </select>
-      </div>
+      <Select v-model="selectedLevel">
+        <SelectTrigger class="w-[140px] pl-9 relative">
+          <Filter class="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+          <SelectValue placeholder="全部" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="ALL">全部</SelectItem>
+          <SelectItem value="INFO">INFO</SelectItem>
+          <SelectItem value="WARNING">WARNING</SelectItem>
+          <SelectItem value="ERROR">ERROR</SelectItem>
+          <SelectItem value="DEBUG">DEBUG</SelectItem>
+        </SelectContent>
+      </Select>
       <Button variant="ghost" size="icon-sm" @click="handleClearLogs" title="清除日志">
         <Trash2 class="h-4 w-4 text-gray-500" />
       </Button>
