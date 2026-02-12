@@ -106,8 +106,8 @@ export const registerCustomNodes = (lf: LogicFlow) => {
     model: class ConditionNodeModel extends DiamondNodeModel {
       initNodeData(data: any) {
         super.initNodeData(data)
-        this.width = 120
-        this.height = 80
+        ;(this as any).width = 120
+        ;(this as any).height = 80
         this.text = data.text || '条件'
         this.properties = {
           data: data.properties?.data || '',

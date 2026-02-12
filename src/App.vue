@@ -1,8 +1,6 @@
 <script setup lang="ts">
-  import { ref, onMounted, onBeforeUnmount } from 'vue'
   import LogicFlow from '@logicflow/core'
-  import { DndPanel, SelectionSelect } from '@logicflow/extension'
-  import FlowEditor from './components/FlowEditor.vue'
+  import FlowEditor from '@/components/FlowEditor.vue'
 
   const lf = ref<LogicFlow | null>(null)
   const isRunning = ref(false)
@@ -13,14 +11,18 @@
     selectedNode.value = node
   }
 
+  const handleLfReady = (lfInstance: LogicFlow) => {
+    lf.value = lfInstance
+  }
+
   const handleFlowSave = (data: any) => {
     localStorage.setItem('flowData', JSON.stringify(data))
     alert('流程已保存')
   }
 
-  const handleFlowLoad = () => {
+  const handleFlowLoad = (callback: (data: any) => void) => {
     const savedData = localStorage.getItem('flowData')
-    return savedData ? JSON.parse(savedData) : null
+    callback(savedData ? JSON.parse(savedData) : null)
   }
 
   const handleFlowRun = async () => {
@@ -28,7 +30,7 @@
     isRunning.value = true
     executionLog.value = []
 
-    const graphData = lf.value.getGraphData()
+    const graphData = lf.value.getGraphData() as any
     const nodes = graphData.nodes || []
     const edges = graphData.edges || []
 
@@ -121,7 +123,7 @@
 
 <template>
   <div class="app-container">
-    <FlowEditor :lf="lf" @node-select="handleNodeSelect" @flow-save="handleFlowSave" @flow-load="handleFlowLoad" @flow-run="handleFlowRun" />
+    <FlowEditor @node-select="handleNodeSelect" @flow-save="handleFlowSave" @flow-load="handleFlowLoad" @flow-run="handleFlowRun" @lf-ready="handleLfReady" />
 
     <div class="property-panel" v-if="selectedNode">
       <div class="panel-header">

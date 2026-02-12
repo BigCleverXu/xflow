@@ -1,20 +1,16 @@
 <script setup lang="ts">
-  import { ref, onMounted, onBeforeUnmount, defineProps, defineEmits } from 'vue'
   import LogicFlow from '@logicflow/core'
   import '@logicflow/core/dist/index.css'
   import { DndPanel, SelectionSelect } from '@logicflow/extension'
   import '@logicflow/extension/dist/index.css'
-  import { registerCustomNodes } from '../nodes/customNodes'
-
-  const props = defineProps<{
-    lf: LogicFlow | null
-  }>()
+  import { registerCustomNodes } from '@/nodes/customNodes'
 
   const emit = defineEmits<{
     'node-select': [node: any]
     'flow-save': [data: any]
-    'flow-load': []
+    'flow-load': [callback: (data: any) => void]
     'flow-run': []
+    'lf-ready': [lf: LogicFlow]
   }>()
 
   const containerRef = ref<HTMLElement | null>(null)
@@ -71,7 +67,8 @@
         },
         edgeText: {
           fontSize: 12,
-          fill: '#666'
+          fill: '#666',
+          textWidth: 100
         }
       }
     })
@@ -93,7 +90,7 @@
       updateCounts()
     })
 
-    lf.on('edge:click', ({ data }) => {
+    lf.on('edge:click', () => {
       updateStatus('选中连线')
     })
 
@@ -118,7 +115,7 @@
     })
 
     lfInstance.value = lf
-    props.lf = lf
+    emit('lf-ready', lf)
   }
 
   const updateStatus = (text: string) => {
@@ -127,7 +124,7 @@
 
   const updateCounts = () => {
     if (!lfInstance.value) return
-    const graphData = lfInstance.value.getGraphData()
+    const graphData = lfInstance.value.getGraphData() as any
     nodeCount.value = graphData.nodes?.length || 0
     edgeCount.value = graphData.edges?.length || 0
   }
@@ -174,14 +171,15 @@
 
   const handleLoad = () => {
     if (!lfInstance.value) return
-    const loadedData = emit('flow-load')
-    if (loadedData) {
-      lfInstance.value.render(loadedData)
-      updateCounts()
-      updateStatus('流程已加载')
-    } else {
-      alert('没有找到保存的流程')
-    }
+    emit('flow-load', (loadedData: any) => {
+      if (loadedData) {
+        lfInstance.value?.render(loadedData)
+        updateCounts()
+        updateStatus('流程已加载')
+      } else {
+        alert('没有找到保存的流程')
+      }
+    })
   }
 
   const handleClear = () => {
