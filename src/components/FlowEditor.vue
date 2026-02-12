@@ -7,6 +7,7 @@
   import { Button } from '@/components/ui/button'
   import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog'
   import { Save, Upload, Trash2, Play, ZoomIn, ZoomOut, Maximize, MinusSquare, Inbox, Cog, ArrowUpFromLine, HelpCircle, BarChart, FileText } from 'lucide-vue-next'
+  import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
   import LogPanel from './LogPanel.vue'
   import LogDrawer from './LogDrawer.vue'
   import { useLogs } from '@/composables/useLogs'
@@ -28,28 +29,64 @@
   const isClearDialogOpen = ref(false)
   const { stats, info, error } = useLogs()
 
-  const nodeTypes = [
-    // 输入节点
-    { type: 'http-input', label: 'HTTP输入', icon: Inbox, color: '#52c41a' },
-    { type: 'mqtt-input', label: 'MQTT订阅', icon: Inbox, color: '#52c41a' },
-    { type: 'inject-input', label: '定时器', icon: Inbox, color: '#52c41a' },
-    // 输出节点
-    { type: 'http-request', label: 'HTTP请求', icon: ArrowUpFromLine, color: '#722ed1' },
-    { type: 'mqtt-output', label: 'MQTT发布', icon: ArrowUpFromLine, color: '#722ed1' },
-    { type: 'debug-output', label: '调试输出', icon: ArrowUpFromLine, color: '#722ed1' },
-    // 处理节点
-    { type: 'function-process', label: '函数处理', icon: Cog, color: '#1890ff' },
-    { type: 'template-process', label: '模板处理', icon: Cog, color: '#1890ff' },
-    { type: 'convert-process', label: '转换处理', icon: Cog, color: '#1890ff' },
-    // 逻辑节点
-    { type: 'condition-logic', label: '条件判断', icon: HelpCircle, color: '#fa8c16' },
-    { type: 'switch-logic', label: '开关', icon: HelpCircle, color: '#fa8c16' },
-    { type: 'delay-logic', label: '延迟', icon: HelpCircle, color: '#fa8c16' },
-    // 存储节点
-    { type: 'file-storage', label: '文件操作', icon: Cog, color: '#ff4d4f' },
-    { type: 'database-storage', label: '数据库', icon: Cog, color: '#ff4d4f' },
-    { type: 'context-storage', label: '上下文存储', icon: Cog, color: '#ff4d4f' }
+  const nodeGroups = [
+    {
+      id: 'basic',
+      title: '基础节点',
+      nodes: [
+        { type: 'start-node', label: '开始节点', icon: BarChart, color: '#1890ff' },
+        { type: 'end-node', label: '结束节点', icon: BarChart, color: '#ff4d4f' }
+      ]
+    },
+    {
+      id: 'input',
+      title: '输入节点',
+      nodes: [
+        { type: 'http-input', label: 'HTTP输入', icon: Inbox, color: '#52c41a' },
+        { type: 'mqtt-input', label: 'MQTT订阅', icon: Inbox, color: '#52c41a' },
+        { type: 'inject-input', label: '定时器', icon: Inbox, color: '#52c41a' }
+      ]
+    },
+    {
+      id: 'output',
+      title: '输出节点',
+      nodes: [
+        { type: 'http-request', label: 'HTTP请求', icon: ArrowUpFromLine, color: '#722ed1' },
+        { type: 'mqtt-output', label: 'MQTT发布', icon: ArrowUpFromLine, color: '#722ed1' },
+        { type: 'debug-output', label: '调试输出', icon: ArrowUpFromLine, color: '#722ed1' }
+      ]
+    },
+    {
+      id: 'process',
+      title: '处理节点',
+      nodes: [
+        { type: 'function-process', label: '函数处理', icon: Cog, color: '#1890ff' },
+        { type: 'template-process', label: '模板处理', icon: Cog, color: '#1890ff' },
+        { type: 'convert-process', label: '转换处理', icon: Cog, color: '#1890ff' }
+      ]
+    },
+    {
+      id: 'logic',
+      title: '逻辑节点',
+      nodes: [
+        { type: 'condition-logic', label: '条件判断', icon: HelpCircle, color: '#fa8c16' },
+        { type: 'switch-logic', label: '开关', icon: HelpCircle, color: '#fa8c16' },
+        { type: 'delay-logic', label: '延迟', icon: HelpCircle, color: '#fa8c16' }
+      ]
+    },
+    {
+      id: 'storage',
+      title: '存储节点',
+      nodes: [
+        { type: 'file-storage', label: '文件操作', icon: Cog, color: '#ff4d4f' },
+        { type: 'database-storage', label: '数据库', icon: Cog, color: '#ff4d4f' },
+        { type: 'context-storage', label: '上下文存储', icon: Cog, color: '#ff4d4f' }
+      ]
+    }
   ]
+
+  // 为了保持兼容性，创建一个扁平的nodeTypes数组
+  const nodeTypes = nodeGroups.flatMap(group => group.nodes)
 
   const initLogicFlow = () => {
     if (!containerRef.value) return
@@ -406,18 +443,27 @@
     <div class="flex flex-1 overflow-hidden">
       <div class="w-48 bg-white border-r border-gray-200 flex flex-col flex-shrink-0">
         <div class="p-4 font-semibold text-sm text-gray-800 border-b border-gray-200 bg-gray-50">节点库</div>
-        <div class="flex-1 overflow-y-auto p-3">
-          <div
-            v-for="nodeType in nodeTypes"
-            :key="nodeType.type"
-            class="flex items-center gap-3 p-3 mb-2 bg-white border-2 rounded-md cursor-grab transition-all hover:border-blue-500 hover:bg-blue-50 hover:-translate-y-0.5 hover:shadow-sm"
-            :style="{ borderColor: nodeType.color }"
-            draggable="true"
-            @dragstart="handleDragStart($event, nodeType.type)"
-          >
-            <component :is="nodeType.icon" class="h-6 w-6" :style="{ color: nodeType.color }" />
-            <span class="text-sm font-medium text-gray-800">{{ nodeType.label }}</span>
-          </div>
+        <div class="flex-1 overflow-y-auto">
+          <Accordion type="multiple" collapsible class="w-full">
+            <AccordionItem v-for="group in nodeGroups" :key="group.id" :value="group.id" class="border-b border-gray-100 last:border-b-0">
+              <AccordionTrigger class="text-xs font-medium text-gray-700 hover:text-gray-900 px-4 py-2.5 transition-colors duration-150">
+                {{ group.title }}
+              </AccordionTrigger>
+              <AccordionContent class="px-4 py-3 space-y-2 animate-in slide-in-from-top-5 duration-300">
+                <div
+                  v-for="nodeType in group.nodes"
+                  :key="nodeType.type"
+                  class="flex items-center gap-3 p-2.5 bg-white border-2 rounded-md cursor-grab transition-all duration-200 hover:border-blue-500 hover:bg-blue-50 hover:-translate-y-0.5 hover:shadow-sm"
+                  :style="{ borderColor: nodeType.color }"
+                  draggable="true"
+                  @dragstart="handleDragStart($event, nodeType.type)"
+                >
+                  <component :is="nodeType.icon" class="h-5 w-5 flex-shrink-0" :style="{ color: nodeType.color }" />
+                  <span class="text-xs font-medium text-gray-800 truncate">{{ nodeType.label }}</span>
+                </div>
+              </AccordionContent>
+            </AccordionItem>
+          </Accordion>
         </div>
       </div>
 
