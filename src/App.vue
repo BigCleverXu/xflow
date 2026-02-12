@@ -7,6 +7,38 @@
   const executionLog = ref<string[]>([])
   const selectedNode = ref<any>(null)
 
+  const getNodeText = (node: any): string => {
+    if (!node) return ''
+    const text = node.text
+    return typeof text === 'string' ? text : text?.value || ''
+  }
+
+  const setNodeText = (node: any, value: string) => {
+    if (!node) return
+    if (typeof node.text === 'string') {
+      node.text = {
+        value,
+        x: 0,
+        y: 0,
+        editable: true
+      }
+    } else if (node.text && typeof node.text === 'object') {
+      node.text.value = value
+    } else {
+      node.text = {
+        value,
+        x: 0,
+        y: 0,
+        editable: true
+      }
+    }
+  }
+
+  const selectedNodeText = computed({
+    get: () => getNodeText(selectedNode.value),
+    set: (value: string) => setNodeText(selectedNode.value, value)
+  })
+
   const handleNodeSelect = (node: any) => {
     selectedNode.value = node
   }
@@ -66,7 +98,7 @@
 
     switch (nodeData.type) {
       case 'input':
-        executionLog.value.push(`[${new Date().toLocaleTimeString()}] 输入节点 ${nodeData.text}: ${outputData}`)
+        executionLog.value.push(`[${new Date().toLocaleTimeString()}] 输入节点 ${getNodeText(nodeData)}: ${outputData}`)
         break
       case 'process':
         const operation = nodeData.properties?.operation || 'identity'
@@ -86,15 +118,15 @@
           default:
             break
         }
-        executionLog.value.push(`[${new Date().toLocaleTimeString()}] 处理节点 ${nodeData.text}: ${operation} -> ${outputData}`)
+        executionLog.value.push(`[${new Date().toLocaleTimeString()}] 处理节点 ${getNodeText(nodeData)}: ${operation} -> ${outputData}`)
         break
       case 'output':
-        executionLog.value.push(`[${new Date().toLocaleTimeString()}] 输出节点 ${nodeData.text}: ${outputData}`)
+        executionLog.value.push(`[${new Date().toLocaleTimeString()}] 输出节点 ${getNodeText(nodeData)}: ${outputData}`)
         break
       case 'condition':
         const condition = nodeData.properties?.condition || 'true'
         const result = eval(condition.replace(/\$\{data\}/g, JSON.stringify(outputData)))
-        executionLog.value.push(`[${new Date().toLocaleTimeString()}] 条件节点 ${nodeData.text}: ${condition} -> ${result}`)
+        executionLog.value.push(`[${new Date().toLocaleTimeString()}] 条件节点 ${getNodeText(nodeData)}: ${condition} -> ${result}`)
         outputData = result
         break
     }
@@ -103,7 +135,10 @@
     nodeData.properties.data = outputData
 
     if (lf.value) {
-      lf.value.setNodeDataById(node.id, nodeData)
+      lf.value.setProperties(nodeData.id, nodeData.properties)
+      if (nodeData.text) {
+        lf.value.updateText(nodeData.id, typeof nodeData.text === 'string' ? nodeData.text : nodeData.text.value)
+      }
     }
 
     const nextNodeIds = edgeMap.get(node.id) || []
@@ -133,15 +168,15 @@
       <div class="p-4 overflow-y-auto">
         <div class="mb-4">
           <label class="block mb-2 text-sm font-medium text-gray-600">节点名称</label>
-          <input v-model="selectedNode.text" type="text" @input="lf?.setNodeDataById(selectedNode.id, selectedNode)" class="w-full px-3 py-2 border border-gray-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+          <input v-model="selectedNodeText" type="text" @input="selectedNode && lf?.updateText(selectedNode.id, selectedNodeText)" class="w-full px-3 py-2 border border-gray-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
         </div>
         <div v-if="selectedNode.type === 'input' || selectedNode.type === 'process'" class="mb-4">
           <label class="block mb-2 text-sm font-medium text-gray-600">输入数据</label>
-          <input v-model="selectedNode.properties.data" type="text" @input="lf?.setNodeDataById(selectedNode.id, selectedNode)" class="w-full px-3 py-2 border border-gray-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+          <input v-model="selectedNode.properties.data" type="text" @input="selectedNode && lf?.setProperties(selectedNode.id, selectedNode.properties)" class="w-full px-3 py-2 border border-gray-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
         </div>
         <div v-if="selectedNode.type === 'process'" class="mb-4">
           <label class="block mb-2 text-sm font-medium text-gray-600">处理操作</label>
-          <select v-model="selectedNode.properties.operation" @change="lf?.setNodeDataById(selectedNode.id, selectedNode)" class="w-full px-3 py-2 border border-gray-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+          <select v-model="selectedNode.properties.operation" @change="selectedNode && lf?.setProperties(selectedNode.id, selectedNode.properties)" class="w-full px-3 py-2 border border-gray-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
             <option value="identity">无操作</option>
             <option value="uppercase">转大写</option>
             <option value="lowercase">转小写</option>
@@ -155,7 +190,7 @@
             v-model="selectedNode.properties.condition"
             type="text"
             placeholder='${data} === "hello"'
-            @input="lf?.setNodeDataById(selectedNode.id, selectedNode)"
+            @input="selectedNode && lf?.setProperties(selectedNode.id, selectedNode.properties)"
             class="w-full px-3 py-2 border border-gray-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
           />
         </div>

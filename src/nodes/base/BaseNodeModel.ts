@@ -34,10 +34,13 @@ export class BaseNodeModel extends RectNodeModel {
    * @param data 节点数据
    */
   initNodeData(data: any) {
+    // 先设置默认文本，以便父类的 formatText 可以正确处理
+    if (!data.text) {
+      data.text = this.getDefaultText()
+    }
+
     super.initNodeData(data)
 
-    // 设置默认属性
-    this.text = data.text || this.getDefaultText()
     this.width = data.width || this.getDefaultWidth()
     this.height = data.height || this.getDefaultHeight()
     this.radius = data.radius || this.getDefaultRadius()
@@ -233,10 +236,12 @@ export class BaseDiamondNodeModel extends DiamondNodeModel {
    * @param data 节点数据
    */
   initNodeData(data: any) {
-    super.initNodeData(data)
+    // 先设置默认文本，以便父类的 formatText 可以正确处理
+    if (!data.text) {
+      data.text = this.getDefaultText()
+    }
 
-    // 设置默认属性
-    this.text = data.text || this.getDefaultText()
+    super.initNodeData(data)
 
     // 菱形节点使用 rx 和 ry 来控制大小
     const defaultWidth = this.getDefaultWidth()
