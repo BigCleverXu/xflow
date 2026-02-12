@@ -1,6 +1,6 @@
 import { RectNode, DiamondNode } from '@logicflow/core'
-import { BaseNodeModel, BaseDiamondNodeModel } from './base/BaseNodeModel'
-import { nodeRegistry } from './registry'
+import { BaseNodeModel, BaseDiamondNodeModel } from '../base/BaseNodeModel'
+import { nodeRegistry } from '../registry'
 
 // Register custom nodes to the centralized registry
 nodeRegistry.registerNode({
