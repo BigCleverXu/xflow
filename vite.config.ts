@@ -12,16 +12,10 @@ export default defineConfig({
         'vue-router',
         'pinia',
         {
-          '@vueuse/core': [
-            'useMouse',
-            'useWindowSize',
-            'useStorage',
-            'useDebounceFn',
-            'useThrottleFn'
-          ]
+          '@vueuse/core': ['useMouse', 'useWindowSize', 'useStorage', 'useDebounceFn', 'useThrottleFn']
         }
       ],
-      dts: 'src/auto-imports.d.ts',
+      dts: 'src/types/auto-imports.d.ts',
       eslintrc: {
         enabled: true,
         filepath: './.eslintrc-auto-import.json'

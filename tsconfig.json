@@ -5,5 +5,5 @@
       "@/*": ["./src/*"]
     }
   },
-  "include": ["src/**/*.d.ts"]
+  "include": ["src/**/*.ts", "src/**/*.tsx", "src/**/*.vue", "types/*.d.ts", "types/**/*.d.ts", "vite.config.ts", "types/auto-imports.d.ts", "types/components.d.ts"]
 }
