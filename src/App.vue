@@ -122,26 +122,26 @@
 </script>
 
 <template>
-  <div class="app-container">
+  <div class="w-screen h-screen flex flex-col overflow-hidden">
     <FlowEditor @node-select="handleNodeSelect" @flow-save="handleFlowSave" @flow-load="handleFlowLoad" @flow-run="handleFlowRun" @lf-ready="handleLfReady" />
 
-    <div class="property-panel" v-if="selectedNode">
-      <div class="panel-header">
-        <h3>节点属性</h3>
-        <button @click="selectedNode = null" class="close-btn">×</button>
+    <div v-if="selectedNode" class="fixed right-5 top-5 w-72 bg-white rounded-lg shadow-lg z-50">
+      <div class="flex justify-between items-center p-3 border-b border-gray-200 bg-gray-50 rounded-t-lg">
+        <h3 class="m-0 text-sm font-semibold text-gray-800">节点属性</h3>
+        <button @click="selectedNode = null" class="bg-transparent border-0 text-2xl cursor-pointer text-gray-400 p-0 w-6 h-6 flex items-center justify-center hover:text-gray-800">×</button>
       </div>
-      <div class="panel-content">
-        <div class="form-group">
-          <label>节点名称</label>
-          <input v-model="selectedNode.text" type="text" @input="lf?.setNodeDataById(selectedNode.id, selectedNode)" />
+      <div class="p-4 overflow-y-auto">
+        <div class="mb-4">
+          <label class="block mb-2 text-sm font-medium text-gray-600">节点名称</label>
+          <input v-model="selectedNode.text" type="text" @input="lf?.setNodeDataById(selectedNode.id, selectedNode)" class="w-full px-3 py-2 border border-gray-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
         </div>
-        <div class="form-group" v-if="selectedNode.type === 'input' || selectedNode.type === 'process'">
-          <label>输入数据</label>
-          <input v-model="selectedNode.properties.data" type="text" @input="lf?.setNodeDataById(selectedNode.id, selectedNode)" />
+        <div v-if="selectedNode.type === 'input' || selectedNode.type === 'process'" class="mb-4">
+          <label class="block mb-2 text-sm font-medium text-gray-600">输入数据</label>
+          <input v-model="selectedNode.properties.data" type="text" @input="lf?.setNodeDataById(selectedNode.id, selectedNode)" class="w-full px-3 py-2 border border-gray-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
         </div>
-        <div class="form-group" v-if="selectedNode.type === 'process'">
-          <label>处理操作</label>
-          <select v-model="selectedNode.properties.operation" @change="lf?.setNodeDataById(selectedNode.id, selectedNode)">
+        <div v-if="selectedNode.type === 'process'" class="mb-4">
+          <label class="block mb-2 text-sm font-medium text-gray-600">处理操作</label>
+          <select v-model="selectedNode.properties.operation" @change="lf?.setNodeDataById(selectedNode.id, selectedNode)" class="w-full px-3 py-2 border border-gray-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
             <option value="identity">无操作</option>
             <option value="uppercase">转大写</option>
             <option value="lowercase">转小写</option>
@@ -149,23 +149,29 @@
             <option value="length">计算长度</option>
           </select>
         </div>
-        <div class="form-group" v-if="selectedNode.type === 'condition'">
-          <label>条件表达式 (使用 ${data} 引用数据)</label>
-          <input v-model="selectedNode.properties.condition" type="text" placeholder='${data} === "hello"' @input="lf?.setNodeDataById(selectedNode.id, selectedNode)" />
+        <div v-if="selectedNode.type === 'condition'" class="mb-4">
+          <label class="block mb-2 text-sm font-medium text-gray-600">条件表达式 (使用 ${data} 引用数据)</label>
+          <input
+            v-model="selectedNode.properties.condition"
+            type="text"
+            placeholder='${data} === "hello"'
+            @input="lf?.setNodeDataById(selectedNode.id, selectedNode)"
+            class="w-full px-3 py-2 border border-gray-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+          />
         </div>
       </div>
     </div>
 
-    <div class="execution-panel">
-      <div class="panel-header">
-        <h3>执行日志</h3>
-        <button @click="handleClearLog" class="clear-btn">清空</button>
+    <div class="fixed right-5 bottom-5 w-96 h-72 bg-white rounded-lg shadow-lg z-50 flex flex-col">
+      <div class="flex justify-between items-center p-3 border-b border-gray-200 bg-gray-50 rounded-t-lg">
+        <h3 class="m-0 text-sm font-semibold text-gray-800">执行日志</h3>
+        <button @click="handleClearLog" class="bg-white border border-gray-300 px-3 py-1 rounded text-xs text-gray-600 hover:text-blue-600 hover:border-blue-500">清空</button>
       </div>
-      <div class="panel-content">
-        <div v-if="isRunning" class="running-indicator">正在执行...</div>
-        <div class="log-container">
-          <div v-for="(log, index) in executionLog" :key="index" class="log-item">{{ log }}</div>
-          <div v-if="executionLog.length === 0" class="empty-log">暂无日志</div>
+      <div class="p-4 overflow-y-auto">
+        <div v-if="isRunning" class="text-center p-3 bg-blue-50 text-blue-600 rounded mb-3 text-sm">正在执行...</div>
+        <div class="flex-1 overflow-y-auto max-h-56">
+          <div v-for="(log, index) in executionLog" :key="index" class="py-2 text-xs text-gray-800 border-b border-gray-100 font-mono">{{ log }}</div>
+          <div v-if="executionLog.length === 0" class="text-center text-gray-400 py-5 text-sm">暂无日志</div>
         </div>
       </div>
     </div>
@@ -173,170 +179,5 @@
 </template>
 
 <style scoped>
-  .app-container {
-    width: 100vw;
-    height: 100vh;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-  }
-
-  .property-panel {
-    position: fixed;
-    right: 20px;
-    top: 20px;
-    width: 300px;
-    background: white;
-    border-radius: 8px;
-    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.15);
-    z-index: 1000;
-  }
-
-  .execution-panel {
-    position: fixed;
-    right: 20px;
-    bottom: 20px;
-    width: 400px;
-    height: 300px;
-    background: white;
-    border-radius: 8px;
-    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.15);
-    z-index: 1000;
-    display: flex;
-    flex-direction: column;
-  }
-
-  .panel-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 12px 16px;
-    border-bottom: 1px solid #e8e8e8;
-    background: #fafafa;
-    border-radius: 8px 8px 0 0;
-  }
-
-  .panel-header h3 {
-    margin: 0;
-    font-size: 14px;
-    font-weight: 600;
-    color: #333;
-  }
-
-  .close-btn {
-    background: none;
-    border: none;
-    font-size: 24px;
-    cursor: pointer;
-    color: #999;
-    padding: 0;
-    width: 24px;
-    height: 24px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .close-btn:hover {
-    color: #333;
-  }
-
-  .clear-btn {
-    background: #fff;
-    border: 1px solid #d9d9d9;
-    padding: 4px 12px;
-    border-radius: 4px;
-    cursor: pointer;
-    font-size: 12px;
-    color: #666;
-  }
-
-  .clear-btn:hover {
-    color: #1890ff;
-    border-color: #1890ff;
-  }
-
-  .panel-content {
-    padding: 16px;
-    overflow-y: auto;
-  }
-
-  .form-group {
-    margin-bottom: 16px;
-  }
-
-  .form-group label {
-    display: block;
-    margin-bottom: 8px;
-    font-size: 13px;
-    color: #666;
-    font-weight: 500;
-  }
-
-  .form-group input,
-  .form-group select {
-    width: 100%;
-    padding: 8px 12px;
-    border: 1px solid #d9d9d9;
-    border-radius: 4px;
-    font-size: 13px;
-    box-sizing: border-box;
-  }
-
-  .form-group input:focus,
-  .form-group select:focus {
-    outline: none;
-    border-color: #1890ff;
-    box-shadow: 0 0 0 2px rgba(24, 144, 255, 0.2);
-  }
-
-  .running-indicator {
-    text-align: center;
-    padding: 12px;
-    background: #e6f7ff;
-    color: #1890ff;
-    border-radius: 4px;
-    margin-bottom: 12px;
-    font-size: 13px;
-  }
-
-  .log-container {
-    flex: 1;
-    overflow-y: auto;
-    max-height: 220px;
-  }
-
-  .log-item {
-    padding: 8px 0;
-    font-size: 12px;
-    color: #333;
-    border-bottom: 1px solid #f0f0f0;
-    font-family: 'Courier New', monospace;
-  }
-
-  .log-item:last-child {
-    border-bottom: none;
-  }
-
-  .empty-log {
-    text-align: center;
-    color: #999;
-    padding: 20px;
-    font-size: 13px;
-  }
-
-  @media (max-width: 768px) {
-    .property-panel {
-      width: 250px;
-      right: 10px;
-      top: 10px;
-    }
-
-    .execution-panel {
-      width: 300px;
-      height: 200px;
-      right: 10px;
-      bottom: 10px;
-    }
-  }
+  /* 移除scoped样式，使用Tailwind CSS工具类 */
 </style>

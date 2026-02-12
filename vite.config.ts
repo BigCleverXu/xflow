@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import AutoImport from 'unplugin-auto-import/vite'
+import tailwindcss from '@tailwindcss/vite'
 import { resolve } from 'path'
 
 export default defineConfig({
@@ -21,7 +22,8 @@ export default defineConfig({
         filepath: './.eslintrc-auto-import.json'
       },
       vueTemplate: true
-    })
+    }),
+    tailwindcss()
   ],
   resolve: {
     alias: {

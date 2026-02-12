@@ -242,305 +242,88 @@
 </script>
 
 <template>
-  <div class="flow-editor">
-    <div class="toolbar">
-      <div class="toolbar-group">
-        <button @click="handleSave" class="toolbar-btn" title="保存流程">
+  <div class="flex flex-col h-screen bg-gray-100">
+    <div class="flex items-center p-3 bg-white border-b border-gray-200 gap-3 flex-shrink-0 flex-wrap">
+      <div class="flex gap-2 pr-3 border-r border-gray-200">
+        <button @click="handleSave" class="flex items-center gap-1.5 px-4 py-2 bg-white border border-gray-300 rounded text-sm text-gray-800 hover:bg-gray-50 hover:border-blue-500 hover:text-blue-600 transition-colors" title="保存流程">
           <span>💾</span>
           <span>保存</span>
         </button>
-        <button @click="handleLoad" class="toolbar-btn" title="加载流程">
+        <button @click="handleLoad" class="flex items-center gap-1.5 px-4 py-2 bg-white border border-gray-300 rounded text-sm text-gray-800 hover:bg-gray-50 hover:border-blue-500 hover:text-blue-600 transition-colors" title="加载流程">
           <span>📂</span>
           <span>加载</span>
         </button>
-        <button @click="handleClear" class="toolbar-btn" title="清空画布">
+        <button @click="handleClear" class="flex items-center gap-1.5 px-4 py-2 bg-white border border-gray-300 rounded text-sm text-gray-800 hover:bg-gray-50 hover:border-blue-500 hover:text-blue-600 transition-colors" title="清空画布">
           <span>🗑️</span>
           <span>清空</span>
         </button>
       </div>
-      <div class="toolbar-group">
-        <button @click="handleRun" class="toolbar-btn primary" title="运行流程">
+      <div class="flex gap-2 pr-3 border-r border-gray-200">
+        <button @click="handleRun" class="flex items-center gap-1.5 px-4 py-2 bg-blue-600 border border-blue-600 rounded text-sm text-white hover:bg-blue-500 hover:border-blue-500 transition-colors" title="运行流程">
           <span>▶️</span>
           <span>运行</span>
         </button>
       </div>
-      <div class="toolbar-group">
-        <button @click="handleZoomIn" class="toolbar-btn" title="放大">
+      <div class="flex gap-2 pr-3 border-r border-gray-200">
+        <button @click="handleZoomIn" class="flex items-center gap-1.5 px-4 py-2 bg-white border border-gray-300 rounded text-sm text-gray-800 hover:bg-gray-50 hover:border-blue-500 hover:text-blue-600 transition-colors" title="放大">
           <span>🔍+</span>
         </button>
-        <button @click="handleZoomOut" class="toolbar-btn" title="缩小">
+        <button @click="handleZoomOut" class="flex items-center gap-1.5 px-4 py-2 bg-white border border-gray-300 rounded text-sm text-gray-800 hover:bg-gray-50 hover:border-blue-500 hover:text-blue-600 transition-colors" title="缩小">
           <span>🔍-</span>
         </button>
-        <button @click="handleFitView" class="toolbar-btn" title="适应视图">
+        <button @click="handleFitView" class="flex items-center gap-1.5 px-4 py-2 bg-white border border-gray-300 rounded text-sm text-gray-800 hover:bg-gray-50 hover:border-blue-500 hover:text-blue-600 transition-colors" title="适应视图">
           <span>⛶</span>
         </button>
       </div>
-      <div class="toolbar-group">
-        <button @click="handleDeleteSelected" class="toolbar-btn" title="删除选中">
+      <div class="flex gap-2">
+        <button @click="handleDeleteSelected" class="flex items-center gap-1.5 px-4 py-2 bg-white border border-gray-300 rounded text-sm text-gray-800 hover:bg-gray-50 hover:border-blue-500 hover:text-blue-600 transition-colors" title="删除选中">
           <span>🗑️</span>
         </button>
       </div>
     </div>
 
-    <div class="editor-content">
-      <div class="node-palette">
-        <div class="palette-header">节点库</div>
-        <div class="node-list">
-          <div v-for="nodeType in nodeTypes" :key="nodeType.type" class="node-item" :style="{ borderColor: nodeType.color }" draggable="true" @dragstart="handleDragStart($event, nodeType.type)">
-            <span class="node-icon">{{ nodeType.icon }}</span>
-            <span class="node-label">{{ nodeType.label }}</span>
+    <div class="flex flex-1 overflow-hidden">
+      <div class="w-48 bg-white border-r border-gray-200 flex flex-col flex-shrink-0">
+        <div class="p-4 font-semibold text-sm text-gray-800 border-b border-gray-200 bg-gray-50">节点库</div>
+        <div class="flex-1 overflow-y-auto p-3">
+          <div v-for="nodeType in nodeTypes" :key="nodeType.type" class="flex items-center gap-3 p-3 mb-2 bg-white border-2 rounded-md cursor-grab transition-all hover:border-blue-500 hover:bg-blue-50 hover:-translate-y-0.5 hover:shadow-sm" :style="{ borderColor: nodeType.color }" draggable="true" @dragstart="handleDragStart($event, nodeType.type)">
+            <span class="text-2xl">{{ nodeType.icon }}</span>
+            <span class="text-sm font-medium text-gray-800">{{ nodeType.label }}</span>
           </div>
         </div>
       </div>
 
-      <div class="canvas-container" ref="containerRef" @drop="handleDrop" @dragover="handleDragOver">
-        <div class="canvas-placeholder" v-if="nodeCount === 0">
-          <div class="placeholder-content">
-            <span class="placeholder-icon">📊</span>
-            <p>从左侧拖拽节点到此处开始创建流程</p>
+      <div ref="containerRef" @drop="handleDrop" @dragover="handleDragOver" class="flex-1 relative overflow-hidden bg-gray-50">
+        <div v-if="nodeCount === 0" class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-center text-gray-400">
+          <div class="flex flex-col items-center gap-4">
+            <span class="text-8xl opacity-50">📊</span>
+            <p class="text-sm m-0">从左侧拖拽节点到此处开始创建流程</p>
           </div>
         </div>
       </div>
     </div>
 
-    <div class="status-bar">
-      <div class="status-item">
-        <span class="status-label">状态:</span>
-        <span class="status-value">{{ statusText }}</span>
+    <div class="flex items-center p-2 bg-white border-t border-gray-200 text-xs text-gray-600 flex-shrink-0 gap-6 flex-wrap">
+      <div class="flex items-center gap-1.5">
+        <span class="font-medium text-gray-400">状态:</span>
+        <span class="text-gray-800">{{ statusText }}</span>
       </div>
-      <div class="status-item">
-        <span class="status-label">节点:</span>
-        <span class="status-value">{{ nodeCount }}</span>
+      <div class="flex items-center gap-1.5">
+        <span class="font-medium text-gray-400">节点:</span>
+        <span class="text-gray-800">{{ nodeCount }}</span>
       </div>
-      <div class="status-item">
-        <span class="status-label">连线:</span>
-        <span class="status-value">{{ edgeCount }}</span>
+      <div class="flex items-center gap-1.5">
+        <span class="font-medium text-gray-400">连线:</span>
+        <span class="text-gray-800">{{ edgeCount }}</span>
       </div>
-      <div class="status-item">
-        <span class="status-label">提示:</span>
-        <span class="status-value">拖拽节点到画布，点击节点连接点创建连线</span>
+      <div class="flex items-center gap-1.5">
+        <span class="font-medium text-gray-400">提示:</span>
+        <span class="text-gray-800">拖拽节点到画布，点击节点连接点创建连线</span>
       </div>
     </div>
   </div>
 </template>
 
 <style scoped>
-  .flow-editor {
-    display: flex;
-    flex-direction: column;
-    height: 100vh;
-    background: #f5f5f5;
-  }
-
-  .toolbar {
-    display: flex;
-    align-items: center;
-    padding: 12px 16px;
-    background: white;
-    border-bottom: 1px solid #e8e8e8;
-    gap: 12px;
-    flex-shrink: 0;
-  }
-
-  .toolbar-group {
-    display: flex;
-    gap: 8px;
-    padding-right: 12px;
-    border-right: 1px solid #e8e8e8;
-  }
-
-  .toolbar-group:last-child {
-    border-right: none;
-  }
-
-  .toolbar-btn {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    padding: 8px 16px;
-    background: white;
-    border: 1px solid #d9d9d9;
-    border-radius: 4px;
-    cursor: pointer;
-    font-size: 13px;
-    color: #333;
-    transition: all 0.2s;
-  }
-
-  .toolbar-btn:hover {
-    background: #f5f5f5;
-    border-color: #1890ff;
-    color: #1890ff;
-  }
-
-  .toolbar-btn.primary {
-    background: #1890ff;
-    border-color: #1890ff;
-    color: white;
-  }
-
-  .toolbar-btn.primary:hover {
-    background: #40a9ff;
-    border-color: #40a9ff;
-  }
-
-  .editor-content {
-    display: flex;
-    flex: 1;
-    overflow: hidden;
-  }
-
-  .node-palette {
-    width: 200px;
-    background: white;
-    border-right: 1px solid #e8e8e8;
-    display: flex;
-    flex-direction: column;
-    flex-shrink: 0;
-  }
-
-  .palette-header {
-    padding: 16px;
-    font-weight: 600;
-    font-size: 14px;
-    color: #333;
-    border-bottom: 1px solid #e8e8e8;
-    background: #fafafa;
-  }
-
-  .node-list {
-    flex: 1;
-    overflow-y: auto;
-    padding: 12px;
-  }
-
-  .node-item {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 12px;
-    margin-bottom: 8px;
-    background: white;
-    border: 2px solid #e8e8e8;
-    border-radius: 6px;
-    cursor: grab;
-    transition: all 0.2s;
-  }
-
-  .node-item:hover {
-    border-color: #1890ff;
-    background: #f0f9ff;
-    transform: translateY(-2px);
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-  }
-
-  .node-item:active {
-    cursor: grabbing;
-  }
-
-  .node-icon {
-    font-size: 20px;
-  }
-
-  .node-label {
-    font-size: 13px;
-    color: #333;
-    font-weight: 500;
-  }
-
-  .canvas-container {
-    flex: 1;
-    position: relative;
-    overflow: hidden;
-    background: #fafafa;
-  }
-
-  .canvas-placeholder {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    text-align: center;
-    color: #999;
-  }
-
-  .placeholder-content {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 16px;
-  }
-
-  .placeholder-icon {
-    font-size: 64px;
-    opacity: 0.5;
-  }
-
-  .placeholder-content p {
-    font-size: 14px;
-    margin: 0;
-  }
-
-  .status-bar {
-    display: flex;
-    align-items: center;
-    padding: 8px 16px;
-    background: white;
-    border-top: 1px solid #e8e8e8;
-    font-size: 12px;
-    color: #666;
-    flex-shrink: 0;
-    gap: 24px;
-  }
-
-  .status-item {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-
-  .status-label {
-    font-weight: 500;
-    color: #999;
-  }
-
-  .status-value {
-    color: #333;
-  }
-
-  @media (max-width: 1024px) {
-    .node-palette {
-      width: 160px;
-    }
-
-    .toolbar-btn {
-      padding: 6px 12px;
-      font-size: 12px;
-    }
-  }
-
-  @media (max-width: 768px) {
-    .toolbar {
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
-    .toolbar-group {
-      border-right: none;
-      padding-right: 0;
-    }
-
-    .node-palette {
-      width: 140px;
-    }
-
-    .status-bar {
-      flex-wrap: wrap;
-      gap: 12px;
-    }
-
-    .status-item:nth-child(n + 3) {
-      display: none;
-    }
-  }
+/* 移除scoped样式，使用Tailwind CSS工具类 */
 </style>
