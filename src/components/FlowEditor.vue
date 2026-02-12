@@ -286,19 +286,25 @@
       <div class="w-48 bg-white border-r border-gray-200 flex flex-col flex-shrink-0">
         <div class="p-4 font-semibold text-sm text-gray-800 border-b border-gray-200 bg-gray-50">节点库</div>
         <div class="flex-1 overflow-y-auto p-3">
-          <div v-for="nodeType in nodeTypes" :key="nodeType.type" class="flex items-center gap-3 p-3 mb-2 bg-white border-2 rounded-md cursor-grab transition-all hover:border-blue-500 hover:bg-blue-50 hover:-translate-y-0.5 hover:shadow-sm" :style="{ borderColor: nodeType.color }" draggable="true" @dragstart="handleDragStart($event, nodeType.type)">
+          <div
+            v-for="nodeType in nodeTypes"
+            :key="nodeType.type"
+            class="flex items-center gap-3 p-3 mb-2 bg-white border-2 rounded-md cursor-grab transition-all hover:border-blue-500 hover:bg-blue-50 hover:-translate-y-0.5 hover:shadow-sm"
+            :style="{ borderColor: nodeType.color }"
+            draggable="true"
+            @dragstart="handleDragStart($event, nodeType.type)"
+          >
             <span class="text-2xl">{{ nodeType.icon }}</span>
             <span class="text-sm font-medium text-gray-800">{{ nodeType.label }}</span>
           </div>
         </div>
       </div>
 
-      <div ref="containerRef" @drop="handleDrop" @dragover="handleDragOver" class="flex-1 relative overflow-hidden bg-gray-50">
-        <div v-if="nodeCount === 0" class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-center text-gray-400">
-          <div class="flex flex-col items-center gap-4">
-            <span class="text-8xl opacity-50">📊</span>
-            <p class="text-sm m-0">从左侧拖拽节点到此处开始创建流程</p>
-          </div>
+      <div ref="containerRef" @drop="handleDrop" @dragover="handleDragOver" class="flex-1 relative overflow-hidden bg-gray-50"></div>
+      <div v-if="nodeCount === 0" class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-center text-gray-400 pointer-events-none" style="margin-left: 192px">
+        <div class="flex flex-col items-center gap-4">
+          <span class="text-8xl opacity-50">📊</span>
+          <p class="text-sm m-0">从左侧拖拽节点到此处开始创建流程</p>
         </div>
       </div>
     </div>
@@ -325,5 +331,5 @@
 </template>
 
 <style scoped>
-/* 移除scoped样式，使用Tailwind CSS工具类 */
+  /* 移除scoped样式，使用Tailwind CSS工具类 */
 </style>

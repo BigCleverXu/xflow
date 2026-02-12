@@ -9,11 +9,7 @@ export default defineConfig({
     vue(),
     AutoImport({
       imports: ['vue', 'vue-router', 'pinia'],
-      dts: 'src/types/auto-imports.d.ts',
-      eslintrc: {
-        enabled: true,
-        filepath: './.eslintrc-auto-import.json'
-      }
+      dts: 'src/types/auto-imports.d.ts'
     }),
     tailwindcss()
   ],
