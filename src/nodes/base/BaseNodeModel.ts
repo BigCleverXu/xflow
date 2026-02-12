@@ -237,8 +237,12 @@ export class BaseDiamondNodeModel extends DiamondNodeModel {
 
     // 设置默认属性
     this.text = data.text || this.getDefaultText()
-    ;(this as any).width = data.width || this.getDefaultWidth()
-    ;(this as any).height = data.height || this.getDefaultHeight()
+
+    // 菱形节点使用 rx 和 ry 来控制大小
+    const defaultWidth = this.getDefaultWidth()
+    const defaultHeight = this.getDefaultHeight()
+    this.rx = data.rx || defaultWidth / 2
+    this.ry = data.ry || defaultHeight / 2
 
     // 初始化节点属性
     this.properties = {
