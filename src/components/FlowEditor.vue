@@ -242,9 +242,27 @@
 
   const handleClear = () => {
     if (!lfInstance.value) return
-    lfInstance.value.clearData()
+
+    // 获取当前画布数据
+    const graphData = lfInstance.value.getGraphData() as any
+
+    // 筛选出开始节点和结束节点
+    const reservedNodes = (graphData.nodes || []).filter((node: any) => {
+      return node.type === 'start-node' || node.type === 'end-node'
+    })
+
+    // 创建新的画布数据，只包含保留的节点
+    const newData = {
+      nodes: reservedNodes,
+      edges: []
+    }
+
+    // 重新渲染画布
+    lfInstance.value.render(newData)
+
+    // 更新状态和计数
     updateCounts()
-    updateStatus('画布已清空')
+    updateStatus('画布已清空，保留了开始和结束节点')
     isClearDialogOpen.value = false
   }
 

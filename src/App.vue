@@ -135,6 +135,16 @@
         outputData = result
         break
 
+      // 开始和结束节点
+      case 'start-node':
+        info(`开始节点 ${getNodeText(nodeData)}: 流程开始`)
+        // 开始节点不做特殊处理，直接传递数据
+        break
+      case 'end-node':
+        info(`结束节点 ${getNodeText(nodeData)}: 流程结束`)
+        // 结束节点不做特殊处理，直接传递数据
+        break
+
       // 输入节点
       case 'http-input':
         const httpMethod = nodeData.properties?.method || 'GET'
