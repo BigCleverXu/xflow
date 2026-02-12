@@ -5,7 +5,7 @@
   import '@logicflow/extension/dist/index.css'
   import { registerCustomNodes } from '@/nodes/customNodes'
   import { Button } from '@/components/ui/button'
-  import { Save, Upload, Trash2, Play, ZoomIn, ZoomOut, Maximize, MinusSquare, ChevronRight, ChevronDown } from 'lucide-vue-next'
+  import { Save, Upload, Trash2, Play, ZoomIn, ZoomOut, Maximize, MinusSquare, ChevronRight, ChevronDown, Inbox, Cog, ArrowUpFromLine, HelpCircle, BarChart } from 'lucide-vue-next'
 
   const emit = defineEmits<{
     'node-select': [node: any]
@@ -22,10 +22,10 @@
   const edgeCount = ref(0)
 
   const nodeTypes = [
-    { type: 'input', label: '输入节点', icon: '📥', color: '#52c41a' },
-    { type: 'process', label: '处理节点', icon: '⚙️', color: '#1890ff' },
-    { type: 'output', label: '输出节点', icon: '📤', color: '#722ed1' },
-    { type: 'condition', label: '条件节点', icon: '❓', color: '#fa8c16' }
+    { type: 'input', label: '输入节点', icon: Inbox, color: '#52c41a' },
+    { type: 'process', label: '处理节点', icon: Cog, color: '#1890ff' },
+    { type: 'output', label: '输出节点', icon: ArrowUpFromLine, color: '#722ed1' },
+    { type: 'condition', label: '条件节点', icon: HelpCircle, color: '#fa8c16' }
   ]
 
   const initLogicFlow = () => {
@@ -38,6 +38,7 @@
       container: containerRef.value,
       width: containerRef.value.clientWidth,
       height: containerRef.value.clientHeight,
+      edgeType: 'bezier',
       background: {
         backgroundImage: 'radial-gradient(#e0e0e0 1px, transparent 1px)',
         backgroundSize: '20px 20px'
@@ -71,6 +72,13 @@
           fontSize: 12,
           fill: '#666',
           textWidth: 100
+        },
+        bezier: {
+          strokeWidth: 2,
+          stroke: '#999999',
+          strokeDasharray: '',
+          hoverStroke: '#1890ff',
+          selectedStroke: '#1890ff'
         }
       }
     })
@@ -296,7 +304,7 @@
             draggable="true"
             @dragstart="handleDragStart($event, nodeType.type)"
           >
-            <span class="text-2xl">{{ nodeType.icon }}</span>
+            <component :is="nodeType.icon" class="h-6 w-6" :style="{ color: nodeType.color }" />
             <span class="text-sm font-medium text-gray-800">{{ nodeType.label }}</span>
           </div>
         </div>
@@ -305,7 +313,7 @@
       <div ref="containerRef" @drop="handleDrop" @dragover="handleDragOver" class="flex-1 relative overflow-hidden bg-gray-50"></div>
       <div v-if="nodeCount === 0" class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-center text-gray-400 pointer-events-none" style="margin-left: 192px">
         <div class="flex flex-col items-center gap-4">
-          <span class="text-8xl opacity-50">📊</span>
+          <BarChart class="h-24 w-24 opacity-50" />
           <p class="text-sm m-0">从左侧拖拽节点到此处开始创建流程</p>
         </div>
       </div>
