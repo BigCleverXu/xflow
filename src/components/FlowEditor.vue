@@ -5,6 +5,7 @@
   import '@logicflow/extension/dist/index.css'
   import { registerAllNodes } from '@/nodes'
   import { Button } from '@/components/ui/button'
+  import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog'
   import { Save, Upload, Trash2, Play, ZoomIn, ZoomOut, Maximize, MinusSquare, Inbox, Cog, ArrowUpFromLine, HelpCircle, BarChart, FileText } from 'lucide-vue-next'
   import LogPanel from './LogPanel.vue'
   import LogDrawer from './LogDrawer.vue'
@@ -24,6 +25,7 @@
   const nodeCount = ref(0)
   const edgeCount = ref(0)
   const showLogPanel = ref(false)
+  const isClearDialogOpen = ref(false)
   const { stats, info, error } = useLogs()
 
   const nodeTypes = [
@@ -240,11 +242,10 @@
 
   const handleClear = () => {
     if (!lfInstance.value) return
-    if (confirm('确定要清空画布吗？')) {
-      lfInstance.value.clearData()
-      updateCounts()
-      updateStatus('画布已清空')
-    }
+    lfInstance.value.clearData()
+    updateCounts()
+    updateStatus('画布已清空')
+    isClearDialogOpen.value = false
   }
 
   const handleRun = () => {
@@ -314,10 +315,24 @@
           <Upload class="h-4 w-4" />
           <span>加载</span>
         </Button>
-        <Button variant="outline" size="sm" @click="handleClear" class="gap-1.5" title="清空画布">
-          <Trash2 class="h-4 w-4" />
-          <span>清空</span>
-        </Button>
+        <AlertDialog v-model:open="isClearDialogOpen">
+          <AlertDialogTrigger as-child>
+            <Button variant="outline" size="sm" class="gap-1.5" title="清空画布">
+              <Trash2 class="h-4 w-4" />
+              <span>清空</span>
+            </Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>清空画布</AlertDialogTitle>
+              <AlertDialogDescription> 确定要清空画布吗？此操作将删除所有节点和连线，且无法撤销。 </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>取消</AlertDialogCancel>
+              <AlertDialogAction @click="handleClear">确定</AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </div>
       <div class="flex gap-2 pr-3 border-r border-gray-200">
         <Button variant="default" size="sm" @click="handleRun" class="gap-1.5" title="运行流程">

@@ -5,6 +5,7 @@
   import { Button } from '@/components/ui/button'
   import { Input } from '@/components/ui/input'
   import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+  import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog'
   import { FileText, Trash2, Search, Filter, Info, AlertTriangle, AlertCircle, Bug } from 'lucide-vue-next'
 
   const emit = defineEmits<{
@@ -15,6 +16,7 @@
 
   const selectedLevel = ref<string>('ALL')
   const searchQuery = ref('')
+  const isClearDialogOpen = ref(false)
 
   watch(selectedLevel, newValue => {
     setLevelFilter(newValue === 'ALL' ? undefined : (newValue as LogLevel))
@@ -26,9 +28,8 @@
   }
 
   const handleClearLogs = () => {
-    if (confirm('确定要清除所有日志吗？')) {
-      clearLogs()
-    }
+    clearLogs()
+    isClearDialogOpen.value = false
   }
 
   const getLevelIcon = (level: LogLevel) => {
@@ -91,9 +92,23 @@
           <SelectItem value="DEBUG">DEBUG</SelectItem>
         </SelectContent>
       </Select>
-      <Button variant="ghost" size="icon-sm" @click="handleClearLogs" title="清除日志">
-        <Trash2 class="h-4 w-4 text-gray-500" />
-      </Button>
+      <AlertDialog v-model:open="isClearDialogOpen">
+        <AlertDialogTrigger as-child>
+          <Button variant="ghost" size="icon-sm" title="清除日志">
+            <Trash2 class="h-4 w-4 text-gray-500" />
+          </Button>
+        </AlertDialogTrigger>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>清除日志</AlertDialogTitle>
+            <AlertDialogDescription> 确定要清除所有日志吗？此操作无法撤销。 </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>取消</AlertDialogCancel>
+            <AlertDialogAction @click="handleClearLogs">确定</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
 
     <div ref="scrollContainer" class="flex-1 overflow-y-auto p-4 space-y-2" @scroll="handleScroll">
