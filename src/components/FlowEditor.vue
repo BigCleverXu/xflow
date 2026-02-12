@@ -3,7 +3,7 @@
   import '@logicflow/core/dist/index.css'
   import { DndPanel, SelectionSelect } from '@logicflow/extension'
   import '@logicflow/extension/dist/index.css'
-  import { registerCustomNodes } from '@/nodes/customNodes'
+  import { registerAllNodes } from '@/nodes'
   import { Button } from '@/components/ui/button'
   import { Save, Upload, Trash2, Play, ZoomIn, ZoomOut, Maximize, MinusSquare, ChevronRight, ChevronDown, Inbox, Cog, ArrowUpFromLine, HelpCircle, BarChart } from 'lucide-vue-next'
 
@@ -22,10 +22,31 @@
   const edgeCount = ref(0)
 
   const nodeTypes = [
+    // 基础节点
     { type: 'input', label: '输入节点', icon: Inbox, color: '#52c41a' },
     { type: 'process', label: '处理节点', icon: Cog, color: '#1890ff' },
     { type: 'output', label: '输出节点', icon: ArrowUpFromLine, color: '#722ed1' },
-    { type: 'condition', label: '条件节点', icon: HelpCircle, color: '#fa8c16' }
+    { type: 'condition', label: '条件节点', icon: HelpCircle, color: '#fa8c16' },
+    // 输入节点
+    { type: 'http-input', label: 'HTTP输入', icon: Inbox, color: '#52c41a' },
+    { type: 'mqtt-input', label: 'MQTT订阅', icon: Inbox, color: '#52c41a' },
+    { type: 'inject-input', label: '定时器', icon: Inbox, color: '#52c41a' },
+    // 输出节点
+    { type: 'http-request', label: 'HTTP请求', icon: ArrowUpFromLine, color: '#722ed1' },
+    { type: 'mqtt-output', label: 'MQTT发布', icon: ArrowUpFromLine, color: '#722ed1' },
+    { type: 'debug-output', label: '调试输出', icon: ArrowUpFromLine, color: '#722ed1' },
+    // 处理节点
+    { type: 'function-process', label: '函数处理', icon: Cog, color: '#1890ff' },
+    { type: 'template-process', label: '模板处理', icon: Cog, color: '#1890ff' },
+    { type: 'convert-process', label: '转换处理', icon: Cog, color: '#1890ff' },
+    // 逻辑节点
+    { type: 'condition-logic', label: '条件判断', icon: HelpCircle, color: '#fa8c16' },
+    { type: 'switch-logic', label: '开关', icon: HelpCircle, color: '#fa8c16' },
+    { type: 'delay-logic', label: '延迟', icon: HelpCircle, color: '#fa8c16' },
+    // 存储节点
+    { type: 'file-storage', label: '文件操作', icon: Cog, color: '#ff4d4f' },
+    { type: 'database-storage', label: '数据库', icon: Cog, color: '#ff4d4f' },
+    { type: 'context-storage', label: '上下文存储', icon: Cog, color: '#ff4d4f' }
   ]
 
   const initLogicFlow = () => {
@@ -79,7 +100,7 @@
       }
     })
 
-    registerCustomNodes(lf)
+    registerAllNodes(lf)
 
     lf.render({})
 

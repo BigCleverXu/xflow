@@ -204,7 +204,7 @@ export class BaseNodeModel extends RectNodeModel {
 
 /**
  * 基础菱形节点模型类
- * 用于条件节点等菱形节点
+ * 用于条件判断等菱形节点
  */
 export class BaseDiamondNodeModel extends DiamondNodeModel {
   /**
