@@ -26,6 +26,20 @@
 
   const getNodeConfigSchema = (nodeType: string) => {
     const schemas: Record<string, any[]> = {
+      // 基础输入节点
+      input: [{ key: 'data', label: '输入数据', type: 'textarea' }],
+      // 基础处理节点
+      process: [
+        { key: 'data', label: '处理数据', type: 'textarea' },
+        { key: 'operation', label: '操作类型', type: 'select', options: ['identity', 'uppercase', 'lowercase', 'reverse', 'length'] }
+      ],
+      // 基础输出节点
+      output: [{ key: 'data', label: '输出数据', type: 'textarea' }],
+      // 基础条件节点
+      condition: [
+        { key: 'condition', label: '条件表达式', type: 'text' },
+        { key: 'data', label: '条件数据', type: 'textarea' }
+      ],
       // HTTP输入节点
       'http-input': [
         { key: 'method', label: '请求方法', type: 'select', options: ['GET', 'POST', 'PUT', 'DELETE'] },
