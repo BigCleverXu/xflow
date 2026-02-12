@@ -5,7 +5,10 @@
   import '@logicflow/extension/dist/index.css'
   import { registerAllNodes } from '@/nodes'
   import { Button } from '@/components/ui/button'
-  import { Save, Upload, Trash2, Play, ZoomIn, ZoomOut, Maximize, MinusSquare, Inbox, Cog, ArrowUpFromLine, HelpCircle, BarChart } from 'lucide-vue-next'
+  import { Save, Upload, Trash2, Play, ZoomIn, ZoomOut, Maximize, MinusSquare, Inbox, Cog, ArrowUpFromLine, HelpCircle, BarChart, FileText } from 'lucide-vue-next'
+  import LogPanel from './LogPanel.vue'
+  import LogDrawer from './LogDrawer.vue'
+  import { useLogs } from '@/composables/useLogs'
 
   const emit = defineEmits<{
     'node-select': [node: any]
@@ -20,6 +23,8 @@
   const statusText = ref('就绪')
   const nodeCount = ref(0)
   const edgeCount = ref(0)
+  const showLogPanel = ref(false)
+  const { stats, info, error } = useLogs()
 
   const nodeTypes = [
     // 输入节点
@@ -114,8 +119,8 @@
         {
           id: 'end-node-' + Date.now(),
           type: 'end-node',
-          x: 1000,
-          y: 200,
+          x: 150,
+          y: 400,
           text: '结束',
           properties: {
             data: '',
@@ -244,6 +249,7 @@
 
   const handleRun = () => {
     emit('flow-run')
+    info('流程执行开始')
     updateStatus('正在执行流程')
   }
 
@@ -290,6 +296,10 @@
       lfInstance.value.resize(containerRef.value.clientWidth, containerRef.value.clientHeight)
     }
   }
+
+  const toggleLogPanel = () => {
+    showLogPanel.value = !showLogPanel.value
+  }
 </script>
 
 <template>
@@ -331,7 +341,34 @@
           <MinusSquare class="h-4 w-4" />
         </Button>
       </div>
+      <div class="flex gap-2 border-l border-gray-200 pl-3">
+        <Button variant="outline" size="sm" @click="toggleLogPanel" class="gap-1.5" :class="{ 'bg-blue-50 border-blue-500': showLogPanel }" title="执行日志">
+          <FileText class="h-4 w-4" :class="{ 'text-blue-500': showLogPanel }" />
+          <span :class="{ 'text-blue-500': showLogPanel }">日志</span>
+          <span v-if="stats.error > 0" class="px-1.5 py-0.5 text-xs rounded-full bg-red-100 text-red-600">
+            {{ stats.error }}
+          </span>
+          <span v-else-if="stats.warning > 0" class="px-1.5 py-0.5 text-xs rounded-full bg-yellow-100 text-yellow-600">
+            {{ stats.warning }}
+          </span>
+        </Button>
+      </div>
     </div>
+
+    <LogDrawer :open="showLogPanel" @close="showLogPanel = false">
+      <template #header>
+        <div class="flex items-center gap-2">
+          <FileText class="h-5 w-5 text-gray-600" />
+          <h3 class="text-lg font-semibold text-gray-800">执行日志</h3>
+          <span class="px-2 py-0.5 text-xs rounded-full bg-gray-100 text-gray-600">
+            {{ stats.total }}
+          </span>
+          <span v-if="stats.error > 0" class="px-2 py-0.5 text-xs rounded-full bg-red-100 text-red-600"> {{ stats.error }} 错误 </span>
+          <span v-if="stats.warning > 0" class="px-2 py-0.5 text-xs rounded-full bg-yellow-100 text-yellow-600"> {{ stats.warning }} 警告 </span>
+        </div>
+      </template>
+      <LogPanel />
+    </LogDrawer>
 
     <div class="flex flex-1 overflow-hidden">
       <div class="w-48 bg-white border-r border-gray-200 flex flex-col flex-shrink-0">

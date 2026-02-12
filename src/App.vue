@@ -5,11 +5,12 @@
   import { Button } from '@/components/ui/button'
   import { Input } from '@/components/ui/input'
   import { X, Trash2, Play, Save, Upload, Settings, LogOut, ChevronRight, ChevronDown } from 'lucide-vue-next'
+  import { useLogs } from '@/composables/useLogs'
 
   const lf = ref<LogicFlow | null>(null)
   const isRunning = ref(false)
-  const executionLog = ref<string[]>([])
   const selectedNode = ref<any>(null)
+  const { info, error, warning } = useLogs()
 
   const getNodeText = (node: any): string => {
     if (!node) return ''
@@ -64,7 +65,6 @@
   const handleFlowRun = async () => {
     if (!lf.value) return
     isRunning.value = true
-    executionLog.value = []
 
     const graphData = lf.value.getGraphData() as any
     const nodes = graphData.nodes || []
@@ -103,7 +103,7 @@
     switch (nodeData.type) {
       // 基础节点
       case 'input':
-        executionLog.value.push(`[${new Date().toLocaleTimeString()}] 输入节点 ${getNodeText(nodeData)}: ${outputData}`)
+        info(`输入节点 ${getNodeText(nodeData)}: ${outputData}`)
         break
       case 'process':
         const operation = nodeData.properties?.operation || 'identity'
@@ -123,15 +123,15 @@
           default:
             break
         }
-        executionLog.value.push(`[${new Date().toLocaleTimeString()}] 处理节点 ${getNodeText(nodeData)}: ${operation} -> ${outputData}`)
+        info(`处理节点 ${getNodeText(nodeData)}: ${operation} -> ${outputData}`)
         break
       case 'output':
-        executionLog.value.push(`[${new Date().toLocaleTimeString()}] 输出节点 ${getNodeText(nodeData)}: ${outputData}`)
+        info(`输出节点 ${getNodeText(nodeData)}: ${outputData}`)
         break
       case 'condition':
         const condition = nodeData.properties?.condition || 'true'
         const result = eval(condition.replace(/\$\{data\}/g, JSON.stringify(outputData)))
-        executionLog.value.push(`[${new Date().toLocaleTimeString()}] 条件节点 ${getNodeText(nodeData)}: ${condition} -> ${result}`)
+        info(`条件节点 ${getNodeText(nodeData)}: ${condition} -> ${result}`)
         outputData = result
         break
 
@@ -139,18 +139,18 @@
       case 'http-input':
         const httpMethod = nodeData.properties?.method || 'GET'
         const httpPath = nodeData.properties?.path || '/api/data'
-        executionLog.value.push(`[${new Date().toLocaleTimeString()}] HTTP输入节点 ${getNodeText(nodeData)}: ${httpMethod} ${httpPath}`)
+        info(`HTTP输入节点 ${getNodeText(nodeData)}: ${httpMethod} ${httpPath}`)
         outputData = { method: httpMethod, path: httpPath, data: outputData }
         break
       case 'mqtt-input':
         const mqttBroker = nodeData.properties?.broker || 'mqtt://localhost:1883'
         const mqttTopic = nodeData.properties?.topic || 'sensors/#'
-        executionLog.value.push(`[${new Date().toLocaleTimeString()}] MQTT订阅节点 ${getNodeText(nodeData)}: ${mqttBroker} ${mqttTopic}`)
+        info(`MQTT订阅节点 ${getNodeText(nodeData)}: ${mqttBroker} ${mqttTopic}`)
         outputData = { broker: mqttBroker, topic: mqttTopic, data: outputData }
         break
       case 'inject-input':
         const interval = nodeData.properties?.interval || 1000
-        executionLog.value.push(`[${new Date().toLocaleTimeString()}] 定时器节点 ${getNodeText(nodeData)}: 间隔 ${interval}ms`)
+        info(`定时器节点 ${getNodeText(nodeData)}: 间隔 ${interval}ms`)
         outputData = { interval, timestamp: new Date().toISOString(), data: outputData }
         break
 
@@ -158,39 +158,39 @@
       case 'http-request':
         const reqMethod = nodeData.properties?.method || 'GET'
         const reqUrl = nodeData.properties?.url || 'http://localhost:1880/api'
-        executionLog.value.push(`[${new Date().toLocaleTimeString()}] HTTP请求节点 ${getNodeText(nodeData)}: ${reqMethod} ${reqUrl}`)
+        info(`HTTP请求节点 ${getNodeText(nodeData)}: ${reqMethod} ${reqUrl}`)
         outputData = { method: reqMethod, url: reqUrl, data: outputData }
         break
       case 'mqtt-output':
         const pubBroker = nodeData.properties?.broker || 'mqtt://localhost:1883'
         const pubTopic = nodeData.properties?.topic || 'commands/'
-        executionLog.value.push(`[${new Date().toLocaleTimeString()}] MQTT发布节点 ${getNodeText(nodeData)}: ${pubBroker} ${pubTopic}`)
+        info(`MQTT发布节点 ${getNodeText(nodeData)}: ${pubBroker} ${pubTopic}`)
         outputData = { broker: pubBroker, topic: pubTopic, data: outputData }
         break
       case 'debug-output':
         const format = nodeData.properties?.format || 'auto'
-        executionLog.value.push(`[${new Date().toLocaleTimeString()}] 调试输出节点 ${getNodeText(nodeData)}: ${format} -> ${outputData}`)
+        info(`调试输出节点 ${getNodeText(nodeData)}: ${format} -> ${outputData}`)
         break
 
       // 处理节点
       case 'function-process':
         const funcCode = nodeData.properties?.function || 'return msg.payload'
-        executionLog.value.push(`[${new Date().toLocaleTimeString()}] 函数处理节点 ${getNodeText(nodeData)}: 执行函数`)
+        info(`函数处理节点 ${getNodeText(nodeData)}: 执行函数`)
         try {
           const func = new Function('msg', funcCode)
           outputData = func({ payload: outputData })
-        } catch (error) {
-          executionLog.value.push(`[${new Date().toLocaleTimeString()}] 函数处理节点 ${getNodeText(nodeData)}: 执行错误 - ${error}`)
+        } catch (err) {
+          error(`函数处理节点 ${getNodeText(nodeData)}: 执行错误 - ${err}`)
         }
         break
       case 'template-process':
         const template = nodeData.properties?.template || '{{msg.payload}}'
-        executionLog.value.push(`[${new Date().toLocaleTimeString()}] 模板处理节点 ${getNodeText(nodeData)}: 应用模板`)
+        info(`模板处理节点 ${getNodeText(nodeData)}: 应用模板`)
         outputData = template.replace(/\{\{msg\.payload\}\}/g, outputData)
         break
       case 'convert-process':
         const convertOperation = nodeData.properties?.operation || 'toString'
-        executionLog.value.push(`[${new Date().toLocaleTimeString()}] 转换处理节点 ${getNodeText(nodeData)}: ${convertOperation}`)
+        info(`转换处理节点 ${getNodeText(nodeData)}: ${convertOperation}`)
         switch (convertOperation) {
           case 'toString':
             outputData = String(outputData)
@@ -213,17 +213,17 @@
       case 'condition-logic':
         const logicCondition = nodeData.properties?.condition || 'msg.payload'
         const logicResult = eval(logicCondition.replace(/msg\.payload/g, JSON.stringify(outputData)))
-        executionLog.value.push(`[${new Date().toLocaleTimeString()}] 条件判断节点 ${getNodeText(nodeData)}: ${logicCondition} -> ${logicResult}`)
+        info(`条件判断节点 ${getNodeText(nodeData)}: ${logicCondition} -> ${logicResult}`)
         outputData = logicResult
         break
       case 'switch-logic':
         const switchProperty = nodeData.properties?.property || 'payload'
-        executionLog.value.push(`[${new Date().toLocaleTimeString()}] 开关节点 ${getNodeText(nodeData)}: 检查 ${switchProperty}`)
+        info(`开关节点 ${getNodeText(nodeData)}: 检查 ${switchProperty}`)
         outputData = { property: switchProperty, value: outputData }
         break
       case 'delay-logic':
         const delayTimeout = nodeData.properties?.timeout || 1000
-        executionLog.value.push(`[${new Date().toLocaleTimeString()}] 延迟节点 ${getNodeText(nodeData)}: 延迟 ${delayTimeout}ms`)
+        info(`延迟节点 ${getNodeText(nodeData)}: 延迟 ${delayTimeout}ms`)
         await new Promise(resolve => setTimeout(resolve, delayTimeout))
         break
 
@@ -231,24 +231,24 @@
       case 'file-storage':
         const fileOperation = nodeData.properties?.operation || 'read'
         const filename = nodeData.properties?.filename || '/tmp/data.txt'
-        executionLog.value.push(`[${new Date().toLocaleTimeString()}] 文件操作节点 ${getNodeText(nodeData)}: ${fileOperation} ${filename}`)
+        info(`文件操作节点 ${getNodeText(nodeData)}: ${fileOperation} ${filename}`)
         outputData = { operation: fileOperation, filename, data: outputData }
         break
       case 'database-storage':
         const dbType = nodeData.properties?.dbType || 'sqlite'
         const query = nodeData.properties?.query || 'SELECT * FROM table'
-        executionLog.value.push(`[${new Date().toLocaleTimeString()}] 数据库节点 ${getNodeText(nodeData)}: ${dbType} -> ${query}`)
+        info(`数据库节点 ${getNodeText(nodeData)}: ${dbType} -> ${query}`)
         outputData = { dbType, query, data: outputData }
         break
       case 'context-storage':
         const contextOperation = nodeData.properties?.operation || 'set'
         const contextKey = nodeData.properties?.key || 'data'
-        executionLog.value.push(`[${new Date().toLocaleTimeString()}] 上下文存储节点 ${getNodeText(nodeData)}: ${contextOperation} ${contextKey}`)
+        info(`上下文存储节点 ${getNodeText(nodeData)}: ${contextOperation} ${contextKey}`)
         outputData = { operation: contextOperation, key: contextKey, value: outputData }
         break
 
       default:
-        executionLog.value.push(`[${new Date().toLocaleTimeString()}] 未知节点 ${getNodeText(nodeData)}: ${nodeData.type}`)
+        warning(`未知节点 ${getNodeText(nodeData)}: ${nodeData.type}`)
         break
     }
 
@@ -272,10 +272,6 @@
     }
   }
 
-  const handleClearLog = () => {
-    executionLog.value = []
-  }
-
   const handleNodeUpdate = (updatedNode: any) => {
     selectedNode.value = updatedNode
   }
@@ -287,23 +283,6 @@
 
     <div v-if="selectedNode" class="fixed right-5 top-5 w-80 bg-white rounded-lg shadow-lg z-50">
       <NodeConfig :node="selectedNode" :lf="lf" @close="selectedNode = null" @update="handleNodeUpdate" />
-    </div>
-
-    <div class="fixed right-5 bottom-5 w-96 h-72 bg-white rounded-lg shadow-lg z-50 flex flex-col">
-      <div class="flex justify-between items-center p-3 border-b border-gray-200 bg-gray-50 rounded-t-lg">
-        <h3 class="m-0 text-sm font-semibold text-gray-800">执行日志</h3>
-        <Button variant="secondary" size="sm" @click="handleClearLog" class="text-xs">
-          <Trash2 class="h-3 w-3 mr-1" />
-          清空
-        </Button>
-      </div>
-      <div class="p-4 overflow-y-auto">
-        <div v-if="isRunning" class="text-center p-3 bg-blue-50 text-blue-600 rounded mb-3 text-sm">正在执行...</div>
-        <div class="flex-1 overflow-y-auto max-h-56">
-          <div v-for="(log, index) in executionLog" :key="index" class="py-2 text-xs text-gray-800 border-b border-gray-100 font-mono">{{ log }}</div>
-          <div v-if="executionLog.length === 0" class="text-center text-gray-400 py-5 text-sm">暂无日志</div>
-        </div>
-      </div>
     </div>
   </div>
 </template>
