@@ -1,14 +1,14 @@
 import { RectNode, DiamondNode } from '@logicflow/core'
-import { BaseNodeModel } from '../base/BaseNodeModel'
+import { BaseNodeModel, BaseDiamondNodeModel } from '../base/BaseNodeModel'
 import { nodeRegistry } from '../registry'
 
 // Register logic nodes to the centralized registry
 nodeRegistry.registerNode({
   type: 'condition-logic',
   view: DiamondNode,
-  model: class ConditionLogicNodeModel extends BaseNodeModel {
+  model: class ConditionLogicNodeModel extends BaseDiamondNodeModel {
     protected getDefaultText(): string {
-      return '条件'
+      return '条件判断'
     }
 
     protected getDefaultProperties(): Record<string, any> {
@@ -21,7 +21,9 @@ nodeRegistry.registerNode({
     protected getCustomNodeStyle(): Record<string, any> {
       return {
         fill: '#fff7e6',
-        stroke: '#fa8c16'
+        stroke: '#fa8c16',
+        strokeWidth: 2,
+        fontSize: 14
       }
     }
   },
