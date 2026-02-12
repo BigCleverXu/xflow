@@ -1,7 +1,7 @@
 <script setup lang="ts">
   import { ref, watch } from 'vue'
   import { useLogs } from '@/composables/useLogs'
-  import type { LogLevel } from '@/types/log'
+  import type { LogLevel } from '@/types/model/log'
   import { Button } from '@/components/ui/button'
   import { Input } from '@/components/ui/input'
   import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'

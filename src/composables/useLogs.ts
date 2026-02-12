@@ -1,5 +1,5 @@
 import { ref, computed } from 'vue'
-import type { LogEntry, LogLevel, LogFilter, LogStats } from '@/types/log'
+import type { LogEntry, LogLevel, LogFilter, LogStats } from '@/types/model/log'
 
 const logs = ref<LogEntry[]>([])
 
@@ -50,10 +50,7 @@ export function useLogs() {
 
     if (filter.value.search) {
       const searchLower = filter.value.search.toLowerCase()
-      result = result.filter(log =>
-        log.message.toLowerCase().includes(searchLower) ||
-        log.level.toLowerCase().includes(searchLower)
-      )
+      result = result.filter(log => log.message.toLowerCase().includes(searchLower) || log.level.toLowerCase().includes(searchLower))
     }
 
     return result
