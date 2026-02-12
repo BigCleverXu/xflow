@@ -8,20 +8,12 @@ export default defineConfig({
   plugins: [
     vue(),
     AutoImport({
-      imports: [
-        'vue',
-        'vue-router',
-        'pinia',
-        {
-          '@vueuse/core': ['useMouse', 'useWindowSize', 'useStorage', 'useDebounceFn', 'useThrottleFn']
-        }
-      ],
+      imports: ['vue', 'vue-router', 'pinia'],
       dts: 'src/types/auto-imports.d.ts',
       eslintrc: {
         enabled: true,
         filepath: './.eslintrc-auto-import.json'
-      },
-      vueTemplate: true
+      }
     }),
     tailwindcss()
   ],

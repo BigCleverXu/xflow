@@ -1,36 +1,27 @@
 import LogicFlow from '@logicflow/core'
-import { RectNode, RectNodeModel, DiamondNode, DiamondNodeModel } from '@logicflow/core'
+import { RectNode, DiamondNode } from '@logicflow/core'
+import { BaseNodeModel, BaseDiamondNodeModel } from './base/BaseNodeModel'
 
 export const registerCustomNodes = (lf: LogicFlow) => {
   lf.register({
     type: 'input',
     view: RectNode,
-    model: class InputNodeModel extends RectNodeModel {
-      initNodeData(data: any) {
-        super.initNodeData(data)
-        this.width = 140
-        this.height = 80
-        this.radius = 8
-        this.text = data.text || '输入'
-        this.properties = {
-          data: data.properties?.data || '',
+    model: class InputNodeModel extends BaseNodeModel {
+      protected getDefaultText(): string {
+        return '输入'
+      }
+
+      protected getDefaultProperties(): Record<string, any> {
+        return {
           operation: 'identity'
         }
       }
 
-      getNodeStyle() {
-        const style = super.getNodeStyle()
-        style.fill = '#f6ffed'
-        style.stroke = '#52c41a'
-        style.strokeWidth = 2
-        return style
-      }
-
-      getTextStyle() {
-        const style = super.getTextStyle()
-        style.fontSize = 14
-        style.fill = '#262626'
-        return style
+      protected getCustomNodeStyle(): Record<string, any> {
+        return {
+          fill: '#f6ffed',
+          stroke: '#52c41a'
+        }
       }
     }
   })
@@ -38,32 +29,22 @@ export const registerCustomNodes = (lf: LogicFlow) => {
   lf.register({
     type: 'process',
     view: RectNode,
-    model: class ProcessNodeModel extends RectNodeModel {
-      initNodeData(data: any) {
-        super.initNodeData(data)
-        this.width = 140
-        this.height = 80
-        this.radius = 8
-        this.text = data.text || '处理'
-        this.properties = {
-          data: data.properties?.data || '',
-          operation: data.properties?.operation || 'identity'
+    model: class ProcessNodeModel extends BaseNodeModel {
+      protected getDefaultText(): string {
+        return '处理'
+      }
+
+      protected getDefaultProperties(): Record<string, any> {
+        return {
+          operation: 'identity'
         }
       }
 
-      getNodeStyle() {
-        const style = super.getNodeStyle()
-        style.fill = '#e6f7ff'
-        style.stroke = '#1890ff'
-        style.strokeWidth = 2
-        return style
-      }
-
-      getTextStyle() {
-        const style = super.getTextStyle()
-        style.fontSize = 14
-        style.fill = '#262626'
-        return style
+      protected getCustomNodeStyle(): Record<string, any> {
+        return {
+          fill: '#e6f7ff',
+          stroke: '#1890ff'
+        }
       }
     }
   })
@@ -71,31 +52,16 @@ export const registerCustomNodes = (lf: LogicFlow) => {
   lf.register({
     type: 'output',
     view: RectNode,
-    model: class OutputNodeModel extends RectNodeModel {
-      initNodeData(data: any) {
-        super.initNodeData(data)
-        this.width = 140
-        this.height = 80
-        this.radius = 8
-        this.text = data.text || '输出'
-        this.properties = {
-          data: data.properties?.data || ''
+    model: class OutputNodeModel extends BaseNodeModel {
+      protected getDefaultText(): string {
+        return '输出'
+      }
+
+      protected getCustomNodeStyle(): Record<string, any> {
+        return {
+          fill: '#f9f0ff',
+          stroke: '#722ed1'
         }
-      }
-
-      getNodeStyle() {
-        const style = super.getNodeStyle()
-        style.fill = '#f9f0ff'
-        style.stroke = '#722ed1'
-        style.strokeWidth = 2
-        return style
-      }
-
-      getTextStyle() {
-        const style = super.getTextStyle()
-        style.fontSize = 14
-        style.fill = '#262626'
-        return style
       }
     }
   })
@@ -103,31 +69,22 @@ export const registerCustomNodes = (lf: LogicFlow) => {
   lf.register({
     type: 'condition',
     view: DiamondNode,
-    model: class ConditionNodeModel extends DiamondNodeModel {
-      initNodeData(data: any) {
-        super.initNodeData(data)
-        ;(this as any).width = 120
-        ;(this as any).height = 80
-        this.text = data.text || '条件'
-        this.properties = {
-          data: data.properties?.data || '',
-          condition: data.properties?.condition || 'true'
+    model: class ConditionNodeModel extends BaseDiamondNodeModel {
+      protected getDefaultText(): string {
+        return '条件'
+      }
+
+      protected getDefaultProperties(): Record<string, any> {
+        return {
+          condition: 'true'
         }
       }
 
-      getNodeStyle() {
-        const style = super.getNodeStyle()
-        style.fill = '#fff7e6'
-        style.stroke = '#fa8c16'
-        style.strokeWidth = 2
-        return style
-      }
-
-      getTextStyle() {
-        const style = super.getTextStyle()
-        style.fontSize = 14
-        style.fill = '#262626'
-        return style
+      protected getCustomNodeStyle(): Record<string, any> {
+        return {
+          fill: '#fff7e6',
+          stroke: '#fa8c16'
+        }
       }
     }
   })
