@@ -4,6 +4,8 @@
   import { DndPanel, SelectionSelect } from '@logicflow/extension'
   import '@logicflow/extension/dist/index.css'
   import { registerCustomNodes } from '@/nodes/customNodes'
+  import { Button } from '@/components/ui/button'
+  import { Save, Upload, Trash2, Play, ZoomIn, ZoomOut, Maximize, MinusSquare, ChevronRight, ChevronDown } from 'lucide-vue-next'
 
   const emit = defineEmits<{
     'node-select': [node: any]
@@ -245,40 +247,40 @@
   <div class="flex flex-col h-screen bg-gray-100">
     <div class="flex items-center p-3 bg-white border-b border-gray-200 gap-3 flex-shrink-0 flex-wrap">
       <div class="flex gap-2 pr-3 border-r border-gray-200">
-        <button @click="handleSave" class="flex items-center gap-1.5 px-4 py-2 bg-white border border-gray-300 rounded text-sm text-gray-800 hover:bg-gray-50 hover:border-blue-500 hover:text-blue-600 transition-colors" title="保存流程">
-          <span>💾</span>
+        <Button variant="outline" size="sm" @click="handleSave" class="gap-1.5" title="保存流程">
+          <Save class="h-4 w-4" />
           <span>保存</span>
-        </button>
-        <button @click="handleLoad" class="flex items-center gap-1.5 px-4 py-2 bg-white border border-gray-300 rounded text-sm text-gray-800 hover:bg-gray-50 hover:border-blue-500 hover:text-blue-600 transition-colors" title="加载流程">
-          <span>📂</span>
+        </Button>
+        <Button variant="outline" size="sm" @click="handleLoad" class="gap-1.5" title="加载流程">
+          <Upload class="h-4 w-4" />
           <span>加载</span>
-        </button>
-        <button @click="handleClear" class="flex items-center gap-1.5 px-4 py-2 bg-white border border-gray-300 rounded text-sm text-gray-800 hover:bg-gray-50 hover:border-blue-500 hover:text-blue-600 transition-colors" title="清空画布">
-          <span>🗑️</span>
+        </Button>
+        <Button variant="outline" size="sm" @click="handleClear" class="gap-1.5" title="清空画布">
+          <Trash2 class="h-4 w-4" />
           <span>清空</span>
-        </button>
+        </Button>
       </div>
       <div class="flex gap-2 pr-3 border-r border-gray-200">
-        <button @click="handleRun" class="flex items-center gap-1.5 px-4 py-2 bg-blue-600 border border-blue-600 rounded text-sm text-white hover:bg-blue-500 hover:border-blue-500 transition-colors" title="运行流程">
-          <span>▶️</span>
+        <Button variant="default" size="sm" @click="handleRun" class="gap-1.5" title="运行流程">
+          <Play class="h-4 w-4" />
           <span>运行</span>
-        </button>
+        </Button>
       </div>
       <div class="flex gap-2 pr-3 border-r border-gray-200">
-        <button @click="handleZoomIn" class="flex items-center gap-1.5 px-4 py-2 bg-white border border-gray-300 rounded text-sm text-gray-800 hover:bg-gray-50 hover:border-blue-500 hover:text-blue-600 transition-colors" title="放大">
-          <span>🔍+</span>
-        </button>
-        <button @click="handleZoomOut" class="flex items-center gap-1.5 px-4 py-2 bg-white border border-gray-300 rounded text-sm text-gray-800 hover:bg-gray-50 hover:border-blue-500 hover:text-blue-600 transition-colors" title="缩小">
-          <span>🔍-</span>
-        </button>
-        <button @click="handleFitView" class="flex items-center gap-1.5 px-4 py-2 bg-white border border-gray-300 rounded text-sm text-gray-800 hover:bg-gray-50 hover:border-blue-500 hover:text-blue-600 transition-colors" title="适应视图">
-          <span>⛶</span>
-        </button>
+        <Button variant="outline" size="icon-sm" @click="handleZoomIn" class="" title="放大">
+          <ZoomIn class="h-4 w-4" />
+        </Button>
+        <Button variant="outline" size="icon-sm" @click="handleZoomOut" class="" title="缩小">
+          <ZoomOut class="h-4 w-4" />
+        </Button>
+        <Button variant="outline" size="icon-sm" @click="handleFitView" class="" title="适应视图">
+          <Maximize class="h-4 w-4" />
+        </Button>
       </div>
       <div class="flex gap-2">
-        <button @click="handleDeleteSelected" class="flex items-center gap-1.5 px-4 py-2 bg-white border border-gray-300 rounded text-sm text-gray-800 hover:bg-gray-50 hover:border-blue-500 hover:text-blue-600 transition-colors" title="删除选中">
-          <span>🗑️</span>
-        </button>
+        <Button variant="outline" size="icon-sm" @click="handleDeleteSelected" class="" title="删除选中">
+          <MinusSquare class="h-4 w-4" />
+        </Button>
       </div>
     </div>
 

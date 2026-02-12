@@ -1,6 +1,9 @@
 <script setup lang="ts">
   import LogicFlow from '@logicflow/core'
   import FlowEditor from '@/components/FlowEditor.vue'
+  import { Button } from '@/components/ui/button'
+  import { Input } from '@/components/ui/input'
+  import { X, Trash2, Play, Save, Upload, Settings, LogOut, ChevronRight, ChevronDown } from 'lucide-vue-next'
 
   const lf = ref<LogicFlow | null>(null)
   const isRunning = ref(false)
@@ -163,16 +166,18 @@
     <div v-if="selectedNode" class="fixed right-5 top-5 w-72 bg-white rounded-lg shadow-lg z-50">
       <div class="flex justify-between items-center p-3 border-b border-gray-200 bg-gray-50 rounded-t-lg">
         <h3 class="m-0 text-sm font-semibold text-gray-800">节点属性</h3>
-        <button @click="selectedNode = null" class="bg-transparent border-0 text-2xl cursor-pointer text-gray-400 p-0 w-6 h-6 flex items-center justify-center hover:text-gray-800">×</button>
+        <Button variant="ghost" size="icon" @click="selectedNode = null" class="h-8 w-8 p-0">
+          <X class="h-4 w-4 text-gray-500" />
+        </Button>
       </div>
       <div class="p-4 overflow-y-auto">
         <div class="mb-4">
           <label class="block mb-2 text-sm font-medium text-gray-600">节点名称</label>
-          <input v-model="selectedNodeText" type="text" @input="selectedNode && lf?.updateText(selectedNode.id, selectedNodeText)" class="w-full px-3 py-2 border border-gray-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+          <Input v-model="selectedNodeText" @input="selectedNode && lf?.updateText(selectedNode.id, selectedNodeText)" placeholder="输入节点名称" />
         </div>
         <div v-if="selectedNode.type === 'input' || selectedNode.type === 'process'" class="mb-4">
           <label class="block mb-2 text-sm font-medium text-gray-600">输入数据</label>
-          <input v-model="selectedNode.properties.data" type="text" @input="selectedNode && lf?.setProperties(selectedNode.id, selectedNode.properties)" class="w-full px-3 py-2 border border-gray-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+          <Input v-model="selectedNode.properties.data" @input="selectedNode && lf?.setProperties(selectedNode.id, selectedNode.properties)" placeholder="输入数据" />
         </div>
         <div v-if="selectedNode.type === 'process'" class="mb-4">
           <label class="block mb-2 text-sm font-medium text-gray-600">处理操作</label>
@@ -186,13 +191,7 @@
         </div>
         <div v-if="selectedNode.type === 'condition'" class="mb-4">
           <label class="block mb-2 text-sm font-medium text-gray-600">条件表达式 (使用 ${data} 引用数据)</label>
-          <input
-            v-model="selectedNode.properties.condition"
-            type="text"
-            placeholder='${data} === "hello"'
-            @input="selectedNode && lf?.setProperties(selectedNode.id, selectedNode.properties)"
-            class="w-full px-3 py-2 border border-gray-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-          />
+          <Input v-model="selectedNode.properties.condition" placeholder='${data} === "hello"' @input="selectedNode && lf?.setProperties(selectedNode.id, selectedNode.properties)" />
         </div>
       </div>
     </div>
@@ -200,7 +199,10 @@
     <div class="fixed right-5 bottom-5 w-96 h-72 bg-white rounded-lg shadow-lg z-50 flex flex-col">
       <div class="flex justify-between items-center p-3 border-b border-gray-200 bg-gray-50 rounded-t-lg">
         <h3 class="m-0 text-sm font-semibold text-gray-800">执行日志</h3>
-        <button @click="handleClearLog" class="bg-white border border-gray-300 px-3 py-1 rounded text-xs text-gray-600 hover:text-blue-600 hover:border-blue-500">清空</button>
+        <Button variant="secondary" size="sm" @click="handleClearLog" class="text-xs">
+          <Trash2 class="h-3 w-3 mr-1" />
+          清空
+        </Button>
       </div>
       <div class="p-4 overflow-y-auto">
         <div v-if="isRunning" class="text-center p-3 bg-blue-50 text-blue-600 rounded mb-3 text-sm">正在执行...</div>
