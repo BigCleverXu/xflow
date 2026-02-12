@@ -1,4 +1,4 @@
-import { NodeConfig } from '@logicflow/core'
+import type NodeConfig from '@logicflow/core'
 /**
  * 节点类型枚举
  */

@@ -1,4 +1,4 @@
-import { EdgeConfig } from '@logicflow/core';
+import type EdgeConfig from '@logicflow/core';
 
 /**
  * 边类型枚举

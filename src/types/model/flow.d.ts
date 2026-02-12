@@ -1,4 +1,4 @@
-import { Node, Edge } from '@logicflow/core';
+import type { Node, Edge } from '@logicflow/core'
 
 /**
  * 流程图配置选项
@@ -7,27 +7,27 @@ export interface FlowOptions {
   /**
    * 流程图容器ID
    */
-  container: string;
+  container: string
   /**
    * 流程图宽度
    */
-  width?: number;
+  width?: number
   /**
    * 流程图高度
    */
-  height?: number;
+  height?: number
   /**
    * 是否开启网格
    */
-  grid?: boolean;
+  grid?: boolean
   /**
    * 是否开启缩放
    */
-  zoom?: boolean;
+  zoom?: boolean
   /**
    * 是否开启拖拽
    */
-  drag?: boolean;
+  drag?: boolean
 }
 
 /**
@@ -37,11 +37,11 @@ export interface FlowData {
   /**
    * 节点列表
    */
-  nodes: Node[];
+  nodes: Node[]
   /**
    * 边列表
    */
-  edges: Edge[];
+  edges: Edge[]
 }
 
 /**
@@ -51,19 +51,19 @@ export interface FlowState {
   /**
    * 流程图是否加载中
    */
-  loading: boolean;
+  loading: boolean
   /**
    * 流程图数据
    */
-  data: FlowData;
+  data: FlowData
   /**
    * 当前选中的节点ID
    */
-  selectedNodeId: string | null;
+  selectedNodeId: string | null
   /**
    * 当前选中的边ID
    */
-  selectedEdgeId: string | null;
+  selectedEdgeId: string | null
 }
 
 /**
@@ -113,7 +113,7 @@ export enum FlowActionType {
   /**
    * 设置加载状态
    */
-  SET_LOADING = 'SET_LOADING',
+  SET_LOADING = 'SET_LOADING'
 }
 
 /**
@@ -130,4 +130,4 @@ export type FlowAction =
   | { type: FlowActionType.SELECT_NODE; payload: string | null }
   | { type: FlowActionType.SELECT_EDGE; payload: string | null }
   | { type: FlowActionType.DESELECT }
-  | { type: FlowActionType.SET_LOADING; payload: boolean };
+  | { type: FlowActionType.SET_LOADING; payload: boolean }
