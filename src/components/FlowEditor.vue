@@ -22,11 +22,6 @@
   const edgeCount = ref(0)
 
   const nodeTypes = [
-    // 基础节点
-    { type: 'input', label: '输入节点', icon: Inbox, color: '#52c41a' },
-    { type: 'process', label: '处理节点', icon: Cog, color: '#1890ff' },
-    { type: 'output', label: '输出节点', icon: ArrowUpFromLine, color: '#722ed1' },
-    { type: 'condition', label: '条件节点', icon: HelpCircle, color: '#fa8c16' },
     // 输入节点
     { type: 'http-input', label: 'HTTP输入', icon: Inbox, color: '#52c41a' },
     { type: 'mqtt-input', label: 'MQTT订阅', icon: Inbox, color: '#52c41a' },
