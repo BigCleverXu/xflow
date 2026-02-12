@@ -1,3 +1,10 @@
+/*
+ * @Author: xyj
+ * @Date: 2026-02-12 16:00:46
+ * @LastEditors: xyj
+ * @LastEditTime: 2026-02-12 16:16:57
+ * @Description: 文件说明
+ */
 import LogicFlow from '@logicflow/core'
 import { BaseNodeModel } from './base/BaseNodeModel'
 
@@ -5,9 +12,7 @@ import { BaseNodeModel } from './base/BaseNodeModel'
 export interface NodeConfig {
   type: string
   view: any
-  model: {
-    new (props: any): BaseNodeModel
-  }
+  model: BaseNodeModel & any
   category: string
   description?: string
 }
