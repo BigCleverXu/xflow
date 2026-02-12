@@ -1,4 +1,24 @@
-import type { Node, Edge } from '@logicflow/core'
+// 从 @logicflow/core 导入正确的类型
+import type { LogicFlow } from '@logicflow/core'
+
+// 定义流程图所需的类型
+export interface Node {
+  id: string
+  type: string
+  x: number
+  y: number
+  text?: string
+  properties?: Record<string, any>
+}
+
+export interface Edge {
+  id: string
+  sourceNodeId: string
+  targetNodeId: string
+  type?: string
+  text?: string
+  properties?: Record<string, any>
+}
 
 /**
  * 流程图配置选项

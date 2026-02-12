@@ -97,7 +97,36 @@
 
     registerAllNodes(lf)
 
-    lf.render({})
+    // 默认渲染开始节点和结束节点
+    const defaultData = {
+      nodes: [
+        {
+          id: 'start-node-' + Date.now(),
+          type: 'start-node',
+          x: 150,
+          y: 200,
+          text: '开始',
+          properties: {
+            data: '',
+            text: '开始'
+          }
+        },
+        {
+          id: 'end-node-' + Date.now(),
+          type: 'end-node',
+          x: 1000,
+          y: 200,
+          text: '结束',
+          properties: {
+            data: '',
+            text: '结束'
+          }
+        }
+      ],
+      edges: []
+    }
+
+    lf.render(defaultData)
 
     lf.on('node:click', ({ data }) => {
       emit('node-select', data)
@@ -323,12 +352,6 @@
       </div>
 
       <div ref="containerRef" @drop="handleDrop" @dragover="handleDragOver" class="flex-1 relative overflow-hidden bg-gray-50"></div>
-      <div v-if="nodeCount === 0" class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-center text-gray-400 pointer-events-none" style="margin-left: 192px">
-        <div class="flex flex-col items-center gap-4">
-          <BarChart class="h-24 w-24 opacity-50" />
-          <p class="text-sm m-0">从左侧拖拽节点到此处开始创建流程</p>
-        </div>
-      </div>
     </div>
 
     <div class="flex items-center p-2 bg-white border-t border-gray-200 text-xs text-gray-600 flex-shrink-0 gap-6 flex-wrap">

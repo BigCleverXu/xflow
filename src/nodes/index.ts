@@ -9,6 +9,7 @@ import LogicFlow from '@logicflow/core'
 import { nodeRegistry } from './registry'
 
 // Import all node files to register them with the registry
+import './base'
 import './input'
 import './output'
 import './process'
