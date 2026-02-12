@@ -6,7 +6,6 @@
   import { Textarea } from '@/components/ui/textarea'
   import { Switch } from '@/components/ui/switch'
   import { Label } from '@/components/ui/label'
-  import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
   import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
   import { ChevronDown, ChevronUp, X } from 'lucide-vue-next'
 

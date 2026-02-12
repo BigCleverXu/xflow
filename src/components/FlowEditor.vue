@@ -5,7 +5,7 @@
   import '@logicflow/extension/dist/index.css'
   import { registerAllNodes } from '@/nodes'
   import { Button } from '@/components/ui/button'
-  import { Save, Upload, Trash2, Play, ZoomIn, ZoomOut, Maximize, MinusSquare, ChevronRight, ChevronDown, Inbox, Cog, ArrowUpFromLine, HelpCircle, BarChart } from 'lucide-vue-next'
+  import { Save, Upload, Trash2, Play, ZoomIn, ZoomOut, Maximize, MinusSquare, Inbox, Cog, ArrowUpFromLine, HelpCircle, BarChart } from 'lucide-vue-next'
 
   const emit = defineEmits<{
     'node-select': [node: any]
