@@ -6,7 +6,7 @@
   import { registerAllNodes } from '@/nodes'
   import { Button } from '@/components/ui/button'
   import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog'
-  import { Save, Upload, Trash2, Play, ZoomIn, ZoomOut, Maximize, MinusSquare, Inbox, Cog, ArrowUpFromLine, HelpCircle, BarChart, FileText } from 'lucide-vue-next'
+  import { Save, Upload, Trash2, Play, ZoomIn, ZoomOut, Maximize, MinusSquare, Inbox, Cog, ArrowUpFromLine, HelpCircle, BarChart, FileText, Square } from 'lucide-vue-next'
   import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
   import LogPanel from './LogPanel.vue'
   import LogDrawer from './LogDrawer.vue'
@@ -27,6 +27,7 @@
   const edgeCount = ref(0)
   const showLogPanel = ref(false)
   const isClearDialogOpen = ref(false)
+  const isSelectionMode = ref(false)
   const { stats, info, error } = useLogs()
 
   const nodeGroups = [
@@ -107,6 +108,9 @@
           color: '#e0e0e0',
           thickness: 1
         }
+      },
+      tools: {
+        select: true
       },
       keyboard: {
         enabled: true
@@ -207,6 +211,16 @@
     lf.on('blank:click', () => {
       emit('node-select', null)
       updateStatus('就绪')
+    })
+
+    lf.on('selection:selected', ({ elements }) => {
+      const nodeCount = elements.nodes ? elements.nodes.length : 0
+      const edgeCount = elements.edges ? elements.edges.length : 0
+      updateStatus(`已选中 ${nodeCount} 个节点和 ${edgeCount} 条连线`)
+    })
+
+    lf.on('selection:clear', () => {
+      updateStatus('选择已清除')
     })
 
     lfInstance.value = lf
@@ -335,6 +349,27 @@
     }
   }
 
+  const handleCopySelected = () => {
+    const elements = lfInstance.value?.getSelectElements(true)
+    if (elements && elements.nodes.length > 0) {
+      // 复制选中的节点和连线
+      const newElements = elements.nodes.map(node => ({
+        ...node,
+        id: `${node.id}-copy-${Date.now()}`,
+        x: node.x + 20,
+        y: node.y + 20
+      }))
+      
+      // 添加复制的节点
+      newElements.forEach(node => {
+        lfInstance.value?.addNode(node)
+      })
+      
+      updateCounts()
+      updateStatus('已复制选中元素')
+    }
+  }
+
   onMounted(() => {
     initLogicFlow()
     window.addEventListener('resize', handleResize)
@@ -355,6 +390,22 @@
 
   const toggleLogPanel = () => {
     showLogPanel.value = !showLogPanel.value
+  }
+
+  const toggleSelectionMode = () => {
+    isSelectionMode.value = !isSelectionMode.value
+    if (lfInstance.value) {
+      if (isSelectionMode.value) {
+        // 启用框选模式
+        lfInstance.value.openSelectionSelect()
+        updateStatus('框选模式已激活')
+      } else {
+        // 禁用框选模式
+        lfInstance.value.closeSelectionSelect()
+        updateStatus('框选模式已关闭')
+        lfInstance.value.clearSelectElements()
+      }
+    }
   }
 </script>
 
@@ -409,6 +460,19 @@
       <div class="flex gap-2">
         <Button variant="outline" size="icon-sm" @click="handleDeleteSelected" class="" title="删除选中">
           <MinusSquare class="h-4 w-4" />
+        </Button>
+      </div>
+      <div class="flex gap-2 border-l border-gray-200 pl-3">
+        <Button 
+          variant="outline" 
+          size="sm" 
+          @click="toggleSelectionMode" 
+          class="gap-1.5" 
+          :class="{ 'bg-blue-50 border-blue-500': isSelectionMode }"
+          title="框选模式"
+        >
+          <Square class="h-4 w-4" :class="{ 'text-blue-500': isSelectionMode }" />
+          <span :class="{ 'text-blue-500': isSelectionMode }">框选</span>
         </Button>
       </div>
       <div class="flex gap-2 border-l border-gray-200 pl-3">
