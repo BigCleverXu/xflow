@@ -1,10 +1,10 @@
 import { ref, computed } from 'vue'
-import type { LogEntry, LogLevel, LogFilter, LogStats } from '@/types/model/log'
+import type { LogEntry, LogLevel, LogFilter, LogStats, LogEntryDetails } from '@/types/model/log'
 
 const logs = ref<LogEntry[]>([])
 
 export function useLogs() {
-  const addLog = (level: LogLevel, message: string, details?: Record<string, any>) => {
+  const addLog = (level: LogLevel, message: string, details?: LogEntryDetails) => {
     const entry: LogEntry = {
       id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
       timestamp: new Date(),
@@ -19,19 +19,19 @@ export function useLogs() {
     }
   }
 
-  const info = (message: string, details?: Record<string, any>) => {
+  const info = (message: string, details?: LogEntryDetails) => {
     addLog('INFO', message, details)
   }
 
-  const warning = (message: string, details?: Record<string, any>) => {
+  const warning = (message: string, details?: LogEntryDetails) => {
     addLog('WARNING', message, details)
   }
 
-  const error = (message: string, details?: Record<string, any>) => {
+  const error = (message: string, details?: LogEntryDetails) => {
     addLog('ERROR', message, details)
   }
 
-  const debug = (message: string, details?: Record<string, any>) => {
+  const debug = (message: string, details?: LogEntryDetails) => {
     addLog('DEBUG', message, details)
   }
 
@@ -51,6 +51,14 @@ export function useLogs() {
     if (filter.value.search) {
       const searchLower = filter.value.search.toLowerCase()
       result = result.filter(log => log.message.toLowerCase().includes(searchLower) || log.level.toLowerCase().includes(searchLower))
+    }
+
+    if (filter.value.nodeId) {
+      result = result.filter(log => log.details?.nodeId === filter.value.nodeId)
+    }
+
+    if (filter.value.nodeType) {
+      result = result.filter(log => log.details?.nodeType === filter.value.nodeType)
     }
 
     return result
@@ -76,6 +84,14 @@ export function useLogs() {
     filter.value.search = search
   }
 
+  const setNodeIdFilter = (nodeId?: string) => {
+    filter.value.nodeId = nodeId
+  }
+
+  const setNodeTypeFilter = (nodeType?: string) => {
+    filter.value.nodeType = nodeType
+  }
+
   const formatTimestamp = (date: Date): string => {
     const year = date.getFullYear()
     const month = String(date.getMonth() + 1).padStart(2, '0')
@@ -86,6 +102,14 @@ export function useLogs() {
     const milliseconds = String(date.getMilliseconds()).padStart(3, '0')
 
     return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}.${milliseconds}`
+  }
+
+  const getLogsByNodeId = (nodeId: string): LogEntry[] => {
+    return logs.value.filter(log => log.details?.nodeId === nodeId)
+  }
+
+  const getLogsByNodeType = (nodeType: string): LogEntry[] => {
+    return logs.value.filter(log => log.details?.nodeType === nodeType)
   }
 
   return {
@@ -102,6 +126,10 @@ export function useLogs() {
     setFilter,
     setLevelFilter,
     setSearchFilter,
-    formatTimestamp
+    setNodeIdFilter,
+    setNodeTypeFilter,
+    formatTimestamp,
+    getLogsByNodeId,
+    getLogsByNodeType
   }
 }
