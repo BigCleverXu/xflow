@@ -1,15 +1,87 @@
 import { RectNodeModel, DiamondNodeModel } from '@logicflow/core'
+import type { Point } from '@logicflow/core'
+
+/**
+ * 锚点类型定义
+ */
+export type AnchorType = 'input' | 'output'
+
+/**
+ * 扩展的锚点配置
+ */
+export interface ExtendedAnchorConfig {
+  x: number
+  y: number
+  id: string
+  type?: AnchorType
+  [key: string]: unknown
+}
 
 /**
  * 基础节点模型类
  * 提供通用核心功能和属性，使其他节点类型能够通过继承机制实现功能复用
+ * 默认提供左右两个连接点，符合 Node-RED 风格
  */
 export class BaseNodeModel extends RectNodeModel {
+  /**
+   * 获取默认锚点配置
+   * 默认只在左右两侧显示连接点，符合 Node-RED 风格
+   * @returns 锚点配置数组
+   */
+  getDefaultAnchor(): ExtendedAnchorConfig[] {
+    const { x, y, width, id } = this
+    return [
+      {
+        x: x - width / 2,
+        y: y,
+        id: `${id}_input`,
+        type: 'input'
+      },
+      {
+        x: x + width / 2,
+        y: y,
+        id: `${id}_output`,
+        type: 'output'
+      }
+    ]
+  }
+
+  /**
+   * 获取锚点样式
+   * @param anchorInfo 锚点信息
+   * @returns 锚点样式
+   */
+  getAnchorStyle(anchorInfo?: Point): Record<string, any> {
+    return {
+      r: 6,
+      fill: '#fff',
+      stroke: '#1890ff',
+      strokeWidth: 2,
+      hover: {
+        r: 8,
+        fill: '#1890ff',
+        fillOpacity: 0.5
+      }
+    }
+  }
+
+  /**
+   * 获取锚点连接线样式
+   * @param anchorInfo 锚点信息
+   * @returns 连接线样式
+   */
+  getAnchorLineStyle(anchorInfo?: Point): Record<string, any> {
+    return {
+      stroke: '#1890ff',
+      strokeWidth: 2,
+      strokeDasharray: '3,3'
+    }
+  }
+
   /**
    * 节点创建时的生命周期钩子
    */
   onCreate() {
-    // 子类可以重写此方法以实现节点创建时的自定义逻辑
     this.emit('node:create', this)
   }
 
@@ -205,13 +277,68 @@ export class BaseNodeModel extends RectNodeModel {
 /**
  * 基础菱形节点模型类
  * 用于条件判断等菱形节点
+ * 默认提供左右两个连接点，符合 Node-RED 风格
  */
 export class BaseDiamondNodeModel extends DiamondNodeModel {
+  /**
+   * 获取默认锚点配置
+   * 默认只在左右两侧显示连接点，符合 Node-RED 风格
+   * @returns 锚点配置数组
+   */
+  getDefaultAnchor(): ExtendedAnchorConfig[] {
+    const { x, y, rx, id } = this
+    return [
+      {
+        x: x - rx,
+        y: y,
+        id: `${id}_input`,
+        type: 'input'
+      },
+      {
+        x: x + rx,
+        y: y,
+        id: `${id}_output`,
+        type: 'output'
+      }
+    ]
+  }
+
+  /**
+   * 获取锚点样式
+   * @param anchorInfo 锚点信息
+   * @returns 锚点样式
+   */
+  getAnchorStyle(anchorInfo?: Point): Record<string, any> {
+    return {
+      r: 6,
+      fill: '#fff',
+      stroke: '#fa8c16',
+      strokeWidth: 2,
+      hover: {
+        r: 8,
+        fill: '#fa8c16',
+        fillOpacity: 0.5
+      }
+    }
+  }
+
+  /**
+   * 获取锚点连接线样式
+   * @param anchorInfo 锚点信息
+   * @returns 连接线样式
+   */
+  getAnchorLineStyle(anchorInfo?: Point): Record<string, any> {
+    return {
+      stroke: '#fa8c16',
+      strokeWidth: 2,
+      strokeDasharray: '3,3'
+    }
+  }
+
   /**
    * 节点创建时的生命周期钩子
    */
   onCreate() {
-    // 子类可以重写此方法以实现节点创建时的自定义逻辑
     this.emit('node:create', this)
   }
 

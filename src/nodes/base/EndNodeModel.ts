@@ -1,10 +1,27 @@
-import { BaseNodeModel } from './BaseNodeModel'
+import { BaseNodeModel, type ExtendedAnchorConfig } from './BaseNodeModel'
 
 /**
  * 结束节点模型类
- * 作为流程的终点
+ * 作为流程的终点，只有左侧输入连接点
  */
 export class EndNodeModel extends BaseNodeModel {
+  /**
+   * 获取默认锚点配置
+   * 结束节点只有左侧输入连接点
+   * @returns 锚点配置数组
+   */
+  getDefaultAnchor(): ExtendedAnchorConfig[] {
+    const { x, y, width, id } = this
+    return [
+      {
+        x: x - width / 2,
+        y: y,
+        id: `${id}_input`,
+        type: 'input'
+      }
+    ]
+  }
+
   /**
    * 获取默认节点文本
    * @returns 默认文本
@@ -29,7 +46,6 @@ export class EndNodeModel extends BaseNodeModel {
    * @param data 节点数据
    */
   initNodeData(data: any) {
-    // 如果有文本属性，使用传入的文本
     if (data.text) {
       this.properties.text = data.text
     }
