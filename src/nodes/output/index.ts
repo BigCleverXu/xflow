@@ -14,8 +14,9 @@ nodeRegistry.registerNode({
     protected getDefaultProperties(): Record<string, any> {
       return {
         method: 'GET',
-        url: 'http://localhost:1880/api',
+        url: 'https://jsonplaceholder.typicode.com/todos/1',
         headers: '{}',
+        body: '',
         timeout: 5000
       }
     }

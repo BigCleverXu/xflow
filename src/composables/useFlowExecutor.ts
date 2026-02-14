@@ -2,6 +2,7 @@ import { ref, type Ref } from 'vue'
 import { useFlowAnimation, type LogicFlowInstance } from './useFlowAnimation'
 import { useLogStore } from '@/stores/log'
 import { useExecutionStore, type ExecutionPath } from '@/stores/execution'
+import { executeNode, type NodeExecutionContext, type NodeExecutionResult } from '@/nodes/executors'
 
 export interface FlowExecutorOptions {
   lf: Ref<LogicFlowInstance | null>
@@ -124,7 +125,7 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
     executionStore.recordExecution(nodeId, status, edgeId)
   }
 
-  const executeNode = async (
+  const executeFlowNode = async (
     node: ExecutionNode,
     nodeMap: Map<string, ExecutionNode>,
     edgeMap: Map<string, string[]>,
@@ -141,129 +142,26 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
 
     recordExecution(node.id, 'started')
 
-    let outputData = nodeData.properties?.data || ''
+    const inputData = nodeData.properties?.data
+
+    const context: NodeExecutionContext = {
+      nodeId: nodeData.id,
+      nodeType: nodeData.type,
+      nodeText: getNodeText(nodeData),
+      properties: nodeData.properties || {},
+      inputData,
+    }
 
     try {
-      switch (nodeData.type) {
-        case 'start-node':
-          info(`开始节点 ${getNodeText(nodeData)}: 流程开始`, { nodeId: node.id, nodeType: nodeData.type })
-          break
-        case 'end-node':
-          info(`结束节点 ${getNodeText(nodeData)}: 流程结束`, { nodeId: node.id, nodeType: nodeData.type })
-          break
+      const result: NodeExecutionResult = await executeNode(context)
 
-        case 'http-input':
-          const httpMethod = nodeData.properties?.method || 'GET'
-          const httpPath = nodeData.properties?.path || '/api/data'
-          info(`HTTP输入节点 ${getNodeText(nodeData)}: ${httpMethod} ${httpPath}`, { nodeId: node.id, nodeType: nodeData.type })
-          outputData = { method: httpMethod, path: httpPath, data: outputData }
-          break
-        case 'mqtt-input':
-          const mqttBroker = nodeData.properties?.broker || 'mqtt://localhost:1883'
-          const mqttTopic = nodeData.properties?.topic || 'sensors/#'
-          info(`MQTT订阅节点 ${getNodeText(nodeData)}: ${mqttBroker} ${mqttTopic}`, { nodeId: node.id, nodeType: nodeData.type })
-          outputData = { broker: mqttBroker, topic: mqttTopic, data: outputData }
-          break
-        case 'inject-input':
-          const interval = nodeData.properties?.interval || 1000
-          info(`定时器节点 ${getNodeText(nodeData)}: 间隔 ${interval}ms`, { nodeId: node.id, nodeType: nodeData.type })
-          outputData = { interval, timestamp: new Date().toISOString(), data: outputData }
-          break
-
-        case 'http-request':
-          const reqMethod = nodeData.properties?.method || 'GET'
-          const reqUrl = nodeData.properties?.url || 'http://localhost:1880/api'
-          info(`HTTP请求节点 ${getNodeText(nodeData)}: ${reqMethod} ${reqUrl}`, { nodeId: node.id, nodeType: nodeData.type })
-          outputData = { method: reqMethod, url: reqUrl, data: outputData }
-          break
-        case 'mqtt-output':
-          const pubBroker = nodeData.properties?.broker || 'mqtt://localhost:1883'
-          const pubTopic = nodeData.properties?.topic || 'commands/'
-          info(`MQTT发布节点 ${getNodeText(nodeData)}: ${pubBroker} ${pubTopic}`, { nodeId: node.id, nodeType: nodeData.type })
-          outputData = { broker: pubBroker, topic: pubTopic, data: outputData }
-          break
-        case 'debug-output':
-          const format = nodeData.properties?.format || 'auto'
-          info(`调试输出节点 ${getNodeText(nodeData)}: ${format} -> ${JSON.stringify(outputData)}`, { nodeId: node.id, nodeType: nodeData.type })
-          break
-
-        case 'function-process':
-          const funcCode = nodeData.properties?.function || 'return msg.payload'
-          info(`函数处理节点 ${getNodeText(nodeData)}: 执行函数`, { nodeId: node.id, nodeType: nodeData.type })
-          try {
-            const func = new Function('msg', funcCode)
-            outputData = func({ payload: outputData })
-          } catch (err) {
-            error(`函数处理节点 ${getNodeText(nodeData)}: 执行错误 - ${err}`, { nodeId: node.id, nodeType: nodeData.type })
-          }
-          break
-        case 'template-process':
-          const template = nodeData.properties?.template || '{{msg.payload}}'
-          info(`模板处理节点 ${getNodeText(nodeData)}: 应用模板`, { nodeId: node.id, nodeType: nodeData.type })
-          outputData = template.replace(/\{\{msg\.payload\}\}/g, String(outputData))
-          break
-        case 'convert-process':
-          const convertOperation = nodeData.properties?.operation || 'toString'
-          info(`转换处理节点 ${getNodeText(nodeData)}: ${convertOperation}`, { nodeId: node.id, nodeType: nodeData.type })
-          switch (convertOperation) {
-            case 'toString':
-              outputData = String(outputData)
-              break
-            case 'toNumber':
-              outputData = Number(outputData)
-              break
-            case 'toBoolean':
-              outputData = Boolean(outputData)
-              break
-            case 'toJSON':
-              outputData = JSON.stringify(outputData)
-              break
-          }
-          break
-
-        case 'condition-logic':
-          const logicCondition = nodeData.properties?.condition || 'msg.payload'
-          const logicResult = eval(logicCondition.replace(/msg\.payload/g, JSON.stringify(outputData)))
-          info(`条件判断节点 ${getNodeText(nodeData)}: ${logicCondition} -> ${logicResult}`, { nodeId: node.id, nodeType: nodeData.type })
-          outputData = logicResult
-          break
-        case 'switch-logic':
-          const switchProperty = nodeData.properties?.property || 'payload'
-          info(`开关节点 ${getNodeText(nodeData)}: 检查 ${switchProperty}`, { nodeId: node.id, nodeType: nodeData.type })
-          outputData = { property: switchProperty, value: outputData }
-          break
-        case 'delay-logic':
-          const delayTimeout = nodeData.properties?.timeout || 1000
-          info(`延迟节点 ${getNodeText(nodeData)}: 延迟 ${delayTimeout}ms`, { nodeId: node.id, nodeType: nodeData.type })
-          await new Promise(resolve => setTimeout(resolve, delayTimeout))
-          break
-
-        case 'file-storage':
-          const fileOperation = nodeData.properties?.operation || 'read'
-          const filename = nodeData.properties?.filename || '/tmp/data.txt'
-          info(`文件操作节点 ${getNodeText(nodeData)}: ${fileOperation} ${filename}`, { nodeId: node.id, nodeType: nodeData.type })
-          outputData = { operation: fileOperation, filename, data: outputData }
-          break
-        case 'database-storage':
-          const dbType = nodeData.properties?.dbType || 'sqlite'
-          const query = nodeData.properties?.query || 'SELECT * FROM table'
-          info(`数据库节点 ${getNodeText(nodeData)}: ${dbType} -> ${query}`, { nodeId: node.id, nodeType: nodeData.type })
-          outputData = { dbType, query, data: outputData }
-          break
-        case 'context-storage':
-          const contextOperation = nodeData.properties?.operation || 'set'
-          const contextKey = nodeData.properties?.key || 'data'
-          info(`上下文存储节点 ${getNodeText(nodeData)}: ${contextOperation} ${contextKey}`, { nodeId: node.id, nodeType: nodeData.type })
-          outputData = { operation: contextOperation, key: contextKey, value: outputData }
-          break
-
-        default:
-          warning(`未知节点 ${getNodeText(nodeData)}: ${nodeData.type}`, { nodeId: node.id, nodeType: nodeData.type })
-          break
+      if (!result.success) {
+        recordExecution(node.id, 'error')
+        return
       }
 
       nodeData.properties = nodeData.properties || {}
-      nodeData.properties.data = outputData
+      nodeData.properties.data = result.outputData
 
       if (lf.value) {
         lf.value.setProperties(nodeData.id, nodeData.properties)
@@ -292,7 +190,7 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
 
       const nextNode = nodeMap.get(nextNodeId)
       if (nextNode && !nextNode.processed) {
-        await executeNode(nextNode, nodeMap, edgeMap, edgeIdMap)
+        await executeFlowNode(nextNode, nodeMap, edgeMap, edgeIdMap)
       }
 
       if (edgeId) {
@@ -350,7 +248,7 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
 
     try {
       for (const startNode of startNodes) {
-        await executeNode(startNode, nodeMap, edgeMap, edgeIdMap)
+        await executeFlowNode(startNode, nodeMap, edgeMap, edgeIdMap)
       }
 
       const executedNodes = executionPath.value

@@ -58,9 +58,10 @@
       ],
       // HTTP请求节点
       'http-request': [
-        { key: 'method', label: '请求方法', type: 'select', options: ['GET', 'POST', 'PUT', 'DELETE'] },
+        { key: 'method', label: '请求方法', type: 'select', options: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'] },
         { key: 'url', label: 'URL', type: 'text' },
-        { key: 'headers', label: '头部', type: 'textarea' },
+        { key: 'headers', label: '请求头(JSON)', type: 'textarea' },
+        { key: 'body', label: '请求体', type: 'textarea' },
         { key: 'timeout', label: '超时(ms)', type: 'number' }
       ],
       // MQTT发布节点
@@ -87,7 +88,7 @@
       ],
       // 转换处理节点
       'convert-process': [
-        { key: 'operation', label: '操作', type: 'select', options: ['toString', 'toNumber', 'toBoolean', 'toJSON'] },
+        { key: 'operation', label: '操作', type: 'select', options: ['toString', 'toNumber', 'toBoolean', 'toJSON', 'parseJSON'] },
         { key: 'encoding', label: '编码', type: 'select', options: ['utf8', 'ascii', 'base64'] }
       ],
       // 条件判断节点
