@@ -14,6 +14,7 @@ export const useExecutionStore = defineStore('execution', () => {
   const executionPath = ref<ExecutionPath[]>([])
   const error = ref<string | null>(null)
   const lastExecutionTime = ref<number | null>(null)
+  const outputCache = ref<Map<string, any>>(new Map())
 
   const hasError = computed(() => error.value !== null)
   const executedNodeCount = computed(() => 
@@ -26,11 +27,28 @@ export const useExecutionStore = defineStore('execution', () => {
     executionPath.value.filter(p => p.status === 'started').length
   )
 
+  const getNodeOutput = (nodeId: string): any => {
+    return outputCache.value.get(nodeId)
+  }
+
+  const hasNodeOutput = (nodeId: string): boolean => {
+    return outputCache.value.has(nodeId)
+  }
+
+  const setNodeOutput = (nodeId: string, data: any) => {
+    outputCache.value.set(nodeId, data)
+  }
+
+  const clearOutputCache = () => {
+    outputCache.value.clear()
+  }
+
   const startExecution = () => {
     isRunning.value = true
     error.value = null
     executionPath.value = []
     lastExecutionTime.value = Date.now()
+    clearOutputCache()
   }
 
   const stopExecution = () => {
@@ -43,6 +61,7 @@ export const useExecutionStore = defineStore('execution', () => {
     currentNodeId.value = null
     executionPath.value = []
     error.value = null
+    clearOutputCache()
   }
 
   const setCurrentNode = (nodeId: string | null) => {
@@ -77,6 +96,7 @@ export const useExecutionStore = defineStore('execution', () => {
     executionPath.value = []
     error.value = null
     lastExecutionTime.value = null
+    clearOutputCache()
   }
 
   return {
@@ -85,10 +105,15 @@ export const useExecutionStore = defineStore('execution', () => {
     executionPath,
     error,
     lastExecutionTime,
+    outputCache,
     hasError,
     executedNodeCount,
     errorCount,
     startedNodeCount,
+    getNodeOutput,
+    hasNodeOutput,
+    setNodeOutput,
+    clearOutputCache,
     startExecution,
     stopExecution,
     resetExecution,

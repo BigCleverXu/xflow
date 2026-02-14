@@ -142,7 +142,18 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
 
     recordExecution(node.id, 'started')
 
-    const inputData = nodeData.properties?.data
+    let inputData: any
+    const inputSource = nodeData.properties?.inputSource
+
+    if (inputSource && executionStore.hasNodeOutput(inputSource)) {
+      inputData = executionStore.getNodeOutput(inputSource)
+      debug(`节点 ${getNodeText(nodeData)} 使用输入来源 ${inputSource} 的数据`)
+    } else if (inputSource && !executionStore.hasNodeOutput(inputSource)) {
+      debug(`节点 ${getNodeText(nodeData)} 配置了输入来源 ${inputSource}，但该节点尚未执行或无输出数据`)
+      inputData = nodeData.properties?.data
+    } else {
+      inputData = nodeData.properties?.data
+    }
 
     const context: NodeExecutionContext = {
       nodeId: nodeData.id,
@@ -162,6 +173,8 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
 
       nodeData.properties = nodeData.properties || {}
       nodeData.properties.data = result.outputData
+
+      executionStore.setNodeOutput(nodeData.id, result.outputData)
 
       if (lf.value) {
         lf.value.setProperties(nodeData.id, nodeData.properties)
