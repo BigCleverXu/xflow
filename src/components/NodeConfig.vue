@@ -10,6 +10,7 @@
   import { MonacoEditor, type SupportedLanguage } from '@/components/ui/monaco-editor'
   import { AlertTriangle, X } from 'lucide-vue-next'
   import { DataType } from '@/types/model/node'
+  import { toast } from 'vue-sonner'
 
   interface NodeConfigProps {
     node: any
@@ -45,6 +46,7 @@
   const previousNodes = ref<PreviousNode[]>([])
   const selectedInputSource = ref<string>('')
   const outputDataType = ref<DataType>(DataType.ANY)
+  const nodeName = ref<string>('')
 
   const getPreviousNodes = (): PreviousNode[] => {
     if (!props.lf || !props.node) return []
@@ -81,79 +83,87 @@
     return !isTypeCompatible(sourceType, targetType)
   })
 
-  const getNodeConfigSchema = (nodeType: string) => {
-    const schemas: Record<string, any[]> = {
-      'start-node': [{ key: 'data', label: '初始数据', type: 'textarea' }],
-      'end-node': [{ key: 'outputFormat', label: '输出格式', type: 'select', options: ['json', 'text'] }],
+  interface ConfigField {
+    key: string
+    label: string
+    type: 'text' | 'number' | 'textarea' | 'select' | 'boolean'
+    options?: any[]
+    required?: boolean
+  }
+
+  const getNodeConfigSchema = (nodeType: string): ConfigField[] => {
+    const schemas: Record<string, ConfigField[]> = {
+      'start-node': [{ key: 'data', label: '初始数据', type: 'textarea', required: false }],
+      'end-node': [{ key: 'outputFormat', label: '输出格式', type: 'select', options: ['json', 'text'], required: false }],
       'http-input': [
-        { key: 'method', label: '请求方法', type: 'select', options: ['GET', 'POST', 'PUT', 'DELETE'] },
-        { key: 'path', label: '路径', type: 'text' },
-        { key: 'port', label: '端口', type: 'number' }
+        { key: 'method', label: '请求方法', type: 'select', options: ['GET', 'POST', 'PUT', 'DELETE'], required: false },
+        { key: 'path', label: '路径', type: 'text', required: false },
+        { key: 'port', label: '端口', type: 'number', required: false }
       ],
       'mqtt-input': [
-        { key: 'broker', label: 'Broker', type: 'text' },
-        { key: 'topic', label: '主题', type: 'text' },
-        { key: 'qos', label: 'QoS', type: 'select', options: [0, 1, 2] }
+        { key: 'broker', label: 'Broker', type: 'text', required: false },
+        { key: 'topic', label: '主题', type: 'text', required: false },
+        { key: 'qos', label: 'QoS', type: 'select', options: [0, 1, 2], required: false }
       ],
       'inject-input': [
-        { key: 'interval', label: '间隔(ms)', type: 'number' },
-        { key: 'payload', label: '负载', type: 'textarea' }
+        { key: 'interval', label: '间隔(ms)', type: 'number', required: false },
+        { key: 'payload', label: '负载', type: 'textarea', required: false }
       ],
       'http-request': [
-        { key: 'method', label: '请求方法', type: 'select', options: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'] },
-        { key: 'url', label: 'URL', type: 'text' },
-        { key: 'headers', label: '请求头(JSON)', type: 'textarea' },
-        { key: 'body', label: '请求体', type: 'textarea' },
-        { key: 'timeout', label: '超时(ms)', type: 'number' }
+        { key: 'method', label: '请求方法', type: 'select', options: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'], required: false },
+        { key: 'url', label: 'URL', type: 'text', required: false },
+        { key: 'headers', label: '请求头(JSON)', type: 'textarea', required: false },
+        { key: 'body', label: '请求体', type: 'textarea', required: false },
+        { key: 'timeout', label: '超时(ms)', type: 'number', required: false }
       ],
       'mqtt-output': [
-        { key: 'broker', label: 'Broker', type: 'text' },
-        { key: 'topic', label: '主题', type: 'text' },
-        { key: 'qos', label: 'QoS', type: 'select', options: [0, 1, 2] },
-        { key: 'retain', label: '保留', type: 'boolean' }
+        { key: 'broker', label: 'Broker', type: 'text', required: false },
+        { key: 'topic', label: '主题', type: 'text', required: false },
+        { key: 'qos', label: 'QoS', type: 'select', options: [0, 1, 2], required: false },
+        { key: 'retain', label: '保留', type: 'boolean', required: false }
       ],
       'debug-output': [
-        { key: 'format', label: '格式', type: 'select', options: ['auto', 'json', 'string'] },
-        { key: 'active', label: '激活', type: 'boolean' }
+        { key: 'format', label: '格式', type: 'select', options: ['auto', 'json', 'string'], required: false },
+        { key: 'active', label: '激活', type: 'boolean', required: false }
       ],
       'function-process': [
-        { key: 'function', label: '函数代码', type: 'textarea' },
-        { key: 'timeout', label: '超时(ms)', type: 'number' }
+        { key: 'function', label: '函数代码', type: 'textarea', required: false },
+        { key: 'timeout', label: '超时(ms)', type: 'number', required: false }
       ],
       'template-process': [
-        { key: 'template', label: '模板', type: 'textarea' },
-        { key: 'format', label: '格式', type: 'select', options: ['mustache', 'jsonata'] }
+        { key: 'template', label: '模板', type: 'textarea', required: false },
+        { key: 'format', label: '格式', type: 'select', options: ['mustache', 'jsonata'], required: false }
       ],
       'convert-process': [
-        { key: 'operation', label: '操作', type: 'select', options: ['toString', 'toNumber', 'toBoolean', 'toJSON', 'parseJSON'] },
-        { key: 'encoding', label: '编码', type: 'select', options: ['utf8', 'ascii', 'base64'] }
+        { key: 'operation', label: '操作', type: 'select', options: ['toString', 'toNumber', 'toBoolean', 'toJSON', 'parseJSON'], required: false },
+        { key: 'encoding', label: '编码', type: 'select', options: ['utf8', 'ascii', 'base64'], required: false }
       ],
       'condition-logic': [
-        { key: 'condition', label: '条件表达式', type: 'text' },
-        { key: 'output', label: '输出类型', type: 'select', options: ['boolean', 'value'] }
+        { key: 'condition', label: '条件表达式', type: 'text', required: false },
+        { key: 'output', label: '输出类型', type: 'select', options: ['boolean', 'value'], required: false }
       ],
       'switch-logic': [
-        { key: 'property', label: '属性', type: 'text' },
-        { key: 'cases', label: '案例', type: 'textarea' }
+        { key: 'property', label: '属性', type: 'text', required: false },
+        { key: 'cases', label: '案例', type: 'textarea', required: false }
       ],
       'delay-logic': [
-        { key: 'timeout', label: '延迟时间', type: 'number' },
-        { key: 'units', label: '单位', type: 'select', options: ['milliseconds', 'seconds', 'minutes'] }
+        { key: 'timeout', label: '延迟时间', type: 'number', required: false },
+        { key: 'units', label: '单位', type: 'select', options: ['milliseconds', 'seconds', 'minutes'], required: false }
       ],
       'file-storage': [
-        { key: 'operation', label: '操作', type: 'select', options: ['read', 'write', 'append'] },
-        { key: 'filename', label: '文件名', type: 'text' },
-        { key: 'encoding', label: '编码', type: 'select', options: ['utf8', 'ascii', 'base64'] }
+        { key: 'operation', label: '操作', type: 'select', options: ['read', 'write', 'append'], required: false },
+        { key: 'filename', label: '文件名', type: 'text', required: false },
+        { key: 'encoding', label: '编码', type: 'select', options: ['utf8', 'ascii', 'base64'], required: false }
       ],
       'database-storage': [
-        { key: 'dbType', label: '数据库类型', type: 'select', options: ['sqlite', 'mysql', 'postgres'] },
-        { key: 'query', label: '查询语句', type: 'textarea' },
-        { key: 'connection', label: '连接', type: 'text' }
+        { key: 'dbType', label: '数据库类型', type: 'select', options: ['sqlite', 'mysql', 'postgres'], required: false },
+        { key: 'query', label: '查询语句', type: 'textarea', required: false },
+        { key: 'connection', label: '连接', type: 'text', required: false }
       ],
       'context-storage': [
-        { key: 'operation', label: '操作', type: 'select', options: ['set', 'get', 'delete'] },
-        { key: 'key', label: '键', type: 'text' },
-        { key: 'scope', label: '作用域', type: 'select', options: ['flow', 'global', 'node'] }
+        { key: 'operation', label: '操作', type: 'select', options: ['set', 'get', 'delete'], required: false },
+        { key: 'key', label: '键', type: 'text', required: false },
+        { key: 'scope', label: '作用域', type: 'select', options: ['flow', 'global', 'node'], required: false }
       ]
     }
 
@@ -177,6 +187,7 @@
         outputDataType.value = newNode.properties?.outputDataType || DataType.ANY
         selectedInputSource.value = newNode.properties?.inputSource || ''
         previousNodes.value = getPreviousNodes()
+        nodeName.value = getNodeText(newNode)
         configError.value = null
         typeWarning.value = null
       }
@@ -209,10 +220,21 @@
   const validateConfig = () => {
     configError.value = null
 
+    // 验证节点名称
+    if (!nodeName.value || nodeName.value.trim() === '') {
+      configError.value = '请填写节点名称'
+      toast.error('配置验证失败', { description: '请填写节点名称' })
+      return false
+    }
+
     for (const field of configSchema.value) {
-      if (nodeProperties.value[field.key] === undefined || nodeProperties.value[field.key] === null || nodeProperties.value[field.key] === '') {
-        configError.value = `请填写必填字段: ${field.label}`
-        return false
+      if (field.required === true) {
+        const value = nodeProperties.value[field.key]
+        if (value === undefined || value === null || value === '') {
+          configError.value = `请填写必填字段: ${field.label}`
+          toast.error('配置验证失败', { description: `请填写必填字段: ${field.label}` })
+          return false
+        }
       }
     }
 
@@ -232,13 +254,28 @@
           inputSource: selectedInputSource.value
         }
 
+        // 更新节点文本
+        const updatedNode = {
+          ...props.node,
+          text: {
+            ...props.node.text,
+            value: nodeName.value.trim()
+          },
+          properties: updatedProperties
+        }
+
+        // 更新节点在画布上的显示
+        props.lf.updateText(props.node.id, nodeName.value.trim())
+        // 更新节点属性
         props.lf.setProperties(props.node.id, updatedProperties)
 
-        emit('update', { ...props.node, properties: updatedProperties })
+        emit('update', updatedNode)
+        toast.success('配置已保存', { description: `节点 ${nodeName.value.trim()} 配置已成功保存` })
         emit('close')
       }
     } catch (error) {
       configError.value = `保存配置失败: ${error}`
+      toast.error('保存配置失败', { description: String(error) })
     }
   }
 
@@ -249,6 +286,17 @@
   const getDataTypeLabel = (type: DataType): string => {
     const option = dataTypeOptions.find(o => o.value === type)
     return option?.label || type
+  }
+
+  const getNodeText = (node: any): string => {
+    if (!node) return '节点'
+    const text = node.text
+    if (typeof text === 'string') {
+      return text
+    } else if (text && typeof text === 'object' && 'value' in text) {
+      return text.value
+    }
+    return '节点'
   }
 
   const handleOpenChange = (isOpen: boolean) => {
@@ -284,7 +332,7 @@
                 backgroundColor: node?.type?.includes('input') ? '#52c41a' : node?.type?.includes('output') ? '#722ed1' : node?.type?.includes('process') ? '#1890ff' : node?.type?.includes('logic') ? '#fa8c16' : '#ff4d4f'
               }"
             ></div>
-            <SheetTitle class="text-sm">{{ node?.text || '节点' }}</SheetTitle>
+            <SheetTitle class="text-sm">{{ getNodeText(node) }}</SheetTitle>
             <span class="text-xs text-gray-500">({{ node?.type }})</span>
           </div>
           <SheetClose as-child>
@@ -307,6 +355,13 @@
         </div>
 
         <div class="space-y-4">
+          <!-- 节点基本信息 -->
+          <div class="space-y-2">
+            <Label>节点名称 <span class="text-red-500">*</span></Label>
+            <Input v-model="nodeName" class="text-sm" placeholder="请输入节点名称" />
+            <p class="text-xs text-gray-500">修改此节点在画布上显示的名称</p>
+          </div>
+
           <div v-if="hasInputAnchor" class="space-y-2">
             <Label>输入数据来源</Label>
             <Select v-model="selectedInputSource">
@@ -350,7 +405,10 @@
             <h4 class="text-sm font-medium text-gray-700 mb-3">节点配置</h4>
             <div class="space-y-4">
               <div v-for="(field, index) in configSchema" :key="index" class="space-y-2">
-                <Label :for="field.key">{{ field.label }}</Label>
+                <Label :for="field.key">
+                  {{ field.label }}
+                  <span v-if="field.required" class="text-red-500 ml-1">*</span>
+                </Label>
 
                 <Input v-if="field.type === 'text'" :id="field.key" v-model="nodeProperties[field.key]" class="text-sm" />
 
@@ -380,7 +438,10 @@
 
                 <div v-else-if="field.type === 'boolean'" class="flex items-center gap-2">
                   <Switch :id="field.key" v-model="nodeProperties[field.key]" />
-                  <Label :for="field.key" class="text-sm font-normal">{{ field.label }}</Label>
+                  <Label :for="field.key" class="text-sm font-normal">
+                    {{ field.label }}
+                    <span v-if="field.required" class="text-red-500 ml-1">*</span>
+                  </Label>
                 </div>
               </div>
             </div>

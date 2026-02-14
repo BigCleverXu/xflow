@@ -48,6 +48,14 @@
     return sourceType === targetType
   }
 
+  const debounce = <T extends (...args: any[]) => any>(fn: T, delay: number): ((...args: Parameters<T>) => void) => {
+    let timeoutId: ReturnType<typeof setTimeout> | null = null
+    return (...args: Parameters<T>) => {
+      if (timeoutId) clearTimeout(timeoutId)
+      timeoutId = setTimeout(() => fn(...args), delay)
+    }
+  }
+
   const validateEdgeConnection = (sourceNode: any, targetNode: any): { valid: boolean; warning?: string } => {
     const sourceType = sourceNode?.properties?.outputDataType || DataType.ANY
     const targetType = targetNode?.properties?.outputDataType || DataType.ANY
@@ -455,11 +463,11 @@
     window.removeEventListener('keydown', handleKeyDown)
   })
 
-  const handleResize = () => {
+  const handleResize = debounce(() => {
     if (lfInstance.value && containerRef.value) {
       lfInstance.value.resize(containerRef.value.clientWidth, containerRef.value.clientHeight)
     }
-  }
+  }, 100)
 
   const handleToggleLogPanel = () => {
     toggleLogPanel()

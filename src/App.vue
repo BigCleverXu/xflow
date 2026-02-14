@@ -23,38 +23,6 @@
     animationDuration: 300
   })
 
-  const getNodeText = (node: any): string => {
-    if (!node) return ''
-    const text = node.text
-    return typeof text === 'string' ? text : text?.value || ''
-  }
-
-  const setNodeText = (node: any, value: string) => {
-    if (!node) return
-    if (typeof node.text === 'string') {
-      node.text = {
-        value,
-        x: 0,
-        y: 0,
-        editable: true
-      }
-    } else if (node.text && typeof node.text === 'object') {
-      node.text.value = value
-    } else {
-      node.text = {
-        value,
-        x: 0,
-        y: 0,
-        editable: true
-      }
-    }
-  }
-
-  const selectedNodeText = computed({
-    get: () => getNodeText(selectedNode.value),
-    set: (value: string) => setNodeText(selectedNode.value, value)
-  })
-
   const handleNodeSelect = (node: any) => {
     selectNode(node)
   }

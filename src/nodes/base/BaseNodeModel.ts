@@ -69,7 +69,17 @@ export class BaseNodeModel extends RectNodeModel {
 
   initNodeData(data: any) {
     if (!data.text) {
-      data.text = this.getDefaultText()
+      data.text = {
+        value: this.getDefaultText(),
+        editable: true
+      }
+    } else if (typeof data.text === 'string') {
+      data.text = {
+        value: data.text,
+        editable: true
+      }
+    } else if (data.text && typeof data.text === 'object') {
+      data.text.editable = true
     }
 
     super.initNodeData(data)
@@ -247,7 +257,17 @@ export class BaseDiamondNodeModel extends DiamondNodeModel {
 
   initNodeData(data: any) {
     if (!data.text) {
-      data.text = this.getDefaultText()
+      data.text = {
+        value: this.getDefaultText(),
+        editable: true
+      }
+    } else if (typeof data.text === 'string') {
+      data.text = {
+        value: data.text,
+        editable: true
+      }
+    } else if (data.text && typeof data.text === 'object') {
+      data.text.editable = true
     }
 
     super.initNodeData(data)
