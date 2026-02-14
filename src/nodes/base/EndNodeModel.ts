@@ -44,6 +44,7 @@ export class EndNodeModel extends BaseNodeModel {
   protected getDefaultProperties(): Record<string, any> {
     return {
       text: this.getDefaultText(),
+      outputFormat: 'json',
       ...super.getDefaultProperties()
     }
   }

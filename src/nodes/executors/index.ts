@@ -43,22 +43,52 @@ const getLogStore = () => {
 export const executeStartNode: NodeExecutor = async (context) => {
   const logs: NodeExecutionResult['logs'] = []
   const logStore = getLogStore()
+  const { data } = context.properties
+
   const message = `开始节点 ${getNodeText(context)}: 流程开始执行`
   logs.push({ level: 'info', message })
   logStore.info(message, { nodeId: context.nodeId, nodeType: context.nodeType })
 
-  return createResult(true, context.inputData, logs)
+  let outputData = data
+  if (typeof data === 'string' && data.trim()) {
+    try {
+      outputData = JSON.parse(data)
+    } catch {
+      outputData = data
+    }
+  }
+
+  if (outputData !== undefined && outputData !== '') {
+    const dataMessage = `开始节点 ${getNodeText(context)}: 初始数据 = ${JSON.stringify(outputData, null, 2)}`
+    logs.push({ level: 'info', message: dataMessage })
+    logStore.info(dataMessage, { nodeId: context.nodeId, nodeType: context.nodeType })
+  }
+
+  return createResult(true, outputData, logs)
 }
 
 export const executeEndNode: NodeExecutor = async (context) => {
   const logs: NodeExecutionResult['logs'] = []
   const logStore = getLogStore()
+  const { outputFormat = 'json' } = context.properties
+
   const message = `结束节点 ${getNodeText(context)}: 流程执行结束`
   logs.push({ level: 'info', message })
   logStore.info(message, { nodeId: context.nodeId, nodeType: context.nodeType })
 
   if (context.inputData !== undefined) {
-    const dataMessage = `结束节点 ${getNodeText(context)}: 输出数据 = ${JSON.stringify(context.inputData, null, 2)}`
+    let output: string
+    if (outputFormat === 'text') {
+      output = String(context.inputData)
+    } else {
+      try {
+        output = JSON.stringify(context.inputData, null, 2)
+      } catch {
+        output = String(context.inputData)
+      }
+    }
+
+    const dataMessage = `结束节点 ${getNodeText(context)}: 输出数据 = ${output}`
     logs.push({ level: 'info', message: dataMessage })
     logStore.info(dataMessage, { nodeId: context.nodeId, nodeType: context.nodeType })
   }

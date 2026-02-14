@@ -44,6 +44,7 @@ export class StartNodeModel extends BaseNodeModel {
   protected getDefaultProperties(): Record<string, any> {
     return {
       text: this.getDefaultText(),
+      data: '',
       ...super.getDefaultProperties()
     }
   }

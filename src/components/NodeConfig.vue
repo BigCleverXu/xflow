@@ -25,19 +25,13 @@
 
   const getNodeConfigSchema = (nodeType: string) => {
     const schemas: Record<string, any[]> = {
-      // 基础输入节点
-      input: [{ key: 'data', label: '输入数据', type: 'textarea' }],
-      // 基础处理节点
-      process: [
-        { key: 'data', label: '处理数据', type: 'textarea' },
-        { key: 'operation', label: '操作类型', type: 'select', options: ['identity', 'uppercase', 'lowercase', 'reverse', 'length'] }
+      // 开始节点
+      'start-node': [
+        { key: 'data', label: '初始数据', type: 'textarea' }
       ],
-      // 基础输出节点
-      output: [{ key: 'data', label: '输出数据', type: 'textarea' }],
-      // 基础条件节点
-      condition: [
-        { key: 'condition', label: '条件表达式', type: 'text' },
-        { key: 'data', label: '条件数据', type: 'textarea' }
+      // 结束节点
+      'end-node': [
+        { key: 'outputFormat', label: '输出格式', type: 'select', options: ['json', 'text'] }
       ],
       // HTTP输入节点
       'http-input': [
@@ -73,7 +67,7 @@
       ],
       // 调试输出节点
       'debug-output': [
-        { key: 'format', label: '格式', type: 'select', options: ['auto', 'json', 'text'] },
+        { key: 'format', label: '格式', type: 'select', options: ['auto', 'json', 'string'] },
         { key: 'active', label: '激活', type: 'boolean' }
       ],
       // 函数处理节点

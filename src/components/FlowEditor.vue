@@ -382,7 +382,7 @@
   }
 
   const handleKeyDown = (event: KeyboardEvent) => {
-    if ((event.key === 'Delete' || event.key === 'Backspace') && lfInstance.value) {
+    if (event.key === 'Delete' && lfInstance.value) {
       const elements = lfInstance.value.getSelectElements(true)
       if (elements && elements.nodes.length > 0) {
         const protectedNodes = elements.nodes.filter((node: any) => isProtectedNode(node.type))
