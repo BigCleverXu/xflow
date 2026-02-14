@@ -3,6 +3,7 @@
   import '@logicflow/core/dist/index.css'
   import { DndPanel, SelectionSelect } from '@logicflow/extension'
   import '@logicflow/extension/dist/index.css'
+  import { storeToRefs } from 'pinia'
   import { registerAllNodes } from '@/nodes'
   import { Button } from '@/components/ui/button'
   import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog'
@@ -10,26 +11,30 @@
   import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
   import LogPanel from './LogPanel.vue'
   import LogDrawer from './LogDrawer.vue'
-  import { useLogs } from '@/composables/useLogs'
+  import { useAppStore } from '@/stores/app'
+  import { useFlowStore } from '@/stores/flow'
+  import { useLogStore } from '@/stores/log'
   import { toast } from 'vue-sonner'
 
   const emit = defineEmits<{
-    'node-select': [node: any]
     'flow-save': [data: any]
     'flow-load': [callback: (data: any) => void]
     'flow-run': []
-    'lf-ready': [lf: LogicFlow]
   }>()
 
+  const appStore = useAppStore()
+  const flowStore = useFlowStore()
+  const logStore = useLogStore()
+
   const containerRef = ref<HTMLElement | null>(null)
-  const lfInstance = ref<LogicFlow | null>(null)
-  const statusText = ref('就绪')
-  const nodeCount = ref(0)
-  const edgeCount = ref(0)
-  const showLogPanel = ref(false)
   const isClearDialogOpen = ref(false)
-  const isSelectionMode = ref(false)
-  const { stats, info } = useLogs()
+
+  const { showLogPanel, statusText, isSelectionMode } = storeToRefs(appStore)
+  const { setStatusText, toggleLogPanel, toggleSelectionMode } = appStore
+  const { lfInstance, nodeCount, edgeCount } = storeToRefs(flowStore)
+  const { setLfInstance, selectNode, updateGraphData } = flowStore
+  const { stats } = storeToRefs(logStore)
+  const { info } = logStore
 
   const PROTECTED_NODE_TYPES = ['start-node', 'end-node']
 
@@ -85,7 +90,6 @@
     }
   ]
 
-  // 为了保持兼容性，创建一个扁平的nodeTypes数组
   const nodeTypes = nodeGroups.flatMap(group => group.nodes)
 
   const initLogicFlow = () => {
@@ -144,7 +148,6 @@
 
     registerAllNodes(lf)
 
-    // 默认渲染开始节点和结束节点
     const defaultData = {
       nodes: [
         {
@@ -176,75 +179,67 @@
     lf.render(defaultData)
 
     lf.on('node:click', ({ data }) => {
-      emit('node-select', data)
+      selectNode(data)
     })
 
     lf.on('node:drag', () => {
-      updateStatus('正在拖拽节点')
+      setStatusText('正在拖拽节点')
     })
 
     lf.on('node:drop', () => {
-      updateStatus('节点已放置')
+      setStatusText('节点已放置')
       updateCounts()
     })
 
     lf.on('edge:click', () => {
-      updateStatus('选中连线')
+      setStatusText('选中连线')
     })
 
     lf.on('edge:add', () => {
-      updateStatus('连线已添加')
+      setStatusText('连线已添加')
       updateCounts()
     })
 
     lf.on('edge:delete', () => {
-      updateStatus('连线已删除')
+      setStatusText('连线已删除')
       updateCounts()
     })
 
     lf.on('node:delete', () => {
-      updateStatus('节点已删除')
+      setStatusText('节点已删除')
       updateCounts()
     })
 
     lf.on('blank:click', () => {
-      emit('node-select', null)
-      updateStatus('就绪')
+      selectNode(null)
+      setStatusText('就绪')
     })
 
     lf.on('selection:selected', ({ elements }) => {
       const nodeCount = elements.nodes ? elements.nodes.length : 0
       const edgeCount = elements.edges ? elements.edges.length : 0
-      updateStatus(`已选中 ${nodeCount} 个节点和 ${edgeCount} 条连线`)
+      setStatusText(`已选中 ${nodeCount} 个节点和 ${edgeCount} 条连线`)
     })
 
     lf.on('selection:clear', () => {
-      updateStatus('选择已清除')
+      setStatusText('选择已清除')
     })
 
     lf.on('node:before-delete', ({ data }: any) => {
       if (isProtectedNode(data.type)) {
         const nodeName = data.type === 'start-node' ? '开始节点' : '结束节点'
         toast.error(`${nodeName}不可删除`, { description: '开始节点和结束节点是流程的必需节点，无法删除' })
-        updateStatus(`${nodeName}不可删除`)
+        setStatusText(`${nodeName}不可删除`)
         return false
       }
       return true
     })
 
-    lfInstance.value = lf
-    emit('lf-ready', lf)
-  }
-
-  const updateStatus = (text: string) => {
-    statusText.value = text
+    setLfInstance(lf)
   }
 
   const updateCounts = () => {
-    if (!lfInstance.value) return
-    const graphData = lfInstance.value.getGraphData() as any
-    nodeCount.value = graphData.nodes?.length || 0
-    edgeCount.value = graphData.edges?.length || 0
+    updateGraphData()
   }
 
   const handleDragStart = (event: DragEvent, nodeType: string) => {
@@ -284,7 +279,7 @@
     if (!lfInstance.value) return
     const data = lfInstance.value.getGraphData()
     emit('flow-save', data)
-    updateStatus('流程已保存')
+    setStatusText('流程已保存')
   }
 
   const handleLoad = () => {
@@ -293,7 +288,7 @@
       if (loadedData) {
         lfInstance.value?.render(loadedData)
         updateCounts()
-        updateStatus('流程已加载')
+        setStatusText('流程已加载')
       } else {
         alert('没有找到保存的流程')
       }
@@ -303,48 +298,43 @@
   const handleClear = () => {
     if (!lfInstance.value) return
 
-    // 获取当前画布数据
     const graphData = lfInstance.value.getGraphData() as any
 
-    // 筛选出开始节点和结束节点
     const reservedNodes = (graphData.nodes || []).filter((node: any) => {
       return node.type === 'start-node' || node.type === 'end-node'
     })
 
-    // 创建新的画布数据，只包含保留的节点
     const newData = {
       nodes: reservedNodes,
       edges: []
     }
 
-    // 重新渲染画布
     lfInstance.value.render(newData)
 
-    // 更新状态和计数
     updateCounts()
-    updateStatus('画布已清空，保留了开始和结束节点')
+    setStatusText('画布已清空，保留了开始和结束节点')
     isClearDialogOpen.value = false
   }
 
   const handleRun = () => {
     emit('flow-run')
     info('流程执行开始')
-    updateStatus('正在执行流程')
+    setStatusText('正在执行流程')
   }
 
   const handleZoomIn = () => {
     lfInstance.value?.zoom(true)
-    updateStatus('放大')
+    setStatusText('放大')
   }
 
   const handleZoomOut = () => {
     lfInstance.value?.zoom(false)
-    updateStatus('缩小')
+    setStatusText('缩小')
   }
 
   const handleFitView = () => {
     lfInstance.value?.fitView()
-    updateStatus('适应视图')
+    setStatusText('适应视图')
   }
 
   const handleDeleteSelected = () => {
@@ -356,7 +346,7 @@
       if (protectedNodes.length > 0) {
         const protectedNames = protectedNodes.map((n: any) => (n.type === 'start-node' ? '开始节点' : '结束节点')).join('、')
         toast.error(`${protectedNames}不可删除`, { description: '开始节点和结束节点是流程的必需节点，无法删除' })
-        updateStatus(`${protectedNames}不可删除`)
+        setStatusText(`${protectedNames}不可删除`)
       }
 
       if (deletableNodes.length > 0 || elements.edges.length > 0) {
@@ -365,7 +355,7 @@
         elements.edges.forEach((edge: any) => lfInstance.value?.deleteEdge(edge.id))
         updateCounts()
         if (deletableNodes.length > 0) {
-          updateStatus('已删除选中元素')
+          setStatusText('已删除选中元素')
         }
       } else if (protectedNodes.length > 0) {
         lfInstance.value?.clearSelectElements()
@@ -376,7 +366,6 @@
   const handleCopySelected = () => {
     const elements = lfInstance.value?.getSelectElements(true)
     if (elements && elements.nodes.length > 0) {
-      // 复制选中的节点和连线
       const newElements = elements.nodes.map(node => ({
         ...node,
         id: `${node.id}-copy-${Date.now()}`,
@@ -384,13 +373,12 @@
         y: node.y + 20
       }))
 
-      // 添加复制的节点
       newElements.forEach(node => {
         lfInstance.value?.addNode(node)
       })
 
       updateCounts()
-      updateStatus('已复制选中元素')
+      setStatusText('已复制选中元素')
     }
   }
 
@@ -404,7 +392,7 @@
           event.stopPropagation()
           const protectedNames = protectedNodes.map((n: any) => (n.type === 'start-node' ? '开始节点' : '结束节点')).join('、')
           toast.error(`${protectedNames}不可删除`, { description: '开始节点和结束节点是流程的必需节点，无法删除' })
-          updateStatus(`${protectedNames}不可删除`)
+          setStatusText(`${protectedNames}不可删除`)
         }
       }
     }
@@ -430,21 +418,19 @@
     }
   }
 
-  const toggleLogPanel = () => {
-    showLogPanel.value = !showLogPanel.value
+  const handleToggleLogPanel = () => {
+    toggleLogPanel()
   }
 
-  const toggleSelectionMode = () => {
-    isSelectionMode.value = !isSelectionMode.value
+  const handleToggleSelectionMode = () => {
+    toggleSelectionMode()
     if (lfInstance.value) {
       if (isSelectionMode.value) {
-        // 启用框选模式
         lfInstance.value.openSelectionSelect()
-        updateStatus('框选模式已激活')
+        setStatusText('框选模式已激活')
       } else {
-        // 禁用框选模式
         lfInstance.value.closeSelectionSelect()
-        updateStatus('框选模式已关闭')
+        setStatusText('框选模式已关闭')
         lfInstance.value.clearSelectElements()
       }
     }
@@ -505,13 +491,13 @@
         </Button>
       </div>
       <div class="flex gap-2 border-l border-gray-200 pl-3">
-        <Button variant="outline" size="sm" @click="toggleSelectionMode" class="gap-1.5" :class="{ 'bg-blue-50 border-blue-500': isSelectionMode }" title="框选模式">
+        <Button variant="outline" size="sm" @click="handleToggleSelectionMode" class="gap-1.5" :class="{ 'bg-blue-50 border-blue-500': isSelectionMode }" title="框选模式">
           <Square class="h-4 w-4" :class="{ 'text-blue-500': isSelectionMode }" />
           <span :class="{ 'text-blue-500': isSelectionMode }">框选</span>
         </Button>
       </div>
       <div class="flex gap-2 border-l border-gray-200 pl-3">
-        <Button variant="outline" size="sm" @click="toggleLogPanel" class="gap-1.5" :class="{ 'bg-blue-50 border-blue-500': showLogPanel }" title="执行日志">
+        <Button variant="outline" size="sm" @click="handleToggleLogPanel" class="gap-1.5" :class="{ 'bg-blue-50 border-blue-500': showLogPanel }" title="执行日志">
           <FileText class="h-4 w-4" :class="{ 'text-blue-500': showLogPanel }" />
           <span :class="{ 'text-blue-500': showLogPanel }">日志</span>
           <span v-if="stats.error > 0" class="px-1.5 py-0.5 text-xs rounded-full bg-red-100 text-red-600">
@@ -524,7 +510,7 @@
       </div>
     </div>
 
-    <LogDrawer :open="showLogPanel" @close="showLogPanel = false">
+    <LogDrawer :open="showLogPanel" @close="toggleLogPanel">
       <template #header>
         <div class="flex items-center gap-2">
           <FileText class="h-5 w-5 text-gray-600" />
@@ -591,5 +577,4 @@
 </template>
 
 <style scoped>
-  /* 移除scoped样式，使用Tailwind CSS工具类 */
 </style>

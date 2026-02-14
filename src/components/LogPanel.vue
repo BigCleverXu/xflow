@@ -1,6 +1,7 @@
 <script setup lang="ts">
   import { ref, watch } from 'vue'
-  import { useLogs } from '@/composables/useLogs'
+  import { storeToRefs } from 'pinia'
+  import { useLogStore } from '@/stores/log'
   import type { LogLevel } from '@/types/model/log'
   import { Button } from '@/components/ui/button'
   import { Input } from '@/components/ui/input'
@@ -12,7 +13,9 @@
     close: []
   }>()
 
-  const { filteredLogs, stats, setLevelFilter, setSearchFilter, clearLogs, formatTimestamp } = useLogs()
+  const logStore = useLogStore()
+  const { filteredLogs, stats } = storeToRefs(logStore)
+  const { setLevelFilter, setSearchFilter, clearLogs, formatTimestamp } = logStore
 
   const selectedLevel = ref<string>('ALL')
   const searchQuery = ref('')

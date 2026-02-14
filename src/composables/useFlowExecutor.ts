@@ -1,6 +1,7 @@
 import { ref, type Ref } from 'vue'
 import { useFlowAnimation, type LogicFlowInstance } from './useFlowAnimation'
-import { useLogs } from './useLogs'
+import { useLogStore } from '@/stores/log'
+import { useExecutionStore, type ExecutionPath } from '@/stores/execution'
 
 export interface FlowExecutorOptions {
   lf: Ref<LogicFlowInstance | null>
@@ -23,13 +24,6 @@ export interface ExecutionEdge {
   targetNodeId: string
 }
 
-export interface ExecutionPath {
-  nodeId: string
-  edgeId?: string
-  timestamp: Date
-  status: 'started' | 'completed' | 'error'
-}
-
 export interface FlowExecutionResult {
   success: boolean
   executedNodes: string[]
@@ -49,7 +43,9 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
     animationDuration,
   })
 
-  const { info, error, warning, debug } = useLogs()
+  const logStore = useLogStore()
+  const executionStore = useExecutionStore()
+  const { info, error, warning, debug } = logStore
 
   const getNodeText = (node: any): string => {
     if (!node) return ''
@@ -125,6 +121,7 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
       timestamp: new Date(),
       status,
     })
+    executionStore.recordExecution(nodeId, status, edgeId)
   }
 
   const executeNode = async (
@@ -140,6 +137,7 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
 
     nodeData.processed = true
     currentNodeId.value = node.id
+    executionStore.setCurrentNode(node.id)
 
     recordExecution(node.id, 'started')
 
@@ -315,6 +313,7 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
 
     isRunning.value = true
     executionPath.value = []
+    executionStore.startExecution()
     flowAnimation.clearAllAnimations()
 
     const graphData = buildGraphData()
@@ -370,6 +369,7 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
       }
     } catch (err) {
       error(`流程执行错误: ${err}`)
+      executionStore.setError(String(err))
       return {
         success: false,
         executedNodes: [],
@@ -379,6 +379,7 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
     } finally {
       isRunning.value = false
       currentNodeId.value = null
+      executionStore.stopExecution()
       flowAnimation.clearAllAnimations()
     }
   }
@@ -386,6 +387,7 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
   const stopExecution = () => {
     isRunning.value = false
     currentNodeId.value = null
+    executionStore.stopExecution()
     flowAnimation.clearAllAnimations()
     warning('流程执行已停止')
   }
@@ -393,6 +395,7 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
   const resetExecution = () => {
     executionPath.value = []
     currentNodeId.value = null
+    executionStore.resetExecution()
     flowAnimation.clearAllAnimations()
   }
 

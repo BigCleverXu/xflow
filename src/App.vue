@@ -1,15 +1,21 @@
 <script setup lang="ts">
   import LogicFlow from '@logicflow/core'
+  import { storeToRefs } from 'pinia'
   import FlowEditor from '@/components/FlowEditor.vue'
   import NodeConfig from '@/components/NodeConfig.vue'
   import { useFlowExecutor, type LogicFlowInstance } from '@/composables/useFlowExecutor'
-  import { useLogs } from '@/composables/useLogs'
+  import { useFlowStore } from '@/stores/flow'
+  import { useLogStore } from '@/stores/log'
   import { Toaster } from 'vue-sonner'
   import 'vue-sonner/style.css'
 
+  const flowStore = useFlowStore()
+  const logStore = useLogStore()
+
   const lf = ref<LogicFlowInstance | null>(null)
-  const selectedNode = ref<any>(null)
-  const { info, error, warning } = useLogs()
+  const { info, error, warning } = logStore
+  const { selectedNode } = storeToRefs(flowStore)
+  const { selectNode, setLfInstance } = flowStore
 
   const flowExecutor = useFlowExecutor({
     lf: lf,
@@ -50,11 +56,12 @@
   })
 
   const handleNodeSelect = (node: any) => {
-    selectedNode.value = node
+    selectNode(node)
   }
 
   const handleLfReady = (lfInstance: LogicFlow) => {
     lf.value = lfInstance as unknown as LogicFlowInstance
+    setLfInstance(lfInstance)
   }
 
   const handleFlowSave = (data: any) => {
@@ -84,7 +91,7 @@
   }
 
   const handleNodeUpdate = (updatedNode: any) => {
-    selectedNode.value = updatedNode
+    selectNode(updatedNode)
   }
 </script>
 
@@ -93,7 +100,7 @@
     <FlowEditor @node-select="handleNodeSelect" @flow-save="handleFlowSave" @flow-load="handleFlowLoad" @flow-run="handleFlowRun" @lf-ready="handleLfReady" />
 
     <div v-if="selectedNode" class="fixed right-5 top-5 w-80 bg-white rounded-lg shadow-lg z-50">
-      <NodeConfig :node="selectedNode" :lf="lf as any" @close="selectedNode = null" @update="handleNodeUpdate" />
+      <NodeConfig :node="selectedNode" :lf="lf as any" @close="selectNode(null)" @update="handleNodeUpdate" />
     </div>
 
     <Toaster position="top-center" />
