@@ -1,7 +1,7 @@
 <script setup lang="ts">
   import { Button } from '@/components/ui/button'
   import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog'
-  import { Save, Upload, Trash2, Play, ZoomIn, ZoomOut, Maximize, MinusSquare, FileText, Square } from 'lucide-vue-next'
+  import { Save, Upload, Trash2, Play, ZoomIn, ZoomOut, Maximize, Square, FileText, Scissors } from 'lucide-vue-next'
 
   interface LogStats {
     total: number
@@ -39,21 +39,85 @@
 </script>
 
 <template>
-  <div class="flex items-center p-3 bg-white border-b border-gray-200 gap-3 flex-shrink-0 flex-wrap">
-    <div class="flex gap-2 pr-3 border-r border-gray-200">
-      <Button variant="outline" size="sm" @click="emit('save')" class="gap-1.5" title="保存流程">
-        <Save class="h-4 w-4" />
-        <span>保存</span>
+  <div class="flex items-center justify-between px-4 py-2 bg-white border-b border-gray-200 flex-shrink-0">
+    <div class="flex items-center gap-1">
+      <div class="flex items-center gap-1">
+        <Button variant="outline" size="sm" @click="emit('save')" class="h-8 gap-1.5" title="保存流程 (Ctrl+S)">
+          <Save class="h-4 w-4" />
+          <span class="hidden sm:inline">保存</span>
+        </Button>
+        <Button variant="outline" size="sm" @click="emit('load')" class="h-8 gap-1.5" title="加载流程">
+          <Upload class="h-4 w-4" />
+          <span class="hidden sm:inline">加载</span>
+        </Button>
+      </div>
+
+      <div class="w-px h-6 bg-gray-200 mx-2"></div>
+
+      <Button variant="default" size="sm" @click="emit('run')" class="h-8 gap-1.5 bg-green-600 hover:bg-green-700" title="运行流程">
+        <Play class="h-4 w-4" />
+        <span>运行</span>
       </Button>
-      <Button variant="outline" size="sm" @click="emit('load')" class="gap-1.5" title="加载流程">
-        <Upload class="h-4 w-4" />
-        <span>加载</span>
+
+      <div class="w-px h-6 bg-gray-200 mx-2"></div>
+
+      <div class="flex items-center gap-1">
+        <Button variant="ghost" size="icon" @click="emit('zoom-in')" class="h-8 w-8" title="放大 (Ctrl++)">
+          <ZoomIn class="h-4 w-4" />
+        </Button>
+        <Button variant="ghost" size="icon" @click="emit('zoom-out')" class="h-8 w-8" title="缩小 (Ctrl+-)">
+          <ZoomOut class="h-4 w-4" />
+        </Button>
+        <Button variant="ghost" size="icon" @click="emit('fit-view')" class="h-8 w-8" title="适应视图">
+          <Maximize class="h-4 w-4" />
+        </Button>
+      </div>
+
+      <div class="w-px h-6 bg-gray-200 mx-2"></div>
+
+      <div class="flex items-center gap-1">
+        <Button
+          variant="outline"
+          size="sm"
+          @click="emit('toggle-selection-mode')"
+          class="h-8 gap-1.5"
+          :class="{ 'bg-blue-50 border-blue-500 text-blue-600': isSelectionMode }"
+          title="框选模式"
+        >
+          <Square class="h-4 w-4" />
+          <span class="hidden sm:inline">框选</span>
+        </Button>
+        <Button variant="ghost" size="icon" @click="emit('delete-selected')" class="h-8 w-8 text-gray-500 hover:text-red-600 hover:bg-red-50" title="删除选中 (Delete)">
+          <Scissors class="h-4 w-4" />
+        </Button>
+      </div>
+
+      <div class="w-px h-6 bg-gray-200 mx-2"></div>
+
+      <Button
+        variant="outline"
+        size="sm"
+        @click="emit('toggle-log-panel')"
+        class="h-8 gap-1.5"
+        :class="{ 'bg-blue-50 border-blue-500 text-blue-600': showLogPanel }"
+        title="执行日志"
+      >
+        <FileText class="h-4 w-4" />
+        <span class="hidden sm:inline">日志</span>
+        <span v-if="stats.error > 0" class="ml-1 px-1.5 py-0.5 text-xs rounded-full bg-red-100 text-red-600">
+          {{ stats.error }}
+        </span>
+        <span v-else-if="stats.warning > 0" class="ml-1 px-1.5 py-0.5 text-xs rounded-full bg-yellow-100 text-yellow-600">
+          {{ stats.warning }}
+        </span>
       </Button>
+    </div>
+
+    <div class="flex items-center">
       <AlertDialog v-model:open="isClearDialogOpen">
         <AlertDialogTrigger as-child>
-          <Button variant="outline" size="sm" class="gap-1.5" title="清空画布">
+          <Button variant="ghost" size="icon" class="h-8 w-8 text-gray-400 hover:text-red-600 hover:bg-red-50" title="清空画布">
             <Trash2 class="h-4 w-4" />
-            <span>清空</span>
           </Button>
         </AlertDialogTrigger>
         <AlertDialogContent>
@@ -67,60 +131,6 @@
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
-    <div class="flex gap-2 pr-3 border-r border-gray-200">
-      <Button variant="default" size="sm" @click="emit('run')" class="gap-1.5" title="运行流程">
-        <Play class="h-4 w-4" />
-        <span>运行</span>
-      </Button>
-    </div>
-    <div class="flex gap-2 pr-3 border-r border-gray-200">
-      <Button variant="outline" size="icon-sm" @click="emit('zoom-in')" class="" title="放大">
-        <ZoomIn class="h-4 w-4" />
-      </Button>
-      <Button variant="outline" size="icon-sm" @click="emit('zoom-out')" class="" title="缩小">
-        <ZoomOut class="h-4 w-4" />
-      </Button>
-      <Button variant="outline" size="icon-sm" @click="emit('fit-view')" class="" title="适应视图">
-        <Maximize class="h-4 w-4" />
-      </Button>
-    </div>
-    <div class="flex gap-2">
-      <Button variant="outline" size="icon-sm" @click="emit('delete-selected')" class="" title="删除选中">
-        <MinusSquare class="h-4 w-4" />
-      </Button>
-    </div>
-    <div class="flex gap-2 border-l border-gray-200 pl-3">
-      <Button
-        variant="outline"
-        size="sm"
-        @click="emit('toggle-selection-mode')"
-        class="gap-1.5"
-        :class="{ 'bg-blue-50 border-blue-500': isSelectionMode }"
-        title="框选模式"
-      >
-        <Square class="h-4 w-4" :class="{ 'text-blue-500': isSelectionMode }" />
-        <span :class="{ 'text-blue-500': isSelectionMode }">框选</span>
-      </Button>
-    </div>
-    <div class="flex gap-2 border-l border-gray-200 pl-3">
-      <Button
-        variant="outline"
-        size="sm"
-        @click="emit('toggle-log-panel')"
-        class="gap-1.5"
-        :class="{ 'bg-blue-50 border-blue-500': showLogPanel }"
-        title="执行日志"
-      >
-        <FileText class="h-4 w-4" :class="{ 'text-blue-500': showLogPanel }" />
-        <span :class="{ 'text-blue-500': showLogPanel }">日志</span>
-        <span v-if="stats.error > 0" class="px-1.5 py-0.5 text-xs rounded-full bg-red-100 text-red-600">
-          {{ stats.error }}
-        </span>
-        <span v-else-if="stats.warning > 0" class="px-1.5 py-0.5 text-xs rounded-full bg-yellow-100 text-yellow-600">
-          {{ stats.warning }}
-        </span>
-      </Button>
     </div>
   </div>
 </template>
