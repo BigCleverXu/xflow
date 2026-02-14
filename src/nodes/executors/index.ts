@@ -328,7 +328,7 @@ export const executeTemplateNode: NodeExecutor = async (context) => {
   let result = template
   const matches = template.match(/\{\{([^}]+)\}\}/g)
   if (matches) {
-    matches.forEach((match) => {
+    matches.forEach((match: string) => {
       const path = match.slice(2, -2).trim()
       const value = path.split('.').reduce((obj: any, key: string) => {
         if (obj && typeof obj === 'object') {

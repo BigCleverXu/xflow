@@ -3,11 +3,11 @@
   import { Button } from '@/components/ui/button'
   import { Input } from '@/components/ui/input'
   import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-  import { Textarea } from '@/components/ui/textarea'
   import { Switch } from '@/components/ui/switch'
   import { Label } from '@/components/ui/label'
   import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
   import { Sheet, SheetClose, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
+  import { MonacoEditor, type SupportedLanguage } from '@/components/ui/monaco-editor'
   import { AlertTriangle, X } from 'lucide-vue-next'
   import { DataType } from '@/types/model/node'
 
@@ -256,6 +256,20 @@
       emit('close')
     }
   }
+
+  const getEditorLanguage = (fieldKey: string): SupportedLanguage => {
+    const keyToLanguage: Record<string, SupportedLanguage> = {
+      function: 'javascript',
+      headers: 'json',
+      body: 'json',
+      data: 'json',
+      query: 'sql',
+      template: 'mustache',
+      cases: 'json',
+      payload: 'json'
+    }
+    return keyToLanguage[fieldKey] || 'plaintext'
+  }
 </script>
 
 <template>
@@ -342,7 +356,16 @@
 
                 <Input v-else-if="field.type === 'number'" :id="field.key" type="number" v-model.number="nodeProperties[field.key]" class="text-sm" />
 
-                <Textarea v-else-if="field.type === 'textarea'" :id="field.key" v-model="nodeProperties[field.key]" class="text-sm min-h-[100px]" />
+                <MonacoEditor
+                  v-else-if="field.type === 'textarea'"
+                  :id="field.key"
+                  v-model="nodeProperties[field.key]"
+                  :field-key="field.key"
+                  :node-type="node?.type"
+                  :language="getEditorLanguage(field.key)"
+                  min-height="150px"
+                  max-height="400px"
+                />
 
                 <Select v-else-if="field.type === 'select'" v-model="nodeProperties[field.key]">
                   <SelectTrigger class="text-sm">
