@@ -3,8 +3,15 @@ import { BaseNodeModel, type ExtendedAnchorConfig } from './BaseNodeModel'
 /**
  * 开始节点模型类
  * 作为流程的起点，只有右侧输出连接点
+ * 该节点不可被删除，确保流程始终有唯一的起点
  */
 export class StartNodeModel extends BaseNodeModel {
+  /**
+   * 节点是否可被删除
+   * 开始节点不可删除
+   */
+  isDeletable = false
+
   /**
    * 获取默认锚点配置
    * 开始节点只有右侧输出连接点

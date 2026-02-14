@@ -3,8 +3,15 @@ import { BaseNodeModel, type ExtendedAnchorConfig } from './BaseNodeModel'
 /**
  * 结束节点模型类
  * 作为流程的终点，只有左侧输入连接点
+ * 该节点不可被删除，确保流程始终有唯一的终点
  */
 export class EndNodeModel extends BaseNodeModel {
+  /**
+   * 节点是否可被删除
+   * 结束节点不可删除
+   */
+  isDeletable = false
+
   /**
    * 获取默认锚点配置
    * 结束节点只有左侧输入连接点

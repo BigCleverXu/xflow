@@ -4,6 +4,8 @@
   import NodeConfig from '@/components/NodeConfig.vue'
   import { useFlowExecutor, type LogicFlowInstance } from '@/composables/useFlowExecutor'
   import { useLogs } from '@/composables/useLogs'
+  import { Toaster } from 'vue-sonner'
+  import 'vue-sonner/style.css'
 
   const lf = ref<LogicFlowInstance | null>(null)
   const selectedNode = ref<any>(null)
@@ -12,7 +14,7 @@
   const flowExecutor = useFlowExecutor({
     lf: lf,
     nodeDelay: 500,
-    animationDuration: 300,
+    animationDuration: 300
   })
 
   const getNodeText = (node: any): string => {
@@ -88,19 +90,14 @@
 
 <template>
   <div class="w-screen h-screen flex flex-col overflow-hidden">
-    <FlowEditor 
-      @node-select="handleNodeSelect" 
-      @flow-save="handleFlowSave" 
-      @flow-load="handleFlowLoad" 
-      @flow-run="handleFlowRun" 
-      @lf-ready="handleLfReady" 
-    />
+    <FlowEditor @node-select="handleNodeSelect" @flow-save="handleFlowSave" @flow-load="handleFlowLoad" @flow-run="handleFlowRun" @lf-ready="handleLfReady" />
 
     <div v-if="selectedNode" class="fixed right-5 top-5 w-80 bg-white rounded-lg shadow-lg z-50">
       <NodeConfig :node="selectedNode" :lf="lf as any" @close="selectedNode = null" @update="handleNodeUpdate" />
     </div>
+
+    <Toaster position="top-center" />
   </div>
 </template>
 
-<style scoped>
-</style>
+<style scoped></style>

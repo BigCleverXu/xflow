@@ -6,11 +6,12 @@
   import { registerAllNodes } from '@/nodes'
   import { Button } from '@/components/ui/button'
   import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog'
-  import { Save, Upload, Trash2, Play, ZoomIn, ZoomOut, Maximize, MinusSquare, Inbox, Cog, ArrowUpFromLine, HelpCircle, BarChart, FileText, Square } from 'lucide-vue-next'
+  import { Save, Upload, Trash2, Play, ZoomIn, ZoomOut, Maximize, MinusSquare, Inbox, Cog, ArrowUpFromLine, HelpCircle, FileText, Square } from 'lucide-vue-next'
   import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
   import LogPanel from './LogPanel.vue'
   import LogDrawer from './LogDrawer.vue'
   import { useLogs } from '@/composables/useLogs'
+  import { toast } from 'vue-sonner'
 
   const emit = defineEmits<{
     'node-select': [node: any]
@@ -28,17 +29,15 @@
   const showLogPanel = ref(false)
   const isClearDialogOpen = ref(false)
   const isSelectionMode = ref(false)
-  const { stats, info, error } = useLogs()
+  const { stats, info } = useLogs()
+
+  const PROTECTED_NODE_TYPES = ['start-node', 'end-node']
+
+  const isProtectedNode = (nodeType: string): boolean => {
+    return PROTECTED_NODE_TYPES.includes(nodeType)
+  }
 
   const nodeGroups = [
-    {
-      id: 'basic',
-      title: '基础节点',
-      nodes: [
-        { type: 'start-node', label: '开始节点', icon: BarChart, color: '#1890ff' },
-        { type: 'end-node', label: '结束节点', icon: BarChart, color: '#ff4d4f' }
-      ]
-    },
     {
       id: 'input',
       title: '输入节点',
@@ -223,6 +222,16 @@
       updateStatus('选择已清除')
     })
 
+    lf.on('node:before-delete', ({ data }: any) => {
+      if (isProtectedNode(data.type)) {
+        const nodeName = data.type === 'start-node' ? '开始节点' : '结束节点'
+        toast.error(`${nodeName}不可删除`, { description: '开始节点和结束节点是流程的必需节点，无法删除' })
+        updateStatus(`${nodeName}不可删除`)
+        return false
+      }
+      return true
+    })
+
     lfInstance.value = lf
     emit('lf-ready', lf)
   }
@@ -341,11 +350,26 @@
   const handleDeleteSelected = () => {
     const elements = lfInstance.value?.getSelectElements(true)
     if (elements && (elements.nodes.length > 0 || elements.edges.length > 0)) {
-      lfInstance.value?.clearSelectElements()
-      elements.nodes.forEach(node => lfInstance.value?.deleteNode(node.id))
-      elements.edges.forEach(edge => lfInstance.value?.deleteEdge(edge.id))
-      updateCounts()
-      updateStatus('已删除选中元素')
+      const protectedNodes = elements.nodes.filter((node: any) => isProtectedNode(node.type))
+      const deletableNodes = elements.nodes.filter((node: any) => !isProtectedNode(node.type))
+
+      if (protectedNodes.length > 0) {
+        const protectedNames = protectedNodes.map((n: any) => (n.type === 'start-node' ? '开始节点' : '结束节点')).join('、')
+        toast.error(`${protectedNames}不可删除`, { description: '开始节点和结束节点是流程的必需节点，无法删除' })
+        updateStatus(`${protectedNames}不可删除`)
+      }
+
+      if (deletableNodes.length > 0 || elements.edges.length > 0) {
+        lfInstance.value?.clearSelectElements()
+        deletableNodes.forEach((node: any) => lfInstance.value?.deleteNode(node.id))
+        elements.edges.forEach((edge: any) => lfInstance.value?.deleteEdge(edge.id))
+        updateCounts()
+        if (deletableNodes.length > 0) {
+          updateStatus('已删除选中元素')
+        }
+      } else if (protectedNodes.length > 0) {
+        lfInstance.value?.clearSelectElements()
+      }
     }
   }
 
@@ -359,20 +383,37 @@
         x: node.x + 20,
         y: node.y + 20
       }))
-      
+
       // 添加复制的节点
       newElements.forEach(node => {
         lfInstance.value?.addNode(node)
       })
-      
+
       updateCounts()
       updateStatus('已复制选中元素')
+    }
+  }
+
+  const handleKeyDown = (event: KeyboardEvent) => {
+    if ((event.key === 'Delete' || event.key === 'Backspace') && lfInstance.value) {
+      const elements = lfInstance.value.getSelectElements(true)
+      if (elements && elements.nodes.length > 0) {
+        const protectedNodes = elements.nodes.filter((node: any) => isProtectedNode(node.type))
+        if (protectedNodes.length > 0) {
+          event.preventDefault()
+          event.stopPropagation()
+          const protectedNames = protectedNodes.map((n: any) => (n.type === 'start-node' ? '开始节点' : '结束节点')).join('、')
+          toast.error(`${protectedNames}不可删除`, { description: '开始节点和结束节点是流程的必需节点，无法删除' })
+          updateStatus(`${protectedNames}不可删除`)
+        }
+      }
     }
   }
 
   onMounted(() => {
     initLogicFlow()
     window.addEventListener('resize', handleResize)
+    window.addEventListener('keydown', handleKeyDown)
   })
 
   onBeforeUnmount(() => {
@@ -380,6 +421,7 @@
       lfInstance.value.destroy()
     }
     window.removeEventListener('resize', handleResize)
+    window.removeEventListener('keydown', handleKeyDown)
   })
 
   const handleResize = () => {
@@ -463,14 +505,7 @@
         </Button>
       </div>
       <div class="flex gap-2 border-l border-gray-200 pl-3">
-        <Button 
-          variant="outline" 
-          size="sm" 
-          @click="toggleSelectionMode" 
-          class="gap-1.5" 
-          :class="{ 'bg-blue-50 border-blue-500': isSelectionMode }"
-          title="框选模式"
-        >
+        <Button variant="outline" size="sm" @click="toggleSelectionMode" class="gap-1.5" :class="{ 'bg-blue-50 border-blue-500': isSelectionMode }" title="框选模式">
           <Square class="h-4 w-4" :class="{ 'text-blue-500': isSelectionMode }" />
           <span :class="{ 'text-blue-500': isSelectionMode }">框选</span>
         </Button>
