@@ -24,30 +24,22 @@ const getNodeText = (context: NodeExecutionContext): string => {
   return context.nodeText || context.nodeId
 }
 
-const createResult = (
-  success: boolean,
-  outputData: any,
-  logs: Array<{ level: 'info' | 'warning' | 'error' | 'debug'; message: string }> = [],
-  error?: string
-): NodeExecutionResult => ({
+const createResult = (success: boolean, outputData: any, logs: Array<{ level: 'info' | 'warning' | 'error' | 'debug'; message: string }> = [], error?: string): NodeExecutionResult => ({
   success,
   outputData,
   logs,
-  error,
+  error
 })
 
 const getLogStore = () => {
   return useLogStore()
 }
 
-export const executeStartNode: NodeExecutor = async (context) => {
+export const executeStartNode: NodeExecutor = async context => {
   const logs: NodeExecutionResult['logs'] = []
   const logStore = getLogStore()
   const { data } = context.properties
-
-  const message = `开始节点 ${getNodeText(context)}: 流程开始执行`
-  logs.push({ level: 'info', message })
-  logStore.info(message, { nodeId: context.nodeId, nodeType: context.nodeType })
+  const startTime = new Date()
 
   let outputData = data
   if (typeof data === 'string' && data.trim()) {
@@ -58,26 +50,38 @@ export const executeStartNode: NodeExecutor = async (context) => {
     }
   }
 
-  if (outputData !== undefined && outputData !== '') {
-    const dataMessage = `开始节点 ${getNodeText(context)}: 初始数据 = ${JSON.stringify(outputData, null, 2)}`
-    logs.push({ level: 'info', message: dataMessage })
-    logStore.info(dataMessage, { nodeId: context.nodeId, nodeType: context.nodeType })
+  const nodeText = getNodeText(context)
+  const inputType = typeof data
+  const outputType = typeof outputData
+  const executionTime = new Date().getTime() - startTime.getTime()
+
+  const message = `开始节点 ${nodeText}: 执行成功 (${executionTime}ms) | 入参类型: ${inputType} | 出参类型: ${outputType}`
+  const details = {
+    nodeId: context.nodeId,
+    nodeType: context.nodeType,
+    executionStatus: 'completed' as const,
+    startTime: startTime.toISOString(),
+    duration: executionTime,
+    inputData: data,
+    outputData: outputData,
+    inputType,
+    outputType
   }
+
+  logs.push({ level: 'info', message })
+  logStore.info(message, details)
 
   return createResult(true, outputData, logs)
 }
 
-export const executeEndNode: NodeExecutor = async (context) => {
+export const executeEndNode: NodeExecutor = async context => {
   const logs: NodeExecutionResult['logs'] = []
   const logStore = getLogStore()
   const { outputFormat = 'json' } = context.properties
+  const startTime = new Date()
 
-  const message = `结束节点 ${getNodeText(context)}: 流程执行结束`
-  logs.push({ level: 'info', message })
-  logStore.info(message, { nodeId: context.nodeId, nodeType: context.nodeType })
-
+  let output: string
   if (context.inputData !== undefined) {
-    let output: string
     if (outputFormat === 'text') {
       output = String(context.inputData)
     } else {
@@ -87,23 +91,38 @@ export const executeEndNode: NodeExecutor = async (context) => {
         output = String(context.inputData)
       }
     }
-
-    const dataMessage = `结束节点 ${getNodeText(context)}: 输出数据 = ${output}`
-    logs.push({ level: 'info', message: dataMessage })
-    logStore.info(dataMessage, { nodeId: context.nodeId, nodeType: context.nodeType })
   }
+
+  const duration = new Date().getTime() - startTime.getTime()
+  const nodeText = getNodeText(context)
+  const inputType = typeof context.inputData
+  const outputType = typeof context.inputData
+
+  const message = `结束节点 ${nodeText}: 执行成功 (${duration}ms) | 入参类型: ${inputType} | 出参类型: ${outputType}`
+  const details = {
+    nodeId: context.nodeId,
+    nodeType: context.nodeType,
+    executionStatus: 'completed' as const,
+    startTime: startTime.toISOString(),
+    duration,
+    inputData: context.inputData,
+    outputData: context.inputData,
+    inputType,
+    outputType,
+    outputFormat
+  }
+
+  logs.push({ level: 'info', message })
+  logStore.info(message, details)
 
   return createResult(true, context.inputData, logs)
 }
 
-export const executeHttpRequestNode: NodeExecutor = async (context) => {
+export const executeHttpRequestNode: NodeExecutor = async context => {
   const logs: NodeExecutionResult['logs'] = []
   const logStore = getLogStore()
   const { method = 'GET', url = 'http://localhost:1880/api', headers = '{}', timeout = 5000, body = '' } = context.properties
-
-  const startMessage = `HTTP请求节点 ${getNodeText(context)}: 开始发送 ${method} 请求到 ${url}`
-  logs.push({ level: 'info', message: startMessage })
-  logStore.info(startMessage, { nodeId: context.nodeId, nodeType: context.nodeType })
+  const startTime = new Date()
 
   try {
     let parsedHeaders: Record<string, string> = {}
@@ -120,21 +139,16 @@ export const executeHttpRequestNode: NodeExecutor = async (context) => {
       method,
       headers: {
         'Content-Type': 'application/json',
-        ...parsedHeaders,
+        ...parsedHeaders
       },
-      signal: controller.signal,
+      signal: controller.signal
     }
 
     if (['POST', 'PUT', 'PATCH'].includes(method) && body) {
       fetchOptions.body = body
     }
 
-    const startTime = Date.now()
     const response = await fetch(url, fetchOptions)
-    const duration = Date.now() - startTime
-
-    clearTimeout(timeoutId)
-
     const responseText = await response.text()
     let responseData: any
     try {
@@ -148,90 +162,180 @@ export const executeHttpRequestNode: NodeExecutor = async (context) => {
       headersObj[key] = value
     })
 
+    const duration = new Date().getTime() - startTime.getTime()
     const result = {
       status: response.status,
       statusText: response.statusText,
       headers: headersObj,
       data: responseData,
-      duration,
+      duration
     }
 
-    const successMessage = `HTTP请求节点 ${getNodeText(context)}: 响应 ${response.status} ${response.statusText} (${duration}ms)`
-    logs.push({ level: 'info', message: successMessage })
-    logStore.info(successMessage, { nodeId: context.nodeId, nodeType: context.nodeType })
+    clearTimeout(timeoutId)
 
-    const dataMessage = `HTTP请求节点 ${getNodeText(context)}: 响应数据 = ${JSON.stringify(result.data, null, 2)}`
-    logs.push({ level: 'info', message: dataMessage })
-    logStore.info(dataMessage, { nodeId: context.nodeId, nodeType: context.nodeType })
+    const nodeText = getNodeText(context)
+    const inputType = typeof context.inputData
+    const outputType = typeof result
+    const executionStatus: 'completed' | 'error' = response.ok ? 'completed' : 'error'
 
-    if (!response.ok) {
-      const errorMessage = `HTTP请求失败: ${response.status} ${response.statusText}`
-      logs.push({ level: 'error', message: errorMessage })
-      logStore.error(errorMessage, { nodeId: context.nodeId, nodeType: context.nodeType })
+    const message = `HTTP请求节点 ${nodeText}: ${response.status} ${response.statusText} (${duration}ms) | ${method} ${url} | 入参类型: ${inputType} | 出参类型: ${outputType}`
+    const details = {
+      nodeId: context.nodeId,
+      nodeType: context.nodeType,
+      executionStatus,
+      startTime: startTime.toISOString(),
+      duration,
+      inputData: context.inputData,
+      outputData: result,
+      inputType,
+      outputType,
+      request: {
+        method,
+        url,
+        headers: parsedHeaders,
+        body: ['POST', 'PUT', 'PATCH'].includes(method) ? body : undefined
+      },
+      response: {
+        status: response.status,
+        statusText: response.statusText,
+        headers: headersObj,
+        data: responseData
+      }
+    }
+
+    if (response.ok) {
+      logs.push({ level: 'info', message })
+      logStore.info(message, details)
+    } else {
+      logs.push({ level: 'error', message })
+      logStore.error(message, details)
     }
 
     return createResult(response.ok, result, logs)
   } catch (error) {
-    const errorMessage = `HTTP请求节点 ${getNodeText(context)}: 请求失败 - ${error instanceof Error ? error.message : String(error)}`
-    logs.push({ level: 'error', message: errorMessage })
-    logStore.error(errorMessage, { nodeId: context.nodeId, nodeType: context.nodeType })
+    const duration = new Date().getTime() - startTime.getTime()
+    const nodeText = getNodeText(context)
+    const inputType = typeof context.inputData
+    const errorMessage = String(error instanceof Error ? error.message : error)
 
-    return createResult(false, { error: String(error) }, logs, errorMessage)
+    const message = `HTTP请求节点 ${nodeText}: 请求失败 (${duration}ms) | ${method} ${url} | 错误: ${errorMessage}`
+    const details = {
+      nodeId: context.nodeId,
+      nodeType: context.nodeType,
+      executionStatus: 'error' as const,
+      startTime: startTime.toISOString(),
+      duration,
+      inputData: context.inputData,
+      outputData: { error: errorMessage },
+      inputType,
+      outputType: 'object',
+      request: {
+        method,
+        url,
+        headers: {},
+        body: ['POST', 'PUT', 'PATCH'].includes(method) ? body : undefined
+      },
+      error: errorMessage
+    }
+
+    logs.push({ level: 'error', message })
+    logStore.error(message, details)
+
+    return createResult(false, { error: errorMessage }, logs, message)
   }
 }
 
-export const executeHttpInputNode: NodeExecutor = async (context) => {
+export const executeHttpInputNode: NodeExecutor = async context => {
   const logs: NodeExecutionResult['logs'] = []
   const logStore = getLogStore()
   const { method = 'GET', path = '/api/data', port = 1880 } = context.properties
-
-  const message = `HTTP输入节点 ${getNodeText(context)}: 监听 ${method} ${path} (端口: ${port})`
-  logs.push({ level: 'info', message })
-  logStore.info(message, { nodeId: context.nodeId, nodeType: context.nodeType })
+  const startTime = new Date()
 
   const result = {
     method,
     path,
     port,
     payload: context.inputData,
-    timestamp: new Date().toISOString(),
+    timestamp: new Date().toISOString()
   }
+
+  const duration = new Date().getTime() - startTime.getTime()
+  const nodeText = getNodeText(context)
+  const inputType = typeof context.inputData
+  const outputType = typeof result
+
+  const message = `HTTP输入节点 ${nodeText}: 执行成功 (${duration}ms) | 监听: ${method} ${path} | 端口: ${port} | 入参类型: ${inputType} | 出参类型: ${outputType}`
+  const details = {
+    nodeId: context.nodeId,
+    nodeType: context.nodeType,
+    executionStatus: 'completed' as const,
+    startTime: startTime.toISOString(),
+    duration,
+    inputData: context.inputData,
+    outputData: result,
+    inputType,
+    outputType,
+    config: {
+      method,
+      path,
+      port
+    }
+  }
+
+  logs.push({ level: 'info', message })
+  logStore.info(message, details)
 
   return createResult(true, result, logs)
 }
 
-export const executeMqttInputNode: NodeExecutor = async (context) => {
+export const executeMqttInputNode: NodeExecutor = async context => {
   const logs: NodeExecutionResult['logs'] = []
   const logStore = getLogStore()
   const { broker = 'mqtt://localhost:1883', topic = 'sensors/#', qos = 0 } = context.properties
-
-  const message = `MQTT订阅节点 ${getNodeText(context)}: 连接 ${broker} 订阅 ${topic} (QoS: ${qos})`
-  logs.push({ level: 'info', message })
-  logStore.info(message, { nodeId: context.nodeId, nodeType: context.nodeType })
+  const startTime = new Date()
 
   const result = {
     broker,
     topic,
     qos,
     payload: context.inputData,
-    timestamp: new Date().toISOString(),
+    timestamp: new Date().toISOString()
   }
+
+  const duration = new Date().getTime() - startTime.getTime()
+  const nodeText = getNodeText(context)
+  const inputType = typeof context.inputData
+  const outputType = typeof result
+
+  const message = `MQTT订阅节点 ${nodeText}: 执行成功 (${duration}ms) | 连接: ${broker} | 订阅: ${topic} | QoS: ${qos} | 入参类型: ${inputType} | 出参类型: ${outputType}`
+  const details = {
+    nodeId: context.nodeId,
+    nodeType: context.nodeType,
+    executionStatus: 'completed' as const,
+    startTime: startTime.toISOString(),
+    duration,
+    inputData: context.inputData,
+    outputData: result,
+    inputType,
+    outputType,
+    config: {
+      broker,
+      topic,
+      qos
+    }
+  }
+
+  logs.push({ level: 'info', message })
+  logStore.info(message, details)
 
   return createResult(true, result, logs)
 }
 
-export const executeMqttOutputNode: NodeExecutor = async (context) => {
+export const executeMqttOutputNode: NodeExecutor = async context => {
   const logs: NodeExecutionResult['logs'] = []
   const logStore = getLogStore()
   const { broker = 'mqtt://localhost:1883', topic = 'commands/', qos = 0, retain = false } = context.properties
-
-  const message = `MQTT发布节点 ${getNodeText(context)}: 发布到 ${broker}${topic} (QoS: ${qos}, Retain: ${retain})`
-  logs.push({ level: 'info', message })
-  logStore.info(message, { nodeId: context.nodeId, nodeType: context.nodeType })
-
-  const dataMessage = `MQTT发布节点 ${getNodeText(context)}: 消息内容 = ${JSON.stringify(context.inputData, null, 2)}`
-  logs.push({ level: 'info', message: dataMessage })
-  logStore.info(dataMessage, { nodeId: context.nodeId, nodeType: context.nodeType })
+  const startTime = new Date()
 
   const result = {
     broker,
@@ -239,20 +343,44 @@ export const executeMqttOutputNode: NodeExecutor = async (context) => {
     qos,
     retain,
     payload: context.inputData,
-    timestamp: new Date().toISOString(),
+    timestamp: new Date().toISOString()
   }
+
+  const duration = new Date().getTime() - startTime.getTime()
+  const nodeText = getNodeText(context)
+  const inputType = typeof context.inputData
+  const outputType = typeof result
+
+  const message = `MQTT发布节点 ${nodeText}: 执行成功 (${duration}ms) | 发布到: ${broker}${topic} | QoS: ${qos} | Retain: ${retain} | 入参类型: ${inputType} | 出参类型: ${outputType}`
+  const details = {
+    nodeId: context.nodeId,
+    nodeType: context.nodeType,
+    executionStatus: 'completed' as const,
+    startTime: startTime.toISOString(),
+    duration,
+    inputData: context.inputData,
+    outputData: result,
+    inputType,
+    outputType,
+    config: {
+      broker,
+      topic,
+      qos,
+      retain
+    }
+  }
+
+  logs.push({ level: 'info', message })
+  logStore.info(message, details)
 
   return createResult(true, result, logs)
 }
 
-export const executeInjectNode: NodeExecutor = async (context) => {
+export const executeInjectNode: NodeExecutor = async context => {
   const logs: NodeExecutionResult['logs'] = []
   const logStore = getLogStore()
   const { interval = 1000, payload = '{}' } = context.properties
-
-  const message = `定时器节点 ${getNodeText(context)}: 触发 (间隔: ${interval}ms)`
-  logs.push({ level: 'info', message })
-  logStore.info(message, { nodeId: context.nodeId, nodeType: context.nodeType })
+  const startTime = new Date()
 
   let parsedPayload: any = payload
   try {
@@ -264,65 +392,118 @@ export const executeInjectNode: NodeExecutor = async (context) => {
   const result = {
     interval,
     payload: parsedPayload,
-    timestamp: new Date().toISOString(),
+    timestamp: new Date().toISOString()
   }
+
+  const duration = new Date().getTime() - startTime.getTime()
+  const nodeText = getNodeText(context)
+  const inputType = typeof context.inputData
+  const outputType = typeof result
+
+  const message = `定时器节点 ${nodeText}: 执行成功 (${duration}ms) | 间隔: ${interval}ms | 入参类型: ${inputType} | 出参类型: ${outputType}`
+  const details = {
+    nodeId: context.nodeId,
+    nodeType: context.nodeType,
+    executionStatus: 'completed' as const,
+    startTime: startTime.toISOString(),
+    duration,
+    inputData: context.inputData,
+    outputData: result,
+    inputType,
+    outputType,
+    config: {
+      interval,
+      payload
+    }
+  }
+
+  logs.push({ level: 'info', message })
+  logStore.info(message, details)
 
   return createResult(true, result, logs)
 }
 
-export const executeFunctionNode: NodeExecutor = async (context) => {
+export const executeFunctionNode: NodeExecutor = async context => {
   const logs: NodeExecutionResult['logs'] = []
   const logStore = getLogStore()
   const { function: funcCode = 'return msg.payload', timeout = 5000 } = context.properties
-
-  const startMessage = `函数处理节点 ${getNodeText(context)}: 开始执行函数`
-  logs.push({ level: 'info', message: startMessage })
-  logStore.info(startMessage, { nodeId: context.nodeId, nodeType: context.nodeType })
-
-  const codeMessage = `函数处理节点 ${getNodeText(context)}: 代码 = ${funcCode}`
-  logs.push({ level: 'debug', message: codeMessage })
-  logStore.debug(codeMessage, { nodeId: context.nodeId, nodeType: context.nodeType })
+  const startTime = new Date()
 
   try {
     const msg = {
       payload: context.inputData,
-      properties: context.properties,
+      properties: context.properties
     }
 
     const func = new Function('msg', funcCode)
-    const startTime = Date.now()
+    const execStartTime = Date.now()
     const result = func(msg)
-    const duration = Date.now() - startTime
+    const execDuration = Date.now() - execStartTime
+    const totalDuration = new Date().getTime() - startTime.getTime()
 
-    const successMessage = `函数处理节点 ${getNodeText(context)}: 执行成功 (${duration}ms)`
-    logs.push({ level: 'info', message: successMessage })
-    logStore.info(successMessage, { nodeId: context.nodeId, nodeType: context.nodeType })
+    const nodeText = getNodeText(context)
+    const inputType = typeof context.inputData
+    const outputType = typeof result
 
-    const resultMessage = `函数处理节点 ${getNodeText(context)}: 返回值 = ${JSON.stringify(result, null, 2)}`
-    logs.push({ level: 'info', message: resultMessage })
-    logStore.info(resultMessage, { nodeId: context.nodeId, nodeType: context.nodeType })
+    const message = `函数处理节点 ${nodeText}: 执行成功 (${totalDuration}ms) | 执行时间: ${execDuration}ms | 入参类型: ${inputType} | 出参类型: ${outputType}`
+    const details = {
+      nodeId: context.nodeId,
+      nodeType: context.nodeType,
+      executionStatus: 'completed' as const,
+      startTime: startTime.toISOString(),
+      duration: totalDuration,
+      execDuration,
+      inputData: context.inputData,
+      outputData: result,
+      inputType,
+      outputType,
+      config: {
+        timeout
+      }
+    }
+
+    logs.push({ level: 'info', message })
+    logStore.info(message, details)
 
     return createResult(true, result, logs)
   } catch (error) {
-    const errorMessage = `函数处理节点 ${getNodeText(context)}: 执行错误 - ${error instanceof Error ? error.message : String(error)}`
-    logs.push({ level: 'error', message: errorMessage })
-    logStore.error(errorMessage, { nodeId: context.nodeId, nodeType: context.nodeType })
+    const duration = new Date().getTime() - startTime.getTime()
+    const nodeText = getNodeText(context)
+    const inputType = typeof context.inputData
+    const errorMessage = String(error instanceof Error ? error.message : error)
 
-    return createResult(false, context.inputData, logs, errorMessage)
+    const message = `函数处理节点 ${nodeText}: 执行错误 (${duration}ms) | 错误: ${errorMessage} | 入参类型: ${inputType}`
+    const details = {
+      nodeId: context.nodeId,
+      nodeType: context.nodeType,
+      executionStatus: 'error' as const,
+      startTime: startTime.toISOString(),
+      duration,
+      inputData: context.inputData,
+      outputData: context.inputData,
+      inputType,
+      outputType: typeof context.inputData,
+      error: errorMessage,
+      config: {
+        timeout
+      }
+    }
+
+    logs.push({ level: 'error', message })
+    logStore.error(message, details)
+
+    return createResult(false, context.inputData, logs, message)
   }
 }
 
-export const executeTemplateNode: NodeExecutor = async (context) => {
+export const executeTemplateNode: NodeExecutor = async context => {
   const logs: NodeExecutionResult['logs'] = []
   const logStore = getLogStore()
   const { template = '{{msg.payload}}', format = 'mustache' } = context.properties
-
-  const startMessage = `模板处理节点 ${getNodeText(context)}: 应用模板 (${format})`
-  logs.push({ level: 'info', message: startMessage })
-  logStore.info(startMessage, { nodeId: context.nodeId, nodeType: context.nodeType })
+  const startTime = new Date()
 
   const msg = {
-    payload: context.inputData,
+    payload: context.inputData
   }
 
   let result = template
@@ -330,33 +511,56 @@ export const executeTemplateNode: NodeExecutor = async (context) => {
   if (matches) {
     matches.forEach((match: string) => {
       const path = match.slice(2, -2).trim()
-      const value = path.split('.').reduce((obj: any, key: string) => {
-        if (obj && typeof obj === 'object') {
-          return obj[key]
-        }
-        return undefined
-      }, { msg })
+      const value = path.split('.').reduce(
+        (obj: any, key: string) => {
+          if (obj && typeof obj === 'object') {
+            return obj[key]
+          }
+          return undefined
+        },
+        { msg }
+      )
       result = result.replace(match, String(value ?? ''))
     })
   }
 
-  const resultMessage = `模板处理节点 ${getNodeText(context)}: 结果 = ${result}`
-  logs.push({ level: 'info', message: resultMessage })
-  logStore.info(resultMessage, { nodeId: context.nodeId, nodeType: context.nodeType })
+  const duration = new Date().getTime() - startTime.getTime()
+  const nodeText = getNodeText(context)
+  const inputType = typeof context.inputData
+  const outputType = typeof result
+
+  const message = `模板处理节点 ${nodeText}: 执行成功 (${duration}ms) | 格式: ${format} | 入参类型: ${inputType} | 出参类型: ${outputType}`
+  const details = {
+    nodeId: context.nodeId,
+    nodeType: context.nodeType,
+    executionStatus: 'completed' as const,
+    startTime: startTime.toISOString(),
+    duration,
+    inputData: context.inputData,
+    outputData: result,
+    inputType,
+    outputType,
+    config: {
+      format,
+      templateLength: template.length
+    }
+  }
+
+  logs.push({ level: 'info', message })
+  logStore.info(message, details)
 
   return createResult(true, result, logs)
 }
 
-export const executeConvertNode: NodeExecutor = async (context) => {
+export const executeConvertNode: NodeExecutor = async context => {
   const logs: NodeExecutionResult['logs'] = []
   const logStore = getLogStore()
   const { operation = 'toString', encoding = 'utf8' } = context.properties
-
-  const startMessage = `转换处理节点 ${getNodeText(context)}: 执行 ${operation}`
-  logs.push({ level: 'info', message: startMessage })
-  logStore.info(startMessage, { nodeId: context.nodeId, nodeType: context.nodeType })
+  const startTime = new Date()
 
   let result: any
+  let executionStatus: 'completed' | 'error' = 'completed'
+  let errorMessage: string | undefined
 
   switch (operation) {
     case 'toString':
@@ -365,9 +569,8 @@ export const executeConvertNode: NodeExecutor = async (context) => {
     case 'toNumber':
       result = Number(context.inputData)
       if (isNaN(result)) {
-        const warningMessage = `转换处理节点 ${getNodeText(context)}: 转换结果为 NaN`
-        logs.push({ level: 'warning', message: warningMessage })
-        logStore.warning(warningMessage, { nodeId: context.nodeId, nodeType: context.nodeType })
+        executionStatus = 'error'
+        errorMessage = '转换结果为 NaN'
       }
       break
     case 'toBoolean':
@@ -384,9 +587,8 @@ export const executeConvertNode: NodeExecutor = async (context) => {
       try {
         result = JSON.parse(String(context.inputData))
       } catch (error) {
-        const errorMessage = `转换处理节点 ${getNodeText(context)}: JSON解析失败`
-        logs.push({ level: 'error', message: errorMessage })
-        logStore.error(errorMessage, { nodeId: context.nodeId, nodeType: context.nodeType })
+        executionStatus = 'error'
+        errorMessage = 'JSON解析失败'
         result = context.inputData
       }
       break
@@ -394,95 +596,225 @@ export const executeConvertNode: NodeExecutor = async (context) => {
       result = context.inputData
   }
 
-  const resultMessage = `转换处理节点 ${getNodeText(context)}: 结果 = ${JSON.stringify(result)}`
-  logs.push({ level: 'info', message: resultMessage })
-  logStore.info(resultMessage, { nodeId: context.nodeId, nodeType: context.nodeType })
+  const duration = new Date().getTime() - startTime.getTime()
+  const nodeText = getNodeText(context)
+  const inputType = typeof context.inputData
+  const outputType = typeof result
+
+  let message: string
+  if (executionStatus === 'completed') {
+    message = `转换处理节点 ${nodeText}: 执行成功 (${duration}ms) | 操作: ${operation} | 入参类型: ${inputType} | 出参类型: ${outputType}`
+  } else {
+    message = `转换处理节点 ${nodeText}: 执行错误 (${duration}ms) | 操作: ${operation} | 错误: ${errorMessage} | 入参类型: ${inputType}`
+  }
+
+  const details = {
+    nodeId: context.nodeId,
+    nodeType: context.nodeType,
+    executionStatus,
+    startTime: startTime.toISOString(),
+    duration,
+    inputData: context.inputData,
+    outputData: result,
+    inputType,
+    outputType,
+    config: {
+      operation,
+      encoding
+    },
+    error: errorMessage
+  }
+
+  if (executionStatus === 'completed') {
+    logs.push({ level: 'info', message })
+    logStore.info(message, details)
+  } else {
+    logs.push({ level: 'error', message })
+    logStore.error(message, details)
+  }
 
   return createResult(true, result, logs)
 }
 
-export const executeConditionNode: NodeExecutor = async (context) => {
+export const executeConditionNode: NodeExecutor = async context => {
   const logs: NodeExecutionResult['logs'] = []
   const logStore = getLogStore()
   const { condition = 'msg.payload', trueOutput, falseOutput } = context.properties
-
-  const startMessage = `条件判断节点 ${getNodeText(context)}: 评估条件`
-  logs.push({ level: 'info', message: startMessage })
-  logStore.info(startMessage, { nodeId: context.nodeId, nodeType: context.nodeType })
+  const startTime = new Date()
 
   const msg = {
-    payload: context.inputData,
+    payload: context.inputData
   }
 
   let result: boolean
+  let executionStatus: 'completed' | 'error' = 'completed'
+  let errorMessage: string | undefined
+
   try {
     const evalCondition = condition.replace(/msg\.payload/g, 'msg.payload')
     const func = new Function('msg', `return ${evalCondition}`)
     result = Boolean(func(msg))
   } catch (error) {
-    const errorMessage = `条件判断节点 ${getNodeText(context)}: 条件评估失败 - ${error instanceof Error ? error.message : String(error)}`
-    logs.push({ level: 'error', message: errorMessage })
-    logStore.error(errorMessage, { nodeId: context.nodeId, nodeType: context.nodeType })
-    return createResult(false, context.inputData, logs, errorMessage)
+    executionStatus = 'error'
+    errorMessage = String(error instanceof Error ? error.message : error)
+    const duration = new Date().getTime() - startTime.getTime()
+    const nodeText = getNodeText(context)
+    const inputType = typeof context.inputData
+
+    const message = `条件判断节点 ${nodeText}: 执行错误 (${duration}ms) | 条件: "${condition}" | 错误: ${errorMessage} | 入参类型: ${inputType}`
+    const details = {
+      nodeId: context.nodeId,
+      nodeType: context.nodeType,
+      executionStatus,
+      startTime: startTime.toISOString(),
+      duration,
+      inputData: context.inputData,
+      outputData: context.inputData,
+      inputType,
+      outputType: typeof context.inputData,
+      config: {
+        condition,
+        trueOutput,
+        falseOutput
+      },
+      error: errorMessage
+    }
+
+    logs.push({ level: 'error', message })
+    logStore.error(message, details)
+
+    return createResult(false, context.inputData, logs, message)
   }
 
-  const resultMessage = `条件判断节点 ${getNodeText(context)}: 条件 "${condition}" = ${result}`
-  logs.push({ level: 'info', message: resultMessage })
-  logStore.info(resultMessage, { nodeId: context.nodeId, nodeType: context.nodeType })
+  const duration = new Date().getTime() - startTime.getTime()
+  const nodeText = getNodeText(context)
+  const inputType = typeof context.inputData
+  const outputType = 'object'
+
+  const message = `条件判断节点 ${nodeText}: 执行成功 (${duration}ms) | 条件: "${condition}" | 结果: ${result} | 入参类型: ${inputType} | 出参类型: ${outputType}`
+  const details = {
+    nodeId: context.nodeId,
+    nodeType: context.nodeType,
+    executionStatus,
+    startTime: startTime.toISOString(),
+    duration,
+    inputData: context.inputData,
+    outputData: { condition, result, payload: context.inputData },
+    inputType,
+    outputType,
+    config: {
+      condition,
+      trueOutput,
+      falseOutput
+    },
+    result
+  }
+
+  logs.push({ level: 'info', message })
+  logStore.info(message, details)
 
   return createResult(true, { condition, result, payload: context.inputData }, logs)
 }
 
-export const executeSwitchNode: NodeExecutor = async (context) => {
+export const executeSwitchNode: NodeExecutor = async context => {
   const logs: NodeExecutionResult['logs'] = []
   const logStore = getLogStore()
   const { property = 'payload', rules = [] } = context.properties
-
-  const startMessage = `开关节点 ${getNodeText(context)}: 检查属性 ${property}`
-  logs.push({ level: 'info', message: startMessage })
-  logStore.info(startMessage, { nodeId: context.nodeId, nodeType: context.nodeType })
+  const startTime = new Date()
 
   const value = property === 'payload' ? context.inputData : context.properties[property]
+  const result = { property, value, payload: context.inputData }
 
-  const resultMessage = `开关节点 ${getNodeText(context)}: 值 = ${JSON.stringify(value)}`
-  logs.push({ level: 'info', message: resultMessage })
-  logStore.info(resultMessage, { nodeId: context.nodeId, nodeType: context.nodeType })
+  const duration = new Date().getTime() - startTime.getTime()
+  const nodeText = getNodeText(context)
+  const inputType = typeof context.inputData
+  const outputType = typeof result
 
-  return createResult(true, { property, value, payload: context.inputData }, logs)
+  const message = `开关节点 ${nodeText}: 执行成功 (${duration}ms) | 检查属性: ${property} | 值: ${JSON.stringify(value)} | 入参类型: ${inputType} | 出参类型: ${outputType}`
+  const details = {
+    nodeId: context.nodeId,
+    nodeType: context.nodeType,
+    executionStatus: 'completed' as const,
+    startTime: startTime.toISOString(),
+    duration,
+    inputData: context.inputData,
+    outputData: result,
+    inputType,
+    outputType,
+    config: {
+      property,
+      rules: rules.length
+    },
+    value
+  }
+
+  logs.push({ level: 'info', message })
+  logStore.info(message, details)
+
+  return createResult(true, result, logs)
 }
 
-export const executeDelayNode: NodeExecutor = async (context) => {
+export const executeDelayNode: NodeExecutor = async context => {
   const logs: NodeExecutionResult['logs'] = []
   const logStore = getLogStore()
   const { timeout = 1000 } = context.properties
+  const startTime = new Date()
 
-  const startMessage = `延迟节点 ${getNodeText(context)}: 开始延迟 ${timeout}ms`
-  logs.push({ level: 'info', message: startMessage })
-  logStore.info(startMessage, { nodeId: context.nodeId, nodeType: context.nodeType })
+  await new Promise(resolve => setTimeout(resolve, timeout))
 
-  await new Promise((resolve) => setTimeout(resolve, timeout))
+  const duration = new Date().getTime() - startTime.getTime()
+  const nodeText = getNodeText(context)
+  const inputType = typeof context.inputData
+  const outputType = typeof context.inputData
 
-  const endMessage = `延迟节点 ${getNodeText(context)}: 延迟结束`
-  logs.push({ level: 'info', message: endMessage })
-  logStore.info(endMessage, { nodeId: context.nodeId, nodeType: context.nodeType })
+  const message = `延迟节点 ${nodeText}: 执行成功 (${duration}ms) | 延迟时间: ${timeout}ms | 入参类型: ${inputType} | 出参类型: ${outputType}`
+  const details = {
+    nodeId: context.nodeId,
+    nodeType: context.nodeType,
+    executionStatus: 'completed' as const,
+    startTime: startTime.toISOString(),
+    duration,
+    inputData: context.inputData,
+    outputData: context.inputData,
+    inputType,
+    outputType,
+    config: {
+      timeout
+    }
+  }
+
+  logs.push({ level: 'info', message })
+  logStore.info(message, details)
 
   return createResult(true, context.inputData, logs)
 }
 
-export const executeDebugNode: NodeExecutor = async (context) => {
+export const executeDebugNode: NodeExecutor = async context => {
   const logs: NodeExecutionResult['logs'] = []
   const logStore = getLogStore()
   const { format = 'auto', active = true } = context.properties
+  const startTime = new Date()
 
   if (!active) {
-    const skipMessage = `调试输出节点 ${getNodeText(context)}: 已禁用`
-    logs.push({ level: 'info', message: skipMessage })
+    const duration = new Date().getTime() - startTime.getTime()
+    const nodeText = getNodeText(context)
+    const message = `调试输出节点 ${nodeText}: 已禁用 (${duration}ms)`
+    const details = {
+      nodeId: context.nodeId,
+      nodeType: context.nodeType,
+      executionStatus: 'skipped' as const,
+      startTime: startTime.toISOString(),
+      duration,
+      config: {
+        format,
+        active
+      }
+    }
+
+    logs.push({ level: 'info', message })
+    logStore.info(message, details)
     return createResult(true, context.inputData, logs)
   }
-
-  const startMessage = `调试输出节点 ${getNodeText(context)}: 输出调试信息`
-  logs.push({ level: 'info', message: startMessage })
-  logStore.info(startMessage, { nodeId: context.nodeId, nodeType: context.nodeType })
 
   let output: string
   switch (format) {
@@ -509,77 +841,162 @@ export const executeDebugNode: NodeExecutor = async (context) => {
       }
   }
 
-  const dataMessage = `调试输出节点 ${getNodeText(context)}: 数据 = ${output}`
-  logs.push({ level: 'info', message: dataMessage })
-  logStore.info(dataMessage, { nodeId: context.nodeId, nodeType: context.nodeType })
+  const duration = new Date().getTime() - startTime.getTime()
+  const nodeText = getNodeText(context)
+  const inputType = typeof context.inputData
+  const outputType = typeof context.inputData
+
+  const message = `调试输出节点 ${nodeText}: 执行成功 (${duration}ms) | 格式: ${format} | 入参类型: ${inputType} | 出参类型: ${outputType}`
+  const details = {
+    nodeId: context.nodeId,
+    nodeType: context.nodeType,
+    executionStatus: 'completed' as const,
+    startTime: startTime.toISOString(),
+    duration,
+    inputData: context.inputData,
+    outputData: context.inputData,
+    inputType,
+    outputType,
+    config: {
+      format,
+      active
+    },
+    output
+  }
+
+  logs.push({ level: 'info', message })
+  logStore.info(message, details)
 
   return createResult(true, context.inputData, logs)
 }
 
-export const executeFileNode: NodeExecutor = async (context) => {
+export const executeFileNode: NodeExecutor = async context => {
   const logs: NodeExecutionResult['logs'] = []
   const logStore = getLogStore()
   const { operation = 'read', filename = '/tmp/data.txt', encoding = 'utf8' } = context.properties
-
-  const message = `文件操作节点 ${getNodeText(context)}: ${operation} ${filename}`
-  logs.push({ level: 'info', message })
-  logStore.info(message, { nodeId: context.nodeId, nodeType: context.nodeType })
-
-  const warningMessage = `文件操作节点 ${getNodeText(context)}: 浏览器环境不支持文件系统操作，仅模拟执行`
-  logs.push({ level: 'warning', message: warningMessage })
-  logStore.warning(warningMessage, { nodeId: context.nodeId, nodeType: context.nodeType })
+  const startTime = new Date()
 
   const result = {
     operation,
     filename,
     encoding,
     payload: context.inputData,
-    timestamp: new Date().toISOString(),
+    timestamp: new Date().toISOString()
   }
+
+  const duration = new Date().getTime() - startTime.getTime()
+  const nodeText = getNodeText(context)
+  const inputType = typeof context.inputData
+  const outputType = typeof result
+
+  const message = `文件操作节点 ${nodeText}: 执行成功 (${duration}ms) | 操作: ${operation} | 文件: ${filename} | 编码: ${encoding} | 入参类型: ${inputType} | 出参类型: ${outputType}`
+  const details = {
+    nodeId: context.nodeId,
+    nodeType: context.nodeType,
+    executionStatus: 'completed' as const,
+    startTime: startTime.toISOString(),
+    duration,
+    inputData: context.inputData,
+    outputData: result,
+    inputType,
+    outputType,
+    config: {
+      operation,
+      filename,
+      encoding
+    },
+    warning: '浏览器环境不支持文件系统操作，仅模拟执行'
+  }
+
+  logs.push({ level: 'info', message })
+  logStore.info(message, details)
 
   return createResult(true, result, logs)
 }
 
-export const executeDatabaseNode: NodeExecutor = async (context) => {
+export const executeDatabaseNode: NodeExecutor = async context => {
   const logs: NodeExecutionResult['logs'] = []
   const logStore = getLogStore()
   const { dbType = 'sqlite', query = 'SELECT * FROM table', connection = '' } = context.properties
-
-  const message = `数据库节点 ${getNodeText(context)}: ${dbType} - ${query}`
-  logs.push({ level: 'info', message })
-  logStore.info(message, { nodeId: context.nodeId, nodeType: context.nodeType })
-
-  const warningMessage = `数据库节点 ${getNodeText(context)}: 浏览器环境不支持直接数据库操作，仅模拟执行`
-  logs.push({ level: 'warning', message: warningMessage })
-  logStore.warning(warningMessage, { nodeId: context.nodeId, nodeType: context.nodeType })
+  const startTime = new Date()
 
   const result = {
     dbType,
     query,
     connection,
     payload: context.inputData,
-    timestamp: new Date().toISOString(),
+    timestamp: new Date().toISOString()
   }
+
+  const duration = new Date().getTime() - startTime.getTime()
+  const nodeText = getNodeText(context)
+  const inputType = typeof context.inputData
+  const outputType = typeof result
+
+  const message = `数据库节点 ${nodeText}: 执行成功 (${duration}ms) | 类型: ${dbType} | 入参类型: ${inputType} | 出参类型: ${outputType}`
+  const details = {
+    nodeId: context.nodeId,
+    nodeType: context.nodeType,
+    executionStatus: 'completed' as const,
+    startTime: startTime.toISOString(),
+    duration,
+    inputData: context.inputData,
+    outputData: result,
+    inputType,
+    outputType,
+    config: {
+      dbType,
+      query,
+      connection
+    },
+    warning: '浏览器环境不支持直接数据库操作，仅模拟执行'
+  }
+
+  logs.push({ level: 'info', message })
+  logStore.info(message, details)
 
   return createResult(true, result, logs)
 }
 
-export const executeContextNode: NodeExecutor = async (context) => {
+export const executeContextNode: NodeExecutor = async context => {
   const logs: NodeExecutionResult['logs'] = []
   const logStore = getLogStore()
   const { operation = 'set', key = 'data', scope = 'flow' } = context.properties
-
-  const message = `上下文存储节点 ${getNodeText(context)}: ${operation} ${key} (${scope})`
-  logs.push({ level: 'info', message })
-  logStore.info(message, { nodeId: context.nodeId, nodeType: context.nodeType })
+  const startTime = new Date()
 
   const result = {
     operation,
     key,
     scope,
     value: context.inputData,
-    timestamp: new Date().toISOString(),
+    timestamp: new Date().toISOString()
   }
+
+  const duration = new Date().getTime() - startTime.getTime()
+  const nodeText = getNodeText(context)
+  const inputType = typeof context.inputData
+  const outputType = typeof result
+
+  const message = `上下文存储节点 ${nodeText}: 执行成功 (${duration}ms) | 操作: ${operation} | 键: ${key} | 作用域: ${scope} | 入参类型: ${inputType} | 出参类型: ${outputType}`
+  const details = {
+    nodeId: context.nodeId,
+    nodeType: context.nodeType,
+    executionStatus: 'completed' as const,
+    startTime: startTime.toISOString(),
+    duration,
+    inputData: context.inputData,
+    outputData: result,
+    inputType,
+    outputType,
+    config: {
+      operation,
+      key,
+      scope
+    }
+  }
+
+  logs.push({ level: 'info', message })
+  logStore.info(message, details)
 
   return createResult(true, result, logs)
 }
@@ -601,7 +1018,7 @@ const nodeExecutors: Map<string, NodeExecutor> = new Map([
   ['delay-logic', executeDelayNode],
   ['file-storage', executeFileNode],
   ['database-storage', executeDatabaseNode],
-  ['context-storage', executeContextNode],
+  ['context-storage', executeContextNode]
 ])
 
 export const executeNode = async (context: NodeExecutionContext): Promise<NodeExecutionResult> => {

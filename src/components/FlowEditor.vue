@@ -369,7 +369,6 @@
 
   const handleRun = () => {
     emit('flow-run')
-    info('流程执行开始')
     setStatusText('正在执行流程')
   }
 

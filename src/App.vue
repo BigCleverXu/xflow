@@ -48,12 +48,9 @@
       return
     }
 
-    info('流程执行开始')
     const result = await flowExecutor.executeFlow()
 
-    if (result.success) {
-      info(`流程执行完成，共执行 ${result.executedNodes.length} 个节点`)
-    } else {
+    if (!result.success) {
       error(`流程执行失败: ${result.error}`)
     }
   }

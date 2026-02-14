@@ -147,9 +147,7 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
 
     if (inputSource && executionStore.hasNodeOutput(inputSource)) {
       inputData = executionStore.getNodeOutput(inputSource)
-      debug(`节点 ${getNodeText(nodeData)} 使用输入来源 ${inputSource} 的数据`)
     } else if (inputSource && !executionStore.hasNodeOutput(inputSource)) {
-      debug(`节点 ${getNodeText(nodeData)} 配置了输入来源 ${inputSource}，但该节点尚未执行或无输出数据`)
       inputData = nodeData.properties?.data
     } else {
       inputData = nodeData.properties?.data
@@ -240,18 +238,12 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
 
     const { nodeMap, edgeMap, edgeIdMap, edges, connectedNodeIds } = graphData
 
-    debug(`流程执行开始，共 ${nodeMap.size} 个节点，${edges.length} 条连线`)
-
     const unconnectedNodes: string[] = []
     nodeMap.forEach((node, nodeId) => {
       if (!node.hasConnection) {
         unconnectedNodes.push(nodeId)
       }
     })
-
-    if (unconnectedNodes.length > 0) {
-      debug(`跳过 ${unconnectedNodes.length} 个未连接的节点: ${unconnectedNodes.join(', ')}`)
-    }
 
     const startNodes = getStartNodes(nodeMap, edges)
 
@@ -267,11 +259,6 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
       const executedNodes = executionPath.value
         .filter(p => p.status === 'completed')
         .map(p => p.nodeId)
-
-      info('流程执行完成', {
-        executedCount: executedNodes.length,
-        skippedCount: unconnectedNodes.length,
-      })
 
       return {
         success: true,
