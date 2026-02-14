@@ -298,7 +298,7 @@
               <SelectValue placeholder="选择前置节点" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem v-if="previousNodes.length === 0" disabled value="">
+              <SelectItem v-if="previousNodes.length === 0" disabled value="__no_nodes__">
                 无已连接的前置节点
               </SelectItem>
               <SelectItem v-for="prevNode in previousNodes" :key="prevNode.id" :value="prevNode.id">
