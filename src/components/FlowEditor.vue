@@ -14,6 +14,7 @@
   import { useLogStore } from '@/stores/log'
   import { toast } from 'vue-sonner'
   import { Inbox, Cog, ArrowUpFromLine, HelpCircle, FileText } from 'lucide-vue-next'
+  import { DataType } from '@/types/model/node'
 
   const emit = defineEmits<{
     'flow-save': [data: any]
@@ -33,12 +34,38 @@
   const { lfInstance, nodeCount, edgeCount } = storeToRefs(flowStore)
   const { setLfInstance, selectNode, updateGraphData } = flowStore
   const { stats } = storeToRefs(logStore)
-  const { info } = logStore
+  const { info, warning } = logStore
 
   const PROTECTED_NODE_TYPES = ['start-node', 'end-node']
 
   const isProtectedNode = (nodeType: string): boolean => {
     return PROTECTED_NODE_TYPES.includes(nodeType)
+  }
+
+  const isTypeCompatible = (sourceType: DataType | string, targetType: DataType | string): boolean => {
+    if (!sourceType || !targetType) return true
+    if (sourceType === DataType.ANY || targetType === DataType.ANY) return true
+    return sourceType === targetType
+  }
+
+  const validateEdgeConnection = (sourceNode: any, targetNode: any): { valid: boolean; warning?: string } => {
+    const sourceType = sourceNode?.properties?.outputDataType || DataType.ANY
+    const targetType = targetNode?.properties?.outputDataType || DataType.ANY
+
+    if (!isTypeCompatible(sourceType, targetType)) {
+      return {
+        valid: true,
+        warning: `数据类型不匹配: "${sourceNode.text || sourceNode.type}" 输出 ${sourceType} → "${targetNode.text || targetNode.type}" 期望 ${targetType}`
+      }
+    }
+
+    return { valid: true }
+  }
+
+  const getNodeById = (nodeId: string): any => {
+    if (!lfInstance.value) return null
+    const graphData = lfInstance.value.getGraphData() as any
+    return graphData.nodes?.find((n: any) => n.id === nodeId)
   }
 
   const nodeGroups = [
@@ -194,8 +221,22 @@
       setStatusText('选中连线')
     })
 
-    lf.on('edge:add', () => {
-      setStatusText('连线已添加')
+    lf.on('edge:add', ({ data }: any) => {
+      const sourceNode = getNodeById(data.sourceNodeId)
+      const targetNode = getNodeById(data.targetNodeId)
+
+      if (sourceNode && targetNode) {
+        const validation = validateEdgeConnection(sourceNode, targetNode)
+        if (validation.warning) {
+          toast.warning('数据类型警告', { description: validation.warning })
+          warning(validation.warning, { sourceNodeId: sourceNode.id, targetNodeId: targetNode.id })
+          setStatusText(`警告: ${validation.warning}`)
+        } else {
+          setStatusText('连线已添加')
+        }
+      } else {
+        setStatusText('连线已添加')
+      }
       updateCounts()
     })
 

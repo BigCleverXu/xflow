@@ -1,8 +1,8 @@
 import { RectNode } from '@logicflow/core'
 import { BaseNodeModel } from '../base/BaseNodeModel'
 import { nodeRegistry } from '../registry'
+import { DataType } from '@/types/model/node'
 
-// Register output nodes to the centralized registry
 nodeRegistry.registerNode({
   type: 'http-request',
   view: RectNode,
@@ -21,6 +21,10 @@ nodeRegistry.registerNode({
       }
     }
 
+    protected getDefaultOutputDataType(): DataType {
+      return DataType.OBJECT
+    }
+
     protected getCustomNodeStyle(): Record<string, any> {
       return {
         fill: '#f9f0ff',
@@ -29,7 +33,8 @@ nodeRegistry.registerNode({
     }
   },
   category: 'output',
-  description: 'HTTP请求节点'
+  description: 'HTTP请求节点',
+  outputDataType: DataType.OBJECT
 })
 
 nodeRegistry.registerNode({
@@ -49,6 +54,10 @@ nodeRegistry.registerNode({
       }
     }
 
+    protected getDefaultOutputDataType(): DataType {
+      return DataType.ANY
+    }
+
     protected getCustomNodeStyle(): Record<string, any> {
       return {
         fill: '#f9f0ff',
@@ -57,7 +66,8 @@ nodeRegistry.registerNode({
     }
   },
   category: 'output',
-  description: 'MQTT发布节点'
+  description: 'MQTT发布节点',
+  outputDataType: DataType.ANY
 })
 
 nodeRegistry.registerNode({
@@ -75,6 +85,10 @@ nodeRegistry.registerNode({
       }
     }
 
+    protected getDefaultOutputDataType(): DataType {
+      return DataType.ANY
+    }
+
     protected getCustomNodeStyle(): Record<string, any> {
       return {
         fill: '#f9f0ff',
@@ -83,5 +97,6 @@ nodeRegistry.registerNode({
     }
   },
   category: 'output',
-  description: '调试输出节点'
+  description: '调试输出节点',
+  outputDataType: DataType.ANY
 })

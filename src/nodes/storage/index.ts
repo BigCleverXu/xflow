@@ -1,8 +1,8 @@
 import { RectNode } from '@logicflow/core'
 import { BaseNodeModel } from '../base/BaseNodeModel'
 import { nodeRegistry } from '../registry'
+import { DataType } from '@/types/model/node'
 
-// Register storage nodes to the centralized registry
 nodeRegistry.registerNode({
   type: 'file-storage',
   view: RectNode,
@@ -19,6 +19,10 @@ nodeRegistry.registerNode({
       }
     }
 
+    protected getDefaultOutputDataType(): DataType {
+      return DataType.STRING
+    }
+
     protected getCustomNodeStyle(): Record<string, any> {
       return {
         fill: '#fff1f0',
@@ -27,7 +31,8 @@ nodeRegistry.registerNode({
     }
   },
   category: 'storage',
-  description: '文件读写节点'
+  description: '文件读写节点',
+  outputDataType: DataType.STRING
 })
 
 nodeRegistry.registerNode({
@@ -46,6 +51,10 @@ nodeRegistry.registerNode({
       }
     }
 
+    protected getDefaultOutputDataType(): DataType {
+      return DataType.ARRAY
+    }
+
     protected getCustomNodeStyle(): Record<string, any> {
       return {
         fill: '#fff1f0',
@@ -54,7 +63,8 @@ nodeRegistry.registerNode({
     }
   },
   category: 'storage',
-  description: '数据库节点'
+  description: '数据库节点',
+  outputDataType: DataType.ARRAY
 })
 
 nodeRegistry.registerNode({
@@ -73,6 +83,10 @@ nodeRegistry.registerNode({
       }
     }
 
+    protected getDefaultOutputDataType(): DataType {
+      return DataType.ANY
+    }
+
     protected getCustomNodeStyle(): Record<string, any> {
       return {
         fill: '#fff1f0',
@@ -81,5 +95,6 @@ nodeRegistry.registerNode({
     }
   },
   category: 'storage',
-  description: '上下文存储节点'
+  description: '上下文存储节点',
+  outputDataType: DataType.ANY
 })

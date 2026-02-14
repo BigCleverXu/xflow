@@ -1,12 +1,6 @@
-/*
- * @Author: xyj
- * @Date: 2026-02-12 16:00:46
- * @LastEditors: xyj
- * @LastEditTime: 2026-02-12 16:16:57
- * @Description: 文件说明
- */
 import LogicFlow from '@logicflow/core'
 import { BaseNodeModel } from './base/BaseNodeModel'
+import { DataType, OutputDataConfig, InputDataConfig } from '@/types/model/node'
 
 // Node configuration interface
 export interface NodeConfig {
@@ -15,6 +9,9 @@ export interface NodeConfig {
   model: BaseNodeModel & any
   category: string
   description?: string
+  outputDataType?: DataType
+  outputConfig?: OutputDataConfig
+  inputConfig?: InputDataConfig
 }
 
 // Node category interface

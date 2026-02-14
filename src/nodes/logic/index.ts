@@ -1,8 +1,8 @@
 import { RectNode, DiamondNode } from '@logicflow/core'
 import { BaseNodeModel, BaseDiamondNodeModel } from '../base/BaseNodeModel'
 import { nodeRegistry } from '../registry'
+import { DataType } from '@/types/model/node'
 
-// Register logic nodes to the centralized registry
 nodeRegistry.registerNode({
   type: 'condition-logic',
   view: DiamondNode,
@@ -18,6 +18,10 @@ nodeRegistry.registerNode({
       }
     }
 
+    protected getDefaultOutputDataType(): DataType {
+      return DataType.BOOLEAN
+    }
+
     protected getCustomNodeStyle(): Record<string, any> {
       return {
         fill: '#fff7e6',
@@ -28,7 +32,8 @@ nodeRegistry.registerNode({
     }
   },
   category: 'logic',
-  description: '条件判断节点'
+  description: '条件判断节点',
+  outputDataType: DataType.BOOLEAN
 })
 
 nodeRegistry.registerNode({
@@ -46,6 +51,10 @@ nodeRegistry.registerNode({
       }
     }
 
+    protected getDefaultOutputDataType(): DataType {
+      return DataType.ANY
+    }
+
     protected getCustomNodeStyle(): Record<string, any> {
       return {
         fill: '#fff7e6',
@@ -54,7 +63,8 @@ nodeRegistry.registerNode({
     }
   },
   category: 'logic',
-  description: '开关节点'
+  description: '开关节点',
+  outputDataType: DataType.ANY
 })
 
 nodeRegistry.registerNode({
@@ -72,6 +82,10 @@ nodeRegistry.registerNode({
       }
     }
 
+    protected getDefaultOutputDataType(): DataType {
+      return DataType.ANY
+    }
+
     protected getCustomNodeStyle(): Record<string, any> {
       return {
         fill: '#fff7e6',
@@ -80,5 +94,6 @@ nodeRegistry.registerNode({
     }
   },
   category: 'logic',
-  description: '延迟节点'
+  description: '延迟节点',
+  outputDataType: DataType.ANY
 })

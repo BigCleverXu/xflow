@@ -1,8 +1,8 @@
 import { RectNode } from '@logicflow/core'
 import { BaseNodeModel } from '../base/BaseNodeModel'
 import { nodeRegistry } from '../registry'
+import { DataType } from '@/types/model/node'
 
-// Register input nodes to the centralized registry
 nodeRegistry.registerNode({
   type: 'http-input',
   view: RectNode,
@@ -19,6 +19,10 @@ nodeRegistry.registerNode({
       }
     }
 
+    protected getDefaultOutputDataType(): DataType {
+      return DataType.OBJECT
+    }
+
     protected getCustomNodeStyle(): Record<string, any> {
       return {
         fill: '#f6ffed',
@@ -27,7 +31,8 @@ nodeRegistry.registerNode({
     }
   },
   category: 'input',
-  description: 'HTTP输入节点'
+  description: 'HTTP输入节点',
+  outputDataType: DataType.OBJECT
 })
 
 nodeRegistry.registerNode({
@@ -46,6 +51,10 @@ nodeRegistry.registerNode({
       }
     }
 
+    protected getDefaultOutputDataType(): DataType {
+      return DataType.OBJECT
+    }
+
     protected getCustomNodeStyle(): Record<string, any> {
       return {
         fill: '#f6ffed',
@@ -54,7 +63,8 @@ nodeRegistry.registerNode({
     }
   },
   category: 'input',
-  description: 'MQTT订阅节点'
+  description: 'MQTT订阅节点',
+  outputDataType: DataType.OBJECT
 })
 
 nodeRegistry.registerNode({
@@ -72,6 +82,10 @@ nodeRegistry.registerNode({
       }
     }
 
+    protected getDefaultOutputDataType(): DataType {
+      return DataType.ANY
+    }
+
     protected getCustomNodeStyle(): Record<string, any> {
       return {
         fill: '#f6ffed',
@@ -80,5 +94,6 @@ nodeRegistry.registerNode({
     }
   },
   category: 'input',
-  description: '定时器输入节点'
+  description: '定时器输入节点',
+  outputDataType: DataType.ANY
 })

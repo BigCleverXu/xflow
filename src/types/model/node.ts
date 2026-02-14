@@ -1,4 +1,35 @@
 import type NodeConfig from '@logicflow/core'
+
+/**
+ * 数据类型枚举
+ */
+export enum DataType {
+  STRING = 'string',
+  NUMBER = 'number',
+  BOOLEAN = 'boolean',
+  OBJECT = 'object',
+  ARRAY = 'array',
+  ANY = 'any'
+}
+
+/**
+ * 输出数据配置
+ */
+export interface OutputDataConfig {
+  type: DataType
+  description?: string
+  required?: boolean
+}
+
+/**
+ * 输入数据配置
+ */
+export interface InputDataConfig {
+  sourceNodeId?: string
+  sourceField?: string
+  expectedType: DataType
+}
+
 /**
  * 节点类型枚举
  */

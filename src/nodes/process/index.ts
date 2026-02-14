@@ -1,8 +1,8 @@
 import { RectNode } from '@logicflow/core'
 import { BaseNodeModel } from '../base/BaseNodeModel'
 import { nodeRegistry } from '../registry'
+import { DataType } from '@/types/model/node'
 
-// Register process nodes to the centralized registry
 nodeRegistry.registerNode({
   type: 'function-process',
   view: RectNode,
@@ -18,6 +18,10 @@ nodeRegistry.registerNode({
       }
     }
 
+    protected getDefaultOutputDataType(): DataType {
+      return DataType.ANY
+    }
+
     protected getCustomNodeStyle(): Record<string, any> {
       return {
         fill: '#e6f7ff',
@@ -26,7 +30,8 @@ nodeRegistry.registerNode({
     }
   },
   category: 'process',
-  description: '函数处理节点'
+  description: '函数处理节点',
+  outputDataType: DataType.ANY
 })
 
 nodeRegistry.registerNode({
@@ -44,6 +49,10 @@ nodeRegistry.registerNode({
       }
     }
 
+    protected getDefaultOutputDataType(): DataType {
+      return DataType.STRING
+    }
+
     protected getCustomNodeStyle(): Record<string, any> {
       return {
         fill: '#e6f7ff',
@@ -52,7 +61,8 @@ nodeRegistry.registerNode({
     }
   },
   category: 'process',
-  description: '模板处理节点'
+  description: '模板处理节点',
+  outputDataType: DataType.STRING
 })
 
 nodeRegistry.registerNode({
@@ -70,6 +80,10 @@ nodeRegistry.registerNode({
       }
     }
 
+    protected getDefaultOutputDataType(): DataType {
+      return DataType.ANY
+    }
+
     protected getCustomNodeStyle(): Record<string, any> {
       return {
         fill: '#e6f7ff',
@@ -78,5 +92,6 @@ nodeRegistry.registerNode({
     }
   },
   category: 'process',
-  description: '转换处理节点'
+  description: '转换处理节点',
+  outputDataType: DataType.ANY
 })
