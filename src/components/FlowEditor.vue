@@ -20,6 +20,7 @@
     'flow-save': [data: any]
     'flow-load': [callback: (data: any) => void]
     'flow-run': []
+    'lf-ready': [lf: any]
   }>()
 
   const appStore = useAppStore()
@@ -236,6 +237,7 @@
     })
 
     setLfInstance(lf)
+    emit('lf-ready', lf)
   }
 
   const updateCounts = () => {
