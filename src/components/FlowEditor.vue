@@ -31,7 +31,7 @@
 
   const { showLogPanel, statusText, isSelectionMode } = storeToRefs(appStore)
   const { setStatusText, toggleLogPanel, toggleSelectionMode } = appStore
-  const { lfInstance, nodeCount, edgeCount } = storeToRefs(flowStore)
+  const { lfInstance, nodeCount, edgeCount, selectedNode } = storeToRefs(flowStore)
   const { setLfInstance, selectNode, updateGraphData } = flowStore
   const { stats } = storeToRefs(logStore)
   const { info, warning } = logStore
@@ -245,7 +245,10 @@
       updateCounts()
     })
 
-    lf.on('node:delete', () => {
+    lf.on('node:delete', ({ data }: any) => {
+      if (selectedNode.value && selectedNode.value.id === data.id) {
+        selectNode(null)
+      }
       setStatusText('节点已删除')
       updateCounts()
     })

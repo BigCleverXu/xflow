@@ -99,9 +99,13 @@
   <div class="w-screen h-screen flex flex-col overflow-hidden">
     <FlowEditor @node-select="handleNodeSelect" @flow-save="handleFlowSave" @flow-load="handleFlowLoad" @flow-run="handleFlowRun" @lf-ready="handleLfReady" />
 
-    <div v-if="selectedNode" class="fixed right-5 top-5 w-80 bg-white rounded-lg shadow-lg z-50">
-      <NodeConfig :node="selectedNode" :lf="lf as any" @close="selectNode(null)" @update="handleNodeUpdate" />
-    </div>
+    <NodeConfig
+      :open="!!selectedNode"
+      :node="selectedNode"
+      :lf="lf as any"
+      @close="selectNode(null)"
+      @update="handleNodeUpdate"
+    />
 
     <Toaster position="top-center" />
   </div>

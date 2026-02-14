@@ -7,12 +7,14 @@
   import { Switch } from '@/components/ui/switch'
   import { Label } from '@/components/ui/label'
   import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
-  import { ChevronDown, ChevronUp, X, AlertTriangle } from 'lucide-vue-next'
+  import { Sheet, SheetClose, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
+  import { AlertTriangle, X } from 'lucide-vue-next'
   import { DataType } from '@/types/model/node'
 
   interface NodeConfigProps {
     node: any
     lf: any
+    open: boolean
   }
 
   const props = defineProps<NodeConfigProps>()
@@ -21,7 +23,6 @@
     update: [node: any]
   }>()
 
-  const isExpanded = ref(true)
   const configError = ref<string | null>(null)
   const typeWarning = ref<string | null>(null)
 
@@ -52,9 +53,7 @@
     const edges = graphData.edges || []
     const nodes = graphData.nodes || []
 
-    const previousNodeIds = edges
-      .filter((edge: any) => edge.targetNodeId === props.node.id)
-      .map((edge: any) => edge.sourceNodeId)
+    const previousNodeIds = edges.filter((edge: any) => edge.targetNodeId === props.node.id).map((edge: any) => edge.sourceNodeId)
 
     return nodes
       .filter((node: any) => previousNodeIds.includes(node.id))
@@ -84,12 +83,8 @@
 
   const getNodeConfigSchema = (nodeType: string) => {
     const schemas: Record<string, any[]> = {
-      'start-node': [
-        { key: 'data', label: '初始数据', type: 'textarea' }
-      ],
-      'end-node': [
-        { key: 'outputFormat', label: '输出格式', type: 'select', options: ['json', 'text'] }
-      ],
+      'start-node': [{ key: 'data', label: '初始数据', type: 'textarea' }],
+      'end-node': [{ key: 'outputFormat', label: '输出格式', type: 'select', options: ['json', 'text'] }],
       'http-input': [
         { key: 'method', label: '请求方法', type: 'select', options: ['GET', 'POST', 'PUT', 'DELETE'] },
         { key: 'path', label: '路径', type: 'text' },
@@ -251,130 +246,129 @@
     emit('close')
   }
 
-  const toggleExpanded = () => {
-    isExpanded.value = !isExpanded.value
-  }
-
   const getDataTypeLabel = (type: DataType): string => {
     const option = dataTypeOptions.find(o => o.value === type)
     return option?.label || type
   }
+
+  const handleOpenChange = (isOpen: boolean) => {
+    if (!isOpen) {
+      emit('close')
+    }
+  }
 </script>
 
 <template>
-  <div v-if="node" class="w-full bg-white border rounded-lg shadow-sm">
-    <div class="flex items-center justify-between p-4 border-b cursor-pointer" @click="toggleExpanded">
-      <div class="flex items-center gap-3">
-        <div class="w-3 h-3 rounded-full" :style="{ backgroundColor: node.type.includes('input') ? '#52c41a' : node.type.includes('output') ? '#722ed1' : node.type.includes('process') ? '#1890ff' : node.type.includes('logic') ? '#fa8c16' : '#ff4d4f' }"></div>
-        <h3 class="font-medium text-sm text-gray-800 m-0">{{ node.text || '节点' }}</h3>
-        <span class="text-xs text-gray-500">({{ node.type }})</span>
-      </div>
-      <div class="flex items-center gap-2">
-        <button class="text-gray-400 hover:text-gray-600 transition-colors" @click.stop="emit('close')" title="关闭">
-          <X class="h-4 w-4" />
-        </button>
-        <button class="text-gray-400 hover:text-gray-600 transition-colors">
-          <component :is="isExpanded ? ChevronUp : ChevronDown" class="h-4 w-4" />
-        </button>
-      </div>
-    </div>
-
-    <div v-if="isExpanded" class="p-4">
-      <Alert v-if="configError" variant="destructive" class="mb-4">
-        <AlertTitle>配置错误</AlertTitle>
-        <AlertDescription>{{ configError }}</AlertDescription>
-      </Alert>
-
-      <div v-if="typeWarning" class="mb-4 p-3 bg-yellow-50 border border-yellow-200 rounded-lg flex items-start gap-2">
-        <AlertTriangle class="h-4 w-4 text-yellow-600 mt-0.5 flex-shrink-0" />
-        <span class="text-sm text-yellow-800">{{ typeWarning }}</span>
-      </div>
-
-      <div class="space-y-4">
-        <div v-if="hasInputAnchor" class="space-y-2">
-          <Label>输入数据来源</Label>
-          <Select v-model="selectedInputSource">
-            <SelectTrigger class="text-sm">
-              <SelectValue placeholder="选择前置节点" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem v-if="previousNodes.length === 0" disabled value="__no_nodes__">
-                无已连接的前置节点
-              </SelectItem>
-              <SelectItem v-for="prevNode in previousNodes" :key="prevNode.id" :value="prevNode.id">
-                <div class="flex items-center gap-2">
-                  <span>{{ prevNode.text }}</span>
-                  <span class="text-xs text-gray-500">({{ prevNode.type }})</span>
-                  <span class="text-xs px-1.5 py-0.5 rounded bg-blue-100 text-blue-700">{{ prevNode.outputDataType }}</span>
-                </div>
-              </SelectItem>
-            </SelectContent>
-          </Select>
-          <p v-if="previousNodes.length === 0" class="text-xs text-gray-500">
-            请先连接前置节点，然后选择输入数据来源
-          </p>
-          <div v-if="selectedSourceNode" class="text-xs text-gray-600 p-2 bg-gray-50 rounded">
-            <span class="font-medium">数据类型: </span>
-            <span class="text-blue-600">{{ getDataTypeLabel(selectedSourceNode.outputDataType) }}</span>
+  <Sheet :open="open" @update:open="handleOpenChange">
+    <SheetContent side="right" class="w-full sm:max-w-md p-0 flex flex-col">
+      <SheetHeader class="p-4 border-b border-gray-200 bg-gray-50 flex-shrink-0">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div
+              class="w-3 h-3 rounded-full"
+              :style="{
+                backgroundColor: node?.type?.includes('input') ? '#52c41a' : node?.type?.includes('output') ? '#722ed1' : node?.type?.includes('process') ? '#1890ff' : node?.type?.includes('logic') ? '#fa8c16' : '#ff4d4f'
+              }"
+            ></div>
+            <SheetTitle class="text-sm">{{ node?.text || '节点' }}</SheetTitle>
+            <span class="text-xs text-gray-500">({{ node?.type }})</span>
           </div>
+          <SheetClose as-child>
+            <button class="p-2 rounded-md hover:bg-gray-100 transition-colors" aria-label="关闭">
+              <X class="h-4 w-4 text-gray-500" />
+            </button>
+          </SheetClose>
+        </div>
+      </SheetHeader>
+
+      <div class="flex-1 overflow-y-auto p-4">
+        <Alert v-if="configError" variant="destructive" class="mb-4">
+          <AlertTitle>配置错误</AlertTitle>
+          <AlertDescription>{{ configError }}</AlertDescription>
+        </Alert>
+
+        <div v-if="typeWarning" class="mb-4 p-3 bg-yellow-50 border border-yellow-200 rounded-lg flex items-start gap-2">
+          <AlertTriangle class="h-4 w-4 text-yellow-600 mt-0.5 flex-shrink-0" />
+          <span class="text-sm text-yellow-800">{{ typeWarning }}</span>
         </div>
 
-        <div v-if="hasOutputAnchor" class="space-y-2">
-          <Label>输出数据类型 <span class="text-red-500">*</span></Label>
-          <Select v-model="outputDataType">
-            <SelectTrigger class="text-sm">
-              <SelectValue placeholder="选择输出数据类型" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem v-for="option in dataTypeOptions" :key="option.value" :value="option.value">
-                {{ option.label }}
-              </SelectItem>
-            </SelectContent>
-          </Select>
-          <p class="text-xs text-gray-500">
-            定义此节点输出数据的类型，用于后续节点的类型匹配验证
-          </p>
-        </div>
+        <div class="space-y-4">
+          <div v-if="hasInputAnchor" class="space-y-2">
+            <Label>输入数据来源</Label>
+            <Select v-model="selectedInputSource">
+              <SelectTrigger class="text-sm">
+                <SelectValue placeholder="选择前置节点" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem v-if="previousNodes.length === 0" disabled value="__no_nodes__"> 无已连接的前置节点 </SelectItem>
+                <SelectItem v-for="prevNode in previousNodes" :key="prevNode.id" :value="prevNode.id">
+                  <div class="flex items-center gap-2">
+                    <span>{{ prevNode.text }}</span>
+                    <span class="text-xs text-gray-500">({{ prevNode.type }})</span>
+                    <span class="text-xs px-1.5 py-0.5 rounded bg-blue-100 text-blue-700">{{ prevNode.outputDataType }}</span>
+                  </div>
+                </SelectItem>
+              </SelectContent>
+            </Select>
+            <p v-if="previousNodes.length === 0" class="text-xs text-gray-500">请先连接前置节点，然后选择输入数据来源</p>
+            <div v-if="selectedSourceNode" class="text-xs text-gray-600 p-2 bg-gray-50 rounded">
+              <span class="font-medium">数据类型: </span>
+              <span class="text-blue-600">{{ getDataTypeLabel(selectedSourceNode.outputDataType) }}</span>
+            </div>
+          </div>
 
-        <div class="border-t pt-4 mt-4">
-          <h4 class="text-sm font-medium text-gray-700 mb-3">节点配置</h4>
-          <div class="space-y-4">
-            <div v-for="(field, index) in configSchema" :key="index" class="space-y-2">
-              <Label :for="field.key">{{ field.label }}</Label>
+          <div v-if="hasOutputAnchor" class="space-y-2">
+            <Label>输出数据类型 <span class="text-red-500">*</span></Label>
+            <Select v-model="outputDataType">
+              <SelectTrigger class="text-sm">
+                <SelectValue placeholder="选择输出数据类型" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem v-for="option in dataTypeOptions" :key="option.value" :value="option.value">
+                  {{ option.label }}
+                </SelectItem>
+              </SelectContent>
+            </Select>
+            <p class="text-xs text-gray-500">定义此节点输出数据的类型，用于后续节点的类型匹配验证</p>
+          </div>
 
-              <Input v-if="field.type === 'text'" :id="field.key" v-model="nodeProperties[field.key]" class="text-sm" />
+          <div class="border-t pt-4 mt-4">
+            <h4 class="text-sm font-medium text-gray-700 mb-3">节点配置</h4>
+            <div class="space-y-4">
+              <div v-for="(field, index) in configSchema" :key="index" class="space-y-2">
+                <Label :for="field.key">{{ field.label }}</Label>
 
-              <Input v-else-if="field.type === 'number'" :id="field.key" type="number" v-model.number="nodeProperties[field.key]" class="text-sm" />
+                <Input v-if="field.type === 'text'" :id="field.key" v-model="nodeProperties[field.key]" class="text-sm" />
 
-              <Textarea v-else-if="field.type === 'textarea'" :id="field.key" v-model="nodeProperties[field.key]" class="text-sm min-h-[100px]" />
+                <Input v-else-if="field.type === 'number'" :id="field.key" type="number" v-model.number="nodeProperties[field.key]" class="text-sm" />
 
-              <Select v-else-if="field.type === 'select'" v-model="nodeProperties[field.key]">
-                <SelectTrigger class="text-sm">
-                  <SelectValue :placeholder="field.label" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem v-for="option in field.options" :key="option" :value="option">
-                    {{ option }}
-                  </SelectItem>
-                </SelectContent>
-              </Select>
+                <Textarea v-else-if="field.type === 'textarea'" :id="field.key" v-model="nodeProperties[field.key]" class="text-sm min-h-[100px]" />
 
-              <div v-else-if="field.type === 'boolean'" class="flex items-center gap-2">
-                <Switch :id="field.key" v-model="nodeProperties[field.key]" />
-                <Label :for="field.key" class="text-sm font-normal">{{ field.label }}</Label>
+                <Select v-else-if="field.type === 'select'" v-model="nodeProperties[field.key]">
+                  <SelectTrigger class="text-sm">
+                    <SelectValue :placeholder="field.label" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem v-for="option in field.options" :key="option" :value="option">
+                      {{ option }}
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+
+                <div v-else-if="field.type === 'boolean'" class="flex items-center gap-2">
+                  <Switch :id="field.key" v-model="nodeProperties[field.key]" />
+                  <Label :for="field.key" class="text-sm font-normal">{{ field.label }}</Label>
+                </div>
               </div>
             </div>
           </div>
         </div>
       </div>
 
-      <div class="flex gap-2 mt-6">
-        <Button variant="default" size="sm" @click="saveConfig" class="text-sm"> 保存 </Button>
-        <Button variant="outline" size="sm" @click="cancelConfig" class="text-sm"> 取消 </Button>
+      <div class="flex gap-2 p-4 border-t border-gray-200 bg-gray-50 flex-shrink-0">
+        <Button variant="default" size="sm" @click="saveConfig" class="text-sm flex-1"> 保存 </Button>
+        <Button variant="outline" size="sm" @click="cancelConfig" class="text-sm flex-1"> 取消 </Button>
       </div>
-    </div>
-  </div>
-  <div v-else class="w-full p-8 text-center text-gray-500">
-    <p>请选择一个节点进行配置</p>
-  </div>
+    </SheetContent>
+  </Sheet>
 </template>
