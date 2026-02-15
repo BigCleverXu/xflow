@@ -9,6 +9,8 @@ export interface EditorThemeConfig {
   colors: Record<string, string>
 }
 
+const definedThemes = new Set<EditorThemeName>()
+
 export const lightTheme: EditorThemeConfig = {
   base: 'vs',
   inherit: true,
@@ -126,7 +128,15 @@ export const themeMap: Record<EditorThemeName, EditorThemeConfig> = {
   custom: customTheme
 }
 
+export function isThemeDefined(name: EditorThemeName): boolean {
+  return definedThemes.has(name)
+}
+
 export function defineTheme(monaco: typeof import('monaco-editor'), name: EditorThemeName, config?: EditorThemeConfig): void {
+  if (definedThemes.has(name)) {
+    return
+  }
+
   const themeConfig = config || themeMap[name]
   monaco.editor.defineTheme(name, {
     base: themeConfig.base,
@@ -134,6 +144,8 @@ export function defineTheme(monaco: typeof import('monaco-editor'), name: Editor
     rules: themeConfig.rules,
     colors: themeConfig.colors
   })
+
+  definedThemes.add(name)
 }
 
 export function defineAllThemes(monaco: typeof import('monaco-editor')): void {

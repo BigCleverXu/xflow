@@ -49,13 +49,13 @@ const jsonErrors = ref<Record<string, string>>({});
 watch(
   () => props.variables,
   (newVariables) => {
-    // 深拷贝变量列表，初始化 value
+    // 深拷贝变量列表，始终清空 value（每次打开弹窗时输入值都为空）
     localVariables.value = newVariables.map((v) => ({
       ...v,
-      value: v.value ?? '',
+      value: '',
       children: v.children?.map((c) => ({
         ...c,
-        value: c.value ?? '',
+        value: '',
       })),
     }));
     // 清空错误信息
@@ -204,6 +204,18 @@ const handleConfirm = () => {
   });
 
   emit('confirm', processedVariables);
+
+  // 清空所有输入值
+  localVariables.value = localVariables.value.map((v) => ({
+    ...v,
+    value: '',
+    children: v.children?.map((c) => ({
+      ...c,
+      value: '',
+    })),
+  }));
+  jsonErrors.value = {};
+
   emit('update:open', false);
 };
 

@@ -80,7 +80,7 @@
   const handleInputVariablesConfirm = async (variables: InputVariable[]) => {
     showInputVariablesDialog.value = false
 
-    // 更新开始节点的输入变量值
+    // 更新开始节点的输入变量值（用于流程执行）
     if (lf.value) {
       const graphData = lf.value.getGraphData() as any
       const startNode = graphData.nodes?.find((n: any) => n.type === 'start-node')
