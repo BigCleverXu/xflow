@@ -16,7 +16,6 @@
     fieldKey?: string
     nodeType?: string
     readOnly?: boolean
-    theme?: EditorThemeName
     minHeight?: string
     maxHeight?: string
     class?: string
@@ -27,7 +26,6 @@
   const props = withDefaults(defineProps<MonacoEditorProps>(), {
     language: 'json',
     readOnly: false,
-    theme: 'light',
     minHeight: '150px',
     maxHeight: '400px',
     placeholder: '',
@@ -54,7 +52,7 @@
   const isFormatting = ref(false)
   const currentFontSize = ref(FONT_SIZE_DEFAULT)
   const currentLanguage = ref<SupportedLanguage>(props.language)
-  const currentTheme = ref<EditorThemeName>(props.theme)
+  const currentTheme = ref<EditorThemeName>('dark')
   const canUndo = ref(false)
   const canRedo = ref(false)
 
@@ -222,14 +220,6 @@
   })
 
   watch(
-    () => props.theme,
-    newTheme => {
-      currentTheme.value = newTheme
-      updateTheme(newTheme)
-    }
-  )
-
-  watch(
     () => props.readOnly,
     newReadOnly => {
       updateReadOnly(newReadOnly)
@@ -323,10 +313,6 @@
     setLanguage(language)
   }
 
-  const handleThemeChange = (theme: EditorThemeName) => {
-    setTheme(theme)
-  }
-
   const handleFontSizeChange = (size: number) => {
     setFontSize(size)
   }
@@ -345,8 +331,7 @@
     canRedo: () => canRedo.value,
     setFontSize,
     getFontSize,
-    setLanguage,
-    setTheme
+    setLanguage
   })
 
   let resizeObserver: ResizeObserver | null = null
@@ -404,7 +389,6 @@
     <EditorToolbar
       v-if="showToolbar && !isLoading && !loadError"
       :language="currentLanguage"
-      :theme="currentTheme"
       :read-only="readOnly"
       :can-undo="canUndo"
       :can-redo="canRedo"
@@ -416,7 +400,6 @@
       @redo="handleToolbarRedo"
       @toggle-maximize="handleToggleMaximize"
       @language-change="handleLanguageChange"
-      @theme-change="handleThemeChange"
       @font-size-change="handleFontSizeChange"
     />
 

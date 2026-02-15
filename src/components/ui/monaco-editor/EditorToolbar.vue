@@ -1,7 +1,7 @@
 <script setup lang="ts">
-  import type { SupportedLanguage, EditorThemeName } from './types'
-  import { computed, ref, watch } from 'vue'
-  import { Undo2, Redo2, Maximize2, Minimize2, Sun, Moon, Loader2, Code2 } from 'lucide-vue-next'
+  import type { SupportedLanguage } from './types'
+  import { ref, watch } from 'vue'
+  import { Undo2, Redo2, Maximize2, Minimize2, Loader2, Code2 } from 'lucide-vue-next'
   import { toast } from 'vue-sonner'
   import Button from '@/components/ui/button/Button.vue'
   import Input from '@/components/ui/input/Input.vue'
@@ -10,7 +10,6 @@
 
   interface Props {
     language: SupportedLanguage
-    theme: EditorThemeName
     readOnly?: boolean
     canUndo?: boolean
     canRedo?: boolean
@@ -34,11 +33,8 @@
     (e: 'undo'): void
     (e: 'redo'): void
     (e: 'language-change', language: SupportedLanguage): void
-    (e: 'theme-change', theme: EditorThemeName): void
     (e: 'font-size-change', size: number): void
   }>()
-
-  const isDarkTheme = computed(() => props.theme === 'dark' || props.theme === 'custom')
 
   const fontSizeInput = ref(props.fontSize.toString())
 
@@ -70,13 +66,6 @@
     if (value && typeof value === 'string') {
       emit('language-change', value as SupportedLanguage)
     }
-  }
-
-  const handleThemeChange = () => {
-    const themeOrder: EditorThemeName[] = ['light', 'dark']
-    const currentIndex = themeOrder.indexOf(props.theme)
-    const nextIndex = (currentIndex + 1) % themeOrder.length
-    emit('theme-change', themeOrder[nextIndex])
   }
 
   const handleFontSizeInput = () => {
@@ -130,11 +119,6 @@
           </SelectItem>
         </SelectContent>
       </Select>
-
-      <Button variant="ghost" size="icon" class="h-7 w-7" :title="isDarkTheme ? '切换到亮色主题' : '切换到暗色主题'" @click="handleThemeChange">
-        <Sun v-if="isDarkTheme" class="h-3.5 w-3.5" />
-        <Moon v-else class="h-3.5 w-3.5" />
-      </Button>
 
       <Input v-model="fontSizeInput" type="text" class="h-7 w-12 text-xs text-center" title="字体大小 (10-24)" @blur="handleFontSizeInput" @keydown.enter="handleFontSizeInput" />
     </div>
