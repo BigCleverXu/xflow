@@ -326,7 +326,7 @@
 </script>
 
 <template>
-  <Sheet :open="open" @update:open="handleOpenChange">
+  <Sheet :open="open" :modal="false" @update:open="handleOpenChange">
     <SheetContent side="right" class="w-full sm:max-w-md p-0 flex flex-col">
       <SheetHeader class="p-4 border-b border-gray-200 bg-gray-50 flex-shrink-0">
         <div class="flex items-center justify-between">

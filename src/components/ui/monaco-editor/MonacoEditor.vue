@@ -22,7 +22,7 @@
   }
 
   const props = withDefaults(defineProps<MonacoEditorProps>(), {
-    language: 'plaintext',
+    language: 'json',
     readOnly: false,
     theme: 'custom',
     minHeight: '150px',

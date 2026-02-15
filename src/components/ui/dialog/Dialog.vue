@@ -2,14 +2,20 @@
 import type { DialogRootEmits, DialogRootProps } from 'reka-ui'
 import { DialogRoot, useForwardPropsEmits } from 'reka-ui'
 
-const props = defineProps<DialogRootProps>()
+interface DialogProps extends DialogRootProps {
+  modal?: boolean
+}
+
+const props = withDefaults(defineProps<DialogProps>(), {
+  modal: true
+})
 const emits = defineEmits<DialogRootEmits>()
 
 const forwarded = useForwardPropsEmits(props, emits)
 </script>
 
 <template>
-  <DialogRoot v-bind="forwarded">
+  <DialogRoot v-bind="forwarded" :modal="modal">
     <slot />
   </DialogRoot>
 </template>

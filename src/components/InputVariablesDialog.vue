@@ -255,7 +255,7 @@ const getPlaceholder = (type: DataType): string => {
 </script>
 
 <template>
-  <Dialog :open="open" @update:open="handleOpenChange">
+  <Dialog :open="open" :modal="false" @update:open="handleOpenChange">
     <DialogContent class="sm:max-w-lg">
       <DialogHeader>
         <DialogTitle>输入变量配置</DialogTitle>

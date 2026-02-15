@@ -149,9 +149,6 @@
       tools: {
         select: true
       },
-      keyboard: {
-        enabled: true
-      },
       style: {
         rect: {
           rx: 5,
@@ -432,26 +429,9 @@
     }
   }
 
-  const handleKeyDown = (event: KeyboardEvent) => {
-    if (event.key === 'Delete' && lfInstance.value) {
-      const elements = lfInstance.value.getSelectElements(true)
-      if (elements && elements.nodes.length > 0) {
-        const protectedNodes = elements.nodes.filter((node: any) => isProtectedNode(node.type))
-        if (protectedNodes.length > 0) {
-          event.preventDefault()
-          event.stopPropagation()
-          const protectedNames = protectedNodes.map((n: any) => (n.type === 'start-node' ? '开始节点' : '结束节点')).join('、')
-          toast.error(`${protectedNames}不可删除`, { description: '开始节点和结束节点是流程的必需节点，无法删除' })
-          setStatusText(`${protectedNames}不可删除`)
-        }
-      }
-    }
-  }
-
   onMounted(() => {
     initLogicFlow()
     window.addEventListener('resize', handleResize)
-    window.addEventListener('keydown', handleKeyDown)
   })
 
   onBeforeUnmount(() => {
@@ -459,7 +439,6 @@
       lfInstance.value.destroy()
     }
     window.removeEventListener('resize', handleResize)
-    window.removeEventListener('keydown', handleKeyDown)
   })
 
   const handleResize = debounce(() => {

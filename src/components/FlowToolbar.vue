@@ -42,7 +42,7 @@
   <div class="flex items-center justify-between px-4 py-2 bg-white border-b border-gray-200 flex-shrink-0">
     <div class="flex items-center gap-1">
       <div class="flex items-center gap-1">
-        <Button variant="outline" size="sm" @click="emit('save')" class="h-8 gap-1.5" title="保存流程 (Ctrl+S)">
+        <Button variant="outline" size="sm" @click="emit('save')" class="h-8 gap-1.5" title="保存流程">
           <Save class="h-4 w-4" />
           <span class="hidden sm:inline">保存</span>
         </Button>
@@ -62,10 +62,10 @@
       <div class="w-px h-6 bg-gray-200 mx-2"></div>
 
       <div class="flex items-center gap-1">
-        <Button variant="ghost" size="icon" @click="emit('zoom-in')" class="h-8 w-8" title="放大 (Ctrl++)">
+        <Button variant="ghost" size="icon" @click="emit('zoom-in')" class="h-8 w-8" title="放大">
           <ZoomIn class="h-4 w-4" />
         </Button>
-        <Button variant="ghost" size="icon" @click="emit('zoom-out')" class="h-8 w-8" title="缩小 (Ctrl+-)">
+        <Button variant="ghost" size="icon" @click="emit('zoom-out')" class="h-8 w-8" title="缩小">
           <ZoomOut class="h-4 w-4" />
         </Button>
         <Button variant="ghost" size="icon" @click="emit('fit-view')" class="h-8 w-8" title="适应视图">
@@ -87,7 +87,7 @@
           <Square class="h-4 w-4" />
           <span class="hidden sm:inline">框选</span>
         </Button>
-        <Button variant="ghost" size="icon" @click="emit('delete-selected')" class="h-8 w-8 text-gray-500 hover:text-red-600 hover:bg-red-50" title="删除选中 (Delete)">
+        <Button variant="ghost" size="icon" @click="emit('delete-selected')" class="h-8 w-8 text-gray-500 hover:text-red-600 hover:bg-red-50" title="删除选中">
           <Scissors class="h-4 w-4" />
         </Button>
       </div>
