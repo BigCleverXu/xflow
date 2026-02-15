@@ -4,9 +4,11 @@
   import loader from '@monaco-editor/loader'
   import { cn } from '@/lib/utils'
   import type { SupportedLanguage, EditorThemeName } from './types'
+  import { FONT_SIZE_DEFAULT, FONT_SIZE_MIN, FONT_SIZE_MAX } from './types'
   import { getEditorOptions } from './editor-config'
   import { registerAllLanguages, getLanguageFromField } from './languages'
   import { defineAllThemes } from './themes'
+  import EditorToolbar from './EditorToolbar.vue'
 
   interface MonacoEditorProps {
     modelValue: string
@@ -19,15 +21,17 @@
     maxHeight?: string
     class?: string
     placeholder?: string
+    showToolbar?: boolean
   }
 
   const props = withDefaults(defineProps<MonacoEditorProps>(), {
     language: 'json',
     readOnly: false,
-    theme: 'custom',
+    theme: 'light',
     minHeight: '150px',
     maxHeight: '400px',
-    placeholder: ''
+    placeholder: '',
+    showToolbar: true
   })
 
   const emit = defineEmits<{
@@ -38,6 +42,7 @@
   }>()
 
   const editorContainer = ref<HTMLDivElement | null>(null)
+  const editorWrapper = ref<HTMLDivElement | null>(null)
   const editorInstance = shallowRef<editor.IStandaloneCodeEditor | null>(null)
   const monacoInstance = shallowRef<typeof import('monaco-editor') | null>(null)
   const modelInstance = shallowRef<editor.ITextModel | null>(null)
@@ -45,22 +50,38 @@
   const loadError = ref<string | null>(null)
   const isInitializing = ref(false)
   const isDisposed = ref(false)
+  const isMaximized = ref(false)
+  const isFormatting = ref(false)
+  const currentFontSize = ref(FONT_SIZE_DEFAULT)
+  const currentLanguage = ref<SupportedLanguage>(props.language)
+  const currentTheme = ref<EditorThemeName>(props.theme)
+  const canUndo = ref(false)
+  const canRedo = ref(false)
 
   const resolvedLanguage = computed(() => {
-    if (props.language && props.language !== 'plaintext') {
-      return props.language
+    if (currentLanguage.value && currentLanguage.value !== 'plaintext') {
+      return currentLanguage.value
     }
     if (props.fieldKey) {
       return getLanguageFromField(props.fieldKey, props.nodeType)
     }
-    return props.language
+    return currentLanguage.value
   })
 
-  const containerStyle = computed(() => ({
-    minHeight: props.minHeight,
-    maxHeight: props.maxHeight,
-    height: props.minHeight
-  }))
+  const containerStyle = computed(() => {
+    if (isMaximized.value) {
+      return {
+        height: 'calc(100vh - 40px)',
+        minHeight: 'calc(100vh - 40px)',
+        maxHeight: 'calc(100vh - 40px)'
+      }
+    }
+    return {
+      minHeight: props.minHeight,
+      maxHeight: props.maxHeight,
+      height: props.minHeight
+    }
+  })
 
   const createModel = (monaco: typeof import('monaco-editor'), value: string, language: SupportedLanguage): editor.ITextModel => {
     return monaco.editor.createModel(value || '', language)
@@ -94,8 +115,9 @@
 
       const options: editor.IStandaloneEditorConstructionOptions = {
         ...getEditorOptions(resolvedLanguage.value),
-        theme: props.theme,
-        readOnly: props.readOnly
+        theme: currentTheme.value,
+        readOnly: props.readOnly,
+        fontSize: currentFontSize.value
       }
 
       const editor = monaco.editor.create(editorContainer.value, options)
@@ -107,6 +129,7 @@
         const value = editor.getValue()
         emit('update:modelValue', value)
         emit('change', value)
+        updateUndoRedoState()
       })
 
       monaco.editor.onDidChangeMarkers((uris: Uri[]) => {
@@ -132,6 +155,15 @@
     } finally {
       clearTimeout(timeoutId)
       isInitializing.value = false
+    }
+  }
+
+  const updateUndoRedoState = () => {
+    if (!editorInstance.value) return
+    const model = editorInstance.value.getModel()
+    if (model) {
+      canUndo.value = editorInstance.value.getModel()?.canUndo() ?? false
+      canRedo.value = editorInstance.value.getModel()?.canRedo() ?? false
     }
   }
 
@@ -179,7 +211,8 @@
 
   watch(
     () => props.language,
-    () => {
+    newLang => {
+      currentLanguage.value = newLang
       updateLanguage(resolvedLanguage.value)
     }
   )
@@ -191,6 +224,7 @@
   watch(
     () => props.theme,
     newTheme => {
+      currentTheme.value = newTheme
       updateTheme(newTheme)
     }
   )
@@ -222,8 +256,79 @@
 
   const format = async () => {
     if (editorInstance.value) {
-      await editorInstance.value.getAction('editor.action.formatDocument')?.run()
+      isFormatting.value = true
+      try {
+        await editorInstance.value.getAction('editor.action.formatDocument')?.run()
+      } finally {
+        isFormatting.value = false
+      }
     }
+  }
+
+  const undo = () => {
+    if (editorInstance.value) {
+      editorInstance.value.trigger('toolbar', 'undo', null)
+      updateUndoRedoState()
+    }
+  }
+
+  const redo = () => {
+    if (editorInstance.value) {
+      editorInstance.value.trigger('toolbar', 'redo', null)
+      updateUndoRedoState()
+    }
+  }
+
+  const setFontSize = (size: number) => {
+    if (!editorInstance.value) return
+    const clampedSize = Math.min(FONT_SIZE_MAX, Math.max(FONT_SIZE_MIN, size))
+    currentFontSize.value = clampedSize
+    editorInstance.value.updateOptions({ fontSize: clampedSize })
+  }
+
+  const getFontSize = (): number => {
+    return currentFontSize.value
+  }
+
+  const setLanguage = (language: SupportedLanguage) => {
+    currentLanguage.value = language
+    updateLanguage(language)
+  }
+
+  const setTheme = (theme: EditorThemeName) => {
+    currentTheme.value = theme
+    updateTheme(theme)
+  }
+
+  const handleToolbarFormat = () => {
+    format()
+  }
+
+  const handleToolbarUndo = () => {
+    undo()
+  }
+
+  const handleToolbarRedo = () => {
+    redo()
+  }
+
+  const handleToggleMaximize = () => {
+    isMaximized.value = !isMaximized.value
+    nextTick(() => {
+      resizeEditor()
+    })
+  }
+
+  const handleLanguageChange = (language: SupportedLanguage) => {
+    setLanguage(language)
+  }
+
+  const handleThemeChange = (theme: EditorThemeName) => {
+    setTheme(theme)
+  }
+
+  const handleFontSizeChange = (size: number) => {
+    setFontSize(size)
   }
 
   defineExpose({
@@ -233,7 +338,15 @@
     format,
     resizeEditor,
     getEditor: () => editorInstance.value,
-    getMonaco: () => monacoInstance.value
+    getMonaco: () => monacoInstance.value,
+    undo,
+    redo,
+    canUndo: () => canUndo.value,
+    canRedo: () => canRedo.value,
+    setFontSize,
+    getFontSize,
+    setLanguage,
+    setTheme
   })
 
   let resizeObserver: ResizeObserver | null = null
@@ -287,7 +400,26 @@
 </script>
 
 <template>
-  <div class="monaco-editor-wrapper relative rounded-md border border-input overflow-hidden">
+  <div ref="editorWrapper" :class="cn('monaco-editor-wrapper relative rounded-md border border-input overflow-hidden', isMaximized && 'fixed inset-0 z-50 rounded-none')">
+    <EditorToolbar
+      v-if="showToolbar && !isLoading && !loadError"
+      :language="currentLanguage"
+      :theme="currentTheme"
+      :read-only="readOnly"
+      :can-undo="canUndo"
+      :can-redo="canRedo"
+      :is-maximized="isMaximized"
+      :is-formatting="isFormatting"
+      :font-size="currentFontSize"
+      @format="handleToolbarFormat"
+      @undo="handleToolbarUndo"
+      @redo="handleToolbarRedo"
+      @toggle-maximize="handleToggleMaximize"
+      @language-change="handleLanguageChange"
+      @theme-change="handleThemeChange"
+      @font-size-change="handleFontSizeChange"
+    />
+
     <div ref="editorContainer" :class="cn('monaco-editor-container', props.class)" :style="containerStyle"></div>
 
     <div v-if="isLoading" class="absolute inset-0 flex items-center justify-center bg-background/80 backdrop-blur-sm">
@@ -317,6 +449,7 @@
 <style scoped>
   .monaco-editor-wrapper {
     background-color: var(--background);
+    transition: all 0.3s ease;
   }
 
   .monaco-editor-container {
