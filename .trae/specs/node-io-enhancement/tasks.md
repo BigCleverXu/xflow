@@ -1,10 +1,3 @@
-<!--
- * @Author: xyj
- * @Date: 2026-02-15 19:19:52
- * @LastEditors: xyj
- * @LastEditTime: 2026-02-15 19:19:55
- * @Description: 文件说明
--->
 # Tasks
 
 - [x] Task 1: 扩展类型定义系统

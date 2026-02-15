@@ -1,6 +1,6 @@
 <script setup lang="ts">
   import type { FieldMapping } from '@/types/model/node'
-  import { AlertTriangle, ArrowRight, X } from 'lucide-vue-next'
+  import { AlertTriangle, ArrowRight, X, Hash } from 'lucide-vue-next'
   import { computed } from 'vue'
   import Button from './ui/button/Button.vue'
 
@@ -47,19 +47,35 @@
     <div v-else class="space-y-2">
       <div v-for="mapping in mappings" :key="mapping.id" :class="['group flex items-start gap-2 p-3 rounded-lg border transition-colors', mapping.typeMatch ? 'border-green-200 bg-green-50/30 hover:bg-green-50/60' : 'border-amber-200 bg-amber-50/30 hover:bg-amber-50/60']">
         <div class="flex-1 min-w-0">
-          <div class="flex items-center gap-1.5 mb-1">
-            <span class="text-xs text-muted-foreground truncate">
-              {{ getSourceNodeName(mapping.sourceNodeId) }}
-            </span>
-          </div>
-          <div class="flex items-center gap-2">
-            <span class="text-sm font-medium text-foreground truncate">
-              {{ mapping.sourceFieldPath || '(整体输出)' }}
-            </span>
-            <span :class="['px-1.5 py-0.5 text-xs rounded', getTypeColorClass(mapping.typeMatch)]">
-              {{ mapping.sourceType }}
-            </span>
-          </div>
+          <template v-if="mapping.isFixedValue">
+            <div class="flex items-center gap-1.5 mb-1">
+              <Hash class="w-3 h-3 text-blue-500" />
+              <span class="text-xs text-blue-600 font-medium">固定值</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-sm font-medium text-foreground truncate">
+                {{ mapping.fixedValue || '(空值)' }}
+              </span>
+              <span class="px-1.5 py-0.5 text-xs rounded text-blue-600 bg-blue-50">
+                Any
+              </span>
+            </div>
+          </template>
+          <template v-else>
+            <div class="flex items-center gap-1.5 mb-1">
+              <span class="text-xs text-muted-foreground truncate">
+                {{ getSourceNodeName(mapping.sourceNodeId) }}
+              </span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-sm font-medium text-foreground truncate">
+                {{ mapping.sourceFieldPath || '(整体输出)' }}
+              </span>
+              <span :class="['px-1.5 py-0.5 text-xs rounded', getTypeColorClass(mapping.typeMatch)]">
+                {{ mapping.sourceType }}
+              </span>
+            </div>
+          </template>
         </div>
 
         <div class="flex items-center justify-center w-6 shrink-0 pt-4">

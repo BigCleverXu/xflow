@@ -1,24 +1,21 @@
 <script setup lang="ts">
-import type { FieldMapping, OutputProperty, InputVariable } from '@/types/model/node';
+import type { InputVariable, OutputProperty } from '@/types/model/node';
 import { DataType } from '@/types/model/node';
-import { ChevronDown, ChevronRight, FileInput, Square, SquareCheck } from 'lucide-vue-next';
+import { FileInput, Plus } from 'lucide-vue-next';
 import { computed, ref, watch } from 'vue';
-
-/**
- * 输入字段选择器组件
- * 用于从上游节点选择输出字段作为输入来源
- */
+import Button from './ui/button/Button.vue';
+import InputNodeVariableItem from './InputNodeVariableItem.vue';
 
 interface Props {
   lf: any;
   nodeId: string;
-  modelValue: FieldMapping[];
+  modelValue: InputVariable[];
 }
 
 const props = defineProps<Props>();
 
 const emit = defineEmits<{
-  (e: 'update:modelValue', value: FieldMapping[]): void;
+  (e: 'update:modelValue', value: InputVariable[]): void;
 }>();
 
 interface UpstreamNode {
@@ -29,22 +26,12 @@ interface UpstreamNode {
   outputProperties?: OutputProperty[];
 }
 
-interface ExpandedState {
-  nodes: Set<string>;
-  properties: Set<string>;
-}
-
-const expandedState = ref<ExpandedState>({
-  nodes: new Set(),
-  properties: new Set(),
-});
-
-const upstreamNodes = ref<UpstreamNode[]>([]);
-
-const selectedMappings = computed({
+const inputVariables = computed({
   get: () => props.modelValue,
   set: (value) => emit('update:modelValue', value),
 });
+
+const upstreamNodes = ref<UpstreamNode[]>([]);
 
 const getUpstreamNodes = (): UpstreamNode[] => {
   if (!props.lf || !props.nodeId) return [];
@@ -96,142 +83,46 @@ const convertInputVariablesToOutputProperties = (inputVariables: InputVariable[]
   }));
 };
 
-const isNodeExpanded = (nodeId: string): boolean => {
-  return expandedState.value.nodes.has(nodeId);
-};
-
-const isPropertyExpanded = (propertyId: string): boolean => {
-  return expandedState.value.properties.has(propertyId);
-};
-
-const toggleNodeExpand = (nodeId: string) => {
-  if (expandedState.value.nodes.has(nodeId)) {
-    expandedState.value.nodes.delete(nodeId);
-  } else {
-    expandedState.value.nodes.add(nodeId);
-  }
-};
-
-const togglePropertyExpand = (propertyId: string) => {
-  if (expandedState.value.properties.has(propertyId)) {
-    expandedState.value.properties.delete(propertyId);
-  } else {
-    expandedState.value.properties.add(propertyId);
-  }
-};
-
 const generateId = (): string => {
-  return `mapping_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+  return `var_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
 };
 
-const isFieldSelected = (nodeId: string, fieldPath: string): boolean => {
-  return selectedMappings.value.some(
-    (m) => m.sourceNodeId === nodeId && m.sourceFieldPath === fieldPath
-  );
-};
-
-const isTypeCompatible = (sourceType: DataType, targetType: DataType): boolean => {
-  if (sourceType === DataType.ANY || targetType === DataType.ANY) return true;
-  return sourceType === targetType;
-};
-
-const selectField = (node: UpstreamNode, fieldPath: string, fieldType: DataType) => {
-  const existingIndex = selectedMappings.value.findIndex(
-    (m) => m.sourceNodeId === node.id && m.sourceFieldPath === fieldPath
-  );
-
-  if (existingIndex >= 0) {
-    const newMappings = [...selectedMappings.value];
-    newMappings.splice(existingIndex, 1);
-    selectedMappings.value = newMappings;
-  } else {
-    const newMapping: FieldMapping = {
-      id: generateId(),
-      targetField: '',
-      targetType: DataType.ANY,
-      sourceNodeId: node.id,
-      sourceFieldPath: fieldPath,
-      sourceType: fieldType,
-      typeMatch: true,
-    };
-    selectedMappings.value = [...selectedMappings.value, newMapping];
-  }
-};
-
-const selectEntireNode = (node: UpstreamNode) => {
-  const fieldPath = '';
-  const existingIndex = selectedMappings.value.findIndex(
-    (m) => m.sourceNodeId === node.id && m.sourceFieldPath === fieldPath
-  );
-
-  if (existingIndex >= 0) {
-    const newMappings = [...selectedMappings.value];
-    newMappings.splice(existingIndex, 1);
-    selectedMappings.value = newMappings;
-  } else {
-    const newMapping: FieldMapping = {
-      id: generateId(),
-      targetField: '',
-      targetType: DataType.ANY,
-      sourceNodeId: node.id,
-      sourceFieldPath: fieldPath,
-      sourceType: node.outputType,
-      typeMatch: true,
-    };
-    selectedMappings.value = [...selectedMappings.value, newMapping];
-  }
-};
-
-const hasProperties = (node: UpstreamNode): boolean => {
-  return node.outputType === DataType.OBJECT && 
-         !!node.outputProperties && 
-         node.outputProperties.length > 0;
-};
-
-const renderPropertyItem = (
-  property: OutputProperty,
-  node: UpstreamNode,
-  parentPath: string = '',
-  depth: number = 0
-) => {
-  const fullPath = parentPath ? `${parentPath}.${property.name}` : property.name;
-  const isSelected = isFieldSelected(node.id, fullPath);
-  const hasChildren = property.type === DataType.OBJECT && 
-                      property.children && 
-                      property.children.length > 0;
-  const isExpanded = isPropertyExpanded(property.id);
-  const indentStyle = `padding-left: ${depth * 16 + 8}px`;
-
-  return {
-    property,
-    fullPath,
-    isSelected,
-    hasChildren,
-    isExpanded,
-    indentStyle,
-    nodeId: node.id,
-    node,
+const addVariable = () => {
+  const newVariable: InputVariable = {
+    id: generateId(),
+    name: '',
+    type: DataType.STRING,
+    required: false,
   };
+  inputVariables.value = [...inputVariables.value, newVariable];
 };
 
-const getAllPropertyItems = (node: UpstreamNode): any[] => {
-  if (!hasProperties(node)) return [];
+const updateVariable = (index: number, variable: InputVariable) => {
+  const newList = [...inputVariables.value];
+  newList[index] = variable;
+  inputVariables.value = newList;
+};
 
-  const items: any[] = [];
+const deleteVariable = (index: number) => {
+  const newList = [...inputVariables.value];
+  newList.splice(index, 1);
+  inputVariables.value = newList;
+};
 
-  const traverseProperties = (properties: OutputProperty[], parentPath: string = '', depth: number = 0) => {
-    for (const property of properties) {
-      const item = renderPropertyItem(property, node, parentPath, depth);
-      items.push(item);
-
-      if (item.hasChildren && item.isExpanded && property.children) {
-        traverseProperties(property.children, item.fullPath, depth + 1);
-      }
-    }
+const addChildToVariable = (index: number) => {
+  const newList = [...inputVariables.value];
+  const variable = newList[index];
+  const newChild: InputVariable = {
+    id: generateId(),
+    name: '',
+    type: DataType.STRING,
+    required: false,
   };
-
-  traverseProperties(node.outputProperties!);
-  return items;
+  if (!variable.children) {
+    variable.children = [];
+  }
+  variable.children.push(newChild);
+  inputVariables.value = newList;
 };
 
 watch(
@@ -241,164 +132,44 @@ watch(
   },
   { immediate: true, deep: true }
 );
-
-const getTypeLabel = (type: DataType): string => {
-  const labels: Record<DataType, string> = {
-    [DataType.STRING]: 'String',
-    [DataType.NUMBER]: 'Number',
-    [DataType.BOOLEAN]: 'Boolean',
-    [DataType.OBJECT]: 'Object',
-    [DataType.ARRAY]: 'Array',
-    [DataType.FILE]: 'File',
-    [DataType.ANY]: 'Any',
-  };
-  return labels[type] || type;
-};
-
-const getTypeColor = (type: DataType): string => {
-  const colors: Record<DataType, string> = {
-    [DataType.STRING]: 'bg-green-100 text-green-700',
-    [DataType.NUMBER]: 'bg-blue-100 text-blue-700',
-    [DataType.BOOLEAN]: 'bg-purple-100 text-purple-700',
-    [DataType.OBJECT]: 'bg-orange-100 text-orange-700',
-    [DataType.ARRAY]: 'bg-cyan-100 text-cyan-700',
-    [DataType.FILE]: 'bg-pink-100 text-pink-700',
-    [DataType.ANY]: 'bg-gray-100 text-gray-700',
-  };
-  return colors[type] || colors[DataType.ANY];
-};
 </script>
 
 <template>
   <div class="input-field-selector">
     <div class="mb-4">
-      <h3 class="text-sm font-medium mb-1">
-        输入字段选择
-      </h3>
+      <div class="flex items-center justify-between mb-1">
+        <h3 class="text-sm font-medium">
+          输入变量
+        </h3>
+        <Button
+          variant="outline"
+          size="sm"
+          class="h-8"
+          @click="addVariable"
+        >
+          <Plus class="w-4 h-4 mr-1" />
+          添加变量
+        </Button>
+      </div>
       <p class="text-xs text-muted-foreground">
-        从上游节点选择输出字段作为当前节点的输入来源
+        定义输入变量并选择值来源（上游节点字段或固定值）
       </p>
     </div>
 
     <div
-      v-if="upstreamNodes.length > 0"
-      class="space-y-2"
+      v-if="inputVariables.length > 0"
+      class="space-y-3"
     >
-      <div
-        v-for="node in upstreamNodes"
-        :key="node.id"
-        class="border rounded-lg overflow-hidden"
-      >
-        <div
-          :class="[
-            'flex items-center gap-2 p-3 cursor-pointer transition-colors',
-            'hover:bg-gray-50',
-            isNodeExpanded(node.id) ? 'bg-gray-50' : 'bg-white'
-          ]"
-          @click="toggleNodeExpand(node.id)"
-        >
-          <component
-            :is="isNodeExpanded(node.id) ? ChevronDown : ChevronRight"
-            class="w-4 h-4 text-muted-foreground shrink-0"
-          />
-          <div class="flex-1 min-w-0">
-            <div class="flex items-center gap-2">
-              <span class="text-sm font-medium truncate">{{ node.label }}</span>
-              <span class="text-xs text-muted-foreground">({{ node.type }})</span>
-            </div>
-          </div>
-          <span
-            :class="[
-              'text-xs px-1.5 py-0.5 rounded shrink-0',
-              getTypeColor(node.outputType)
-            ]"
-          >
-            {{ getTypeLabel(node.outputType) }}
-          </span>
-        </div>
-
-        <div
-          v-if="isNodeExpanded(node.id)"
-          class="border-t bg-white"
-        >
-          <div
-            :class="[
-              'flex items-center gap-2 px-3 py-2 cursor-pointer transition-colors',
-              'hover:bg-blue-50',
-              isFieldSelected(node.id, '') ? 'bg-blue-50' : ''
-            ]"
-            @click.stop="selectEntireNode(node)"
-          >
-            <component
-              :is="isFieldSelected(node.id, '') ? SquareCheck : Square"
-              :class="[
-                'w-4 h-4 shrink-0',
-                isFieldSelected(node.id, '') ? 'text-blue-500' : 'text-muted-foreground'
-              ]"
-            />
-            <span class="text-sm text-muted-foreground">整个节点输出</span>
-            <span
-              :class="[
-                'text-xs px-1.5 py-0.5 rounded ml-auto',
-                getTypeColor(node.outputType)
-              ]"
-            >
-              {{ getTypeLabel(node.outputType) }}
-            </span>
-          </div>
-
-          <template v-if="hasProperties(node)">
-            <div class="border-t" />
-            <div
-              v-for="item in getAllPropertyItems(node)"
-              :key="`${node.id}-${item.fullPath}`"
-            >
-              <div
-                :class="[
-                  'flex items-center gap-2 py-2 cursor-pointer transition-colors',
-                  'hover:bg-blue-50',
-                  item.isSelected ? 'bg-blue-50' : ''
-                ]"
-                :style="item.indentStyle"
-                @click.stop="selectField(node, item.fullPath, item.property.type)"
-              >
-                <component
-                  v-if="item.hasChildren"
-                  :is="item.isExpanded ? ChevronDown : ChevronRight"
-                  class="w-3.5 h-3.5 text-muted-foreground shrink-0"
-                  @click.stop="togglePropertyExpand(item.property.id)"
-                />
-                <div
-                  v-else
-                  class="w-3.5 h-3.5 shrink-0"
-                />
-                <component
-                  :is="item.isSelected ? SquareCheck : Square"
-                  :class="[
-                    'w-4 h-4 shrink-0',
-                    item.isSelected ? 'text-blue-500' : 'text-muted-foreground'
-                  ]"
-                />
-                <span class="text-sm">{{ item.property.name }}</span>
-                <span
-                  v-if="item.property.required"
-                  class="text-xs text-orange-500"
-                >
-                  *
-                </span>
-                <span
-                  :class="[
-                    'text-xs px-1.5 py-0.5 rounded ml-auto',
-                    getTypeColor(item.property.type)
-                  ]"
-                >
-                  {{ getTypeLabel(item.property.type) }}
-                </span>
-              </div>
-            </div>
-          </template>
-        </div>
-      </div>
+      <InputNodeVariableItem
+        v-for="(variable, index) in inputVariables"
+        :key="variable.id"
+        :variable="variable"
+        :depth="0"
+        :upstream-nodes="upstreamNodes"
+        @update="(updated) => updateVariable(index, updated)"
+        @delete="deleteVariable(index)"
+        @add-child="addChildToVariable(index)"
+      />
     </div>
 
     <div
@@ -407,41 +178,11 @@ const getTypeColor = (type: DataType): string => {
     >
       <FileInput class="w-10 h-10 text-muted-foreground/50 mb-3" />
       <p class="text-sm text-muted-foreground mb-1">
-        暂无上游节点
+        暂无输入变量
       </p>
       <p class="text-xs text-muted-foreground/70">
-        请先连接上游节点
+        点击上方按钮添加变量
       </p>
-    </div>
-
-    <div
-      v-if="selectedMappings.length > 0"
-      class="mt-4 pt-4 border-t"
-    >
-      <div class="flex items-center justify-between mb-2">
-        <span class="text-xs text-muted-foreground">已选择 {{ selectedMappings.length }} 个字段</span>
-        <button
-          type="button"
-          class="text-xs text-blue-500 hover:text-blue-600"
-          @click="selectedMappings = []"
-        >
-          清空选择
-        </button>
-      </div>
-      <div class="flex flex-wrap gap-1.5">
-        <div
-          v-for="mapping in selectedMappings"
-          :key="mapping.id"
-          class="inline-flex items-center gap-1 px-2 py-1 bg-blue-50 text-blue-700 text-xs rounded-full"
-        >
-          <span class="font-medium">
-            {{ upstreamNodes.find(n => n.id === mapping.sourceNodeId)?.label || '未知节点' }}
-          </span>
-          <span v-if="mapping.sourceFieldPath" class="text-blue-500">
-            .{{ mapping.sourceFieldPath }}
-          </span>
-        </div>
-      </div>
     </div>
   </div>
 </template>

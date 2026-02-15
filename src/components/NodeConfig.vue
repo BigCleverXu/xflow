@@ -9,12 +9,11 @@
   import { Sheet, SheetClose, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
   import { MonacoEditor, type SupportedLanguage } from '@/components/ui/monaco-editor'
   import { AlertTriangle, X } from 'lucide-vue-next'
-  import { DataType, type InputVariable, type OutputProperty, type FieldMapping } from '@/types/model/node'
+  import { DataType, type InputVariable, type OutputProperty } from '@/types/model/node'
   import { toast } from 'vue-sonner'
   import InputVariablesEditor from '@/components/InputVariablesEditor.vue'
   import OutputPropertiesEditor from '@/components/OutputPropertiesEditor.vue'
   import InputFieldSelector from '@/components/InputFieldSelector.vue'
-  import FieldMappingPreview from '@/components/FieldMappingPreview.vue'
   import { isTypeCompatible, getDataTypeLabel as getTypeLabel } from '@/utils/typeUtils'
 
   interface NodeConfigProps {
@@ -56,7 +55,7 @@
   const nodeName = ref<string>('')
   const inputVariables = ref<InputVariable[]>([])
   const outputProperties = ref<OutputProperty[]>([])
-  const inputFieldMappings = ref<FieldMapping[]>([])
+  const nodeInputVariables = ref<InputVariable[]>([])
 
   const getPreviousNodes = (): PreviousNode[] => {
     if (!props.lf || !props.node) return []
@@ -200,7 +199,7 @@
         typeWarning.value = null
         inputVariables.value = newNode.properties?.inputVariables || []
         outputProperties.value = newNode.properties?.outputProperties || []
-        inputFieldMappings.value = newNode.properties?.inputFieldMappings || []
+        nodeInputVariables.value = newNode.properties?.nodeInputVariables || []
       }
     },
     { deep: true, immediate: true }
@@ -261,7 +260,7 @@
           inputSource: selectedInputSource.value,
           inputVariables: inputVariables.value,
           outputProperties: outputProperties.value,
-          inputFieldMappings: inputFieldMappings.value
+          nodeInputVariables: nodeInputVariables.value
         }
 
         const updatedNode = {
@@ -324,17 +323,6 @@
     }
     return keyToLanguage[fieldKey] || 'plaintext'
   }
-
-  const handleDeleteMapping = (mappingId: string) => {
-    inputFieldMappings.value = inputFieldMappings.value.filter(m => m.id !== mappingId)
-  }
-
-  const sourceNodesForPreview = computed(() => {
-    return previousNodes.value.map(n => ({
-      id: n.id,
-      name: n.text
-    }))
-  })
 </script>
 
 <template>
@@ -379,12 +367,7 @@
           </div>
 
           <div v-if="hasInputAnchor" class="border-t pt-4">
-            <InputFieldSelector v-model="inputFieldMappings" :lf="lf" :node-id="node?.id" />
-          </div>
-
-          <div v-if="hasInputAnchor && inputFieldMappings.length > 0" class="border-t pt-4">
-            <h4 class="text-sm font-medium text-gray-700 mb-3">字段映射预览</h4>
-            <FieldMappingPreview :mappings="inputFieldMappings" :source-nodes="sourceNodesForPreview" @delete="handleDeleteMapping" />
+            <InputFieldSelector v-model="nodeInputVariables" :lf="lf" :node-id="node?.id" />
           </div>
 
           <div v-if="hasOutputAnchor" class="border-t pt-4">

@@ -88,6 +88,40 @@ export interface FieldMapping {
    * 类型是否匹配
    */
   typeMatch: boolean
+  /**
+   * 是否为固定值
+   */
+  isFixedValue?: boolean
+  /**
+   * 固定值内容
+   */
+  fixedValue?: any
+}
+
+/**
+ * 级联选择器选项
+ */
+export interface CascaderOption {
+  /**
+   * 选项值
+   */
+  value: string
+  /**
+   * 显示标签
+   */
+  label: string
+  /**
+   * 数据类型
+   */
+  dataType?: DataType
+  /**
+   * 子选项
+   */
+  children?: CascaderOption[]
+  /**
+   * 是否禁用
+   */
+  disabled?: boolean
 }
 
 /**
@@ -264,4 +298,20 @@ export interface InputVariable {
    * 变量值（用户填写的值）
    */
   value?: any
+  /**
+   * 值来源节点ID
+   */
+  sourceNodeId?: string
+  /**
+   * 值来源字段路径
+   */
+  sourceFieldPath?: string
+  /**
+   * 是否为固定值
+   */
+  isFixedValue?: boolean
+  /**
+   * 固定值内容
+   */
+  fixedValue?: any
 }
