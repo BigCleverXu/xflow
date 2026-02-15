@@ -11,7 +11,10 @@ export const FONT_SIZE_STEP = 2;
 
 export const LANGUAGE_OPTIONS: { label: string; value: SupportedLanguage }[] = [
   { label: 'JavaScript', value: 'javascript' },
-  { label: 'JSON', value: 'json' }
+  { label: 'JSON', value: 'json' },
+  { label: 'SQL', value: 'sql' },
+  { label: 'Mustache', value: 'mustache' },
+  { label: 'Plain Text', value: 'plaintext' }
 ];
 
 export interface MonacoEditorProps {

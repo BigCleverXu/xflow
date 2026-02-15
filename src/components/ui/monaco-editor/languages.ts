@@ -1,4 +1,5 @@
 import type { languages } from 'monaco-editor'
+import { registerCompletionProvider } from './completions'
 
 export type SupportedLanguage = 'javascript' | 'json' | 'sql' | 'mustache' | 'plaintext'
 
@@ -17,6 +18,7 @@ export interface LanguageConfig {
     allowComments: boolean
     trailingCommas: 'ignore' | 'error' | 'warning'
   }
+  hasCompletions?: boolean
 }
 
 const registeredLanguages = new Set<string>()
@@ -26,7 +28,8 @@ export const languageMap: Record<SupportedLanguage, LanguageConfig> = {
     id: 'javascript',
     extensions: ['.js', '.jsx', '.mjs'],
     aliases: ['JavaScript', 'js'],
-    mimetypes: ['text/javascript']
+    mimetypes: ['text/javascript'],
+    hasCompletions: true
   },
   json: {
     id: 'json',
@@ -39,7 +42,8 @@ export const languageMap: Record<SupportedLanguage, LanguageConfig> = {
       enableSchemaRequest: false,
       allowComments: true,
       trailingCommas: 'ignore'
-    }
+    },
+    hasCompletions: true
   },
   sql: {
     id: 'sql',
@@ -116,7 +120,8 @@ export const languageMap: Record<SupportedLanguage, LanguageConfig> = {
           [/"/, { token: 'string', bracket: '@close', next: '@pop' }]
         ]
       }
-    }
+    },
+    hasCompletions: true
   },
   mustache: {
     id: 'mustache',
@@ -162,7 +167,8 @@ export const languageMap: Record<SupportedLanguage, LanguageConfig> = {
           [/\w+/, 'type']
         ]
       }
-    }
+    },
+    hasCompletions: true
   },
   plaintext: {
     id: 'plaintext',
@@ -197,6 +203,10 @@ export function registerLanguage(
 
   if (config.monarchTokensProvider) {
     monaco.languages.setMonarchTokensProvider(config.id, config.monarchTokensProvider)
+  }
+
+  if (config.hasCompletions) {
+    registerCompletionProvider(monaco, language)
   }
 
   registeredLanguages.add(config.id)

@@ -22,6 +22,9 @@ export interface EditorConfig {
   formatOnType?: boolean
   suggestOnTriggerCharacters?: boolean
   quickSuggestions?: boolean | editor.IQuickSuggestionsOptions
+  wordBasedSuggestions?: 'off' | 'currentDocument' | 'matchingDocuments' | 'allDocuments'
+  parameterHints?: editor.IEditorParameterHintOptions
+  suggest?: editor.ISuggestOptions
   readOnly?: boolean
   theme?: string
   language?: string
@@ -64,6 +67,23 @@ export const languageSpecificOptions: Record<SupportedLanguage, EditorConfig> = 
       other: true,
       comments: false,
       strings: false
+    },
+    wordBasedSuggestions: 'allDocuments',
+    parameterHints: { enabled: true },
+    suggest: {
+      showKeywords: true,
+      showSnippets: true,
+      showClasses: true,
+      showFunctions: true,
+      showVariables: true,
+      showConstants: true,
+      showProperties: true,
+      showMethods: true,
+      showModules: true,
+      showInterfaces: true,
+      showColors: false,
+      showFiles: false,
+      showFolders: false
     }
   },
   json: {
@@ -73,26 +93,51 @@ export const languageSpecificOptions: Record<SupportedLanguage, EditorConfig> = 
     quickSuggestions: {
       other: true,
       comments: false,
-      strings: false
+      strings: true
+    },
+    wordBasedSuggestions: 'allDocuments',
+    suggest: {
+      showKeywords: true,
+      showSnippets: true,
+      showProperties: true
     }
   },
   sql: {
     formatOnPaste: false,
     formatOnType: false,
-    suggestOnTriggerCharacters: false,
-    quickSuggestions: false
+    suggestOnTriggerCharacters: true,
+    quickSuggestions: {
+      other: true,
+      comments: false,
+      strings: false
+    },
+    wordBasedSuggestions: 'allDocuments',
+    suggest: {
+      showKeywords: true,
+      showSnippets: true
+    }
   },
   mustache: {
     formatOnPaste: false,
     formatOnType: false,
-    suggestOnTriggerCharacters: false,
-    quickSuggestions: false
+    suggestOnTriggerCharacters: true,
+    quickSuggestions: {
+      other: true,
+      comments: false,
+      strings: false
+    },
+    wordBasedSuggestions: 'allDocuments',
+    suggest: {
+      showKeywords: true,
+      showSnippets: true
+    }
   },
   plaintext: {
     formatOnPaste: false,
     formatOnType: false,
     suggestOnTriggerCharacters: false,
-    quickSuggestions: false
+    quickSuggestions: false,
+    wordBasedSuggestions: 'off'
   }
 }
 
@@ -104,10 +149,7 @@ export function getEditorOptions(language: SupportedLanguage): editor.IStandalon
   } as editor.IStandaloneEditorConstructionOptions
 }
 
-export function mergeEditorOptions(
-  defaultOptions: EditorConfig,
-  customOptions: Partial<EditorConfig>
-): editor.IStandaloneEditorConstructionOptions {
+export function mergeEditorOptions(defaultOptions: EditorConfig, customOptions: Partial<EditorConfig>): editor.IStandaloneEditorConstructionOptions {
   return {
     ...defaultOptions,
     ...customOptions

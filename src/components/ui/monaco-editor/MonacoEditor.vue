@@ -8,6 +8,7 @@
   import { getEditorOptions } from './editor-config'
   import { registerAllLanguages, getLanguageFromField } from './languages'
   import { defineAllThemes } from './themes'
+  import { languageCompletionConfigs, getBestPractices } from './completions'
   import EditorToolbar from './EditorToolbar.vue'
 
   interface MonacoEditorProps {
@@ -21,6 +22,7 @@
     class?: string
     placeholder?: string
     showToolbar?: boolean
+    showHints?: boolean
   }
 
   const props = withDefaults(defineProps<MonacoEditorProps>(), {
@@ -29,7 +31,8 @@
     minHeight: '150px',
     maxHeight: '400px',
     placeholder: '',
-    showToolbar: true
+    showToolbar: true,
+    showHints: true
   })
 
   const emit = defineEmits<{
@@ -37,6 +40,7 @@
     (e: 'change', value: string): void
     (e: 'validate', errors: editor.IMarker[]): void
     (e: 'ready'): void
+    (e: 'language-change', language: SupportedLanguage, bestPractices: string[]): void
   }>()
 
   const editorContainer = ref<HTMLDivElement | null>(null)
@@ -55,6 +59,9 @@
   const currentTheme = ref<EditorThemeName>('dark')
   const canUndo = ref(false)
   const canRedo = ref(false)
+  const showHintPanel = ref(false)
+  const currentBestPractices = ref<string[]>([])
+  const hintPanelTimeout = ref<ReturnType<typeof setTimeout> | null>(null)
 
   const resolvedLanguage = computed(() => {
     if (currentLanguage.value && currentLanguage.value !== 'plaintext') {
@@ -175,9 +182,20 @@
   }
 
   const updateLanguage = (language: SupportedLanguage) => {
-    if (!monacoInstance.value || !modelInstance.value) return
+    if (!monacoInstance.value || !modelInstance.value || !editorInstance.value) return
 
     monacoInstance.value.editor.setModelLanguage(modelInstance.value, language)
+
+    const options = getEditorOptions(language)
+    editorInstance.value.updateOptions(options)
+
+    if (languageCompletionConfigs[language]?.snippets.length) {
+      setTimeout(() => {
+        if (editorInstance.value && !isDisposed.value) {
+          editorInstance.value.trigger('language-change', 'editor.action.triggerSuggest', {})
+        }
+      }, 50)
+    }
   }
 
   const updateTheme = (theme: EditorThemeName) => {
@@ -283,6 +301,27 @@
   const setLanguage = (language: SupportedLanguage) => {
     currentLanguage.value = language
     updateLanguage(language)
+    const bestPractices = getBestPractices(language)
+    currentBestPractices.value = bestPractices
+    emit('language-change', language, bestPractices)
+
+    if (props.showHints && bestPractices.length > 0) {
+      showHintPanel.value = true
+      if (hintPanelTimeout.value) {
+        clearTimeout(hintPanelTimeout.value)
+      }
+      hintPanelTimeout.value = setTimeout(() => {
+        showHintPanel.value = false
+      }, 5000)
+    }
+  }
+
+  const dismissHintPanel = () => {
+    showHintPanel.value = false
+    if (hintPanelTimeout.value) {
+      clearTimeout(hintPanelTimeout.value)
+      hintPanelTimeout.value = null
+    }
   }
 
   const setTheme = (theme: EditorThemeName) => {
@@ -360,6 +399,11 @@
   onBeforeUnmount(() => {
     isDisposed.value = true
 
+    if (hintPanelTimeout.value) {
+      clearTimeout(hintPanelTimeout.value)
+      hintPanelTimeout.value = null
+    }
+
     if (resizeDebounceTimer) {
       clearTimeout(resizeDebounceTimer)
       resizeDebounceTimer = null
@@ -426,6 +470,34 @@
     <div v-if="!isLoading && !loadError && !modelValue && placeholder" class="absolute top-2 left-12 pointer-events-none text-muted-foreground text-sm">
       {{ placeholder }}
     </div>
+
+    <Transition name="hint-slide">
+      <div v-if="showHintPanel && currentBestPractices.length > 0" class="absolute bottom-0 left-0 right-0 z-10 pointer-events-auto">
+        <div class="mx-2 mb-2 p-3 rounded-lg border border-primary/30 bg-primary/5 backdrop-blur-sm shadow-lg">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex-1">
+              <div class="flex items-center gap-2 mb-2">
+                <svg class="h-4 w-4 text-primary flex-shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <span class="text-xs font-semibold text-primary">代码提示</span>
+              </div>
+              <ul class="space-y-1">
+                <li v-for="(practice, index) in currentBestPractices" :key="index" class="flex items-start gap-2 text-xs text-foreground/80">
+                  <span class="text-primary mt-0.5">•</span>
+                  <span>{{ practice }}</span>
+                </li>
+              </ul>
+            </div>
+            <button class="flex-shrink-0 p-1 rounded hover:bg-primary/10 transition-colors" @click="dismissHintPanel">
+              <svg class="h-4 w-4 text-muted-foreground hover:text-foreground" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </Transition>
   </div>
 </template>
 
@@ -449,5 +521,107 @@
 
   :deep(.monaco-editor .monaco-editor-background) {
     background-color: transparent !important;
+  }
+
+  .hint-slide-enter-active,
+  .hint-slide-leave-active {
+    transition: all 0.3s ease;
+  }
+
+  .hint-slide-enter-from,
+  .hint-slide-leave-to {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  :deep(.monaco-editor .suggest-widget) {
+    border-radius: 8px !important;
+    border: 1px solid hsl(var(--border)) !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15) !important;
+    overflow: hidden;
+  }
+
+  :deep(.monaco-editor .suggest-widget .monaco-list .monaco-list-row) {
+    transition: background-color 0.15s ease;
+  }
+
+  :deep(.monaco-editor .suggest-widget .monaco-list .monaco-list-row.focused) {
+    background-color: hsl(var(--primary) / 0.1) !important;
+  }
+
+  :deep(.monaco-editor .suggest-widget .monaco-list .monaco-list-row:hover:not(.focused)) {
+    background-color: hsl(var(--accent) / 0.5) !important;
+  }
+
+  :deep(.monaco-editor .suggest-widget .details) {
+    border-left: 1px solid hsl(var(--border)) !important;
+    background-color: hsl(var(--background) / 0.95) !important;
+  }
+
+  :deep(.monaco-editor .suggest-widget .header) {
+    border-bottom: 1px solid hsl(var(--border)) !important;
+    background-color: hsl(var(--muted) / 0.3) !important;
+    padding: 4px 8px !important;
+  }
+
+  :deep(.monaco-editor .suggest-widget .header .title) {
+    color: hsl(var(--foreground)) !important;
+    font-weight: 600 !important;
+  }
+
+  :deep(.monaco-editor .suggest-widget .monaco-icon-label) {
+    color: hsl(var(--foreground)) !important;
+  }
+
+  :deep(.monaco-editor .suggest-widget .monaco-icon-label .monaco-icon-label-container .monaco-icon-name-container) {
+    color: hsl(var(--foreground)) !important;
+  }
+
+  :deep(.monaco-editor .suggest-widget .monaco-icon-label .monaco-icon-label-container .monaco-icon-description-container) {
+    color: hsl(var(--muted-foreground)) !important;
+  }
+
+  :deep(.monaco-editor .suggest-widget .monaco-list .monaco-list-row .suggest-icon) {
+    padding: 2px 4px !important;
+    border-radius: 4px !important;
+    margin-right: 6px !important;
+  }
+
+  :deep(.monaco-editor .suggest-widget .monaco-list .monaco-list-row .suggest-icon::before) {
+    filter: brightness(1.1);
+  }
+
+  :deep(.monaco-editor .suggest-widget.docs-side) {
+    border-radius: 8px !important;
+  }
+
+  :deep(.monaco-editor .suggest-widget .monaco-list .monaco-list-row .highlight) {
+    background-color: hsl(var(--primary) / 0.3) !important;
+    color: hsl(var(--primary)) !important;
+    font-weight: 600 !important;
+    padding: 0 2px !important;
+    border-radius: 2px !important;
+  }
+
+  :deep(.monaco-editor .suggest-widget .monaco-list .monaco-list-row.focused .highlight) {
+    background-color: hsl(var(--primary) / 0.4) !important;
+  }
+
+  :deep(.monaco-editor .suggest-widget .monaco-scrollable-element) {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--border)) transparent;
+  }
+
+  :deep(.monaco-editor .suggest-widget .monaco-scrollable-element::-webkit-scrollbar) {
+    width: 6px;
+  }
+
+  :deep(.monaco-editor .suggest-widget .monaco-scrollable-element::-webkit-scrollbar-track) {
+    background: transparent;
+  }
+
+  :deep(.monaco-editor .suggest-widget .monaco-scrollable-element::-webkit-scrollbar-thumb) {
+    background-color: hsl(var(--border));
+    border-radius: 3px;
   }
 </style>
