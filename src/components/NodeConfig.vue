@@ -9,9 +9,13 @@
   import { Sheet, SheetClose, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
   import { MonacoEditor, type SupportedLanguage } from '@/components/ui/monaco-editor'
   import { AlertTriangle, X } from 'lucide-vue-next'
-  import { DataType, type InputVariable } from '@/types/model/node'
+  import { DataType, type InputVariable, type OutputProperty, type FieldMapping } from '@/types/model/node'
   import { toast } from 'vue-sonner'
   import InputVariablesEditor from '@/components/InputVariablesEditor.vue'
+  import OutputPropertiesEditor from '@/components/OutputPropertiesEditor.vue'
+  import InputFieldSelector from '@/components/InputFieldSelector.vue'
+  import FieldMappingPreview from '@/components/FieldMappingPreview.vue'
+  import { isTypeCompatible, getDataTypeLabel as getTypeLabel } from '@/utils/typeUtils'
 
   interface NodeConfigProps {
     node: any
@@ -34,6 +38,7 @@
     { value: DataType.BOOLEAN, label: '布尔值 (Boolean)' },
     { value: DataType.OBJECT, label: '对象 (Object)' },
     { value: DataType.ARRAY, label: '数组 (Array)' },
+    { value: DataType.FILE, label: '文件 (File)' },
     { value: DataType.ANY, label: '任意类型 (Any)' }
   ]
 
@@ -42,6 +47,7 @@
     text: string
     type: string
     outputDataType: DataType
+    outputProperties?: OutputProperty[]
   }
 
   const previousNodes = ref<PreviousNode[]>([])
@@ -49,6 +55,8 @@
   const outputDataType = ref<DataType>(DataType.ANY)
   const nodeName = ref<string>('')
   const inputVariables = ref<InputVariable[]>([])
+  const outputProperties = ref<OutputProperty[]>([])
+  const inputFieldMappings = ref<FieldMapping[]>([])
 
   const getPreviousNodes = (): PreviousNode[] => {
     if (!props.lf || !props.node) return []
@@ -65,13 +73,9 @@
         id: node.id,
         text: typeof node.text === 'string' ? node.text : node.text?.value || node.type,
         type: node.type,
-        outputDataType: node.properties?.outputDataType || DataType.ANY
+        outputDataType: node.properties?.outputDataType || DataType.ANY,
+        outputProperties: node.properties?.outputProperties || []
       }))
-  }
-
-  const isTypeCompatible = (sourceType: DataType, targetType: DataType): boolean => {
-    if (sourceType === DataType.ANY || targetType === DataType.ANY) return true
-    return sourceType === targetType
   }
 
   const selectedSourceNode = computed(() => {
@@ -84,6 +88,8 @@
     const targetType = outputDataType.value
     return !isTypeCompatible(sourceType, targetType)
   })
+
+  const isOutputObject = computed(() => outputDataType.value === DataType.OBJECT)
 
   interface ConfigField {
     key: string
@@ -192,39 +198,36 @@
         nodeName.value = getNodeText(newNode)
         configError.value = null
         typeWarning.value = null
-        // 初始化输入变量
         inputVariables.value = newNode.properties?.inputVariables || []
+        outputProperties.value = newNode.properties?.outputProperties || []
+        inputFieldMappings.value = newNode.properties?.inputFieldMappings || []
       }
     },
     { deep: true, immediate: true }
   )
 
   watch(selectedInputSource, () => {
-    if (hasTypeMismatch.value) {
-      const source = selectedSourceNode.value
-      if (source) {
-        typeWarning.value = `数据类型不匹配: 前置节点输出类型为 "${source.outputDataType}"，当前节点期望类型为 "${outputDataType.value}"`
-      }
-    } else {
-      typeWarning.value = null
-    }
+    updateTypeWarning()
   })
 
   watch(outputDataType, () => {
+    updateTypeWarning()
+  })
+
+  const updateTypeWarning = () => {
     if (hasTypeMismatch.value) {
       const source = selectedSourceNode.value
       if (source) {
-        typeWarning.value = `数据类型不匹配: 前置节点输出类型为 "${source.outputDataType}"，当前节点期望类型为 "${outputDataType.value}"`
+        typeWarning.value = `数据类型不匹配: 前置节点输出类型为 "${getTypeLabel(source.outputDataType)}"，当前节点期望类型为 "${getTypeLabel(outputDataType.value)}"`
       }
     } else {
       typeWarning.value = null
     }
-  })
+  }
 
   const validateConfig = () => {
     configError.value = null
 
-    // 验证节点名称
     if (!nodeName.value || nodeName.value.trim() === '') {
       configError.value = '请填写节点名称'
       toast.error('配置验证失败', { description: '请填写节点名称' })
@@ -256,10 +259,11 @@
           ...nodeProperties.value,
           outputDataType: outputDataType.value,
           inputSource: selectedInputSource.value,
-          inputVariables: inputVariables.value
+          inputVariables: inputVariables.value,
+          outputProperties: outputProperties.value,
+          inputFieldMappings: inputFieldMappings.value
         }
 
-        // 更新节点文本
         const updatedNode = {
           ...props.node,
           text: {
@@ -269,9 +273,7 @@
           properties: updatedProperties
         }
 
-        // 更新节点在画布上的显示
         props.lf.updateText(props.node.id, nodeName.value.trim())
-        // 更新节点属性
         props.lf.setProperties(props.node.id, updatedProperties)
 
         emit('update', updatedNode)
@@ -289,8 +291,7 @@
   }
 
   const getDataTypeLabel = (type: DataType): string => {
-    const option = dataTypeOptions.find(o => o.value === type)
-    return option?.label || type
+    return getTypeLabel(type)
   }
 
   const getNodeText = (node: any): string => {
@@ -323,11 +324,22 @@
     }
     return keyToLanguage[fieldKey] || 'plaintext'
   }
+
+  const handleDeleteMapping = (mappingId: string) => {
+    inputFieldMappings.value = inputFieldMappings.value.filter(m => m.id !== mappingId)
+  }
+
+  const sourceNodesForPreview = computed(() => {
+    return previousNodes.value.map(n => ({
+      id: n.id,
+      name: n.text
+    }))
+  })
 </script>
 
 <template>
   <Sheet :open="open" :modal="false" @update:open="handleOpenChange">
-    <SheetContent side="right" class="w-full sm:max-w-md p-0 flex flex-col">
+    <SheetContent side="right" class="w-full sm:max-w-lg p-0 flex flex-col">
       <SheetHeader class="p-4 border-b border-gray-200 bg-gray-50 flex-shrink-0">
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-3">
@@ -359,59 +371,48 @@
           <span class="text-sm text-yellow-800">{{ typeWarning }}</span>
         </div>
 
-        <div class="space-y-4">
-          <!-- 节点基本信息 -->
+        <div class="space-y-6">
           <div class="space-y-2">
             <Label>节点名称 <span class="text-red-500">*</span></Label>
             <Input v-model="nodeName" class="text-sm" placeholder="请输入节点名称" />
             <p class="text-xs text-gray-500">修改此节点在画布上显示的名称</p>
           </div>
 
-          <div v-if="hasInputAnchor" class="space-y-2">
-            <Label>输入数据来源</Label>
-            <Select v-model="selectedInputSource">
-              <SelectTrigger class="text-sm">
-                <SelectValue placeholder="选择前置节点" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem v-if="previousNodes.length === 0" disabled value="__no_nodes__"> 无已连接的前置节点 </SelectItem>
-                <SelectItem v-for="prevNode in previousNodes" :key="prevNode.id" :value="prevNode.id">
-                  <div class="flex items-center gap-2">
-                    <span>{{ prevNode.text }}</span>
-                    <span class="text-xs text-gray-500">({{ prevNode.type }})</span>
-                    <span class="text-xs px-1.5 py-0.5 rounded bg-blue-100 text-blue-700">{{ prevNode.outputDataType }}</span>
-                  </div>
-                </SelectItem>
-              </SelectContent>
-            </Select>
-            <p v-if="previousNodes.length === 0" class="text-xs text-gray-500">请先连接前置节点，然后选择输入数据来源</p>
-            <div v-if="selectedSourceNode" class="text-xs text-gray-600 p-2 bg-gray-50 rounded">
-              <span class="font-medium">数据类型: </span>
-              <span class="text-blue-600">{{ getDataTypeLabel(selectedSourceNode.outputDataType) }}</span>
+          <div v-if="hasInputAnchor" class="border-t pt-4">
+            <InputFieldSelector v-model="inputFieldMappings" :lf="lf" :node-id="node?.id" />
+          </div>
+
+          <div v-if="hasInputAnchor && inputFieldMappings.length > 0" class="border-t pt-4">
+            <h4 class="text-sm font-medium text-gray-700 mb-3">字段映射预览</h4>
+            <FieldMappingPreview :mappings="inputFieldMappings" :source-nodes="sourceNodesForPreview" @delete="handleDeleteMapping" />
+          </div>
+
+          <div v-if="hasOutputAnchor" class="border-t pt-4">
+            <div class="space-y-2 mb-4">
+              <Label>输出数据类型 <span class="text-red-500">*</span></Label>
+              <Select v-model="outputDataType">
+                <SelectTrigger class="text-sm">
+                  <SelectValue placeholder="选择输出数据类型" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem v-for="option in dataTypeOptions" :key="option.value" :value="option.value">
+                    {{ option.label }}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+              <p class="text-xs text-gray-500">定义此节点输出数据的类型，用于后续节点的类型匹配验证</p>
+            </div>
+
+            <div v-if="isOutputObject" class="mt-4">
+              <OutputPropertiesEditor v-model="outputProperties" />
             </div>
           </div>
 
-          <div v-if="hasOutputAnchor" class="space-y-2">
-            <Label>输出数据类型 <span class="text-red-500">*</span></Label>
-            <Select v-model="outputDataType">
-              <SelectTrigger class="text-sm">
-                <SelectValue placeholder="选择输出数据类型" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem v-for="option in dataTypeOptions" :key="option.value" :value="option.value">
-                  {{ option.label }}
-                </SelectItem>
-              </SelectContent>
-            </Select>
-            <p class="text-xs text-gray-500">定义此节点输出数据的类型，用于后续节点的类型匹配验证</p>
-          </div>
-
-          <!-- 开始节点输入变量配置 -->
-          <div v-if="isStartNode" class="border-t pt-4 mt-4">
+          <div v-if="isStartNode" class="border-t pt-4">
             <InputVariablesEditor v-model="inputVariables" />
           </div>
 
-          <div class="border-t pt-4 mt-4">
+          <div class="border-t pt-4">
             <h4 class="text-sm font-medium text-gray-700 mb-3">节点配置</h4>
             <div class="space-y-4">
               <div v-for="(field, index) in configSchema" :key="index" class="space-y-2">
@@ -424,16 +425,7 @@
 
                 <Input v-else-if="field.type === 'number'" :id="field.key" type="number" v-model.number="nodeProperties[field.key]" class="text-sm" />
 
-                <MonacoEditor
-                  v-else-if="field.type === 'textarea'"
-                  :id="field.key"
-                  v-model="nodeProperties[field.key]"
-                  :field-key="field.key"
-                  :node-type="node?.type"
-                  :language="getEditorLanguage(field.key)"
-                  min-height="150px"
-                  max-height="400px"
-                />
+                <MonacoEditor v-else-if="field.type === 'textarea'" :id="field.key" v-model="nodeProperties[field.key]" :field-key="field.key" :node-type="node?.type" :language="getEditorLanguage(field.key)" min-height="150px" max-height="400px" />
 
                 <Select v-else-if="field.type === 'select'" v-model="nodeProperties[field.key]">
                   <SelectTrigger class="text-sm">
@@ -460,8 +452,8 @@
       </div>
 
       <div class="flex gap-2 p-4 border-t border-gray-200 bg-gray-50 flex-shrink-0">
-        <Button variant="default" size="sm" @click="saveConfig" class="text-sm flex-1"> 保存 </Button>
-        <Button variant="outline" size="sm" @click="cancelConfig" class="text-sm flex-1"> 取消 </Button>
+        <Button variant="default" size="sm" @click="saveConfig" class="text-sm flex-1">保存</Button>
+        <Button variant="outline" size="sm" @click="cancelConfig" class="text-sm flex-1">取消</Button>
       </div>
     </SheetContent>
   </Sheet>

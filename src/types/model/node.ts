@@ -14,12 +14,80 @@ export enum DataType {
 }
 
 /**
+ * 输出属性定义（用于对象类型的属性配置）
+ */
+export interface OutputProperty {
+  /**
+   * 唯一标识
+   */
+  id: string
+  /**
+   * 属性名称
+   */
+  name: string
+  /**
+   * 属性类型
+   */
+  type: DataType
+  /**
+   * 是否必填
+   */
+  required: boolean
+  /**
+   * 属性描述
+   */
+  description?: string
+  /**
+   * 子属性（仅Object类型使用）
+   */
+  children?: OutputProperty[]
+}
+
+/**
  * 输出数据配置
  */
 export interface OutputDataConfig {
   type: DataType
   description?: string
   required?: boolean
+  /**
+   * 对象属性列表（仅Object类型使用）
+   */
+  properties?: OutputProperty[]
+}
+
+/**
+ * 字段映射关系
+ */
+export interface FieldMapping {
+  /**
+   * 唯一标识
+   */
+  id: string
+  /**
+   * 目标字段名称（当前节点输入字段）
+   */
+  targetField: string
+  /**
+   * 目标字段类型
+   */
+  targetType: DataType
+  /**
+   * 源节点ID
+   */
+  sourceNodeId: string
+  /**
+   * 源字段路径（支持嵌套，如 "user.name"）
+   */
+  sourceFieldPath: string
+  /**
+   * 源字段类型
+   */
+  sourceType: DataType
+  /**
+   * 类型是否匹配
+   */
+  typeMatch: boolean
 }
 
 /**
@@ -28,6 +96,10 @@ export interface OutputDataConfig {
 export interface InputDataConfig {
   sourceNodeId?: string
   sourceField?: string
+  /**
+   * 源字段路径（支持嵌套路径）
+   */
+  sourceFieldPath?: string
   expectedType: DataType
 }
 

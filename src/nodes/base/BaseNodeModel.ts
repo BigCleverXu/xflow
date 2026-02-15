@@ -1,6 +1,6 @@
 import { RectNodeModel, DiamondNodeModel } from '@logicflow/core'
 import type { Point } from '@logicflow/core'
-import { DataType } from '@/types/model/node'
+import { DataType, OutputProperty, FieldMapping } from '@/types/model/node'
 
 export type AnchorType = 'input' | 'output'
 
@@ -14,6 +14,8 @@ export interface ExtendedAnchorConfig {
 
 export class BaseNodeModel extends RectNodeModel {
   protected _outputDataType: DataType = DataType.ANY
+  protected _outputProperties: OutputProperty[] = []
+  protected _inputFieldMappings: FieldMapping[] = []
 
   getDefaultAnchor(): ExtendedAnchorConfig[] {
     const { x, y, width, id } = this
@@ -89,10 +91,14 @@ export class BaseNodeModel extends RectNodeModel {
     this.radius = data.radius || this.getDefaultRadius()
 
     this._outputDataType = data.properties?.outputDataType || this.getDefaultOutputDataType()
+    this._outputProperties = data.properties?.outputProperties || []
+    this._inputFieldMappings = data.properties?.inputFieldMappings || []
 
     this.properties = {
       data: data.properties?.data || '',
       outputDataType: this._outputDataType,
+      outputProperties: this._outputProperties,
+      inputFieldMappings: this._inputFieldMappings,
       ...this.getDefaultProperties(),
       ...data.properties
     }
@@ -132,6 +138,47 @@ export class BaseNodeModel extends RectNodeModel {
   setOutputDataType(type: DataType): void {
     this._outputDataType = type
     this.setProperty('outputDataType', type)
+  }
+
+  getOutputProperties(): OutputProperty[] {
+    const props = this.properties?.outputProperties
+    if (Array.isArray(props)) {
+      return props
+    }
+    return this._outputProperties
+  }
+
+  setOutputProperties(properties: OutputProperty[]): void {
+    this._outputProperties = properties
+    this.setProperty('outputProperties', properties)
+  }
+
+  getOutputFields(): OutputProperty[] {
+    const outputType = this.getOutputDataType()
+    if (outputType === DataType.OBJECT) {
+      return this.getOutputProperties()
+    }
+    return [
+      {
+        id: `${this.id}_output`,
+        name: 'output',
+        type: outputType,
+        required: false
+      }
+    ]
+  }
+
+  getInputFieldMappings(): FieldMapping[] {
+    const mappings = this.properties?.inputFieldMappings
+    if (Array.isArray(mappings)) {
+      return mappings
+    }
+    return this._inputFieldMappings
+  }
+
+  setInputFieldMappings(mappings: FieldMapping[]): void {
+    this._inputFieldMappings = mappings
+    this.setProperty('inputFieldMappings', mappings)
   }
 
   setProperty(key: string, value: any): void {
@@ -202,6 +249,8 @@ export class BaseNodeModel extends RectNodeModel {
 
 export class BaseDiamondNodeModel extends DiamondNodeModel {
   protected _outputDataType: DataType = DataType.ANY
+  protected _outputProperties: OutputProperty[] = []
+  protected _inputFieldMappings: FieldMapping[] = []
 
   getDefaultAnchor(): ExtendedAnchorConfig[] {
     const { x, y, rx, id } = this
@@ -278,10 +327,14 @@ export class BaseDiamondNodeModel extends DiamondNodeModel {
     this.ry = data.ry || defaultHeight / 2
 
     this._outputDataType = data.properties?.outputDataType || this.getDefaultOutputDataType()
+    this._outputProperties = data.properties?.outputProperties || []
+    this._inputFieldMappings = data.properties?.inputFieldMappings || []
 
     this.properties = {
       data: data.properties?.data || '',
       outputDataType: this._outputDataType,
+      outputProperties: this._outputProperties,
+      inputFieldMappings: this._inputFieldMappings,
       ...this.getDefaultProperties(),
       ...data.properties
     }
@@ -317,6 +370,47 @@ export class BaseDiamondNodeModel extends DiamondNodeModel {
   setOutputDataType(type: DataType): void {
     this._outputDataType = type
     this.setProperty('outputDataType', type)
+  }
+
+  getOutputProperties(): OutputProperty[] {
+    const props = this.properties?.outputProperties
+    if (Array.isArray(props)) {
+      return props
+    }
+    return this._outputProperties
+  }
+
+  setOutputProperties(properties: OutputProperty[]): void {
+    this._outputProperties = properties
+    this.setProperty('outputProperties', properties)
+  }
+
+  getOutputFields(): OutputProperty[] {
+    const outputType = this.getOutputDataType()
+    if (outputType === DataType.OBJECT) {
+      return this.getOutputProperties()
+    }
+    return [
+      {
+        id: `${this.id}_output`,
+        name: 'output',
+        type: outputType,
+        required: false
+      }
+    ]
+  }
+
+  getInputFieldMappings(): FieldMapping[] {
+    const mappings = this.properties?.inputFieldMappings
+    if (Array.isArray(mappings)) {
+      return mappings
+    }
+    return this._inputFieldMappings
+  }
+
+  setInputFieldMappings(mappings: FieldMapping[]): void {
+    this._inputFieldMappings = mappings
+    this.setProperty('inputFieldMappings', mappings)
   }
 
   setProperty(key: string, value: any): void {
