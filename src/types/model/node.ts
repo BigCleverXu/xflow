@@ -188,4 +188,8 @@ export interface InputVariable {
    * 子属性（仅Object类型使用）
    */
   children?: InputVariable[]
+  /**
+   * 变量值（用户填写的值）
+   */
+  value?: any
 }

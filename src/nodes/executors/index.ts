@@ -1,4 +1,5 @@
 import { useLogStore } from '@/stores/log'
+import { DataType } from '@/types/model/node'
 
 export interface NodeExecutionContext {
   nodeId: string
@@ -38,34 +39,76 @@ const getLogStore = () => {
 export const executeStartNode: NodeExecutor = async context => {
   const logs: NodeExecutionResult['logs'] = []
   const logStore = getLogStore()
-  const { data } = context.properties
+  const { inputVariables } = context.properties
   const startTime = new Date()
 
-  let outputData = data
-  if (typeof data === 'string' && data.trim()) {
-    try {
-      outputData = JSON.parse(data)
-    } catch {
-      outputData = data
+  // 根据 inputVariables 构建输出数据
+  let outputData: any = {}
+
+  if (inputVariables && Array.isArray(inputVariables) && inputVariables.length > 0) {
+    // 验证必填变量
+    const missingRequired: string[] = []
+
+    for (const variable of inputVariables) {
+      if (variable.required && (variable.value === undefined || variable.value === null || variable.value === '')) {
+        missingRequired.push(variable.name || variable.id)
+      }
+    }
+
+    if (missingRequired.length > 0) {
+      const errorMessage = `必填变量未填值: ${missingRequired.join(', ')}`
+      logs.push({ level: 'error', message: errorMessage })
+      logStore.error(errorMessage, { nodeId: context.nodeId, missingRequired })
+      return createResult(false, {}, logs, errorMessage)
+    }
+
+    // 构建输出对象
+    for (const variable of inputVariables) {
+      const varName = variable.name || variable.id
+      if (variable.value !== undefined) {
+        // 尝试解析 JSON（对于 Object 和 Array 类型）
+        if (variable.type === DataType.OBJECT || variable.type === DataType.ARRAY) {
+          try {
+            outputData[varName] = typeof variable.value === 'string'
+              ? JSON.parse(variable.value)
+              : variable.value
+          } catch {
+            outputData[varName] = variable.value
+          }
+        } else if (variable.type === DataType.NUMBER) {
+          outputData[varName] = Number(variable.value)
+        } else {
+          outputData[varName] = variable.value
+        }
+      } else {
+        outputData[varName] = undefined
+      }
+    }
+  } else {
+    // 兼容旧的 data 字段
+    const { data } = context.properties
+    outputData = data
+    if (typeof data === 'string' && data.trim()) {
+      try {
+        outputData = JSON.parse(data)
+      } catch {
+        outputData = data
+      }
     }
   }
 
   const nodeText = getNodeText(context)
-  const inputType = typeof data
-  const outputType = typeof outputData
-  const executionTime = new Date().getTime() - startTime.getTime()
+  const duration = new Date().getTime() - startTime.getTime()
 
-  const message = `开始节点 ${nodeText}: 执行成功 (${executionTime}ms) | 入参类型: ${inputType} | 出参类型: ${outputType}`
+  const message = `开始节点 ${nodeText}: 执行成功 (${duration}ms)`
   const details = {
     nodeId: context.nodeId,
     nodeType: context.nodeType,
     executionStatus: 'completed' as const,
     startTime: startTime.toISOString(),
-    duration: executionTime,
-    inputData: data,
+    duration,
+    inputData: inputVariables,
     outputData: outputData,
-    inputType,
-    outputType
   }
 
   logs.push({ level: 'info', message })

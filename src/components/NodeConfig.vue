@@ -178,7 +178,7 @@
   const isStartNode = computed(() => props.node?.type === 'start-node')
   const isEndNode = computed(() => props.node?.type === 'end-node')
   const hasInputAnchor = computed(() => !isStartNode.value)
-  const hasOutputAnchor = computed(() => !isEndNode.value)
+  const hasOutputAnchor = computed(() => !isEndNode.value && !isStartNode.value)
 
   watch(
     () => props.node,
