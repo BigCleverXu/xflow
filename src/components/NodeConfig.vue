@@ -9,8 +9,9 @@
   import { Sheet, SheetClose, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
   import { MonacoEditor, type SupportedLanguage } from '@/components/ui/monaco-editor'
   import { AlertTriangle, X } from 'lucide-vue-next'
-  import { DataType } from '@/types/model/node'
+  import { DataType, type InputVariable } from '@/types/model/node'
   import { toast } from 'vue-sonner'
+  import InputVariablesEditor from '@/components/InputVariablesEditor.vue'
 
   interface NodeConfigProps {
     node: any
@@ -47,6 +48,7 @@
   const selectedInputSource = ref<string>('')
   const outputDataType = ref<DataType>(DataType.ANY)
   const nodeName = ref<string>('')
+  const inputVariables = ref<InputVariable[]>([])
 
   const getPreviousNodes = (): PreviousNode[] => {
     if (!props.lf || !props.node) return []
@@ -93,7 +95,7 @@
 
   const getNodeConfigSchema = (nodeType: string): ConfigField[] => {
     const schemas: Record<string, ConfigField[]> = {
-      'start-node': [{ key: 'data', label: '初始数据', type: 'textarea', required: false }],
+      'start-node': [],
       'end-node': [{ key: 'outputFormat', label: '输出格式', type: 'select', options: ['json', 'text'], required: false }],
       'http-input': [
         { key: 'method', label: '请求方法', type: 'select', options: ['GET', 'POST', 'PUT', 'DELETE'], required: false },
@@ -190,6 +192,8 @@
         nodeName.value = getNodeText(newNode)
         configError.value = null
         typeWarning.value = null
+        // 初始化输入变量
+        inputVariables.value = newNode.properties?.inputVariables || []
       }
     },
     { deep: true, immediate: true }
@@ -251,7 +255,8 @@
         const updatedProperties = {
           ...nodeProperties.value,
           outputDataType: outputDataType.value,
-          inputSource: selectedInputSource.value
+          inputSource: selectedInputSource.value,
+          inputVariables: inputVariables.value
         }
 
         // 更新节点文本
@@ -399,6 +404,11 @@
               </SelectContent>
             </Select>
             <p class="text-xs text-gray-500">定义此节点输出数据的类型，用于后续节点的类型匹配验证</p>
+          </div>
+
+          <!-- 开始节点输入变量配置 -->
+          <div v-if="isStartNode" class="border-t pt-4 mt-4">
+            <InputVariablesEditor v-model="inputVariables" />
           </div>
 
           <div class="border-t pt-4 mt-4">

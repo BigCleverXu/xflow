@@ -1,5 +1,5 @@
 import { BaseNodeModel, type ExtendedAnchorConfig } from './BaseNodeModel'
-import { DataType } from '@/types/model/node'
+import { DataType, type InputVariable } from '@/types/model/node'
 
 export class StartNodeModel extends BaseNodeModel {
   isDeletable = false
@@ -23,7 +23,7 @@ export class StartNodeModel extends BaseNodeModel {
   protected getDefaultProperties(): Record<string, any> {
     return {
       text: this.getDefaultText(),
-      data: '',
+      inputVariables: [] as InputVariable[],
       ...super.getDefaultProperties()
     }
   }

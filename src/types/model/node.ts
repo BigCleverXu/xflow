@@ -9,6 +9,7 @@ export enum DataType {
   BOOLEAN = 'boolean',
   OBJECT = 'object',
   ARRAY = 'array',
+  FILE = 'file',
   ANY = 'any'
 }
 
@@ -162,3 +163,29 @@ export interface NodeProps {
  * 节点事件处理函数类型
  */
 export type NodeEventHandler = (node: CustomNodeConfig) => void
+
+/**
+ * 输入变量配置
+ */
+export interface InputVariable {
+  /**
+   * 唯一标识
+   */
+  id: string
+  /**
+   * 变量名称
+   */
+  name: string
+  /**
+   * 变量类型
+   */
+  type: DataType
+  /**
+   * 是否必填
+   */
+  required: boolean
+  /**
+   * 子属性（仅Object类型使用）
+   */
+  children?: InputVariable[]
+}
