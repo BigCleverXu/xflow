@@ -2,7 +2,7 @@
   import LogicFlow from '@logicflow/core'
   import '@logicflow/core/dist/index.css'
   import '@logicflow/extension/lib/style/index.css'
-  import { DndPanel, SelectionSelect } from '@logicflow/extension'
+  import { DndPanel, SelectionSelect, MiniMap } from '@logicflow/extension'
   import '@/nodes'
   import { storeToRefs } from 'pinia'
   import { registerAllNodes, nodeRegistry } from '@/nodes'
@@ -32,6 +32,7 @@ const throttle = <T extends (...args: any[]) => any>(fn: T, delay: number): ((..
     'flow-load': [callback: (data: any) => void]
     'flow-run': []
     'lf-ready': [lf: any]
+    'toggle-mini-map': []
   }>()
 
   const appStore = useAppStore()
@@ -191,6 +192,7 @@ const throttle = <T extends (...args: any[]) => any>(fn: T, delay: number): ((..
 
     LogicFlow.use(DndPanel)
     LogicFlow.use(SelectionSelect)
+    LogicFlow.use(MiniMap)
 
     const lf = new LogicFlow({
       container: containerRef.value,
@@ -534,6 +536,27 @@ const throttle = <T extends (...args: any[]) => any>(fn: T, delay: number): ((..
       }
     }
   }
+
+  const miniMapVisible = ref(false)
+
+  const handleToggleMiniMap = () => {
+    miniMapVisible.value = !miniMapVisible.value
+    const ext = lfInstance.value?.extension as any
+    if (ext && ext.miniMap) {
+      if (miniMapVisible.value) {
+        if (containerRef.value) {
+          const containerWidth = containerRef.value.clientWidth
+          const leftPosition = containerWidth - 220
+          ext.miniMap.show(leftPosition, 10)
+        } else {
+          ext.miniMap.show()
+        }
+      } else {
+        ext.miniMap.hide()
+      }
+    }
+    setStatusText(miniMapVisible.value ? '小地图已显示' : '小地图已隐藏')
+  }
 </script>
 
 <template>
@@ -541,6 +564,7 @@ const throttle = <T extends (...args: any[]) => any>(fn: T, delay: number): ((..
     <FlowToolbar
       :show-log-panel="showLogPanel"
       :is-selection-mode="isSelectionMode"
+      :mini-map-visible="miniMapVisible"
       :stats="stats"
       @save="handleSave"
       @load="handleLoad"
@@ -552,6 +576,7 @@ const throttle = <T extends (...args: any[]) => any>(fn: T, delay: number): ((..
       @delete-selected="handleDeleteSelected"
       @toggle-selection-mode="handleToggleSelectionMode"
       @toggle-log-panel="handleToggleLogPanel"
+      @toggle-mini-map="handleToggleMiniMap"
     />
 
     <LogDrawer :open="showLogPanel" @close="toggleLogPanel">
@@ -646,4 +671,37 @@ const throttle = <T extends (...args: any[]) => any>(fn: T, delay: number): ((..
 </template>
 
 <style scoped>
+</style>
+
+<style>
+.lf-mini-map {
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  border: 1px solid #e5e7eb;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(4px);
+}
+
+.lf-mini-map-header {
+  background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+  border-bottom: 1px solid #e5e7eb;
+  border-radius: 8px 8px 0 0;
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #475569;
+}
+
+.lf-mini-map-graph {
+  border-radius: 0 0 8px 8px;
+}
+
+.lf-mini-map-close {
+  color: #94a3b8;
+  transition: color 0.2s;
+}
+
+.lf-mini-map-close:hover {
+  color: #475569;
+}
 </style>

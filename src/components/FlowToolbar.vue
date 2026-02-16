@@ -1,7 +1,7 @@
 <script setup lang="ts">
   import { Button } from '@/components/ui/button'
   import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog'
-  import { Save, Upload, Trash2, Play, ZoomIn, ZoomOut, Maximize, Square, FileText, Scissors } from 'lucide-vue-next'
+  import { Save, Upload, Trash2, Play, ZoomIn, ZoomOut, Maximize, Square, FileText, Scissors, Map } from 'lucide-vue-next'
 
   interface LogStats {
     total: number
@@ -14,6 +14,7 @@
   const props = defineProps<{
     showLogPanel: boolean
     isSelectionMode: boolean
+    miniMapVisible: boolean
     stats: LogStats
   }>()
 
@@ -28,6 +29,7 @@
     'delete-selected': []
     'toggle-selection-mode': []
     'toggle-log-panel': []
+    'toggle-mini-map': []
   }>()
 
   const isClearDialogOpen = ref(false)
@@ -110,6 +112,18 @@
         <span v-else-if="stats.warning > 0" class="ml-1 px-1.5 py-0.5 text-xs rounded-full bg-yellow-100 text-yellow-600">
           {{ stats.warning }}
         </span>
+      </Button>
+
+      <Button
+        variant="outline"
+        size="sm"
+        @click="emit('toggle-mini-map')"
+        class="h-8 gap-1.5"
+        :class="{ 'bg-blue-50 border-blue-500 text-blue-600': miniMapVisible }"
+        title="小地图"
+      >
+        <Map class="h-4 w-4" />
+        <span class="hidden sm:inline">小地图</span>
       </Button>
     </div>
 
