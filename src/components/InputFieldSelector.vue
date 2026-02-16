@@ -24,6 +24,7 @@ interface UpstreamNode {
   type: string;
   outputType: DataType;
   outputProperties?: OutputProperty[];
+  distance?: number;
 }
 
 const inputVariables = computed({
@@ -33,44 +34,66 @@ const inputVariables = computed({
 
 const upstreamNodes = ref<UpstreamNode[]>([]);
 
-const getUpstreamNodes = (): UpstreamNode[] => {
+const getAllUpstreamNodes = (): UpstreamNode[] => {
   if (!props.lf || !props.nodeId) return [];
 
   const graphData = props.lf.getGraphData() as any;
   const edges = graphData.edges || [];
   const nodes = graphData.nodes || [];
 
-  const upstreamNodeIds = edges
-    .filter((edge: any) => edge.targetNodeId === props.nodeId)
-    .map((edge: any) => edge.sourceNodeId);
+  const visitedIds = new Set<string>();
+  const result: UpstreamNode[] = [];
 
-  return nodes
-    .filter((node: any) => upstreamNodeIds.includes(node.id))
-    .map((node: any) => {
-      const label = typeof node.text === 'string' ? node.text : node.text?.value || node.type;
-      const properties = node.properties || {};
-      const nodeType = node.type;
-      const isStartNode = nodeType === 'start-node';
+  const findUpstreamNodes = (currentNodeId: string, distance: number) => {
+    const directUpstreamIds = edges
+      .filter((edge: any) => edge.targetNodeId === currentNodeId)
+      .map((edge: any) => edge.sourceNodeId);
 
-      let outputType = properties.outputDataType || DataType.ANY;
-      let outputProperties = properties.outputProperties || properties.outputDataConfig?.properties;
-
-      if (isStartNode) {
-        const inputVariables = properties.inputVariables || [];
-        if (inputVariables.length > 0) {
-          outputType = DataType.OBJECT;
-          outputProperties = convertInputVariablesToOutputProperties(inputVariables);
-        }
+    for (const sourceId of directUpstreamIds) {
+      if (visitedIds.has(sourceId)) {
+        continue;
       }
+      visitedIds.add(sourceId);
 
-      return {
-        id: node.id,
-        label,
-        type: nodeType,
-        outputType,
-        outputProperties,
-      };
-    });
+      const node = nodes.find((n: any) => n.id === sourceId);
+      if (node) {
+        const label = typeof node.text === 'string' ? node.text : node.text?.value || node.type;
+        const properties = node.properties || {};
+        const nodeType = node.type;
+        const isStartNode = nodeType === 'start-node';
+
+        let outputType = properties.outputDataType || DataType.ANY;
+        let outputProperties = properties.outputProperties || properties.outputDataConfig?.properties;
+
+        if (isStartNode) {
+          const inputVars = properties.inputVariables || [];
+          if (inputVars.length > 0) {
+            outputType = DataType.OBJECT;
+            outputProperties = convertInputVariablesToOutputProperties(inputVars);
+          }
+        }
+
+        result.push({
+          id: node.id,
+          label,
+          type: nodeType,
+          outputType,
+          outputProperties,
+          distance,
+        });
+
+        findUpstreamNodes(sourceId, distance + 1);
+      }
+    }
+  };
+
+  findUpstreamNodes(props.nodeId, 1);
+
+  return result.sort((a, b) => (a.distance || 0) - (b.distance || 0));
+};
+
+const getUpstreamNodes = (): UpstreamNode[] => {
+  return getAllUpstreamNodes();
 };
 
 const convertInputVariablesToOutputProperties = (inputVariables: InputVariable[]): OutputProperty[] => {
