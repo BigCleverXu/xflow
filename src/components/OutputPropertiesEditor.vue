@@ -31,7 +31,9 @@ const localModelValue = ref([...props.modelValue]);
 watch(
   () => props.modelValue,
   (newValue) => {
-    localModelValue.value = [...newValue];
+    if (JSON.stringify(newValue) !== JSON.stringify(localModelValue.value)) {
+      localModelValue.value = [...newValue];
+    }
   },
   { deep: true }
 );
@@ -40,7 +42,9 @@ watch(
 watch(
   localModelValue,
   (newValue) => {
-    emit('update:modelValue', [...newValue]);
+    if (JSON.stringify(newValue) !== JSON.stringify(props.modelValue)) {
+      emit('update:modelValue', [...newValue]);
+    }
   },
   { deep: true }
 );
