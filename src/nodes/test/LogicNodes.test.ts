@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import { nodeRegistry } from '../registry'
+import { DataType } from '../../types/model/node'
 
 // Import logic nodes to register them with the registry
 import '../logic'
@@ -47,5 +48,130 @@ describe('Logic Nodes', () => {
         model: node.model
       })
     })
+  })
+})
+
+describe('Condition Logic Node - Dual Output Ports', () => {
+  it('should have getDefaultAnchor method that returns correct anchors', () => {
+    const logicNodes = nodeRegistry.getNodesByCategory('logic')
+    const conditionLogicNode = logicNodes.find(node => node.type === 'condition-logic')
+    
+    const ModelClass = conditionLogicNode?.model
+    expect(ModelClass).toBeDefined()
+    
+    const mockThis = {
+      id: 'test-condition-node',
+      x: 100,
+      y: 100,
+      width: 140,
+      height: 80
+    }
+    
+    const proto = ModelClass!.prototype as any
+    const anchors = proto.getDefaultAnchor.call(mockThis)
+    
+    expect(anchors).toBeDefined()
+    expect(Array.isArray(anchors)).toBe(true)
+    expect(anchors.length).toBe(3)
+    
+    const inputPorts = anchors.filter((anchor: any) => anchor.type === 'input')
+    const outputPorts = anchors.filter((anchor: any) => anchor.type === 'output')
+    
+    expect(inputPorts.length).toBe(1)
+    expect(outputPorts.length).toBe(2)
+  })
+
+  it('should have output ports named "true" and "false"', () => {
+    const logicNodes = nodeRegistry.getNodesByCategory('logic')
+    const conditionLogicNode = logicNodes.find(node => node.type === 'condition-logic')
+    
+    const ModelClass = conditionLogicNode?.model
+    
+    const mockThis = {
+      id: 'test-condition-node',
+      x: 100,
+      y: 100,
+      width: 140,
+      height: 80
+    }
+    
+    const anchors = (ModelClass!.prototype as any).getDefaultAnchor.call(mockThis)
+    const outputPorts = anchors.filter((anchor: any) => anchor.type === 'output')
+    
+    const portNames = outputPorts.map((port: any) => port.name)
+    expect(portNames).toContain('true')
+    expect(portNames).toContain('false')
+  })
+
+  it('should position true output port above false output port', () => {
+    const logicNodes = nodeRegistry.getNodesByCategory('logic')
+    const conditionLogicNode = logicNodes.find(node => node.type === 'condition-logic')
+    
+    const ModelClass = conditionLogicNode?.model
+    
+    const mockThis = {
+      id: 'test-condition-node',
+      x: 100,
+      y: 100,
+      width: 140,
+      height: 80
+    }
+    
+    const anchors = (ModelClass!.prototype as any).getDefaultAnchor.call(mockThis)
+    const outputPorts = anchors.filter((anchor: any) => anchor.type === 'output')
+    
+    const truePort = outputPorts.find((port: any) => port.name === 'true')
+    const falsePort = outputPorts.find((port: any) => port.name === 'false')
+    
+    expect(truePort).toBeDefined()
+    expect(falsePort).toBeDefined()
+    expect(truePort!.y).toBeLessThan(falsePort!.y)
+  })
+
+  it('should position output ports on the right side of the node', () => {
+    const logicNodes = nodeRegistry.getNodesByCategory('logic')
+    const conditionLogicNode = logicNodes.find(node => node.type === 'condition-logic')
+    
+    const ModelClass = conditionLogicNode?.model
+    const nodeX = 100
+    const nodeWidth = 140
+    
+    const mockThis = {
+      id: 'test-condition-node',
+      x: nodeX,
+      y: 100,
+      width: nodeWidth,
+      height: 80
+    }
+    
+    const anchors = (ModelClass!.prototype as any).getDefaultAnchor.call(mockThis)
+    const outputPorts = anchors.filter((anchor: any) => anchor.type === 'output')
+    
+    outputPorts.forEach((port: any) => {
+      expect(port.x).toBe(nodeX + nodeWidth / 2)
+    })
+  })
+
+  it('should position input port on the left side of the node', () => {
+    const logicNodes = nodeRegistry.getNodesByCategory('logic')
+    const conditionLogicNode = logicNodes.find(node => node.type === 'condition-logic')
+    
+    const ModelClass = conditionLogicNode?.model
+    const nodeX = 100
+    const nodeWidth = 140
+    
+    const mockThis = {
+      id: 'test-condition-node',
+      x: nodeX,
+      y: 100,
+      width: nodeWidth,
+      height: 80
+    }
+    
+    const anchors = (ModelClass!.prototype as any).getDefaultAnchor.call(mockThis)
+    const inputPorts = anchors.filter((anchor: any) => anchor.type === 'input')
+    
+    expect(inputPorts.length).toBe(1)
+    expect(inputPorts[0].x).toBe(nodeX - nodeWidth / 2)
   })
 })
