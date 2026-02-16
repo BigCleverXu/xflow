@@ -1,6 +1,7 @@
 <script setup lang="ts">
   import LogicFlow from '@logicflow/core'
   import '@logicflow/core/dist/index.css'
+  import '@logicflow/extension/lib/style/index.css'
   import { DndPanel, SelectionSelect } from '@logicflow/extension'
   import '@/nodes'
   import { storeToRefs } from 'pinia'
