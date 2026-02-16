@@ -233,8 +233,13 @@ const throttle = <T extends (...args: any[]) => any>(fn: T, delay: number): ((..
           strokeDasharray: '',
           hoverStroke: '#1890ff',
           selectedStroke: '#1890ff'
+        },
+        outline: {
+          stroke: 'transparent',
+          strokeWidth: 0
         }
-      }
+      },
+      edgeEditable: false
     })
 
     registerAllNodes(lf)
