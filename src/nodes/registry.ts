@@ -1,18 +1,16 @@
 import LogicFlow from '@logicflow/core'
-import { NodeConfig, NodeCategory, RegistrationOptions } from './types'
-import { RectNode, DiamondNode } from '@logicflow/core'
-import { BaseNodeModel, BaseDiamondNodeModel } from './base/BaseNodeModel'
+import { NodeConfig, NodeCategoryInfo, RegistrationOptions } from './types'
+import { RectNode } from '@logicflow/core'
+import { BaseNodeModel } from './base/BaseNodeModel'
 
-// Centralized node registry
 export class NodeRegistry {
-  private categories: Map<string, NodeCategory> = new Map()
+  private categories: Map<string, NodeCategoryInfo> = new Map()
 
   constructor() {
     this.initializeCategories()
   }
 
   private initializeCategories() {
-    // Define categories with their metadata and order
     this.categories.set('custom', {
       id: 'custom',
       name: '基础节点',
@@ -62,7 +60,6 @@ export class NodeRegistry {
     })
   }
 
-  // Register a node configuration
   registerNode(config: NodeConfig) {
     const category = this.categories.get(config.category)
     if (category) {
@@ -72,12 +69,10 @@ export class NodeRegistry {
     }
   }
 
-  // Register all nodes to LogicFlow
   registerToLogicFlow(options: RegistrationOptions) {
     const { lf, categories } = options
 
     this.categories.forEach((category, categoryId) => {
-      // Skip if specific categories are requested and this isn't one of them
       if (categories && !categories.includes(categoryId)) {
         return
       }
@@ -92,19 +87,16 @@ export class NodeRegistry {
     })
   }
 
-  // Get all categories sorted by order
   getCategories() {
     return Array.from(this.categories.values())
       .sort((a, b) => (a.order || 0) - (b.order || 0))
   }
 
-  // Get nodes by category
   getNodesByCategory(categoryId: string) {
     const category = this.categories.get(categoryId)
     return category ? category.nodes : []
   }
 
-  // Get all nodes
   getAllNodes() {
     const allNodes: NodeConfig[] = []
     this.categories.forEach(category => {
@@ -114,5 +106,4 @@ export class NodeRegistry {
   }
 }
 
-// Create a singleton instance
 export const nodeRegistry = new NodeRegistry()

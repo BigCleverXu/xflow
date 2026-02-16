@@ -22,11 +22,9 @@ nodeRegistry.registerNode({
       return DataType.ANY
     }
 
-    getCustomNodeStyle(): Record<string, any> {
-      return {
-        fill: '#e6f7ff',
-        stroke: '#1890ff'
-      }
+    initNodeData(data: any) {
+      super.initNodeData(data)
+      this.setNodeCategory('process')
     }
   },
   category: 'process',
@@ -53,11 +51,9 @@ nodeRegistry.registerNode({
       return DataType.STRING
     }
 
-    getCustomNodeStyle(): Record<string, any> {
-      return {
-        fill: '#e6f7ff',
-        stroke: '#1890ff'
-      }
+    initNodeData(data: any) {
+      super.initNodeData(data)
+      this.setNodeCategory('process')
     }
   },
   category: 'process',
@@ -84,11 +80,9 @@ nodeRegistry.registerNode({
       return DataType.ANY
     }
 
-    getCustomNodeStyle(): Record<string, any> {
-      return {
-        fill: '#e6f7ff',
-        stroke: '#1890ff'
-      }
+    initNodeData(data: any) {
+      super.initNodeData(data)
+      this.setNodeCategory('process')
     }
   },
   category: 'process',

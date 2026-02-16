@@ -1,12 +1,19 @@
-import { RectNode, DiamondNode } from '@logicflow/core'
-import { BaseNodeModel, BaseDiamondNodeModel } from '../base/BaseNodeModel'
+/*
+ * @Author: xyj
+ * @Date: 2026-02-16 11:09:28
+ * @LastEditors: xyj
+ * @LastEditTime: 2026-02-16 11:23:39
+ * @Description: 文件说明
+ */
+import { RectNode } from '@logicflow/core'
+import { BaseNodeModel } from '../base/BaseNodeModel'
 import { nodeRegistry } from '../registry'
 import { DataType } from '@/types/model/node'
 
 nodeRegistry.registerNode({
   type: 'condition-logic',
-  view: DiamondNode,
-  model: class ConditionLogicNodeModel extends BaseDiamondNodeModel {
+  view: RectNode,
+  model: class ConditionLogicNodeModel extends BaseNodeModel {
     getDefaultText(): string {
       return '条件判断'
     }
@@ -22,13 +29,9 @@ nodeRegistry.registerNode({
       return DataType.BOOLEAN
     }
 
-    getCustomNodeStyle(): Record<string, any> {
-      return {
-        fill: '#fff7e6',
-        stroke: '#fa8c16',
-        strokeWidth: 2,
-        fontSize: 14
-      }
+    initNodeData(data: any) {
+      super.initNodeData(data)
+      this.setNodeCategory('logic')
     }
   },
   category: 'logic',
@@ -55,11 +58,9 @@ nodeRegistry.registerNode({
       return DataType.ANY
     }
 
-    getCustomNodeStyle(): Record<string, any> {
-      return {
-        fill: '#fff7e6',
-        stroke: '#fa8c16'
-      }
+    initNodeData(data: any) {
+      super.initNodeData(data)
+      this.setNodeCategory('logic')
     }
   },
   category: 'logic',
@@ -86,11 +87,9 @@ nodeRegistry.registerNode({
       return DataType.ANY
     }
 
-    getCustomNodeStyle(): Record<string, any> {
-      return {
-        fill: '#fff7e6',
-        stroke: '#fa8c16'
-      }
+    initNodeData(data: any) {
+      super.initNodeData(data)
+      this.setNodeCategory('logic')
     }
   },
   category: 'logic',

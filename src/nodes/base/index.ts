@@ -2,7 +2,7 @@ import { RectNode } from '@logicflow/core'
 import { nodeRegistry } from '../registry'
 import { StartNodeModel } from './StartNodeModel'
 import { EndNodeModel } from './EndNodeModel'
-import { BaseNodeModel, BaseDiamondNodeModel } from './BaseNodeModel'
+import { BaseNodeModel } from './BaseNodeModel'
 import { BaseModel, type ExtendedAnchorConfig } from './BaseModel'
 import { DataType } from '../../types/model/node'
 

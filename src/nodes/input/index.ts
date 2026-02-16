@@ -23,11 +23,9 @@ nodeRegistry.registerNode({
       return DataType.OBJECT
     }
 
-    getCustomNodeStyle(): Record<string, any> {
-      return {
-        fill: '#f6ffed',
-        stroke: '#52c41a'
-      }
+    initNodeData(data: any) {
+      super.initNodeData(data)
+      this.setNodeCategory('input')
     }
   },
   category: 'input',
@@ -55,11 +53,9 @@ nodeRegistry.registerNode({
       return DataType.OBJECT
     }
 
-    getCustomNodeStyle(): Record<string, any> {
-      return {
-        fill: '#f6ffed',
-        stroke: '#52c41a'
-      }
+    initNodeData(data: any) {
+      super.initNodeData(data)
+      this.setNodeCategory('input')
     }
   },
   category: 'input',
@@ -86,11 +82,9 @@ nodeRegistry.registerNode({
       return DataType.ANY
     }
 
-    getCustomNodeStyle(): Record<string, any> {
-      return {
-        fill: '#f6ffed',
-        stroke: '#52c41a'
-      }
+    initNodeData(data: any) {
+      super.initNodeData(data)
+      this.setNodeCategory('input')
     }
   },
   category: 'input',

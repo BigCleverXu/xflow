@@ -23,11 +23,9 @@ nodeRegistry.registerNode({
       return DataType.STRING
     }
 
-    getCustomNodeStyle(): Record<string, any> {
-      return {
-        fill: '#fff1f0',
-        stroke: '#ff4d4f'
-      }
+    initNodeData(data: any) {
+      super.initNodeData(data)
+      this.setNodeCategory('storage')
     }
   },
   category: 'storage',
@@ -55,11 +53,9 @@ nodeRegistry.registerNode({
       return DataType.ARRAY
     }
 
-    getCustomNodeStyle(): Record<string, any> {
-      return {
-        fill: '#fff1f0',
-        stroke: '#ff4d4f'
-      }
+    initNodeData(data: any) {
+      super.initNodeData(data)
+      this.setNodeCategory('storage')
     }
   },
   category: 'storage',
@@ -87,11 +83,9 @@ nodeRegistry.registerNode({
       return DataType.ANY
     }
 
-    getCustomNodeStyle(): Record<string, any> {
-      return {
-        fill: '#fff1f0',
-        stroke: '#ff4d4f'
-      }
+    initNodeData(data: any) {
+      super.initNodeData(data)
+      this.setNodeCategory('storage')
     }
   },
   category: 'storage',
