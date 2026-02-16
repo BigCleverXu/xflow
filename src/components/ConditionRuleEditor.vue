@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { ConditionRule, InputVariable, OutputProperty } from '@/types/model/node';
-import { ConditionOperator, DataType, type TargetType } from '@/types/model/node';
+import { ConditionOperator, DataType, type TargetType, type LogicRelation } from '@/types/model/node';
 import { ChevronDown, ChevronRight, Plus, X, Link } from 'lucide-vue-next';
 import { computed, ref, watch } from 'vue';
 import { cn } from '@/lib/utils';
@@ -132,12 +132,18 @@ const generateId = (): string => {
   return `rule_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
 };
 
+const logicRelationOptions: { value: LogicRelation; label: string }[] = [
+  { value: 'AND', label: '且' },
+  { value: 'OR', label: '或' },
+];
+
 const addRule = () => {
   const newRule: ConditionRule = {
     id: generateId(),
     operator: ConditionOperator.EQ,
     targetType: 'fixed',
     fixedValue: '',
+    logicRelation: 'AND',
   };
   conditionRules.value = [...conditionRules.value, newRule];
 };
@@ -273,6 +279,24 @@ const getTypeColor = (type?: DataType): string => {
   };
   return colors[type] || colors[DataType.ANY];
 };
+
+const getLogicRelationColor = (relation?: LogicRelation): string => {
+  if (relation === 'AND') return 'bg-green-100 text-green-800';
+  if (relation === 'OR') return 'bg-blue-100 text-blue-800';
+  return 'bg-gray-100 text-gray-700';
+};
+
+const getLogicRelationLabel = (relation?: LogicRelation): string => {
+  const option = logicRelationOptions.find((o) => o.value === relation);
+  return option ? option.label : '且';
+};
+
+const userGuideText = computed(() => {
+  const count = conditionRules.value.length;
+  if (count === 0) return '请添加至少一条条件规则';
+  if (count === 1) return '可添加更多规则并配置逻辑关系';
+  return '条件按从左到右顺序计算';
+});
 
 const sourcePopoverOpen = ref<Record<string, boolean>>({});
 const sourceActivePath = ref<Record<string, string[]>>({});
@@ -428,27 +452,47 @@ watch(
         </Button>
       </div>
       <p class="text-xs text-muted-foreground">
-        配置条件判断规则，根据规则结果决定输出路径
+        {{ userGuideText }}
       </p>
     </div>
 
     <div v-if="conditionRules.length > 0" class="space-y-3">
-      <div
-        v-for="(rule, index) in conditionRules"
-        :key="rule.id"
-        class="bg-white border rounded-lg p-3 shadow-sm"
-      >
-        <div class="flex items-center justify-between mb-3">
-          <span class="text-xs text-muted-foreground">规则 {{ index + 1 }}</span>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            class="shrink-0 text-muted-foreground hover:text-destructive"
-            @click="deleteRule(index)"
+      <template v-for="(rule, index) in conditionRules" :key="rule.id">
+        <div v-if="index > 0" class="flex items-center justify-center py-1">
+          <Select
+            :model-value="rule.logicRelation || 'AND'"
+            @update:model-value="(value) => updateRule(index, { ...rule, logicRelation: value as LogicRelation })"
           >
-            <X class="w-4 h-4" />
-          </Button>
+            <SelectTrigger class="w-16 h-6 text-xs border-0 bg-transparent shadow-none p-0 justify-center">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem v-for="option in logicRelationOptions" :key="option.value" :value="option.value">
+                {{ option.label }}
+              </SelectItem>
+            </SelectContent>
+          </Select>
         </div>
+        <div class="bg-white border rounded-lg p-3 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2">
+              <span class="text-xs text-muted-foreground">规则 {{ index + 1 }}</span>
+              <span
+                v-if="index > 0"
+                :class="cn('text-xs px-2 py-0.5 rounded font-medium', getLogicRelationColor(rule.logicRelation))"
+              >
+                {{ getLogicRelationLabel(rule.logicRelation) }}
+              </span>
+            </div>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              class="shrink-0 text-muted-foreground hover:text-destructive"
+              @click="deleteRule(index)"
+            >
+              <X class="w-4 h-4" />
+            </Button>
+          </div>
 
         <div class="space-y-3">
           <div class="grid grid-cols-[1fr,auto,1fr] gap-2 items-center">
@@ -619,7 +663,8 @@ watch(
             预览: {{ getRulePreview(rule) }}
           </div>
         </div>
-      </div>
+        </div>
+      </template>
     </div>
 
     <div

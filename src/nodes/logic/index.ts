@@ -2,14 +2,14 @@
  * @Author: xyj
  * @Date: 2026-02-16 11:09:28
  * @LastEditors: xyj
- * @LastEditTime: 2026-02-16 11:23:39
+ * @LastEditTime: 2026-02-16 13:58:10
  * @Description: 文件说明
  */
 import { RectNode, RectNodeModel, h, type Point } from '@logicflow/core'
 import { BaseNodeModel } from '../base/BaseNodeModel'
 import type { ExtendedAnchorConfig } from '../base/BaseModel'
 import { nodeRegistry } from '../registry'
-import { DataType } from '@/types/model/node'
+import { DataType, LogicRelation } from '@/types/model/node'
 
 class ConditionLogicNodeModel extends BaseNodeModel {
   getDefaultText(): string {

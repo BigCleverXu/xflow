@@ -57,6 +57,8 @@ export enum ConditionOperator {
 
 export type TargetType = 'node' | 'fixed'
 
+export type LogicRelation = 'AND' | 'OR'
+
 export interface ConditionRule {
   id: string
   sourceNodeId?: string
@@ -66,4 +68,5 @@ export interface ConditionRule {
   targetNodeId?: string
   targetFieldPath?: string
   fixedValue?: any
+  logicRelation?: LogicRelation
 }

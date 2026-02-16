@@ -1,5 +1,5 @@
 import { useLogStore } from '@/stores/log'
-import { DataType, ConditionOperator, type ConditionRule } from '@/types/model/node'
+import { DataType, ConditionOperator, type ConditionRule, type LogicRelation } from '@/types/model/node'
 import { useExecutionStore } from '@/stores/execution'
 
 export interface NodeExecutionContext {
@@ -766,26 +766,76 @@ export const executeConditionNode: NodeExecutor = async context => {
   let result: boolean
   let executionStatus: 'completed' | 'error' = 'completed'
   let errorMessage: string | undefined
-  let conditionDescription: string
+  let conditionDescription: string = condition
 
   try {
     if (conditionRules && Array.isArray(conditionRules) && conditionRules.length > 0) {
       conditionDescription = `${conditionRules.length} 条规则`
-      let allResults: boolean[] = []
       
-      for (const rule of conditionRules as ConditionRule[]) {
+      const ruleResults: Array<{
+        ruleIndex: number
+        ruleId: string
+        logicRelation?: LogicRelation
+        ruleResult: boolean
+        accumulatedResult: boolean
+        error?: string
+      }> = []
+      
+      let accumulatedResult: boolean | null = null
+      
+      for (let i = 0; i < conditionRules.length; i++) {
+        const rule = conditionRules[i] as ConditionRule
         const evalResult = evaluateConditionRule(rule, executionStore, context.inputData)
+        
         if (evalResult.error) {
           logs.push({ level: 'warning', message: evalResult.error })
         }
-        allResults.push(evalResult.result)
+        
+        const ruleResult = evalResult.result
+        const logicRelation = rule.logicRelation
+        
+        if (i === 0 || accumulatedResult === null) {
+          accumulatedResult = ruleResult
+        } else {
+          if (logicRelation === 'OR') {
+            accumulatedResult = accumulatedResult || ruleResult
+          } else {
+            accumulatedResult = accumulatedResult && ruleResult
+          }
+        }
+        
+        ruleResults.push({
+          ruleIndex: i + 1,
+          ruleId: rule.id,
+          logicRelation: logicRelation,
+          ruleResult: ruleResult,
+          accumulatedResult: accumulatedResult
+        })
       }
       
-      result = allResults.every(r => r === true)
+      result = accumulatedResult ?? false
+      
+      const evaluationSteps = ruleResults.map(r => {
+        const logicPrefix = r.ruleIndex === 1 ? '' : `${r.logicRelation || 'AND'} `
+        return `[规则${r.ruleIndex}: ${logicPrefix}结果=${r.ruleResult}, 累积=${r.accumulatedResult}]`
+      }).join(' ')
       
       logs.push({ 
         level: 'debug', 
-        message: `条件规则评估: ${allResults.map((r, i) => `规则${i+1}=${r}`).join(', ')} => 最终结果=${result}` 
+        message: `条件规则左结合评估: ${evaluationSteps} => 最终结果=${result}` 
+      })
+      
+      const detailedSteps = ruleResults.map(r => ({
+        规则序号: r.ruleIndex,
+        逻辑关系: r.ruleIndex === 1 ? '起始' : (r.logicRelation || 'AND'),
+        规则结果: r.ruleResult,
+        累积结果: r.accumulatedResult
+      }))
+      
+      logStore.debug('条件规则评估详情', {
+        nodeId: context.nodeId,
+        evaluationSteps: detailedSteps,
+        finalResult: result
       })
     } else {
       conditionDescription = condition

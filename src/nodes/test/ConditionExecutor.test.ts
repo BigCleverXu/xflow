@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest'
 import { executeConditionNode, type NodeExecutionContext } from '../executors'
-import { ConditionOperator } from '@/types/model/node'
+import { ConditionOperator, type LogicRelation } from '@/types/model/node'
 
 const mockLogStore = {
   info: vi.fn(),
@@ -832,6 +832,785 @@ describe('Condition Node Executor', () => {
       expect(result.success).toBe(true)
       expect(result.outputData.result).toBe(true)
       expect(result.outputData.condition).toBe('1 条规则')
+    })
+  })
+
+  describe('Logic Relation Tests - AND Logic', () => {
+    it('should return true when all rules are true with AND logic (rule1 AND rule2 AND rule3)', async () => {
+      const context: NodeExecutionContext = {
+        nodeId: 'test-and-logic-1',
+        nodeType: 'condition-logic',
+        nodeText: '条件判断',
+        properties: {
+          conditionRules: [
+            {
+              id: 'rule-1',
+              operator: ConditionOperator.GT,
+              targetType: 'fixed',
+              fixedValue: 1
+            },
+            {
+              id: 'rule-2',
+              operator: ConditionOperator.LT,
+              targetType: 'fixed',
+              fixedValue: 10,
+              logicRelation: 'AND' as LogicRelation
+            },
+            {
+              id: 'rule-3',
+              operator: ConditionOperator.NE,
+              targetType: 'fixed',
+              fixedValue: 5,
+              logicRelation: 'AND' as LogicRelation
+            }
+          ]
+        },
+        inputData: 3
+      }
+
+      const result = await executeConditionNode(context)
+
+      expect(result.success).toBe(true)
+      expect(result.outputData.result).toBe(true)
+    })
+
+    it('should return false when any rule is false with AND logic (rule1 AND rule2 AND rule3)', async () => {
+      const context: NodeExecutionContext = {
+        nodeId: 'test-and-logic-2',
+        nodeType: 'condition-logic',
+        nodeText: '条件判断',
+        properties: {
+          conditionRules: [
+            {
+              id: 'rule-1',
+              operator: ConditionOperator.GT,
+              targetType: 'fixed',
+              fixedValue: 1
+            },
+            {
+              id: 'rule-2',
+              operator: ConditionOperator.LT,
+              targetType: 'fixed',
+              fixedValue: 10,
+              logicRelation: 'AND' as LogicRelation
+            },
+            {
+              id: 'rule-3',
+              operator: ConditionOperator.EQ,
+              targetType: 'fixed',
+              fixedValue: 5,
+              logicRelation: 'AND' as LogicRelation
+            }
+          ]
+        },
+        inputData: 3
+      }
+
+      const result = await executeConditionNode(context)
+
+      expect(result.success).toBe(true)
+      expect(result.outputData.result).toBe(false)
+    })
+
+    it('should return false when first rule is false with AND logic', async () => {
+      const context: NodeExecutionContext = {
+        nodeId: 'test-and-logic-3',
+        nodeType: 'condition-logic',
+        nodeText: '条件判断',
+        properties: {
+          conditionRules: [
+            {
+              id: 'rule-1',
+              operator: ConditionOperator.GT,
+              targetType: 'fixed',
+              fixedValue: 100
+            },
+            {
+              id: 'rule-2',
+              operator: ConditionOperator.LT,
+              targetType: 'fixed',
+              fixedValue: 10,
+              logicRelation: 'AND' as LogicRelation
+            }
+          ]
+        },
+        inputData: 5
+      }
+
+      const result = await executeConditionNode(context)
+
+      expect(result.success).toBe(true)
+      expect(result.outputData.result).toBe(false)
+    })
+
+    it('should return false when middle rule is false with AND logic', async () => {
+      const context: NodeExecutionContext = {
+        nodeId: 'test-and-logic-4',
+        nodeType: 'condition-logic',
+        nodeText: '条件判断',
+        properties: {
+          conditionRules: [
+            {
+              id: 'rule-1',
+              operator: ConditionOperator.GT,
+              targetType: 'fixed',
+              fixedValue: 1
+            },
+            {
+              id: 'rule-2',
+              operator: ConditionOperator.GT,
+              targetType: 'fixed',
+              fixedValue: 100,
+              logicRelation: 'AND' as LogicRelation
+            },
+            {
+              id: 'rule-3',
+              operator: ConditionOperator.LT,
+              targetType: 'fixed',
+              fixedValue: 10,
+              logicRelation: 'AND' as LogicRelation
+            }
+          ]
+        },
+        inputData: 5
+      }
+
+      const result = await executeConditionNode(context)
+
+      expect(result.success).toBe(true)
+      expect(result.outputData.result).toBe(false)
+    })
+  })
+
+  describe('Logic Relation Tests - OR Logic', () => {
+    it('should return false when all rules are false with OR logic (rule1 OR rule2 OR rule3)', async () => {
+      const context: NodeExecutionContext = {
+        nodeId: 'test-or-logic-1',
+        nodeType: 'condition-logic',
+        nodeText: '条件判断',
+        properties: {
+          conditionRules: [
+            {
+              id: 'rule-1',
+              operator: ConditionOperator.GT,
+              targetType: 'fixed',
+              fixedValue: 100
+            },
+            {
+              id: 'rule-2',
+              operator: ConditionOperator.LT,
+              targetType: 'fixed',
+              fixedValue: 0,
+              logicRelation: 'OR' as LogicRelation
+            },
+            {
+              id: 'rule-3',
+              operator: ConditionOperator.EQ,
+              targetType: 'fixed',
+              fixedValue: 999,
+              logicRelation: 'OR' as LogicRelation
+            }
+          ]
+        },
+        inputData: 5
+      }
+
+      const result = await executeConditionNode(context)
+
+      expect(result.success).toBe(true)
+      expect(result.outputData.result).toBe(false)
+    })
+
+    it('should return true when any rule is true with OR logic (rule1 OR rule2 OR rule3)', async () => {
+      const context: NodeExecutionContext = {
+        nodeId: 'test-or-logic-2',
+        nodeType: 'condition-logic',
+        nodeText: '条件判断',
+        properties: {
+          conditionRules: [
+            {
+              id: 'rule-1',
+              operator: ConditionOperator.GT,
+              targetType: 'fixed',
+              fixedValue: 100
+            },
+            {
+              id: 'rule-2',
+              operator: ConditionOperator.LT,
+              targetType: 'fixed',
+              fixedValue: 10,
+              logicRelation: 'OR' as LogicRelation
+            },
+            {
+              id: 'rule-3',
+              operator: ConditionOperator.EQ,
+              targetType: 'fixed',
+              fixedValue: 999,
+              logicRelation: 'OR' as LogicRelation
+            }
+          ]
+        },
+        inputData: 5
+      }
+
+      const result = await executeConditionNode(context)
+
+      expect(result.success).toBe(true)
+      expect(result.outputData.result).toBe(true)
+    })
+
+    it('should return true when first rule is true with OR logic', async () => {
+      const context: NodeExecutionContext = {
+        nodeId: 'test-or-logic-3',
+        nodeType: 'condition-logic',
+        nodeText: '条件判断',
+        properties: {
+          conditionRules: [
+            {
+              id: 'rule-1',
+              operator: ConditionOperator.GT,
+              targetType: 'fixed',
+              fixedValue: 1
+            },
+            {
+              id: 'rule-2',
+              operator: ConditionOperator.LT,
+              targetType: 'fixed',
+              fixedValue: 0,
+              logicRelation: 'OR' as LogicRelation
+            },
+            {
+              id: 'rule-3',
+              operator: ConditionOperator.EQ,
+              targetType: 'fixed',
+              fixedValue: 999,
+              logicRelation: 'OR' as LogicRelation
+            }
+          ]
+        },
+        inputData: 5
+      }
+
+      const result = await executeConditionNode(context)
+
+      expect(result.success).toBe(true)
+      expect(result.outputData.result).toBe(true)
+    })
+
+    it('should return true when last rule is true with OR logic', async () => {
+      const context: NodeExecutionContext = {
+        nodeId: 'test-or-logic-4',
+        nodeType: 'condition-logic',
+        nodeText: '条件判断',
+        properties: {
+          conditionRules: [
+            {
+              id: 'rule-1',
+              operator: ConditionOperator.GT,
+              targetType: 'fixed',
+              fixedValue: 100
+            },
+            {
+              id: 'rule-2',
+              operator: ConditionOperator.LT,
+              targetType: 'fixed',
+              fixedValue: 0,
+              logicRelation: 'OR' as LogicRelation
+            },
+            {
+              id: 'rule-3',
+              operator: ConditionOperator.EQ,
+              targetType: 'fixed',
+              fixedValue: 5,
+              logicRelation: 'OR' as LogicRelation
+            }
+          ]
+        },
+        inputData: 5
+      }
+
+      const result = await executeConditionNode(context)
+
+      expect(result.success).toBe(true)
+      expect(result.outputData.result).toBe(true)
+    })
+  })
+
+  describe('Logic Relation Tests - Mixed AND/OR Logic', () => {
+    it('should evaluate rule1 AND rule2 OR rule3 with left-associative logic (true AND true OR false)', async () => {
+      const context: NodeExecutionContext = {
+        nodeId: 'test-mixed-logic-1',
+        nodeType: 'condition-logic',
+        nodeText: '条件判断',
+        properties: {
+          conditionRules: [
+            {
+              id: 'rule-1',
+              operator: ConditionOperator.GT,
+              targetType: 'fixed',
+              fixedValue: 1
+            },
+            {
+              id: 'rule-2',
+              operator: ConditionOperator.LT,
+              targetType: 'fixed',
+              fixedValue: 10,
+              logicRelation: 'AND' as LogicRelation
+            },
+            {
+              id: 'rule-3',
+              operator: ConditionOperator.EQ,
+              targetType: 'fixed',
+              fixedValue: 999,
+              logicRelation: 'OR' as LogicRelation
+            }
+          ]
+        },
+        inputData: 5
+      }
+
+      const result = await executeConditionNode(context)
+
+      expect(result.success).toBe(true)
+      expect(result.outputData.result).toBe(true)
+    })
+
+    it('should evaluate rule1 AND rule2 OR rule3 with left-associative logic (true AND false OR true)', async () => {
+      const context: NodeExecutionContext = {
+        nodeId: 'test-mixed-logic-2',
+        nodeType: 'condition-logic',
+        nodeText: '条件判断',
+        properties: {
+          conditionRules: [
+            {
+              id: 'rule-1',
+              operator: ConditionOperator.GT,
+              targetType: 'fixed',
+              fixedValue: 1
+            },
+            {
+              id: 'rule-2',
+              operator: ConditionOperator.GT,
+              targetType: 'fixed',
+              fixedValue: 100,
+              logicRelation: 'AND' as LogicRelation
+            },
+            {
+              id: 'rule-3',
+              operator: ConditionOperator.LT,
+              targetType: 'fixed',
+              fixedValue: 10,
+              logicRelation: 'OR' as LogicRelation
+            }
+          ]
+        },
+        inputData: 5
+      }
+
+      const result = await executeConditionNode(context)
+
+      expect(result.success).toBe(true)
+      expect(result.outputData.result).toBe(true)
+    })
+
+    it('should evaluate rule1 AND rule2 OR rule3 with left-associative logic (false AND true OR false)', async () => {
+      const context: NodeExecutionContext = {
+        nodeId: 'test-mixed-logic-3',
+        nodeType: 'condition-logic',
+        nodeText: '条件判断',
+        properties: {
+          conditionRules: [
+            {
+              id: 'rule-1',
+              operator: ConditionOperator.GT,
+              targetType: 'fixed',
+              fixedValue: 100
+            },
+            {
+              id: 'rule-2',
+              operator: ConditionOperator.LT,
+              targetType: 'fixed',
+              fixedValue: 10,
+              logicRelation: 'AND' as LogicRelation
+            },
+            {
+              id: 'rule-3',
+              operator: ConditionOperator.EQ,
+              targetType: 'fixed',
+              fixedValue: 999,
+              logicRelation: 'OR' as LogicRelation
+            }
+          ]
+        },
+        inputData: 5
+      }
+
+      const result = await executeConditionNode(context)
+
+      expect(result.success).toBe(true)
+      expect(result.outputData.result).toBe(false)
+    })
+
+    it('should evaluate rule1 OR rule2 AND rule3 OR rule4 with left-associative logic', async () => {
+      const context: NodeExecutionContext = {
+        nodeId: 'test-mixed-logic-4',
+        nodeType: 'condition-logic',
+        nodeText: '条件判断',
+        properties: {
+          conditionRules: [
+            {
+              id: 'rule-1',
+              operator: ConditionOperator.GT,
+              targetType: 'fixed',
+              fixedValue: 100
+            },
+            {
+              id: 'rule-2',
+              operator: ConditionOperator.LT,
+              targetType: 'fixed',
+              fixedValue: 10,
+              logicRelation: 'OR' as LogicRelation
+            },
+            {
+              id: 'rule-3',
+              operator: ConditionOperator.GT,
+              targetType: 'fixed',
+              fixedValue: 1,
+              logicRelation: 'AND' as LogicRelation
+            },
+            {
+              id: 'rule-4',
+              operator: ConditionOperator.EQ,
+              targetType: 'fixed',
+              fixedValue: 999,
+              logicRelation: 'OR' as LogicRelation
+            }
+          ]
+        },
+        inputData: 5
+      }
+
+      const result = await executeConditionNode(context)
+
+      expect(result.success).toBe(true)
+      expect(result.outputData.result).toBe(true)
+    })
+
+    it('should evaluate complex mixed logic: false OR true AND true OR false', async () => {
+      const context: NodeExecutionContext = {
+        nodeId: 'test-mixed-logic-5',
+        nodeType: 'condition-logic',
+        nodeText: '条件判断',
+        properties: {
+          conditionRules: [
+            {
+              id: 'rule-1',
+              operator: ConditionOperator.GT,
+              targetType: 'fixed',
+              fixedValue: 100
+            },
+            {
+              id: 'rule-2',
+              operator: ConditionOperator.LT,
+              targetType: 'fixed',
+              fixedValue: 10,
+              logicRelation: 'OR' as LogicRelation
+            },
+            {
+              id: 'rule-3',
+              operator: ConditionOperator.GT,
+              targetType: 'fixed',
+              fixedValue: 1,
+              logicRelation: 'AND' as LogicRelation
+            },
+            {
+              id: 'rule-4',
+              operator: ConditionOperator.EQ,
+              targetType: 'fixed',
+              fixedValue: 999,
+              logicRelation: 'OR' as LogicRelation
+            }
+          ]
+        },
+        inputData: 5
+      }
+
+      const result = await executeConditionNode(context)
+
+      expect(result.success).toBe(true)
+      expect(result.outputData.result).toBe(true)
+    })
+
+    it('should evaluate complex mixed logic: true AND false AND true OR true', async () => {
+      const context: NodeExecutionContext = {
+        nodeId: 'test-mixed-logic-6',
+        nodeType: 'condition-logic',
+        nodeText: '条件判断',
+        properties: {
+          conditionRules: [
+            {
+              id: 'rule-1',
+              operator: ConditionOperator.GT,
+              targetType: 'fixed',
+              fixedValue: 1
+            },
+            {
+              id: 'rule-2',
+              operator: ConditionOperator.GT,
+              targetType: 'fixed',
+              fixedValue: 100,
+              logicRelation: 'AND' as LogicRelation
+            },
+            {
+              id: 'rule-3',
+              operator: ConditionOperator.LT,
+              targetType: 'fixed',
+              fixedValue: 10,
+              logicRelation: 'AND' as LogicRelation
+            },
+            {
+              id: 'rule-4',
+              operator: ConditionOperator.EQ,
+              targetType: 'fixed',
+              fixedValue: 5,
+              logicRelation: 'OR' as LogicRelation
+            }
+          ]
+        },
+        inputData: 5
+      }
+
+      const result = await executeConditionNode(context)
+
+      expect(result.success).toBe(true)
+      expect(result.outputData.result).toBe(true)
+    })
+  })
+
+  describe('Edge Cases and Exception Handling', () => {
+    it('should handle empty conditionRules array', async () => {
+      const context: NodeExecutionContext = {
+        nodeId: 'test-edge-1',
+        nodeType: 'condition-logic',
+        nodeText: '条件判断',
+        properties: {
+          conditionRules: []
+        },
+        inputData: 5
+      }
+
+      const result = await executeConditionNode(context)
+
+      expect(result.success).toBe(true)
+      expect(result.outputData.result).toBe(true)
+    })
+
+    it('should handle single rule without logicRelation', async () => {
+      const context: NodeExecutionContext = {
+        nodeId: 'test-edge-2',
+        nodeType: 'condition-logic',
+        nodeText: '条件判断',
+        properties: {
+          conditionRules: [
+            {
+              id: 'rule-1',
+              operator: ConditionOperator.GT,
+              targetType: 'fixed',
+              fixedValue: 1
+            }
+          ]
+        },
+        inputData: 5
+      }
+
+      const result = await executeConditionNode(context)
+
+      expect(result.success).toBe(true)
+      expect(result.outputData.result).toBe(true)
+    })
+
+    it('should handle single rule that evaluates to false', async () => {
+      const context: NodeExecutionContext = {
+        nodeId: 'test-edge-3',
+        nodeType: 'condition-logic',
+        nodeText: '条件判断',
+        properties: {
+          conditionRules: [
+            {
+              id: 'rule-1',
+              operator: ConditionOperator.GT,
+              targetType: 'fixed',
+              fixedValue: 100
+            }
+          ]
+        },
+        inputData: 5
+      }
+
+      const result = await executeConditionNode(context)
+
+      expect(result.success).toBe(true)
+      expect(result.outputData.result).toBe(false)
+    })
+
+    it('should default to AND logic when logicRelation is missing', async () => {
+      const context: NodeExecutionContext = {
+        nodeId: 'test-edge-4',
+        nodeType: 'condition-logic',
+        nodeText: '条件判断',
+        properties: {
+          conditionRules: [
+            {
+              id: 'rule-1',
+              operator: ConditionOperator.GT,
+              targetType: 'fixed',
+              fixedValue: 1
+            },
+            {
+              id: 'rule-2',
+              operator: ConditionOperator.LT,
+              targetType: 'fixed',
+              fixedValue: 10
+            }
+          ]
+        },
+        inputData: 5
+      }
+
+      const result = await executeConditionNode(context)
+
+      expect(result.success).toBe(true)
+      expect(result.outputData.result).toBe(true)
+    })
+
+    it('should default to AND logic when logicRelation is undefined', async () => {
+      const context: NodeExecutionContext = {
+        nodeId: 'test-edge-5',
+        nodeType: 'condition-logic',
+        nodeText: '条件判断',
+        properties: {
+          conditionRules: [
+            {
+              id: 'rule-1',
+              operator: ConditionOperator.GT,
+              targetType: 'fixed',
+              fixedValue: 1
+            },
+            {
+              id: 'rule-2',
+              operator: ConditionOperator.LT,
+              targetType: 'fixed',
+              fixedValue: 10,
+              logicRelation: undefined
+            }
+          ]
+        },
+        inputData: 5
+      }
+
+      const result = await executeConditionNode(context)
+
+      expect(result.success).toBe(true)
+      expect(result.outputData.result).toBe(true)
+    })
+
+    it('should handle missing logicRelation in middle rule (default to AND)', async () => {
+      const context: NodeExecutionContext = {
+        nodeId: 'test-edge-6',
+        nodeType: 'condition-logic',
+        nodeText: '条件判断',
+        properties: {
+          conditionRules: [
+            {
+              id: 'rule-1',
+              operator: ConditionOperator.GT,
+              targetType: 'fixed',
+              fixedValue: 1
+            },
+            {
+              id: 'rule-2',
+              operator: ConditionOperator.LT,
+              targetType: 'fixed',
+              fixedValue: 10
+            },
+            {
+              id: 'rule-3',
+              operator: ConditionOperator.NE,
+              targetType: 'fixed',
+              fixedValue: 7,
+              logicRelation: 'AND' as LogicRelation
+            }
+          ]
+        },
+        inputData: 5
+      }
+
+      const result = await executeConditionNode(context)
+
+      expect(result.success).toBe(true)
+      expect(result.outputData.result).toBe(true)
+    })
+
+    it('should handle two rules with OR logic', async () => {
+      const context: NodeExecutionContext = {
+        nodeId: 'test-edge-7',
+        nodeType: 'condition-logic',
+        nodeText: '条件判断',
+        properties: {
+          conditionRules: [
+            {
+              id: 'rule-1',
+              operator: ConditionOperator.GT,
+              targetType: 'fixed',
+              fixedValue: 100
+            },
+            {
+              id: 'rule-2',
+              operator: ConditionOperator.LT,
+              targetType: 'fixed',
+              fixedValue: 10,
+              logicRelation: 'OR' as LogicRelation
+            }
+          ]
+        },
+        inputData: 5
+      }
+
+      const result = await executeConditionNode(context)
+
+      expect(result.success).toBe(true)
+      expect(result.outputData.result).toBe(true)
+    })
+
+    it('should handle two rules with AND logic', async () => {
+      const context: NodeExecutionContext = {
+        nodeId: 'test-edge-8',
+        nodeType: 'condition-logic',
+        nodeText: '条件判断',
+        properties: {
+          conditionRules: [
+            {
+              id: 'rule-1',
+              operator: ConditionOperator.GT,
+              targetType: 'fixed',
+              fixedValue: 1
+            },
+            {
+              id: 'rule-2',
+              operator: ConditionOperator.LT,
+              targetType: 'fixed',
+              fixedValue: 10,
+              logicRelation: 'AND' as LogicRelation
+            }
+          ]
+        },
+        inputData: 5
+      }
+
+      const result = await executeConditionNode(context)
+
+      expect(result.success).toBe(true)
+      expect(result.outputData.result).toBe(true)
     })
   })
 })
