@@ -75,6 +75,8 @@ const getTypeLabel = (type: DataType): string => {
     [DataType.OBJECT]: '对象',
     [DataType.ARRAY]: '数组',
     [DataType.FILE]: '文件',
+    [DataType.NULL]: '空值',
+    [DataType.UNDEFINED]: '未定义',
     [DataType.ANY]: '任意',
   };
   return labels[type] || type;
@@ -91,6 +93,8 @@ const getTypeStyle = (type: DataType): string => {
     [DataType.OBJECT]: 'bg-orange-100 text-orange-700',
     [DataType.ARRAY]: 'bg-cyan-100 text-cyan-700',
     [DataType.FILE]: 'bg-pink-100 text-pink-700',
+    [DataType.NULL]: 'bg-gray-100 text-gray-700',
+    [DataType.UNDEFINED]: 'bg-gray-100 text-gray-700',
     [DataType.ANY]: 'bg-gray-100 text-gray-700',
   };
   return styles[type] || 'bg-gray-100 text-gray-700';
@@ -248,6 +252,8 @@ const getPlaceholder = (type: DataType): string => {
     [DataType.OBJECT]: '请输入 JSON 对象，如 {"key": "value"}',
     [DataType.ARRAY]: '请输入 JSON 数组，如 [1, 2, 3]',
     [DataType.FILE]: '请输入文件路径',
+    [DataType.NULL]: '请输入 null',
+    [DataType.UNDEFINED]: '请输入 undefined',
     [DataType.ANY]: '请输入值',
   };
   return placeholders[type] || '请输入值';

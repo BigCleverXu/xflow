@@ -16,6 +16,7 @@ export const useAppStore = defineStore(
     const showLogPanel = ref(false)
     const statusText = ref('就绪')
     const isSelectionMode = ref(false)
+    const enableAnimations = ref(true)
 
     const isDarkMode = computed(() => theme.value === 'dark')
     const isLightMode = computed(() => theme.value === 'light')
@@ -52,12 +53,21 @@ export const useAppStore = defineStore(
       isSelectionMode.value = enabled
     }
 
+    const toggleAnimations = () => {
+      enableAnimations.value = !enableAnimations.value
+    }
+
+    const setEnableAnimations = (enabled: boolean) => {
+      enableAnimations.value = enabled
+    }
+
     const $reset = () => {
       sidebarCollapsed.value = false
       theme.value = 'light'
       showLogPanel.value = false
       statusText.value = '就绪'
       isSelectionMode.value = false
+      enableAnimations.value = true
     }
 
     return {
@@ -66,6 +76,7 @@ export const useAppStore = defineStore(
       showLogPanel,
       statusText,
       isSelectionMode,
+      enableAnimations,
       isDarkMode,
       isLightMode,
       toggleSidebar,
@@ -76,6 +87,8 @@ export const useAppStore = defineStore(
       setStatusText,
       toggleSelectionMode,
       setSelectionMode,
+      toggleAnimations,
+      setEnableAnimations,
       $reset
     }
   },

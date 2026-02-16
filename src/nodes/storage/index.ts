@@ -7,11 +7,11 @@ nodeRegistry.registerNode({
   type: 'file-storage',
   view: RectNode,
   model: class FileStorageNodeModel extends BaseNodeModel {
-    protected getDefaultText(): string {
+    getDefaultText(): string {
       return '文件操作'
     }
 
-    protected getDefaultProperties(): Record<string, any> {
+    getDefaultProperties(): Record<string, any> {
       return {
         operation: 'read',
         filename: '/tmp/data.txt',
@@ -19,11 +19,11 @@ nodeRegistry.registerNode({
       }
     }
 
-    protected getDefaultOutputDataType(): DataType {
+    getDefaultOutputDataType(): DataType {
       return DataType.STRING
     }
 
-    protected getCustomNodeStyle(): Record<string, any> {
+    getCustomNodeStyle(): Record<string, any> {
       return {
         fill: '#fff1f0',
         stroke: '#ff4d4f'
@@ -39,11 +39,11 @@ nodeRegistry.registerNode({
   type: 'database-storage',
   view: RectNode,
   model: class DatabaseStorageNodeModel extends BaseNodeModel {
-    protected getDefaultText(): string {
+    getDefaultText(): string {
       return '数据库'
     }
 
-    protected getDefaultProperties(): Record<string, any> {
+    getDefaultProperties(): Record<string, any> {
       return {
         dbType: 'sqlite',
         query: 'SELECT * FROM table',
@@ -51,11 +51,11 @@ nodeRegistry.registerNode({
       }
     }
 
-    protected getDefaultOutputDataType(): DataType {
+    getDefaultOutputDataType(): DataType {
       return DataType.ARRAY
     }
 
-    protected getCustomNodeStyle(): Record<string, any> {
+    getCustomNodeStyle(): Record<string, any> {
       return {
         fill: '#fff1f0',
         stroke: '#ff4d4f'
@@ -71,11 +71,11 @@ nodeRegistry.registerNode({
   type: 'context-storage',
   view: RectNode,
   model: class ContextStorageNodeModel extends BaseNodeModel {
-    protected getDefaultText(): string {
+    getDefaultText(): string {
       return '上下文存储'
     }
 
-    protected getDefaultProperties(): Record<string, any> {
+    getDefaultProperties(): Record<string, any> {
       return {
         operation: 'set',
         key: 'data',
@@ -83,11 +83,11 @@ nodeRegistry.registerNode({
       }
     }
 
-    protected getDefaultOutputDataType(): DataType {
+    getDefaultOutputDataType(): DataType {
       return DataType.ANY
     }
 
-    protected getCustomNodeStyle(): Record<string, any> {
+    getCustomNodeStyle(): Record<string, any> {
       return {
         fill: '#fff1f0',
         stroke: '#ff4d4f'

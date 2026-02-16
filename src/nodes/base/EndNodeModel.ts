@@ -1,46 +1,82 @@
-import { BaseNodeModel, type ExtendedAnchorConfig } from './BaseNodeModel'
-import { DataType } from '@/types/model/node'
+import { RectNodeModel } from '@logicflow/core'
+import { BaseNodeModel } from './BaseNodeModel'
+import type { ExtendedAnchorConfig } from './BaseModel'
+import { DataType } from '../../types/model/node'
 
 export class EndNodeModel extends BaseNodeModel {
   isDeletable = false
 
+  constructor(data?: any, graphModel?: any) {
+    super(data, graphModel)
+  }
+
   getDefaultAnchor(): ExtendedAnchorConfig[] {
     const { x, y, width, id } = this
+
+    if (this._ports && this._ports.length > 0) {
+      return this._ports.map(port => {
+        let portX = port.x || x
+        let portY = port.y || y
+
+        if (!port.x || !port.y) {
+          if (port.type === 'input') {
+            portX = x - width / 2
+            const inputPorts = this._ports.filter(p => p.type === 'input')
+            const portIndex = inputPorts.findIndex(p => p.id === port.id)
+            portY = y - 20 + portIndex * 20
+          } else if (port.type === 'output') {
+            portX = x + width / 2
+            const outputPorts = this._ports.filter(p => p.type === 'output')
+            const portIndex = outputPorts.findIndex(p => p.id === port.id)
+            portY = y - 20 + portIndex * 20
+          }
+        }
+
+        return {
+          x: portX,
+          y: portY,
+          id: port.id,
+          type: port.type,
+          name: port.name,
+          dataType: port.dataType
+        }
+      })
+    }
+
     return [
       {
         x: x - width / 2,
         y: y,
         id: `${id}_input`,
-        type: 'input'
+        type: 'input' as const,
+        name: '输入'
       }
     ]
   }
 
-  protected getDefaultText(): string {
+  getDefaultText(): string {
     return '结束'
   }
 
-  protected getDefaultProperties(): Record<string, any> {
+  getDefaultProperties(): Record<string, any> {
     return {
       text: this.getDefaultText(),
-      outputFormat: 'json',
-      ...super.getDefaultProperties()
+      outputFormat: 'json'
     }
   }
 
-  protected getDefaultOutputDataType(): DataType {
+  getDefaultOutputDataType(): DataType {
     return DataType.ANY
   }
 
   initNodeData(data: any) {
-    if (data.text) {
-      this.properties.text = data.text
-    }
     super.initNodeData(data)
+    if (data.text) {
+      this.setProperty('text', data.text)
+    }
   }
 
   updateText(text: string) {
-    this.properties.text = text
-    this.onUpdate()
+    this.setProperty('text', text)
   }
 }

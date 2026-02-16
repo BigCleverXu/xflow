@@ -20,12 +20,13 @@
     (e: 'delete', mappingId: string): void
   }>()
 
-  const getSourceNodeName = (sourceNodeId: string): string => {
+  const getSourceNodeName = (sourceNodeId: string | undefined): string => {
+    if (!sourceNodeId) return '未知节点'
     const node = props.sourceNodes.find(n => n.id === sourceNodeId)
     return node?.name ?? '未知节点'
   }
 
-  const getTypeColorClass = (typeMatch: boolean): string => {
+  const getTypeColorClass = (typeMatch: boolean | undefined): string => {
     return typeMatch ? 'text-green-600 bg-green-50' : 'text-amber-600 bg-amber-50'
   }
 

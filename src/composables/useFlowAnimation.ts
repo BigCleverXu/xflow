@@ -1,4 +1,5 @@
 import { ref, type Ref } from 'vue'
+import { useAppStore } from '@/stores/app'
 
 export interface LogicFlowInstance {
   getGraphData(): any
@@ -22,12 +23,13 @@ export interface EdgeAnimationState {
 
 export function useFlowAnimation(options: FlowAnimationOptions) {
   const { lf, animationDuration = 500, animationColor = '#1890ff' } = options
+  const appStore = useAppStore()
 
   const activeEdges = ref<Set<string>>(new Set())
   const isAnimating = ref(false)
 
   const highlightEdge = (edgeId: string): boolean => {
-    if (!lf.value) return false
+    if (!lf.value || !appStore.enableAnimations) return false
 
     try {
       const edgeModel = lf.value.getEdgeModelById(edgeId)
@@ -43,7 +45,7 @@ export function useFlowAnimation(options: FlowAnimationOptions) {
   }
 
   const unhighlightEdge = (edgeId: string): boolean => {
-    if (!lf.value) return false
+    if (!lf.value || !appStore.enableAnimations) return false
 
     try {
       lf.value.closeEdgeAnimation(edgeId)
@@ -56,7 +58,7 @@ export function useFlowAnimation(options: FlowAnimationOptions) {
   }
 
   const highlightEdgeBetweenNodes = (sourceNodeId: string, targetNodeId: string): string | null => {
-    if (!lf.value) return null
+    if (!lf.value || !appStore.enableAnimations) return null
 
     const graphData = lf.value.getGraphData() as any
     const edges = graphData.edges || []
@@ -73,7 +75,7 @@ export function useFlowAnimation(options: FlowAnimationOptions) {
   }
 
   const clearAllAnimations = (): void => {
-    if (!lf.value) return
+    if (!lf.value || !appStore.enableAnimations) return
 
     activeEdges.value.forEach(edgeId => {
       try {
@@ -92,6 +94,13 @@ export function useFlowAnimation(options: FlowAnimationOptions) {
     callback?: () => Promise<void> | void,
     duration?: number
   ): Promise<void> => {
+    if (!appStore.enableAnimations) {
+      if (callback) {
+        await callback()
+      }
+      return
+    }
+
     const actualDuration = duration ?? animationDuration
 
     highlightEdge(edgeId)

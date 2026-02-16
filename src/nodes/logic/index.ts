@@ -7,22 +7,22 @@ nodeRegistry.registerNode({
   type: 'condition-logic',
   view: DiamondNode,
   model: class ConditionLogicNodeModel extends BaseDiamondNodeModel {
-    protected getDefaultText(): string {
+    getDefaultText(): string {
       return '条件判断'
     }
 
-    protected getDefaultProperties(): Record<string, any> {
+    getDefaultProperties(): Record<string, any> {
       return {
         condition: 'msg.payload',
         output: 'boolean'
       }
     }
 
-    protected getDefaultOutputDataType(): DataType {
+    getDefaultOutputDataType(): DataType {
       return DataType.BOOLEAN
     }
 
-    protected getCustomNodeStyle(): Record<string, any> {
+    getCustomNodeStyle(): Record<string, any> {
       return {
         fill: '#fff7e6',
         stroke: '#fa8c16',
@@ -40,22 +40,22 @@ nodeRegistry.registerNode({
   type: 'switch-logic',
   view: RectNode,
   model: class SwitchLogicNodeModel extends BaseNodeModel {
-    protected getDefaultText(): string {
+    getDefaultText(): string {
       return '开关'
     }
 
-    protected getDefaultProperties(): Record<string, any> {
+    getDefaultProperties(): Record<string, any> {
       return {
         property: 'payload',
         cases: '{}'
       }
     }
 
-    protected getDefaultOutputDataType(): DataType {
+    getDefaultOutputDataType(): DataType {
       return DataType.ANY
     }
 
-    protected getCustomNodeStyle(): Record<string, any> {
+    getCustomNodeStyle(): Record<string, any> {
       return {
         fill: '#fff7e6',
         stroke: '#fa8c16'
@@ -71,22 +71,22 @@ nodeRegistry.registerNode({
   type: 'delay-logic',
   view: RectNode,
   model: class DelayLogicNodeModel extends BaseNodeModel {
-    protected getDefaultText(): string {
+    getDefaultText(): string {
       return '延迟'
     }
 
-    protected getDefaultProperties(): Record<string, any> {
+    getDefaultProperties(): Record<string, any> {
       return {
         timeout: 1000,
         units: 'milliseconds'
       }
     }
 
-    protected getDefaultOutputDataType(): DataType {
+    getDefaultOutputDataType(): DataType {
       return DataType.ANY
     }
 
-    protected getCustomNodeStyle(): Record<string, any> {
+    getCustomNodeStyle(): Record<string, any> {
       return {
         fill: '#fff7e6',
         stroke: '#fa8c16'

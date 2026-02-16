@@ -1077,7 +1077,28 @@ export const executeNode = async (context: NodeExecutionContext): Promise<NodeEx
     return createResult(true, context.inputData, logs)
   }
 
-  return executor(context)
+  try {
+    return await executor(context)
+  } catch (error) {
+    const logs: NodeExecutionResult['logs'] = []
+    const logStore = getLogStore()
+    const errorMessage = `节点执行失败: ${error instanceof Error ? error.message : String(error)}`
+    const nodeText = getNodeText(context)
+
+    const details = {
+      nodeId: context.nodeId,
+      nodeType: context.nodeType,
+      nodeText,
+      inputData: context.inputData,
+      error: error instanceof Error ? error.message : error,
+      stack: error instanceof Error ? error.stack : undefined
+    }
+
+    logs.push({ level: 'error', message: errorMessage })
+    logStore.error(`节点 ${nodeText} 执行异常: ${errorMessage}`, details)
+
+    return createResult(false, context.inputData, logs, errorMessage)
+  }
 }
 
 export { nodeExecutors }

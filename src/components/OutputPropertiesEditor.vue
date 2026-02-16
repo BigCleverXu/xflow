@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import { ref, watch } from 'vue';
 import type { OutputProperty } from '@/types/model/node';
 import { DataType } from '@/types/model/node';
-import { FileOutput, Plus } from 'lucide-vue-next';
+import { FileOutput, Plus, GripVertical } from 'lucide-vue-next';
 import Button from './ui/button/Button.vue';
 import OutputPropertyItem from './OutputPropertyItem.vue';
+import draggable from 'vuedraggable';
 
 /**
  * 输出属性编辑器组件
@@ -22,6 +24,27 @@ const emit = defineEmits<{
   (e: 'update:modelValue', value: OutputProperty[]): void;
 }>();
 
+// 使用本地ref存储modelValue的副本
+const localModelValue = ref([...props.modelValue]);
+
+// 监听props变化，更新本地副本
+watch(
+  () => props.modelValue,
+  (newValue) => {
+    localModelValue.value = [...newValue];
+  },
+  { deep: true }
+);
+
+// 监听本地副本变化，emit事件
+watch(
+  localModelValue,
+  (newValue) => {
+    emit('update:modelValue', [...newValue]);
+  },
+  { deep: true }
+);
+
 /**
  * 生成唯一 ID
  */
@@ -39,32 +62,32 @@ const addProperty = () => {
     type: DataType.STRING,
     required: false,
   };
-  emit('update:modelValue', [...props.modelValue, newProperty]);
+  localModelValue.value = [...localModelValue.value, newProperty];
 };
 
 /**
  * 更新属性
  */
 const updateProperty = (index: number, property: OutputProperty) => {
-  const newList = [...props.modelValue];
+  const newList = [...localModelValue.value];
   newList[index] = property;
-  emit('update:modelValue', newList);
+  localModelValue.value = newList;
 };
 
 /**
  * 删除属性
  */
 const deleteProperty = (index: number) => {
-  const newList = [...props.modelValue];
+  const newList = [...localModelValue.value];
   newList.splice(index, 1);
-  emit('update:modelValue', newList);
+  localModelValue.value = newList;
 };
 
 /**
  * 为 Object 类型属性添加子属性
  */
 const addChildToProperty = (index: number) => {
-  const newList = [...props.modelValue];
+  const newList = [...localModelValue.value];
   const property = newList[index];
   const newChild: OutputProperty = {
     id: generateId(),
@@ -76,7 +99,7 @@ const addChildToProperty = (index: number) => {
     property.children = [];
   }
   property.children.push(newChild);
-  emit('update:modelValue', newList);
+  localModelValue.value = newList;
 };
 </script>
 
@@ -84,14 +107,14 @@ const addChildToProperty = (index: number) => {
   <div class="output-properties-editor">
     <!-- 标题区域 -->
     <div class="mb-4">
-      <div class="flex items-center justify-between mb-1">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-1">
         <h3 class="text-sm font-medium">
           输出属性
         </h3>
         <Button
           variant="outline"
           size="sm"
-          class="h-8"
+          class="h-8 w-full sm:w-auto"
           @click="addProperty"
         >
           <Plus class="w-4 h-4 mr-1" />
@@ -105,18 +128,31 @@ const addChildToProperty = (index: number) => {
 
     <!-- 属性列表 -->
     <div
-      v-if="modelValue.length > 0"
-      class="space-y-3"
+      v-if="localModelValue.length > 0"
     >
-      <OutputPropertyItem
-        v-for="(property, index) in modelValue"
-        :key="property.id"
-        :property="property"
-        :depth="0"
-        @update="(updated) => updateProperty(index, updated)"
-        @delete="deleteProperty(index)"
-        @add-child="addChildToProperty(index)"
-      />
+      <draggable
+        v-model="localModelValue"
+        item-key="id"
+        class="space-y-3"
+        ghost-class="bg-gray-100"
+        drag-handle-class="cursor-move"
+      >
+        <template #item="{ element, index }">
+          <div class="flex items-start gap-2">
+            <div class="mt-1 drag-handle-class">
+              <GripVertical class="w-4 h-4 text-gray-400" />
+            </div>
+            <OutputPropertyItem
+              :key="element.id"
+              :property="element"
+              :depth="0"
+              @update="(updated) => updateProperty(index, updated)"
+              @delete="deleteProperty(index)"
+              @add-child="addChildToProperty(index)"
+            />
+          </div>
+        </template>
+      </draggable>
     </div>
 
     <!-- 空状态 -->

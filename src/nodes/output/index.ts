@@ -7,11 +7,11 @@ nodeRegistry.registerNode({
   type: 'http-request',
   view: RectNode,
   model: class HttpRequestNodeModel extends BaseNodeModel {
-    protected getDefaultText(): string {
+    getDefaultText(): string {
       return 'HTTP请求'
     }
 
-    protected getDefaultProperties(): Record<string, any> {
+    getDefaultProperties(): Record<string, any> {
       return {
         method: 'GET',
         url: 'https://jsonplaceholder.typicode.com/todos/1',
@@ -21,11 +21,11 @@ nodeRegistry.registerNode({
       }
     }
 
-    protected getDefaultOutputDataType(): DataType {
+    getDefaultOutputDataType(): DataType {
       return DataType.OBJECT
     }
 
-    protected getCustomNodeStyle(): Record<string, any> {
+    getCustomNodeStyle(): Record<string, any> {
       return {
         fill: '#f9f0ff',
         stroke: '#722ed1'
@@ -41,11 +41,11 @@ nodeRegistry.registerNode({
   type: 'mqtt-output',
   view: RectNode,
   model: class MqttOutputNodeModel extends BaseNodeModel {
-    protected getDefaultText(): string {
+    getDefaultText(): string {
       return 'MQTT发布'
     }
 
-    protected getDefaultProperties(): Record<string, any> {
+    getDefaultProperties(): Record<string, any> {
       return {
         broker: 'mqtt://localhost:1883',
         topic: 'commands/',
@@ -54,11 +54,11 @@ nodeRegistry.registerNode({
       }
     }
 
-    protected getDefaultOutputDataType(): DataType {
+    getDefaultOutputDataType(): DataType {
       return DataType.ANY
     }
 
-    protected getCustomNodeStyle(): Record<string, any> {
+    getCustomNodeStyle(): Record<string, any> {
       return {
         fill: '#f9f0ff',
         stroke: '#722ed1'
@@ -74,22 +74,22 @@ nodeRegistry.registerNode({
   type: 'debug-output',
   view: RectNode,
   model: class DebugOutputNodeModel extends BaseNodeModel {
-    protected getDefaultText(): string {
+    getDefaultText(): string {
       return '调试输出'
     }
 
-    protected getDefaultProperties(): Record<string, any> {
+    getDefaultProperties(): Record<string, any> {
       return {
         format: 'auto',
         active: true
       }
     }
 
-    protected getDefaultOutputDataType(): DataType {
+    getDefaultOutputDataType(): DataType {
       return DataType.ANY
     }
 
-    protected getCustomNodeStyle(): Record<string, any> {
+    getCustomNodeStyle(): Record<string, any> {
       return {
         fill: '#f9f0ff',
         stroke: '#722ed1'

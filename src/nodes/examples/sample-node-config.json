@@ -1,0 +1,35 @@
+{
+  "type": "custom-sample-node",
+  "view": "RectNode",
+  "model": {
+    "getDefaultText": "示例节点",
+    "getDefaultProperties": {
+      "apiKey": "",
+      "endpoint": "https://api.example.com",
+      "timeout": 10000,
+      "retryCount": 3
+    },
+    "getDefaultOutputDataType": "OBJECT",
+    "getCustomNodeStyle": {
+      "fill": "#f0f5ff",
+      "stroke": "#1890ff"
+    }
+  },
+  "category": "process",
+  "description": "示例处理节点",
+  "outputDataType": "OBJECT",
+  "ports": [
+    {
+      "id": "input",
+      "type": "input",
+      "name": "输入数据",
+      "dataType": "ANY"
+    },
+    {
+      "id": "output",
+      "type": "output",
+      "name": "输出结果",
+      "dataType": "OBJECT"
+    }
+  ]
+}

@@ -1,8 +1,81 @@
-import { ref, type Ref } from 'vue'
+import { ref, type Ref, watch } from 'vue'
 import { useFlowAnimation, type LogicFlowInstance } from './useFlowAnimation'
 import { useLogStore } from '@/stores/log'
-import { useExecutionStore, type ExecutionPath } from '@/stores/execution'
+import { useExecutionStore, type ExecutionPath, type ExecutionBreakpoint } from '@/stores/execution'
+import { useAppStore } from '@/stores/app'
 import { executeNode, type NodeExecutionContext, type NodeExecutionResult } from '@/nodes/executors'
+import { AsyncTaskRunner, type AsyncTaskOptions } from '@/utils/asyncTask'
+import { performanceMonitor } from '@/utils/performanceMonitor'
+
+interface NodeUpdate {
+  id: string
+  properties?: Record<string, any>
+  text?: string
+}
+
+class BatchUpdater {
+  private updates: Map<string, NodeUpdate> = new Map()
+  private isScheduled: boolean = false
+  private lf: LogicFlowInstance | null = null
+
+  constructor(lf: Ref<LogicFlowInstance | null>) {
+    watch(lf, (newLf) => {
+      this.lf = newLf
+    }, { immediate: true })
+  }
+
+  addUpdate(nodeId: string, properties?: Record<string, any>, text?: string) {
+    const existing = this.updates.get(nodeId) || { id: nodeId }
+    const update: NodeUpdate = {
+      id: nodeId,
+      properties: properties || existing.properties,
+      text: text || existing.text
+    }
+    this.updates.set(nodeId, update)
+    this.scheduleUpdate()
+  }
+
+  private scheduleUpdate() {
+    if (!this.isScheduled) {
+      this.isScheduled = true
+      setTimeout(() => {
+        this.executeUpdates()
+      }, 0)
+    }
+  }
+
+  private executeUpdates() {
+    if (!this.lf || this.updates.size === 0) {
+      this.isScheduled = false
+      return
+    }
+
+    this.updates.forEach((update) => {
+      if (update.properties) {
+        try {
+          this.lf?.setProperties(update.id, update.properties)
+        } catch (error) {
+          console.warn(`Failed to update properties for node ${update.id}:`, error)
+        }
+      }
+      if (update.text) {
+        try {
+          this.lf?.updateText(update.id, update.text)
+        } catch (error) {
+          console.warn(`Failed to update text for node ${update.id}:`, error)
+        }
+      }
+    })
+
+    this.updates.clear()
+    this.isScheduled = false
+  }
+
+  clear() {
+    this.updates.clear()
+    this.isScheduled = false
+  }
+}
 
 export interface FlowExecutorOptions {
   lf: Ref<LogicFlowInstance | null>
@@ -39,6 +112,8 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
   const currentNodeId = ref<string | null>(null)
   const executionPath = ref<ExecutionPath[]>([])
 
+  const batchUpdater = new BatchUpdater(lf)
+
   const flowAnimation = useFlowAnimation({
     lf,
     animationDuration,
@@ -46,7 +121,21 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
 
   const logStore = useLogStore()
   const executionStore = useExecutionStore()
+  const appStore = useAppStore()
   const { info, error, warning, debug } = logStore
+
+  // 根据节点数量动态调整延迟
+  const getDynamicNodeDelay = (nodeCount: number): number => {
+    if (nodeCount < 10) {
+      return nodeDelay
+    } else if (nodeCount < 50) {
+      return Math.max(100, nodeDelay * 0.7)
+    } else if (nodeCount < 100) {
+      return Math.max(50, nodeDelay * 0.5)
+    } else {
+      return Math.max(20, nodeDelay * 0.3)
+    }
+  }
 
   const getNodeText = (node: any): string => {
     if (!node) return ''
@@ -69,6 +158,7 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
     const graphData = lf.value.getGraphData() as any
     const nodes = graphData.nodes || []
     const edges = graphData.edges || []
+    const nodeCount = nodes.length
 
     const connectedNodeIds = getConnectedNodeIds(edges)
 
@@ -95,7 +185,15 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
       edgeIdMap.set(key, edge.id)
     })
 
-    return { nodeMap, edgeMap, edgeIdMap, edges, connectedNodeIds }
+    const nodeDependencies = new Map<string, string[]>()
+    edges.forEach((edge: any) => {
+      if (!nodeDependencies.has(edge.targetNodeId)) {
+        nodeDependencies.set(edge.targetNodeId, [])
+      }
+      nodeDependencies.get(edge.targetNodeId)!.push(edge.sourceNodeId)
+    })
+
+    return { nodeMap, edgeMap, edgeIdMap, edges, connectedNodeIds, nodeDependencies, nodeCount }
   }
 
   const getStartNodes = (nodeMap: Map<string, ExecutionNode>, edges: ExecutionEdge[]): ExecutionNode[] => {
@@ -125,13 +223,24 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
     executionStore.recordExecution(nodeId, status, edgeId)
   }
 
+  const checkNodeDependencies = (nodeId: string, nodeMap: Map<string, ExecutionNode>): boolean => {
+    const dependencies = executionStore.getNodeDependencies(nodeId)
+    return dependencies.every(depNodeId => {
+      const depNode = nodeMap.get(depNodeId)
+      return depNode && depNode.processed
+    })
+  }
+
   const executeFlowNode = async (
     node: ExecutionNode,
     nodeMap: Map<string, ExecutionNode>,
     edgeMap: Map<string, string[]>,
-    edgeIdMap: Map<string, string>
+    edgeIdMap: Map<string, string>,
+    dynamicNodeDelay: number = nodeDelay
   ): Promise<void> => {
     if (node.processed) return
+
+    if (!checkNodeDependencies(node.id, nodeMap)) return
 
     const nodeData = nodeMap.get(node.id)
     if (!nodeData) return
@@ -161,53 +270,86 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
       inputData,
     }
 
-    try {
-      const result: NodeExecutionResult = await executeNode(context)
+    // 计算输入数据大小
+    const inputSize = typeof inputData === 'object' ? JSON.stringify(inputData).length : String(inputData).length
 
-      if (!result.success) {
-        recordExecution(node.id, 'error')
-        return
-      }
+    const startTime = performance.now()
 
-      nodeData.properties = nodeData.properties || {}
-      nodeData.properties.data = result.outputData
-
-      executionStore.setNodeOutput(nodeData.id, result.outputData)
-
-      if (lf.value) {
-        lf.value.setProperties(nodeData.id, nodeData.properties)
-        if (nodeData.text) {
-          lf.value.updateText(nodeData.id, typeof nodeData.text === 'string' ? nodeData.text : nodeData.text.value)
+    const taskOptions: AsyncTaskOptions<NodeExecutionResult> = {
+      timeout: nodeData.properties?.timeout || 30000,
+      retries: nodeData.properties?.retries || 0,
+      retryDelay: nodeData.properties?.retryDelay || 1000,
+      onError: (error, attempt) => {
+        const duration = performance.now() - startTime
+        performanceMonitor.recordNodeExecution(node.id, nodeData.type, duration, inputSize)
+        error(`节点 ${getNodeText(nodeData)} 执行错误 (尝试 ${attempt}): ${error}`, { 
+          nodeId: node.id, 
+          nodeType: nodeData.type,
+          attempt,
+          duration
+        })
+      },
+      onSuccess: (result) => {
+        const duration = performance.now() - startTime
+        
+        if (!result.success) {
+          performanceMonitor.recordNodeExecution(node.id, nodeData.type, duration, inputSize)
+          recordExecution(node.id, 'error')
+          return
         }
+
+        nodeData.properties = nodeData.properties || {}
+        nodeData.properties.data = result.outputData
+
+        // 计算输出数据大小
+        const outputSize = typeof result.outputData === 'object' ? JSON.stringify(result.outputData).length : String(result.outputData).length
+        
+        performanceMonitor.recordNodeExecution(node.id, nodeData.type, duration, inputSize, outputSize)
+
+        executionStore.setNodeOutput(nodeData.id, result.outputData)
+
+        // 使用批量更新减少渲染次数
+        batchUpdater.addUpdate(
+          nodeData.id,
+          nodeData.properties,
+          nodeData.text ? (typeof nodeData.text === 'string' ? nodeData.text : nodeData.text.value) : undefined
+        )
+
+        recordExecution(node.id, 'completed')
+      },
+      onComplete: () => {
+        currentNodeId.value = null
+        executionStore.setCurrentNode(null)
       }
-
-      recordExecution(node.id, 'completed')
-
-    } catch (err) {
-      error(`节点 ${getNodeText(nodeData)} 执行错误: ${err}`, { nodeId: node.id, nodeType: nodeData.type })
-      recordExecution(node.id, 'error')
     }
 
+    await AsyncTaskRunner.run(() => executeNode(context), taskOptions)
+
     const nextNodeIds = edgeMap.get(node.id) || []
-    for (const nextNodeId of nextNodeIds) {
+    const nextNodeTasks = nextNodeIds.map(async (nextNodeId) => {
       const edgeKey = `${node.id}-${nextNodeId}`
       const edgeId = edgeIdMap.get(edgeKey)
 
-      if (edgeId) {
+      if (edgeId && appStore.enableAnimations) {
         flowAnimation.highlightEdge(edgeId)
       }
 
-      await new Promise(resolve => setTimeout(resolve, nodeDelay))
+      // 只有在启用动画时才添加延迟
+      if (appStore.enableAnimations) {
+        await new Promise(resolve => setTimeout(resolve, dynamicNodeDelay))
+      }
 
       const nextNode = nodeMap.get(nextNodeId)
       if (nextNode && !nextNode.processed) {
-        await executeFlowNode(nextNode, nodeMap, edgeMap, edgeIdMap)
+        await executeFlowNode(nextNode, nodeMap, edgeMap, edgeIdMap, dynamicNodeDelay)
       }
 
-      if (edgeId) {
+      if (edgeId && appStore.enableAnimations) {
         flowAnimation.unhighlightEdge(edgeId)
       }
-    }
+    })
+
+    await Promise.all(nextNodeTasks)
   }
 
   const executeFlow = async (): Promise<FlowExecutionResult> => {
@@ -220,6 +362,9 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
       }
     }
 
+    // 开始流程执行性能监控
+    performanceMonitor.startOperation('flow:execute')
+
     isRunning.value = true
     executionPath.value = []
     executionStore.startExecution()
@@ -228,6 +373,7 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
     const graphData = buildGraphData()
     if (!graphData) {
       isRunning.value = false
+      performanceMonitor.endOperation('flow:execute', { error: '无法获取流程图数据' })
       return {
         success: false,
         executedNodes: [],
@@ -236,7 +382,11 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
       }
     }
 
-    const { nodeMap, edgeMap, edgeIdMap, edges, connectedNodeIds } = graphData
+    const { nodeMap, edgeMap, edgeIdMap, edges, connectedNodeIds, nodeDependencies, nodeCount } = graphData
+    executionStore.setNodeDependencies(nodeDependencies)
+    
+    // 计算动态节点延迟
+    const dynamicNodeDelay = getDynamicNodeDelay(nodeCount)
 
     const unconnectedNodes: string[] = []
     nodeMap.forEach((node, nodeId) => {
@@ -251,10 +401,20 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
       warning('未找到起始节点（没有入边的节点）')
     }
 
-    try {
-      for (const startNode of startNodes) {
-        await executeFlowNode(startNode, nodeMap, edgeMap, edgeIdMap)
-      }
+    const flowTask = async (): Promise<FlowExecutionResult> => {
+      // 记录节点执行性能
+      performanceMonitor.startOperation('flow:nodes:execute')
+      
+      const startNodeTasks = startNodes.map(startNode => 
+        executeFlowNode(startNode, nodeMap, edgeMap, edgeIdMap, dynamicNodeDelay)
+      )
+      await Promise.all(startNodeTasks)
+
+      performanceMonitor.endOperation('flow:nodes:execute', {
+        nodeCount,
+        startNodeCount: startNodes.length,
+        edgeCount: edges.length
+      })
 
       const executedNodes = executionPath.value
         .filter(p => p.status === 'completed')
@@ -265,20 +425,166 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
         executedNodes,
         executionPath: executionPath.value,
       }
-    } catch (err) {
-      error(`流程执行错误: ${err}`)
-      executionStore.setError(String(err))
+    }
+
+    const taskOptions: AsyncTaskOptions<FlowExecutionResult> = {
+      timeout: 600000, // 10分钟超时
+      retries: 0,
+      onError: (error) => {
+        error(`流程执行错误: ${error}`)
+        executionStore.setError(String(error))
+        performanceMonitor.endOperation('flow:execute', { error: String(error) })
+        performanceMonitor.logSummary()
+      },
+      onComplete: () => {
+        isRunning.value = false
+        currentNodeId.value = null
+        executionStore.stopExecution()
+        flowAnimation.clearAllAnimations()
+        batchUpdater.clear()
+        performanceMonitor.endOperation('flow:execute')
+        performanceMonitor.logSummary()
+      }
+    }
+
+    const result = await AsyncTaskRunner.run(flowTask, taskOptions)
+
+    if (result.success) {
+      return result.result!
+    } else {
       return {
         success: false,
         executedNodes: [],
         executionPath: executionPath.value,
-        error: String(err),
+        error: String(result.error),
       }
-    } finally {
+    }
+  }
+
+  const executeFlowFromBreakpoint = async (): Promise<FlowExecutionResult> => {
+    if (!lf.value || isRunning.value) {
+      return {
+        success: false,
+        executedNodes: [],
+        executionPath: [],
+        error: isRunning.value ? '流程正在执行中' : 'LogicFlow实例未初始化',
+      }
+    }
+
+    const breakpoint = executionStore.getBreakpoint()
+    if (!breakpoint) {
+      return {
+        success: false,
+        executedNodes: [],
+        executionPath: [],
+        error: '没有找到断点信息',
+      }
+    }
+
+    // 开始流程执行性能监控
+    performanceMonitor.startOperation('flow:execute:breakpoint')
+
+    isRunning.value = true
+    executionPath.value = [...breakpoint.executionPath]
+    executionStore.startExecutionFromBreakpoint(breakpoint)
+    flowAnimation.clearAllAnimations()
+
+    const graphData = buildGraphData()
+    if (!graphData) {
       isRunning.value = false
-      currentNodeId.value = null
-      executionStore.stopExecution()
-      flowAnimation.clearAllAnimations()
+      performanceMonitor.endOperation('flow:execute:breakpoint', { error: '无法获取流程图数据' })
+      performanceMonitor.logSummary()
+      return {
+        success: false,
+        executedNodes: [],
+        executionPath: [],
+        error: '无法获取流程图数据',
+      }
+    }
+
+    const { nodeMap, edgeMap, edgeIdMap, edges, connectedNodeIds, nodeDependencies, nodeCount } = graphData
+    executionStore.setNodeDependencies(nodeDependencies)
+    
+    // 计算动态节点延迟
+    const dynamicNodeDelay = getDynamicNodeDelay(nodeCount)
+
+    nodeMap.forEach((node, nodeId) => {
+      const hasExecuted = breakpoint.executionPath.some(path => 
+        path.nodeId === nodeId && path.status === 'completed'
+      )
+      if (hasExecuted) {
+        node.processed = true
+      }
+    })
+
+    const unconnectedNodes: string[] = []
+    nodeMap.forEach((node, nodeId) => {
+      if (!node.hasConnection) {
+        unconnectedNodes.push(nodeId)
+      }
+    })
+
+    const startNodes = getStartNodes(nodeMap, edges)
+
+    const flowTask = async (): Promise<FlowExecutionResult> => {
+      // 记录节点执行性能
+      performanceMonitor.startOperation('flow:nodes:execute:breakpoint')
+      
+      const startNodeTasks = startNodes.map(startNode => 
+        executeFlowNode(startNode, nodeMap, edgeMap, edgeIdMap, dynamicNodeDelay)
+      )
+      await Promise.all(startNodeTasks)
+
+      performanceMonitor.endOperation('flow:nodes:execute:breakpoint', {
+        nodeCount,
+        startNodeCount: startNodes.length,
+        edgeCount: edges.length,
+        resumedFromBreakpoint: true
+      })
+
+      const executedNodes = executionPath.value
+        .filter(p => p.status === 'completed')
+        .map(p => p.nodeId)
+
+      return {
+        success: true,
+        executedNodes,
+        executionPath: executionPath.value,
+      }
+    }
+
+    const taskOptions: AsyncTaskOptions<FlowExecutionResult> = {
+      timeout: 600000, // 10分钟超时
+      retries: 0,
+      onError: (error) => {
+        error(`流程执行错误: ${error}`)
+        executionStore.setError(String(error))
+        performanceMonitor.endOperation('flow:execute:breakpoint', { error: String(error) })
+        performanceMonitor.logSummary()
+      },
+      onComplete: () => {
+        isRunning.value = false
+        currentNodeId.value = null
+        executionStore.stopExecution()
+        flowAnimation.clearAllAnimations()
+        batchUpdater.clear()
+        performanceMonitor.endOperation('flow:execute:breakpoint')
+        performanceMonitor.logSummary()
+      }
+    }
+
+    const result = await AsyncTaskRunner.run(flowTask, taskOptions)
+
+    if (result.success) {
+      executionStore.clearBreakpoint()
+      return result.result!
+    } else {
+      return {
+        success: false,
+        executedNodes: [],
+        executionPath: executionPath.value,
+        error: String(result.error),
+      }
     }
   }
 
@@ -287,7 +593,22 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
     currentNodeId.value = null
     executionStore.stopExecution()
     flowAnimation.clearAllAnimations()
+    batchUpdater.clear()
+    performanceMonitor.clear()
     warning('流程执行已停止')
+  }
+
+  const pauseExecution = () => {
+    if (!currentNodeId.value) {
+      warning('没有正在执行的节点')
+      return
+    }
+
+    isRunning.value = false
+    executionStore.pauseExecution(currentNodeId.value)
+    flowAnimation.clearAllAnimations()
+    batchUpdater.clear()
+    info(`流程执行已暂停，断点设置在节点: ${currentNodeId.value}`)
   }
 
   const resetExecution = () => {
@@ -295,6 +616,8 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
     currentNodeId.value = null
     executionStore.resetExecution()
     flowAnimation.clearAllAnimations()
+    batchUpdater.clear()
+    performanceMonitor.clear()
   }
 
   return {
@@ -302,7 +625,9 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
     currentNodeId,
     executionPath,
     executeFlow,
+    executeFlowFromBreakpoint,
     stopExecution,
+    pauseExecution,
     resetExecution,
     flowAnimation,
   }

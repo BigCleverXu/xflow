@@ -12,47 +12,53 @@ export class NodeRegistry {
   }
 
   private initializeCategories() {
-    // Define categories with their metadata
+    // Define categories with their metadata and order
     this.categories.set('custom', {
       id: 'custom',
       name: '基础节点',
       color: '#8c8c8c',
-      nodes: []
+      nodes: [],
+      order: 0
     })
 
     this.categories.set('input', {
       id: 'input',
       name: '输入节点',
       color: '#52c41a',
-      nodes: []
-    })
-
-    this.categories.set('output', {
-      id: 'output',
-      name: '输出节点',
-      color: '#722ed1',
-      nodes: []
+      nodes: [],
+      order: 1
     })
 
     this.categories.set('process', {
       id: 'process',
       name: '处理节点',
       color: '#1890ff',
-      nodes: []
+      nodes: [],
+      order: 2
     })
 
     this.categories.set('logic', {
       id: 'logic',
       name: '逻辑节点',
       color: '#fa8c16',
-      nodes: []
+      nodes: [],
+      order: 3
     })
 
     this.categories.set('storage', {
       id: 'storage',
       name: '存储节点',
       color: '#ff4d4f',
-      nodes: []
+      nodes: [],
+      order: 4
+    })
+
+    this.categories.set('output', {
+      id: 'output',
+      name: '输出节点',
+      color: '#722ed1',
+      nodes: [],
+      order: 5
     })
   }
 
@@ -86,9 +92,10 @@ export class NodeRegistry {
     })
   }
 
-  // Get all categories
+  // Get all categories sorted by order
   getCategories() {
     return Array.from(this.categories.values())
+      .sort((a, b) => (a.order || 0) - (b.order || 0))
   }
 
   // Get nodes by category

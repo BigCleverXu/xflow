@@ -2,10 +2,11 @@
   import LogicFlow from '@logicflow/core'
   import '@logicflow/core/dist/index.css'
   import { DndPanel, SelectionSelect } from '@logicflow/extension'
-  import '@logicflow/extension/dist/index.css'
+  import '@/nodes'
   import { storeToRefs } from 'pinia'
-  import { registerAllNodes } from '@/nodes'
+  import { registerAllNodes, nodeRegistry } from '@/nodes'
   import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
+  import { Input } from '@/components/ui/input'
   import FlowToolbar from './FlowToolbar.vue'
   import LogPanel from './LogPanel.vue'
   import LogDrawer from './LogDrawer.vue'
@@ -13,8 +14,17 @@
   import { useFlowStore } from '@/stores/flow'
   import { useLogStore } from '@/stores/log'
   import { toast } from 'vue-sonner'
-  import { Inbox, Cog, ArrowUpFromLine, HelpCircle, FileText } from 'lucide-vue-next'
+  import { Inbox, Cog, ArrowUpFromLine, HelpCircle, FileText, Search } from 'lucide-vue-next'
   import { DataType } from '@/types/model/node'
+  import { computed, ref, shallowRef, onMounted, onBeforeUnmount, watchEffect } from 'vue'
+
+const throttle = <T extends (...args: any[]) => any>(fn: T, delay: number): ((...args: Parameters<T>) => void) => {
+  let timeoutId: ReturnType<typeof setTimeout> | null = null
+  return (...args: Parameters<T>) => {
+    if (timeoutId) clearTimeout(timeoutId)
+    timeoutId = setTimeout(() => fn(...args), delay)
+  }
+}
 
   const emit = defineEmits<{
     'flow-save': [data: any]
@@ -76,55 +86,104 @@
     return graphData.nodes?.find((n: any) => n.id === nodeId)
   }
 
-  const nodeGroups = [
-    {
-      id: 'input',
-      title: '输入节点',
-      nodes: [
-        { type: 'http-input', label: 'HTTP输入', icon: Inbox, color: '#52c41a' },
-        { type: 'mqtt-input', label: 'MQTT订阅', icon: Inbox, color: '#52c41a' },
-        { type: 'inject-input', label: '定时器', icon: Inbox, color: '#52c41a' }
-      ]
-    },
-    {
-      id: 'output',
-      title: '输出节点',
-      nodes: [
-        { type: 'http-request', label: 'HTTP请求', icon: ArrowUpFromLine, color: '#722ed1' },
-        { type: 'mqtt-output', label: 'MQTT发布', icon: ArrowUpFromLine, color: '#722ed1' },
-        { type: 'debug-output', label: '调试输出', icon: ArrowUpFromLine, color: '#722ed1' }
-      ]
-    },
-    {
-      id: 'process',
-      title: '处理节点',
-      nodes: [
-        { type: 'function-process', label: '函数处理', icon: Cog, color: '#1890ff' },
-        { type: 'template-process', label: '模板处理', icon: Cog, color: '#1890ff' },
-        { type: 'convert-process', label: '转换处理', icon: Cog, color: '#1890ff' }
-      ]
-    },
-    {
-      id: 'logic',
-      title: '逻辑节点',
-      nodes: [
-        { type: 'condition-logic', label: '条件判断', icon: HelpCircle, color: '#fa8c16' },
-        { type: 'switch-logic', label: '开关', icon: HelpCircle, color: '#fa8c16' },
-        { type: 'delay-logic', label: '延迟', icon: HelpCircle, color: '#fa8c16' }
-      ]
-    },
-    {
-      id: 'storage',
-      title: '存储节点',
-      nodes: [
-        { type: 'file-storage', label: '文件操作', icon: Cog, color: '#ff4d4f' },
-        { type: 'database-storage', label: '数据库', icon: Cog, color: '#ff4d4f' },
-        { type: 'context-storage', label: '上下文存储', icon: Cog, color: '#ff4d4f' }
-      ]
+  // 获取节点图标映射
+  const getNodeIcon = (nodeType: string) => {
+    const iconMap: Record<string, any> = {
+      'http-input': Inbox,
+      'mqtt-input': Inbox,
+      'inject-input': Inbox,
+      'http-request': ArrowUpFromLine,
+      'mqtt-output': ArrowUpFromLine,
+      'debug-output': ArrowUpFromLine,
+      'function-process': Cog,
+      'template-process': Cog,
+      'convert-process': Cog,
+      'condition-logic': HelpCircle,
+      'switch-logic': HelpCircle,
+      'delay-logic': HelpCircle,
+      'file-storage': Cog,
+      'database-storage': Cog,
+      'context-storage': Cog
     }
-  ]
+    return iconMap[nodeType] || Cog
+  }
 
-  const nodeTypes = nodeGroups.flatMap(group => group.nodes)
+  // 从 NodeRegistry 获取节点数据（使用 shallowRef 提高性能）
+  const allCategories = shallowRef(nodeRegistry.getCategories())
+
+  // 搜索关键词
+  const searchKeyword = ref('')
+  const debouncedSearchKeyword = ref('')
+
+  // 搜索防抖
+  const debouncedSearch = debounce((keyword: string) => {
+    debouncedSearchKeyword.value = keyword
+  }, 200)
+
+  // 监听搜索关键词变化
+  watchEffect(() => {
+    debouncedSearch(searchKeyword.value)
+  })
+
+  // 过滤后的节点分类
+  const filteredCategories = computed(() => {
+    const keyword = debouncedSearchKeyword.value.toLowerCase().trim()
+    if (!keyword) {
+      return allCategories.value
+    }
+
+    return allCategories.value
+      .map(category => {
+        const filteredNodes = category.nodes.filter(node => 
+          node.type.toLowerCase().includes(keyword) ||
+          (node.description && node.description.toLowerCase().includes(keyword))
+        )
+        return {
+          ...category,
+          nodes: filteredNodes
+        }
+      })
+      .filter(category => category.nodes.length > 0)
+  })
+
+  // 所有节点类型
+  const nodeTypes = computed(() => {
+    return allCategories.value.flatMap(category => category.nodes)
+  })
+
+  // 获取节点标签
+  const getNodeLabel = (nodeType: string): string => {
+    const node = nodeTypes.value.find(n => n.type === nodeType)
+    if (node && node.description) {
+      return node.description
+    }
+    
+    // 类型转换为中文标签
+    const labelMap: Record<string, string> = {
+      'http-input': 'HTTP输入',
+      'mqtt-input': 'MQTT订阅',
+      'inject-input': '定时器',
+      'http-request': 'HTTP请求',
+      'mqtt-output': 'MQTT发布',
+      'debug-output': '调试输出',
+      'function-process': '函数处理',
+      'template-process': '模板处理',
+      'convert-process': '转换处理',
+      'condition-logic': '条件判断',
+      'switch-logic': '开关',
+      'delay-logic': '延迟',
+      'file-storage': '文件操作',
+      'database-storage': '数据库',
+      'context-storage': '上下文存储'
+    }
+    return labelMap[nodeType] || nodeType
+  }
+
+  // 获取节点颜色
+  const getNodeColor = (categoryId: string): string => {
+    const category = allCategories.value.find(c => c.id === categoryId)
+    return category ? category.color : '#8c8c8c'
+  }
 
   const initLogicFlow = () => {
     if (!containerRef.value) return
@@ -209,6 +268,7 @@
 
     lf.render(defaultData)
 
+    // 统一处理节点相关事件
     lf.on('node:click', ({ data }) => {
       selectNode(data)
     })
@@ -222,6 +282,7 @@
       updateCounts()
     })
 
+    // 统一处理连线相关事件
     lf.on('edge:click', () => {
       setStatusText('选中连线')
     })
@@ -250,6 +311,7 @@
       updateCounts()
     })
 
+    // 统一处理删除相关事件
     lf.on('node:delete', ({ data }: any) => {
       if (selectedNode.value && selectedNode.value.id === data.id) {
         selectNode(null)
@@ -258,6 +320,17 @@
       updateCounts()
     })
 
+    lf.on('node:before-delete', ({ data }: any) => {
+      if (isProtectedNode(data.type)) {
+        const nodeName = data.type === 'start-node' ? '开始节点' : '结束节点'
+        toast.error(`${nodeName}不可删除`, { description: '开始节点和结束节点是流程的必需节点，无法删除' })
+        setStatusText(`${nodeName}不可删除`)
+        return false
+      }
+      return true
+    })
+
+    // 统一处理选择相关事件
     lf.on('blank:click', () => {
       selectNode(null)
       setStatusText('就绪')
@@ -273,23 +346,14 @@
       setStatusText('选择已清除')
     })
 
-    lf.on('node:before-delete', ({ data }: any) => {
-      if (isProtectedNode(data.type)) {
-        const nodeName = data.type === 'start-node' ? '开始节点' : '结束节点'
-        toast.error(`${nodeName}不可删除`, { description: '开始节点和结束节点是流程的必需节点，无法删除' })
-        setStatusText(`${nodeName}不可删除`)
-        return false
-      }
-      return true
-    })
-
     setLfInstance(lf)
     emit('lf-ready', lf)
   }
 
-  const updateCounts = () => {
+  // 使用节流优化updateCounts方法，减少频繁调用updateGraphData带来的性能开销
+  const updateCounts = throttle(() => {
     updateGraphData()
-  }
+  }, 100)
 
   const handleDragStart = (event: DragEvent, nodeType: string) => {
     event.dataTransfer?.setData('application/logicflow-node', nodeType)
@@ -308,7 +372,7 @@
       type: nodeType,
       x,
       y,
-      text: nodeTypes.find(n => n.type === nodeType)?.label || nodeType,
+      text: getNodeLabel(nodeType),
       properties: {
         data: '',
         operation: 'identity',
@@ -500,29 +564,54 @@
     </LogDrawer>
 
     <div class="flex flex-1 overflow-hidden">
-      <div class="w-48 bg-white border-r border-gray-200 flex flex-col flex-shrink-0">
+      <div class="w-64 bg-white border-r border-gray-200 flex flex-col flex-shrink-0">
         <div class="p-4 font-semibold text-sm text-gray-800 border-b border-gray-200 bg-gray-50">节点库</div>
+        
+        <!-- 搜索框 -->
+        <div class="p-3 border-b border-gray-200">
+          <div class="relative">
+            <Search class="absolute left-2.5 top-2.5 h-4 w-4 text-gray-500" />
+            <Input
+              v-model="searchKeyword"
+              placeholder="搜索节点..."
+              class="pl-9 h-8 text-xs w-full"
+            />
+          </div>
+        </div>
+        
         <div class="flex-1 overflow-y-auto">
           <Accordion type="multiple" collapsible class="w-full">
-            <AccordionItem v-for="group in nodeGroups" :key="group.id" :value="group.id" class="border-b border-gray-100 last:border-b-0">
+            <AccordionItem 
+              v-for="category in filteredCategories" 
+              :key="category.id" 
+              :value="category.id" 
+              class="border-b border-gray-100 last:border-b-0"
+            >
               <AccordionTrigger class="text-xs font-medium text-gray-700 hover:text-gray-900 px-4 py-2.5 transition-colors duration-150">
-                {{ group.title }}
+                {{ category.name }}
+                <span class="ml-auto text-xs text-gray-500">{{ category.nodes.length }}</span>
               </AccordionTrigger>
               <AccordionContent class="px-4 py-3 space-y-2 animate-in slide-in-from-top-5 duration-300">
                 <div
-                  v-for="nodeType in group.nodes"
-                  :key="nodeType.type"
+                  v-for="node in category.nodes"
+                  :key="node.type"
                   class="flex items-center gap-3 p-2.5 bg-white border-2 rounded-md cursor-grab transition-all duration-200 hover:border-blue-500 hover:bg-blue-50 hover:-translate-y-0.5 hover:shadow-sm"
-                  :style="{ borderColor: nodeType.color }"
+                  :style="{ borderColor: category.color }"
                   draggable="true"
-                  @dragstart="handleDragStart($event, nodeType.type)"
+                  @dragstart="handleDragStart($event, node.type)"
                 >
-                  <component :is="nodeType.icon" class="h-5 w-5 flex-shrink-0" :style="{ color: nodeType.color }" />
-                  <span class="text-xs font-medium text-gray-800 truncate">{{ nodeType.label }}</span>
+                  <component :is="getNodeIcon(node.type)" class="h-5 w-5 flex-shrink-0" :style="{ color: category.color }" />
+                  <span class="text-xs font-medium text-gray-800 truncate">{{ getNodeLabel(node.type) }}</span>
                 </div>
               </AccordionContent>
             </AccordionItem>
           </Accordion>
+          
+          <!-- 搜索无结果提示 -->
+          <div v-if="filteredCategories.length === 0" class="flex flex-col items-center justify-center p-8 text-gray-500">
+            <Search class="h-8 w-8 mb-2 opacity-50" />
+            <p class="text-xs text-center">未找到匹配的节点</p>
+          </div>
         </div>
       </div>
 

@@ -2,7 +2,9 @@ import { RectNode } from '@logicflow/core'
 import { nodeRegistry } from '../registry'
 import { StartNodeModel } from './StartNodeModel'
 import { EndNodeModel } from './EndNodeModel'
-import { DataType } from '@/types/model/node'
+import { BaseNodeModel, BaseDiamondNodeModel } from './BaseNodeModel'
+import { BaseModel, type ExtendedAnchorConfig } from './BaseModel'
+import { DataType } from '../../types/model/node'
 
 nodeRegistry.registerNode({
   type: 'start-node',
@@ -20,6 +22,7 @@ nodeRegistry.registerNode({
   outputDataType: DataType.ANY
 })
 
+export * from './BaseModel'
 export * from './BaseNodeModel'
 export * from './StartNodeModel'
 export * from './EndNodeModel'

@@ -18,7 +18,7 @@ describe('BaseNodeModel', () => {
   it('should be extendable', () => {
     expect(() => {
       class TestNodeModel extends BaseNodeModel {
-        protected getDefaultText(): string {
+        getDefaultText(): string {
           return 'Test Node'
         }
       }

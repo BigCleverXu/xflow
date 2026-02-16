@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { ref, shallowRef, computed } from 'vue'
+import { ref, shallowRef, computed, watch } from 'vue'
 import type LogicFlow from '@logicflow/core'
 
 export interface FlowNode {
@@ -26,7 +26,7 @@ export interface GraphData {
 export const useFlowStore = defineStore('flow', () => {
   const lfInstance = shallowRef<LogicFlow | null>(null)
   const selectedNode = ref<FlowNode | null>(null)
-  const graphData = ref<GraphData | null>(null)
+  const graphData = shallowRef<GraphData | null>(null)
 
   const nodeCount = computed(() => graphData.value?.nodes?.length || 0)
   const edgeCount = computed(() => graphData.value?.edges?.length || 0)
@@ -47,7 +47,11 @@ export const useFlowStore = defineStore('flow', () => {
       return
     }
     const data = lfInstance.value.getGraphData() as GraphData
-    graphData.value = data
+    // 创建新的对象引用，确保shallowRef正确更新
+    graphData.value = {
+      nodes: [...(data.nodes || [])],
+      edges: [...(data.edges || [])]
+    }
   }
 
   const updateSelectedNode = (updates: Partial<FlowNode>) => {

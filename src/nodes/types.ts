@@ -1,6 +1,6 @@
 import LogicFlow from '@logicflow/core'
 import { BaseNodeModel } from './base/BaseNodeModel'
-import { DataType, OutputDataConfig, InputDataConfig } from '@/types/model/node'
+import { DataType } from '@/types/model/node'
 
 // Node configuration interface
 export interface NodeConfig {
@@ -10,8 +10,6 @@ export interface NodeConfig {
   category: string
   description?: string
   outputDataType?: DataType
-  outputConfig?: OutputDataConfig
-  inputConfig?: InputDataConfig
 }
 
 // Node category interface
@@ -20,6 +18,7 @@ export interface NodeCategory {
   name: string
   color: string
   nodes: NodeConfig[]
+  order?: number // 分类排序顺序
 }
 
 // Registration options

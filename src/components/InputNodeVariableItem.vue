@@ -269,6 +269,8 @@ const getTypeLabel = (type?: DataType): string => {
     [DataType.OBJECT]: 'Object',
     [DataType.ARRAY]: 'Array',
     [DataType.FILE]: 'File',
+    [DataType.NULL]: 'Null',
+    [DataType.UNDEFINED]: 'Undefined',
     [DataType.ANY]: 'Any',
   };
   return labels[type] || type;
@@ -283,6 +285,8 @@ const getTypeColor = (type?: DataType): string => {
     [DataType.OBJECT]: 'bg-orange-100 text-orange-700',
     [DataType.ARRAY]: 'bg-cyan-100 text-cyan-700',
     [DataType.FILE]: 'bg-pink-100 text-pink-700',
+    [DataType.NULL]: 'bg-gray-100 text-gray-700',
+    [DataType.UNDEFINED]: 'bg-gray-100 text-gray-700',
     [DataType.ANY]: 'bg-gray-100 text-gray-700',
   };
   return colors[type] || colors[DataType.ANY];

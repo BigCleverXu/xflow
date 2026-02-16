@@ -1,8 +1,8 @@
 <script setup lang="ts">
   import type { OutputProperty } from '@/types/model/node'
   import { DataType } from '@/types/model/node'
-  import { Plus, X } from 'lucide-vue-next'
-  import { computed } from 'vue'
+  import { Plus, X, ChevronDown, ChevronRight } from 'lucide-vue-next'
+  import { computed, ref } from 'vue'
   import Button from './ui/button/Button.vue'
   import Input from './ui/input/Input.vue'
   import Select from './ui/select/Select.vue'
@@ -54,6 +54,14 @@
 
   // 是否为根级别属性
   const isRootLevel = computed(() => props.depth === 0)
+
+  // 展开/折叠状态
+  const isExpanded = ref(true)
+
+  // 切换展开/折叠状态
+  const toggleExpanded = () => {
+    isExpanded.value = !isExpanded.value
+  }
 
   /**
    * 更新属性名称
@@ -139,11 +147,42 @@
 <template>
   <div class="property-item">
     <!-- 属性卡片 -->
-    <div :class="['bg-white border rounded-lg p-3 shadow-sm transition-all', isRootLevel ? '' : 'ml-4 pl-3 border-l-2 border-green-200 bg-gray-50/50']">
-      <!-- 第一行：属性名称 + 删除按钮 -->
+    <div 
+      :class="[
+        'bg-white border rounded-lg p-3 shadow-sm transition-all duration-200 hover:shadow-md', 
+        isRootLevel ? '' : 'ml-4 pl-3 border-l-2 border-green-200 bg-gray-50/50'
+      ]"
+    >
+      <!-- 第一行：属性名称 + 操作按钮 -->
       <div class="flex items-center gap-2 mb-2">
-        <Input :model-value="property.name" placeholder="属性名称" class="h-8 text-sm flex-1" @input="updateName" />
-        <Button variant="ghost" size="icon-sm" class="shrink-0 text-muted-foreground hover:text-destructive" @click="emit('delete')">
+        <!-- 折叠/展开按钮 -->
+        <button 
+          v-if="isObjectType && hasChildren" 
+          type="button" 
+          class="p-1 rounded-md hover:bg-gray-100 transition-colors shrink-0"
+          @click="toggleExpanded"
+        >
+          <ChevronDown v-if="isExpanded" class="w-4 h-4 text-gray-500" />
+          <ChevronRight v-else class="w-4 h-4 text-gray-500" />
+        </button>
+        <div v-else class="w-5"></div>
+        
+        <!-- 属性名称输入 -->
+        <Input 
+          :model-value="property.name" 
+          placeholder="属性名称" 
+          class="h-8 text-sm flex-1 transition-all duration-200"
+          :class="{ 'ring-green-200 ring-offset-2 ring-1': property.required }"
+          @input="updateName" 
+        />
+        
+        <!-- 删除按钮 -->
+        <Button 
+          variant="ghost" 
+          size="icon-sm" 
+          class="shrink-0 text-muted-foreground hover:text-destructive transition-colors duration-200"
+          @click="emit('delete')"
+        >
           <X class="w-4 h-4" />
         </Button>
       </div>
@@ -162,7 +201,16 @@
         </Select>
 
         <!-- 必填/可选标签徽章 -->
-        <button type="button" :class="['px-2 py-0.5 text-xs rounded-full transition-colors cursor-pointer shrink-0', property.required ? 'bg-green-100 text-green-600 hover:bg-green-200' : 'bg-gray-100 text-gray-500 hover:bg-gray-200']" @click="toggleRequired">
+        <button 
+          type="button" 
+          :class="[
+            'px-2 py-0.5 text-xs rounded-full transition-colors cursor-pointer shrink-0 font-medium', 
+            property.required 
+              ? 'bg-green-100 text-green-600 hover:bg-green-200' 
+              : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
+          ]"
+          @click="toggleRequired"
+        >
           {{ property.required ? '必填' : '可选' }}
         </button>
       </div>
@@ -171,14 +219,22 @@
       <template v-if="isObjectType">
         <!-- 添加子属性按钮 -->
         <div class="mt-3">
-          <Button variant="ghost" size="sm" class="h-7 text-xs text-muted-foreground hover:text-primary" @click="addChild">
+          <Button 
+            variant="ghost" 
+            size="sm" 
+            class="h-7 text-xs text-muted-foreground hover:text-primary transition-colors duration-200"
+            @click="addChild"
+          >
             <Plus class="w-3 h-3 mr-1" />
             添加子属性
           </Button>
         </div>
 
         <!-- 递归渲染子属性 -->
-        <div v-if="hasChildren" class="space-y-2 mt-2">
+        <div 
+          v-if="hasChildren && isExpanded" 
+          class="space-y-2 mt-2 animate-fade-in"
+        >
           <OutputPropertyItem
             v-for="(child, index) in property.children"
             :key="child.id"
