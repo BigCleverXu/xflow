@@ -96,6 +96,8 @@ export interface ExecutionEdge {
   id: string
   sourceNodeId: string
   targetNodeId: string
+  sourceAnchorId?: string
+  targetAnchorId?: string
 }
 
 export interface FlowExecutionResult {
@@ -171,12 +173,18 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
       })
     })
 
-    const edgeMap = new Map<string, string[]>()
+    const edgeMap = new Map<string, ExecutionEdge[]>()
     edges.forEach((edge: any) => {
       if (!edgeMap.has(edge.sourceNodeId)) {
         edgeMap.set(edge.sourceNodeId, [])
       }
-      edgeMap.get(edge.sourceNodeId)!.push(edge.targetNodeId)
+      edgeMap.get(edge.sourceNodeId)!.push({
+        id: edge.id,
+        sourceNodeId: edge.sourceNodeId,
+        targetNodeId: edge.targetNodeId,
+        sourceAnchorId: edge.sourceAnchorId,
+        targetAnchorId: edge.targetAnchorId
+      })
     })
 
     const edgeIdMap = new Map<string, string>()
@@ -234,7 +242,7 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
   const executeFlowNode = async (
     node: ExecutionNode,
     nodeMap: Map<string, ExecutionNode>,
-    edgeMap: Map<string, string[]>,
+    edgeMap: Map<string, ExecutionEdge[]>,
     edgeIdMap: Map<string, string>,
     dynamicNodeDelay: number = nodeDelay
   ): Promise<void> => {
@@ -270,10 +278,11 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
       inputData,
     }
 
-    // 计算输入数据大小
     const inputSize = typeof inputData === 'object' ? JSON.stringify(inputData).length : String(inputData).length
 
     const startTime = performance.now()
+
+    let executionResult: NodeExecutionResult | null = null
 
     const taskOptions: AsyncTaskOptions<NodeExecutionResult> = {
       timeout: nodeData.properties?.timeout || 30000,
@@ -290,6 +299,7 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
         })
       },
       onSuccess: (result) => {
+        executionResult = result
         const duration = performance.now() - startTime
         
         if (!result.success) {
@@ -301,14 +311,12 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
         nodeData.properties = nodeData.properties || {}
         nodeData.properties.data = result.outputData
 
-        // 计算输出数据大小
         const outputSize = typeof result.outputData === 'object' ? JSON.stringify(result.outputData).length : String(result.outputData).length
         
         performanceMonitor.recordNodeExecution(node.id, nodeData.type, duration, inputSize, outputSize)
 
         executionStore.setNodeOutput(nodeData.id, result.outputData)
 
-        // 使用批量更新减少渲染次数
         batchUpdater.addUpdate(
           nodeData.id,
           nodeData.properties,
@@ -325,21 +333,58 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
 
     await AsyncTaskRunner.run(() => executeNode(context), taskOptions)
 
-    const nextNodeIds = edgeMap.get(node.id) || []
-    const nextNodeTasks = nextNodeIds.map(async (nextNodeId) => {
-      const edgeKey = `${node.id}-${nextNodeId}`
-      const edgeId = edgeIdMap.get(edgeKey)
+    const nextEdges = edgeMap.get(node.id) || []
+    
+    let edgesToExecute: ExecutionEdge[] = nextEdges
+
+    if (nodeData.type === 'condition-logic' && executionResult?.success && executionResult.outputData) {
+      const conditionResult = executionResult.outputData.result
+      debug(`条件判断节点 ${getNodeText(nodeData)}: 条件结果 = ${conditionResult}`, {
+        nodeId: node.id,
+        nodeType: nodeData.type,
+        conditionResult,
+        outputData: executionResult.outputData
+      })
+      
+      edgesToExecute = nextEdges.filter(edge => {
+        if (!edge.sourceAnchorId) return true
+        
+        const isTrueBranch = edge.sourceAnchorId.includes('_output_true')
+        const isFalseBranch = edge.sourceAnchorId.includes('_output_false')
+        
+        if (conditionResult === true && isTrueBranch) {
+          debug(`条件判断节点: 选择 true 分支 -> ${edge.targetNodeId}`, { 
+            nodeId: node.id, 
+            edgeId: edge.id,
+            branch: 'true' 
+          })
+          return true
+        }
+        if (conditionResult === false && isFalseBranch) {
+          debug(`条件判断节点: 选择 false 分支 -> ${edge.targetNodeId}`, { 
+            nodeId: node.id, 
+            edgeId: edge.id,
+            branch: 'false' 
+          })
+          return true
+        }
+        return false
+      })
+    }
+
+    const nextNodeTasks = edgesToExecute.map(async (edge) => {
+      const edgeKey = `${node.id}-${edge.targetNodeId}`
+      const edgeId = edgeIdMap.get(edgeKey) || edge.id
 
       if (edgeId && appStore.enableAnimations) {
         flowAnimation.highlightEdge(edgeId)
       }
 
-      // 只有在启用动画时才添加延迟
       if (appStore.enableAnimations) {
         await new Promise(resolve => setTimeout(resolve, dynamicNodeDelay))
       }
 
-      const nextNode = nodeMap.get(nextNodeId)
+      const nextNode = nodeMap.get(edge.targetNodeId)
       if (nextNode && !nextNode.processed) {
         await executeFlowNode(nextNode, nodeMap, edgeMap, edgeIdMap, dynamicNodeDelay)
       }

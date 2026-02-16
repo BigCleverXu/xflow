@@ -23,7 +23,7 @@ class ConditionLogicNodeModel extends BaseNodeModel {
   }
 
   getDefaultOutputDataType(): DataType {
-    return DataType.BOOLEAN
+    return DataType.ANY
   }
 
   getDefaultAnchor(): ExtendedAnchorConfig[] {
@@ -113,55 +113,55 @@ class ConditionLogicNodeModel extends BaseNodeModel {
 class ConditionLogicNodeView extends RectNode {
   getAnchorShape(anchorData: any) {
     const { x, y, id } = anchorData
-    
+
     if (id && id.includes('_output_true')) {
-      return h(
-        'g',
-        {},
-        [
-          h('circle', {
-            cx: x,
-            cy: y,
-            r: 6,
-            fill: '#f6ffed',
-            stroke: '#52c41a',
-            strokeWidth: 2
-          }),
-          h('text', {
+      return h('g', {}, [
+        h('circle', {
+          cx: x,
+          cy: y,
+          r: 6,
+          fill: '#f6ffed',
+          stroke: '#52c41a',
+          strokeWidth: 2
+        }),
+        h(
+          'text',
+          {
             x: x + 12,
             y: y + 4,
             fontSize: 11,
             fill: '#52c41a',
             fontWeight: 'bold'
-          }, ['T'])
-        ]
-      )
+          },
+          ['T']
+        )
+      ])
     }
-    
+
     if (id && id.includes('_output_false')) {
-      return h(
-        'g',
-        {},
-        [
-          h('circle', {
-            cx: x,
-            cy: y,
-            r: 6,
-            fill: '#fff1f0',
-            stroke: '#ff4d4f',
-            strokeWidth: 2
-          }),
-          h('text', {
+      return h('g', {}, [
+        h('circle', {
+          cx: x,
+          cy: y,
+          r: 6,
+          fill: '#fff1f0',
+          stroke: '#ff4d4f',
+          strokeWidth: 2
+        }),
+        h(
+          'text',
+          {
             x: x + 12,
             y: y + 4,
             fontSize: 11,
             fill: '#ff4d4f',
             fontWeight: 'bold'
-          }, ['F'])
-        ]
-      )
+          },
+          ['F']
+        )
+      ])
     }
-    
+
     return null
   }
 }
@@ -172,7 +172,7 @@ nodeRegistry.registerNode({
   model: ConditionLogicNodeModel,
   category: 'logic',
   description: '条件判断节点',
-  outputDataType: DataType.BOOLEAN
+  outputDataType: DataType.ANY
 })
 
 class SwitchLogicNodeModel extends BaseNodeModel {

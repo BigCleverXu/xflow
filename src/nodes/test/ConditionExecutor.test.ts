@@ -1,0 +1,837 @@
+import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest'
+import { executeConditionNode, type NodeExecutionContext } from '../executors'
+import { ConditionOperator } from '@/types/model/node'
+
+const mockLogStore = {
+  info: vi.fn(),
+  error: vi.fn(),
+  warning: vi.fn(),
+  debug: vi.fn()
+}
+
+const mockExecutionStore = {
+  getNodeOutput: vi.fn(),
+  hasNodeOutput: vi.fn(),
+  setNodeOutput: vi.fn()
+}
+
+vi.mock('@/stores/log', () => ({
+  useLogStore: () => mockLogStore
+}))
+
+vi.mock('@/stores/execution', () => ({
+  useExecutionStore: () => mockExecutionStore
+}))
+
+describe('Condition Node Executor', () => {
+  beforeAll(() => {
+    mockLogStore.info.mockClear()
+    mockLogStore.error.mockClear()
+    mockLogStore.warning.mockClear()
+    mockLogStore.debug.mockClear()
+  })
+
+  beforeEach(() => {
+    mockLogStore.info.mockClear()
+    mockLogStore.error.mockClear()
+    mockLogStore.warning.mockClear()
+    mockLogStore.debug.mockClear()
+    mockExecutionStore.getNodeOutput.mockClear()
+    mockExecutionStore.hasNodeOutput.mockClear()
+    mockExecutionStore.setNodeOutput.mockClear()
+  })
+
+  describe('Basic Condition Evaluation', () => {
+    it('should return true when condition msg.payload > 1 is satisfied (value = 2)', async () => {
+      const context: NodeExecutionContext = {
+        nodeId: 'test-condition-1',
+        nodeType: 'condition-logic',
+        nodeText: '条件判断',
+        properties: {
+          condition: 'msg.payload > 1'
+        },
+        inputData: 2
+      }
+
+      const result = await executeConditionNode(context)
+
+      expect(result.success).toBe(true)
+      expect(result.outputData).toBeDefined()
+      expect(result.outputData.result).toBe(true)
+      expect(result.outputData.condition).toBe('msg.payload > 1')
+      expect(result.outputData.payload).toBe(2)
+    })
+
+    it('should return false when condition msg.payload > 1 is not satisfied (value = 0)', async () => {
+      const context: NodeExecutionContext = {
+        nodeId: 'test-condition-2',
+        nodeType: 'condition-logic',
+        nodeText: '条件判断',
+        properties: {
+          condition: 'msg.payload > 1'
+        },
+        inputData: 0
+      }
+
+      const result = await executeConditionNode(context)
+
+      expect(result.success).toBe(true)
+      expect(result.outputData).toBeDefined()
+      expect(result.outputData.result).toBe(false)
+      expect(result.outputData.condition).toBe('msg.payload > 1')
+      expect(result.outputData.payload).toBe(0)
+    })
+
+    it('should return false when condition msg.payload > 1 is not satisfied (value = 1)', async () => {
+      const context: NodeExecutionContext = {
+        nodeId: 'test-condition-3',
+        nodeType: 'condition-logic',
+        nodeText: '条件判断',
+        properties: {
+          condition: 'msg.payload > 1'
+        },
+        inputData: 1
+      }
+
+      const result = await executeConditionNode(context)
+
+      expect(result.success).toBe(true)
+      expect(result.outputData).toBeDefined()
+      expect(result.outputData.result).toBe(false)
+      expect(result.outputData.condition).toBe('msg.payload > 1')
+      expect(result.outputData.payload).toBe(1)
+    })
+  })
+
+  describe('Edge Cases', () => {
+    it('should handle negative numbers correctly', async () => {
+      const context: NodeExecutionContext = {
+        nodeId: 'test-condition-4',
+        nodeType: 'condition-logic',
+        nodeText: '条件判断',
+        properties: {
+          condition: 'msg.payload > 1'
+        },
+        inputData: -5
+      }
+
+      const result = await executeConditionNode(context)
+
+      expect(result.success).toBe(true)
+      expect(result.outputData.result).toBe(false)
+    })
+
+    it('should handle decimal numbers correctly', async () => {
+      const context: NodeExecutionContext = {
+        nodeId: 'test-condition-5',
+        nodeType: 'condition-logic',
+        nodeText: '条件判断',
+        properties: {
+          condition: 'msg.payload > 1'
+        },
+        inputData: 1.5
+      }
+
+      const result = await executeConditionNode(context)
+
+      expect(result.success).toBe(true)
+      expect(result.outputData.result).toBe(true)
+    })
+
+    it('should handle string input that can be compared', async () => {
+      const context: NodeExecutionContext = {
+        nodeId: 'test-condition-6',
+        nodeType: 'condition-logic',
+        nodeText: '条件判断',
+        properties: {
+          condition: 'msg.payload === "hello"'
+        },
+        inputData: 'hello'
+      }
+
+      const result = await executeConditionNode(context)
+
+      expect(result.success).toBe(true)
+      expect(result.outputData.result).toBe(true)
+    })
+
+    it('should handle object input with property access', async () => {
+      const context: NodeExecutionContext = {
+        nodeId: 'test-condition-7',
+        nodeType: 'condition-logic',
+        nodeText: '条件判断',
+        properties: {
+          condition: 'msg.payload.value > 10'
+        },
+        inputData: { value: 15 }
+      }
+
+      const result = await executeConditionNode(context)
+
+      expect(result.success).toBe(true)
+      expect(result.outputData.result).toBe(true)
+    })
+
+    it('should handle null input gracefully', async () => {
+      const context: NodeExecutionContext = {
+        nodeId: 'test-condition-8',
+        nodeType: 'condition-logic',
+        nodeText: '条件判断',
+        properties: {
+          condition: 'msg.payload !== null'
+        },
+        inputData: null
+      }
+
+      const result = await executeConditionNode(context)
+
+      expect(result.success).toBe(true)
+      expect(result.outputData.result).toBe(false)
+    })
+
+    it('should handle undefined input gracefully', async () => {
+      const context: NodeExecutionContext = {
+        nodeId: 'test-condition-9',
+        nodeType: 'condition-logic',
+        nodeText: '条件判断',
+        properties: {
+          condition: 'msg.payload !== undefined'
+        },
+        inputData: undefined
+      }
+
+      const result = await executeConditionNode(context)
+
+      expect(result.success).toBe(true)
+      expect(result.outputData.result).toBe(false)
+    })
+  })
+
+  describe('Complex Conditions', () => {
+    it('should handle greater than or equal condition', async () => {
+      const context: NodeExecutionContext = {
+        nodeId: 'test-condition-10',
+        nodeType: 'condition-logic',
+        nodeText: '条件判断',
+        properties: {
+          condition: 'msg.payload >= 1'
+        },
+        inputData: 1
+      }
+
+      const result = await executeConditionNode(context)
+
+      expect(result.success).toBe(true)
+      expect(result.outputData.result).toBe(true)
+    })
+
+    it('should handle less than condition', async () => {
+      const context: NodeExecutionContext = {
+        nodeId: 'test-condition-11',
+        nodeType: 'condition-logic',
+        nodeText: '条件判断',
+        properties: {
+          condition: 'msg.payload < 1'
+        },
+        inputData: 0
+      }
+
+      const result = await executeConditionNode(context)
+
+      expect(result.success).toBe(true)
+      expect(result.outputData.result).toBe(true)
+    })
+
+    it('should handle less than or equal condition', async () => {
+      const context: NodeExecutionContext = {
+        nodeId: 'test-condition-12',
+        nodeType: 'condition-logic',
+        nodeText: '条件判断',
+        properties: {
+          condition: 'msg.payload <= 1'
+        },
+        inputData: 1
+      }
+
+      const result = await executeConditionNode(context)
+
+      expect(result.success).toBe(true)
+      expect(result.outputData.result).toBe(true)
+    })
+
+    it('should handle equality condition', async () => {
+      const context: NodeExecutionContext = {
+        nodeId: 'test-condition-13',
+        nodeType: 'condition-logic',
+        nodeText: '条件判断',
+        properties: {
+          condition: 'msg.payload === 1'
+        },
+        inputData: 1
+      }
+
+      const result = await executeConditionNode(context)
+
+      expect(result.success).toBe(true)
+      expect(result.outputData.result).toBe(true)
+    })
+
+    it('should handle inequality condition', async () => {
+      const context: NodeExecutionContext = {
+        nodeId: 'test-condition-14',
+        nodeType: 'condition-logic',
+        nodeText: '条件判断',
+        properties: {
+          condition: 'msg.payload !== 1'
+        },
+        inputData: 2
+      }
+
+      const result = await executeConditionNode(context)
+
+      expect(result.success).toBe(true)
+      expect(result.outputData.result).toBe(true)
+    })
+
+    it('should handle logical AND condition', async () => {
+      const context: NodeExecutionContext = {
+        nodeId: 'test-condition-15',
+        nodeType: 'condition-logic',
+        nodeText: '条件判断',
+        properties: {
+          condition: 'msg.payload > 1 && msg.payload < 10'
+        },
+        inputData: 5
+      }
+
+      const result = await executeConditionNode(context)
+
+      expect(result.success).toBe(true)
+      expect(result.outputData.result).toBe(true)
+    })
+
+    it('should handle logical OR condition', async () => {
+      const context: NodeExecutionContext = {
+        nodeId: 'test-condition-16',
+        nodeType: 'condition-logic',
+        nodeText: '条件判断',
+        properties: {
+          condition: 'msg.payload < 1 || msg.payload > 10'
+        },
+        inputData: 15
+      }
+
+      const result = await executeConditionNode(context)
+
+      expect(result.success).toBe(true)
+      expect(result.outputData.result).toBe(true)
+    })
+  })
+
+  describe('Error Handling', () => {
+    it('should return error for invalid condition syntax', async () => {
+      const context: NodeExecutionContext = {
+        nodeId: 'test-condition-17',
+        nodeType: 'condition-logic',
+        nodeText: '条件判断',
+        properties: {
+          condition: 'msg.payload > > 1'
+        },
+        inputData: 5
+      }
+
+      const result = await executeConditionNode(context)
+
+      expect(result.success).toBe(false)
+      expect(result.error).toBeDefined()
+    })
+
+    it('should handle missing condition property with default', async () => {
+      const context: NodeExecutionContext = {
+        nodeId: 'test-condition-18',
+        nodeType: 'condition-logic',
+        nodeText: '条件判断',
+        properties: {},
+        inputData: 5
+      }
+
+      const result = await executeConditionNode(context)
+
+      expect(result.success).toBe(true)
+      expect(result.outputData.result).toBe(true)
+    })
+  })
+
+  describe('Boundary Value Testing', () => {
+    it('should return false for value exactly at boundary (value = 1, condition > 1)', async () => {
+      const context: NodeExecutionContext = {
+        nodeId: 'test-condition-19',
+        nodeType: 'condition-logic',
+        nodeText: '条件判断',
+        properties: {
+          condition: 'msg.payload > 1'
+        },
+        inputData: 1
+      }
+
+      const result = await executeConditionNode(context)
+
+      expect(result.success).toBe(true)
+      expect(result.outputData.result).toBe(false)
+    })
+
+    it('should return true for value just above boundary (value = 1.001, condition > 1)', async () => {
+      const context: NodeExecutionContext = {
+        nodeId: 'test-condition-20',
+        nodeType: 'condition-logic',
+        nodeText: '条件判断',
+        properties: {
+          condition: 'msg.payload > 1'
+        },
+        inputData: 1.001
+      }
+
+      const result = await executeConditionNode(context)
+
+      expect(result.success).toBe(true)
+      expect(result.outputData.result).toBe(true)
+    })
+
+    it('should return false for value just below boundary (value = 0.999, condition > 1)', async () => {
+      const context: NodeExecutionContext = {
+        nodeId: 'test-condition-21',
+        nodeType: 'condition-logic',
+        nodeText: '条件判断',
+        properties: {
+          condition: 'msg.payload > 1'
+        },
+        inputData: 0.999
+      }
+
+      const result = await executeConditionNode(context)
+
+      expect(result.success).toBe(true)
+      expect(result.outputData.result).toBe(false)
+    })
+
+    it('should handle very large numbers', async () => {
+      const context: NodeExecutionContext = {
+        nodeId: 'test-condition-22',
+        nodeType: 'condition-logic',
+        nodeText: '条件判断',
+        properties: {
+          condition: 'msg.payload > 1'
+        },
+        inputData: Number.MAX_SAFE_INTEGER
+      }
+
+      const result = await executeConditionNode(context)
+
+      expect(result.success).toBe(true)
+      expect(result.outputData.result).toBe(true)
+    })
+
+    it('should handle very small negative numbers', async () => {
+      const context: NodeExecutionContext = {
+        nodeId: 'test-condition-23',
+        nodeType: 'condition-logic',
+        nodeText: '条件判断',
+        properties: {
+          condition: 'msg.payload > 1'
+        },
+        inputData: Number.MIN_SAFE_INTEGER
+      }
+
+      const result = await executeConditionNode(context)
+
+      expect(result.success).toBe(true)
+      expect(result.outputData.result).toBe(false)
+    })
+
+    it('should handle zero correctly', async () => {
+      const context: NodeExecutionContext = {
+        nodeId: 'test-condition-24',
+        nodeType: 'condition-logic',
+        nodeText: '条件判断',
+        properties: {
+          condition: 'msg.payload > 1'
+        },
+        inputData: 0
+      }
+
+      const result = await executeConditionNode(context)
+
+      expect(result.success).toBe(true)
+      expect(result.outputData.result).toBe(false)
+    })
+  })
+
+  describe('Condition Rules Evaluation', () => {
+    it('should evaluate conditionRules with fixed value (greater than)', async () => {
+      const context: NodeExecutionContext = {
+        nodeId: 'test-condition-rules-1',
+        nodeType: 'condition-logic',
+        nodeText: '条件判断',
+        properties: {
+          conditionRules: [
+            {
+              id: 'rule-1',
+              operator: ConditionOperator.GT,
+              targetType: 'fixed',
+              fixedValue: 1
+            }
+          ]
+        },
+        inputData: 5
+      }
+
+      const result = await executeConditionNode(context)
+
+      expect(result.success).toBe(true)
+      expect(result.outputData.result).toBe(true)
+    })
+
+    it('should evaluate conditionRules with fixed value (less than)', async () => {
+      const context: NodeExecutionContext = {
+        nodeId: 'test-condition-rules-2',
+        nodeType: 'condition-logic',
+        nodeText: '条件判断',
+        properties: {
+          conditionRules: [
+            {
+              id: 'rule-1',
+              operator: ConditionOperator.LT,
+              targetType: 'fixed',
+              fixedValue: 10
+            }
+          ]
+        },
+        inputData: 5
+      }
+
+      const result = await executeConditionNode(context)
+
+      expect(result.success).toBe(true)
+      expect(result.outputData.result).toBe(true)
+    })
+
+    it('should evaluate conditionRules with fixed value (equal)', async () => {
+      const context: NodeExecutionContext = {
+        nodeId: 'test-condition-rules-3',
+        nodeType: 'condition-logic',
+        nodeText: '条件判断',
+        properties: {
+          conditionRules: [
+            {
+              id: 'rule-1',
+              operator: ConditionOperator.EQ,
+              targetType: 'fixed',
+              fixedValue: 5
+            }
+          ]
+        },
+        inputData: 5
+      }
+
+      const result = await executeConditionNode(context)
+
+      expect(result.success).toBe(true)
+      expect(result.outputData.result).toBe(true)
+    })
+
+    it('should evaluate conditionRules with fixed value (not equal)', async () => {
+      const context: NodeExecutionContext = {
+        nodeId: 'test-condition-rules-4',
+        nodeType: 'condition-logic',
+        nodeText: '条件判断',
+        properties: {
+          conditionRules: [
+            {
+              id: 'rule-1',
+              operator: ConditionOperator.NE,
+              targetType: 'fixed',
+              fixedValue: 5
+            }
+          ]
+        },
+        inputData: 3
+      }
+
+      const result = await executeConditionNode(context)
+
+      expect(result.success).toBe(true)
+      expect(result.outputData.result).toBe(true)
+    })
+
+    it('should evaluate conditionRules with fixed value (greater than or equal)', async () => {
+      const context: NodeExecutionContext = {
+        nodeId: 'test-condition-rules-5',
+        nodeType: 'condition-logic',
+        nodeText: '条件判断',
+        properties: {
+          conditionRules: [
+            {
+              id: 'rule-1',
+              operator: ConditionOperator.GTE,
+              targetType: 'fixed',
+              fixedValue: 5
+            }
+          ]
+        },
+        inputData: 5
+      }
+
+      const result = await executeConditionNode(context)
+
+      expect(result.success).toBe(true)
+      expect(result.outputData.result).toBe(true)
+    })
+
+    it('should evaluate conditionRules with fixed value (less than or equal)', async () => {
+      const context: NodeExecutionContext = {
+        nodeId: 'test-condition-rules-6',
+        nodeType: 'condition-logic',
+        nodeText: '条件判断',
+        properties: {
+          conditionRules: [
+            {
+              id: 'rule-1',
+              operator: ConditionOperator.LTE,
+              targetType: 'fixed',
+              fixedValue: 5
+            }
+          ]
+        },
+        inputData: 5
+      }
+
+      const result = await executeConditionNode(context)
+
+      expect(result.success).toBe(true)
+      expect(result.outputData.result).toBe(true)
+    })
+
+    it('should return false when conditionRules not satisfied', async () => {
+      const context: NodeExecutionContext = {
+        nodeId: 'test-condition-rules-7',
+        nodeType: 'condition-logic',
+        nodeText: '条件判断',
+        properties: {
+          conditionRules: [
+            {
+              id: 'rule-1',
+              operator: ConditionOperator.GT,
+              targetType: 'fixed',
+              fixedValue: 10
+            }
+          ]
+        },
+        inputData: 5
+      }
+
+      const result = await executeConditionNode(context)
+
+      expect(result.success).toBe(true)
+      expect(result.outputData.result).toBe(false)
+    })
+
+    it('should evaluate multiple conditionRules with AND logic', async () => {
+      const context: NodeExecutionContext = {
+        nodeId: 'test-condition-rules-8',
+        nodeType: 'condition-logic',
+        nodeText: '条件判断',
+        properties: {
+          conditionRules: [
+            {
+              id: 'rule-1',
+              operator: ConditionOperator.GT,
+              targetType: 'fixed',
+              fixedValue: 1
+            },
+            {
+              id: 'rule-2',
+              operator: ConditionOperator.LT,
+              targetType: 'fixed',
+              fixedValue: 10
+            }
+          ]
+        },
+        inputData: 5
+      }
+
+      const result = await executeConditionNode(context)
+
+      expect(result.success).toBe(true)
+      expect(result.outputData.result).toBe(true)
+    })
+
+    it('should return false when any conditionRule fails', async () => {
+      const context: NodeExecutionContext = {
+        nodeId: 'test-condition-rules-9',
+        nodeType: 'condition-logic',
+        nodeText: '条件判断',
+        properties: {
+          conditionRules: [
+            {
+              id: 'rule-1',
+              operator: ConditionOperator.GT,
+              targetType: 'fixed',
+              fixedValue: 1
+            },
+            {
+              id: 'rule-2',
+              operator: ConditionOperator.LT,
+              targetType: 'fixed',
+              fixedValue: 3
+            }
+          ]
+        },
+        inputData: 5
+      }
+
+      const result = await executeConditionNode(context)
+
+      expect(result.success).toBe(true)
+      expect(result.outputData.result).toBe(false)
+    })
+
+    it('should evaluate conditionRules with sourceNodeId', async () => {
+      mockExecutionStore.getNodeOutput.mockReturnValue({ value: 15 })
+
+      const context: NodeExecutionContext = {
+        nodeId: 'test-condition-rules-10',
+        nodeType: 'condition-logic',
+        nodeText: '条件判断',
+        properties: {
+          conditionRules: [
+            {
+              id: 'rule-1',
+              sourceNodeId: 'upstream-node-1',
+              sourceFieldPath: 'value',
+              operator: ConditionOperator.GT,
+              targetType: 'fixed',
+              fixedValue: 10
+            }
+          ]
+        },
+        inputData: {}
+      }
+
+      const result = await executeConditionNode(context)
+
+      expect(result.success).toBe(true)
+      expect(result.outputData.result).toBe(true)
+      expect(mockExecutionStore.getNodeOutput).toHaveBeenCalledWith('upstream-node-1')
+    })
+
+    it('should evaluate conditionRules with targetNodeId', async () => {
+      mockExecutionStore.getNodeOutput.mockImplementation((nodeId: string) => {
+        if (nodeId === 'source-node') return { value: 20 }
+        if (nodeId === 'target-node') return { value: 10 }
+        return undefined
+      })
+
+      const context: NodeExecutionContext = {
+        nodeId: 'test-condition-rules-11',
+        nodeType: 'condition-logic',
+        nodeText: '条件判断',
+        properties: {
+          conditionRules: [
+            {
+              id: 'rule-1',
+              sourceNodeId: 'source-node',
+              sourceFieldPath: 'value',
+              operator: ConditionOperator.GT,
+              targetType: 'node',
+              targetNodeId: 'target-node',
+              targetFieldPath: 'value'
+            }
+          ]
+        },
+        inputData: {}
+      }
+
+      const result = await executeConditionNode(context)
+
+      expect(result.success).toBe(true)
+      expect(result.outputData.result).toBe(true)
+    })
+
+    it('should handle missing source node output gracefully', async () => {
+      mockExecutionStore.getNodeOutput.mockReturnValue(undefined)
+
+      const context: NodeExecutionContext = {
+        nodeId: 'test-condition-rules-12',
+        nodeType: 'condition-logic',
+        nodeText: '条件判断',
+        properties: {
+          conditionRules: [
+            {
+              id: 'rule-1',
+              sourceNodeId: 'non-existent-node',
+              operator: ConditionOperator.GT,
+              targetType: 'fixed',
+              fixedValue: 10
+            }
+          ]
+        },
+        inputData: {}
+      }
+
+      const result = await executeConditionNode(context)
+
+      expect(result.success).toBe(true)
+      expect(result.outputData.result).toBe(false)
+    })
+
+    it('should handle string fixedValue that can be converted to number', async () => {
+      const context: NodeExecutionContext = {
+        nodeId: 'test-condition-rules-13',
+        nodeType: 'condition-logic',
+        nodeText: '条件判断',
+        properties: {
+          conditionRules: [
+            {
+              id: 'rule-1',
+              operator: ConditionOperator.GT,
+              targetType: 'fixed',
+              fixedValue: '10'
+            }
+          ]
+        },
+        inputData: 15
+      }
+
+      const result = await executeConditionNode(context)
+
+      expect(result.success).toBe(true)
+      expect(result.outputData.result).toBe(true)
+    })
+
+    it('should prefer conditionRules over condition string when both exist', async () => {
+      const context: NodeExecutionContext = {
+        nodeId: 'test-condition-rules-14',
+        nodeType: 'condition-logic',
+        nodeText: '条件判断',
+        properties: {
+          condition: 'msg.payload > 100',
+          conditionRules: [
+            {
+              id: 'rule-1',
+              operator: ConditionOperator.GT,
+              targetType: 'fixed',
+              fixedValue: 1
+            }
+          ]
+        },
+        inputData: 5
+      }
+
+      const result = await executeConditionNode(context)
+
+      expect(result.success).toBe(true)
+      expect(result.outputData.result).toBe(true)
+      expect(result.outputData.condition).toBe('1 条规则')
+    })
+  })
+})

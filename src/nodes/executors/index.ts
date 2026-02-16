@@ -1,5 +1,6 @@
 import { useLogStore } from '@/stores/log'
-import { DataType } from '@/types/model/node'
+import { DataType, ConditionOperator, type ConditionRule } from '@/types/model/node'
+import { useExecutionStore } from '@/stores/execution'
 
 export interface NodeExecutionContext {
   nodeId: string
@@ -34,6 +35,82 @@ const createResult = (success: boolean, outputData: any, logs: Array<{ level: 'i
 
 const getLogStore = () => {
   return useLogStore()
+}
+
+const getExecutionStore = () => {
+  return useExecutionStore()
+}
+
+const getNestedValue = (obj: any, path: string): any => {
+  if (!path) return obj
+  const keys = path.split('.')
+  let result = obj
+  for (const key of keys) {
+    if (result === null || result === undefined) return undefined
+    result = result[key]
+  }
+  return result
+}
+
+const compareValues = (sourceValue: any, targetValue: any, operator: ConditionOperator): boolean => {
+  const sourceNum = Number(sourceValue)
+  const targetNum = Number(targetValue)
+  
+  switch (operator) {
+    case ConditionOperator.GT:
+      return sourceNum > targetNum
+    case ConditionOperator.LT:
+      return sourceNum < targetNum
+    case ConditionOperator.EQ:
+      return sourceValue == targetValue
+    case ConditionOperator.NE:
+      return sourceValue != targetValue
+    case ConditionOperator.GTE:
+      return sourceNum >= targetNum
+    case ConditionOperator.LTE:
+      return sourceNum <= targetNum
+    default:
+      return false
+  }
+}
+
+const evaluateConditionRule = (
+  rule: ConditionRule,
+  executionStore: ReturnType<typeof useExecutionStore>,
+  inputData: any
+): { result: boolean; error?: string } => {
+  let sourceValue: any
+  let targetValue: any
+  
+  if (rule.sourceNodeId) {
+    const nodeOutput = executionStore.getNodeOutput(rule.sourceNodeId)
+    if (nodeOutput === undefined) {
+      return { result: false, error: `无法获取节点 ${rule.sourceNodeId} 的输出` }
+    }
+    sourceValue = rule.sourceFieldPath 
+      ? getNestedValue(nodeOutput, rule.sourceFieldPath)
+      : nodeOutput
+  } else {
+    sourceValue = inputData
+  }
+  
+  if (rule.targetType === 'fixed') {
+    targetValue = rule.fixedValue
+    if (typeof targetValue === 'string' && !isNaN(Number(targetValue))) {
+      targetValue = Number(targetValue)
+    }
+  } else if (rule.targetNodeId) {
+    const nodeOutput = executionStore.getNodeOutput(rule.targetNodeId)
+    if (nodeOutput === undefined) {
+      return { result: false, error: `无法获取节点 ${rule.targetNodeId} 的输出` }
+    }
+    targetValue = rule.targetFieldPath
+      ? getNestedValue(nodeOutput, rule.targetFieldPath)
+      : nodeOutput
+  }
+  
+  const result = compareValues(sourceValue, targetValue, rule.operator)
+  return { result }
 }
 
 export const executeStartNode: NodeExecutor = async context => {
@@ -682,21 +759,43 @@ export const executeConvertNode: NodeExecutor = async context => {
 export const executeConditionNode: NodeExecutor = async context => {
   const logs: NodeExecutionResult['logs'] = []
   const logStore = getLogStore()
-  const { condition = 'msg.payload', trueOutput, falseOutput } = context.properties
+  const executionStore = getExecutionStore()
+  const { condition = 'msg.payload', conditionRules, trueOutput, falseOutput } = context.properties
   const startTime = new Date()
-
-  const msg = {
-    payload: context.inputData
-  }
 
   let result: boolean
   let executionStatus: 'completed' | 'error' = 'completed'
   let errorMessage: string | undefined
+  let conditionDescription: string
 
   try {
-    const evalCondition = condition.replace(/msg\.payload/g, 'msg.payload')
-    const func = new Function('msg', `return ${evalCondition}`)
-    result = Boolean(func(msg))
+    if (conditionRules && Array.isArray(conditionRules) && conditionRules.length > 0) {
+      conditionDescription = `${conditionRules.length} 条规则`
+      let allResults: boolean[] = []
+      
+      for (const rule of conditionRules as ConditionRule[]) {
+        const evalResult = evaluateConditionRule(rule, executionStore, context.inputData)
+        if (evalResult.error) {
+          logs.push({ level: 'warning', message: evalResult.error })
+        }
+        allResults.push(evalResult.result)
+      }
+      
+      result = allResults.every(r => r === true)
+      
+      logs.push({ 
+        level: 'debug', 
+        message: `条件规则评估: ${allResults.map((r, i) => `规则${i+1}=${r}`).join(', ')} => 最终结果=${result}` 
+      })
+    } else {
+      conditionDescription = condition
+      const msg = {
+        payload: context.inputData
+      }
+      const evalCondition = condition.replace(/msg\.payload/g, 'msg.payload')
+      const func = new Function('msg', `return ${evalCondition}`)
+      result = Boolean(func(msg))
+    }
   } catch (error) {
     executionStatus = 'error'
     errorMessage = String(error instanceof Error ? error.message : error)
@@ -704,7 +803,7 @@ export const executeConditionNode: NodeExecutor = async context => {
     const nodeText = getNodeText(context)
     const inputType = typeof context.inputData
 
-    const message = `条件判断节点 ${nodeText}: 执行错误 (${duration}ms) | 条件: "${condition}" | 错误: ${errorMessage} | 入参类型: ${inputType}`
+    const message = `条件判断节点 ${nodeText}: 执行错误 (${duration}ms) | 条件: "${conditionDescription || condition}" | 错误: ${errorMessage} | 入参类型: ${inputType}`
     const details = {
       nodeId: context.nodeId,
       nodeType: context.nodeType,
@@ -717,6 +816,7 @@ export const executeConditionNode: NodeExecutor = async context => {
       outputType: typeof context.inputData,
       config: {
         condition,
+        conditionRules,
         trueOutput,
         falseOutput
       },
@@ -734,7 +834,7 @@ export const executeConditionNode: NodeExecutor = async context => {
   const inputType = typeof context.inputData
   const outputType = 'object'
 
-  const message = `条件判断节点 ${nodeText}: 执行成功 (${duration}ms) | 条件: "${condition}" | 结果: ${result} | 入参类型: ${inputType} | 出参类型: ${outputType}`
+  const message = `条件判断节点 ${nodeText}: 执行成功 (${duration}ms) | 条件: "${conditionDescription || condition}" | 结果: ${result} | 入参类型: ${inputType} | 出参类型: ${outputType}`
   const details = {
     nodeId: context.nodeId,
     nodeType: context.nodeType,
@@ -742,11 +842,12 @@ export const executeConditionNode: NodeExecutor = async context => {
     startTime: startTime.toISOString(),
     duration,
     inputData: context.inputData,
-    outputData: { condition, result, payload: context.inputData },
+    outputData: { condition: conditionDescription || condition, result, payload: context.inputData },
     inputType,
     outputType,
     config: {
       condition,
+      conditionRules,
       trueOutput,
       falseOutput
     },
@@ -756,7 +857,7 @@ export const executeConditionNode: NodeExecutor = async context => {
   logs.push({ level: 'info', message })
   logStore.info(message, details)
 
-  return createResult(true, { condition, result, payload: context.inputData }, logs)
+  return createResult(true, { condition: conditionDescription || condition, result, payload: context.inputData }, logs)
 }
 
 export const executeSwitchNode: NodeExecutor = async context => {
