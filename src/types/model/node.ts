@@ -45,3 +45,25 @@ export interface InputVariable {
   value?: any
   children?: InputVariable[]
 }
+
+export enum ConditionOperator {
+  GT = '>',
+  LT = '<',
+  EQ = '==',
+  NE = '!=',
+  GTE = '>=',
+  LTE = '<='
+}
+
+export type TargetType = 'node' | 'fixed'
+
+export interface ConditionRule {
+  id: string
+  sourceNodeId?: string
+  sourceFieldPath?: string
+  operator: ConditionOperator
+  targetType: TargetType
+  targetNodeId?: string
+  targetFieldPath?: string
+  fixedValue?: any
+}

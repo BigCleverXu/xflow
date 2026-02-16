@@ -18,8 +18,7 @@ class ConditionLogicNodeModel extends BaseNodeModel {
 
   getDefaultProperties(): Record<string, any> {
     return {
-      condition: 'msg.payload',
-      output: 'boolean'
+      conditionRules: []
     }
   }
 

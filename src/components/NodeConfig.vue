@@ -9,11 +9,12 @@
   import { Sheet, SheetClose, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
   import { MonacoEditor, type SupportedLanguage } from '@/components/ui/monaco-editor'
   import { AlertTriangle, X } from 'lucide-vue-next'
-  import { DataType, type InputVariable, type OutputProperty } from '@/types/model/node'
+  import { DataType, type InputVariable, type OutputProperty, type ConditionRule } from '@/types/model/node'
   import { toast } from 'vue-sonner'
   import InputVariablesEditor from '@/components/InputVariablesEditor.vue'
   import OutputPropertiesEditor from '@/components/OutputPropertiesEditor.vue'
   import InputFieldSelector from '@/components/InputFieldSelector.vue'
+  import ConditionRuleEditor from '@/components/ConditionRuleEditor.vue'
   import { isTypeCompatible, getDataTypeLabel as getTypeLabel } from '@/utils/typeUtils'
 
   interface NodeConfigProps {
@@ -57,6 +58,7 @@
   const inputVariables = ref<InputVariable[]>([])
   const outputProperties = ref<OutputProperty[]>([])
   const nodeInputVariables = ref<InputVariable[]>([])
+  const conditionRules = ref<ConditionRule[]>([])
 
   const getPreviousNodes = (): PreviousNode[] => {
     if (!props.lf || !props.node) return []
@@ -183,6 +185,7 @@
 
   const isStartNode = computed(() => props.node?.type === 'start-node')
   const isEndNode = computed(() => props.node?.type === 'end-node')
+  const isConditionNode = computed(() => props.node?.type === 'condition-logic')
   const hasInputAnchor = computed(() => !isStartNode.value)
   const hasOutputAnchor = computed(() => !isEndNode.value && !isStartNode.value)
 
@@ -201,6 +204,7 @@
         inputVariables.value = newNode.properties?.inputVariables || []
         outputProperties.value = newNode.properties?.outputProperties || []
         nodeInputVariables.value = newNode.properties?.nodeInputVariables || []
+        conditionRules.value = newNode.properties?.conditionRules || []
       }
     },
     { deep: true, immediate: true }
@@ -312,7 +316,8 @@
           inputSource: selectedInputSource.value,
           inputVariables: inputVariables.value,
           outputProperties: outputProperties.value,
-          nodeInputVariables: nodeInputVariables.value
+          nodeInputVariables: nodeInputVariables.value,
+          conditionRules: conditionRules.value
         }
 
         const updatedNode = {
@@ -449,13 +454,13 @@
           </div>
 
           <!-- 输入字段选择器 -->
-          <div v-if="hasInputAnchor" class="bg-white p-4 rounded-lg shadow-sm border border-gray-100 transition-all duration-200 hover:shadow-md">
+          <div v-if="hasInputAnchor && !isConditionNode" class="bg-white p-4 rounded-lg shadow-sm border border-gray-100 transition-all duration-200 hover:shadow-md">
             <h4 class="text-sm font-medium mb-3">输入字段</h4>
             <InputFieldSelector v-model="nodeInputVariables" :lf="lf" :node-id="node?.id" />
           </div>
 
           <!-- 输出配置 -->
-          <div v-if="hasOutputAnchor" class="bg-white p-4 rounded-lg shadow-sm border border-gray-100 transition-all duration-200 hover:shadow-md">
+          <div v-if="hasOutputAnchor && !isConditionNode" class="bg-white p-4 rounded-lg shadow-sm border border-gray-100 transition-all duration-200 hover:shadow-md">
             <h4 class="text-sm font-medium mb-3">输出配置</h4>
             <div class="space-y-4">
               <div class="space-y-2">
@@ -487,8 +492,13 @@
             <InputVariablesEditor v-model="inputVariables" />
           </div>
 
+          <!-- 条件规则编辑器 -->
+          <div v-if="isConditionNode" class="bg-white p-4 rounded-lg shadow-sm border border-gray-100 transition-all duration-200 hover:shadow-md">
+            <ConditionRuleEditor v-model="conditionRules" :lf="lf" :node-id="node?.id" />
+          </div>
+
           <!-- 节点配置 -->
-          <div class="bg-white p-4 rounded-lg shadow-sm border border-gray-100 transition-all duration-200 hover:shadow-md">
+          <div v-if="!isConditionNode" class="bg-white p-4 rounded-lg shadow-sm border border-gray-100 transition-all duration-200 hover:shadow-md">
             <h4 class="text-sm font-medium mb-3">节点配置</h4>
             <div class="space-y-4">
               <div 
