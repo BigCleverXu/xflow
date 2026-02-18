@@ -1,7 +1,6 @@
-import { describe, it, beforeAll, afterAll } from 'vitest'
+import { describe, it, beforeAll, afterAll, expect } from 'vitest'
 import { performanceMonitor } from '../src/utils/performanceMonitor'
 import { AsyncTaskRunner } from '../src/utils/asyncTask'
-import { BaseNodeModel, StartNodeModel, EndNodeModel } from '../src/nodes/base'
 
 describe('性能基准测试', () => {
   beforeAll(() => {
@@ -15,54 +14,64 @@ describe('性能基准测试', () => {
   })
 
   it('测试异步任务执行性能', async () => {
-    performanceMonitor.startOperation('async-task-benchmark')
-
-    // 测试单个异步任务
     const singleTaskStart = performance.now()
     await AsyncTaskRunner.run(() => Promise.resolve('success'))
     const singleTaskDuration = performance.now() - singleTaskStart
-    performanceMonitor.addMetric('single-async-task', singleTaskDuration)
 
-    // 测试并行任务
+    performanceMonitor.startOperation('async-task-benchmark')
+    performanceMonitor.endOperation('async-task-benchmark', {
+      'single-async-task': `${singleTaskDuration.toFixed(2)}ms`
+    })
+
     const parallelTasks = Array.from({ length: 10 }, (_, i) => 
       () => Promise.resolve(`task-${i}`)
     )
     const parallelStart = performance.now()
-    await AsyncTaskRunner.runParallel(parallelTasks)
+    await AsyncTaskRunner.runAll(parallelTasks)
     const parallelDuration = performance.now() - parallelStart
-    performanceMonitor.addMetric('parallel-async-tasks', parallelDuration)
 
-    // 测试串行任务
+    performanceMonitor.startOperation('parallel-tasks')
+    performanceMonitor.endOperation('parallel-tasks', {
+      'parallel-async-tasks': `${parallelDuration.toFixed(2)}ms`
+    })
+
     const serialTasks = Array.from({ length: 10 }, (_, i) => 
       () => Promise.resolve(`task-${i}`)
     )
     const serialStart = performance.now()
     await AsyncTaskRunner.runSerial(serialTasks)
     const serialDuration = performance.now() - serialStart
-    performanceMonitor.addMetric('serial-async-tasks', serialDuration)
 
-    performanceMonitor.endOperation('async-task-benchmark')
+    performanceMonitor.startOperation('serial-tasks')
+    performanceMonitor.endOperation('serial-tasks', {
+      'serial-async-tasks': `${serialDuration.toFixed(2)}ms`
+    })
+
+    expect(singleTaskDuration).toBeLessThan(100)
+    expect(parallelDuration).toBeLessThan(1000)
   })
 
   it('测试循环性能', async () => {
     performanceMonitor.startOperation('loop-benchmark')
 
-    // 测试 10000 次循环
     const loopStart = performance.now()
     let sum = 0
     for (let i = 0; i < 10000; i++) {
       sum += i
     }
     const loopDuration = performance.now() - loopStart
-    performanceMonitor.addMetric('10000-loops', loopDuration)
 
-    performanceMonitor.endOperation('loop-benchmark')
+    performanceMonitor.endOperation('loop-benchmark', {
+      '10000-loops': `${loopDuration.toFixed(2)}ms`,
+      result: sum
+    })
+
+    expect(loopDuration).toBeLessThan(10)
   })
 
   it('测试对象创建性能', async () => {
     performanceMonitor.startOperation('object-creation-benchmark')
 
-    // 测试创建 1000 个对象
     const objectStart = performance.now()
     const objects = []
     for (let i = 0; i < 1000; i++) {
@@ -80,53 +89,58 @@ describe('性能基准测试', () => {
       })
     }
     const objectDuration = performance.now() - objectStart
-    performanceMonitor.addMetric('1000-objects-creation', objectDuration)
 
-    performanceMonitor.endOperation('object-creation-benchmark')
+    performanceMonitor.endOperation('object-creation-benchmark', {
+      '1000-objects-creation': `${objectDuration.toFixed(2)}ms`,
+      createdCount: objects.length
+    })
+
+    expect(objectDuration).toBeLessThan(100)
+    expect(objects.length).toBe(1000)
   })
 
-  it('测试节点模型创建性能', async () => {
-    performanceMonitor.startOperation('node-creation-benchmark')
-
-    // 测试创建 100 个节点模型
-    const nodeStart = performance.now()
-    const nodes = []
+  it('测试节点执行记录性能', async () => {
+    const recordStart = performance.now()
+    
     for (let i = 0; i < 100; i++) {
-      if (i === 0) {
-        nodes.push(new StartNodeModel({
-          id: `start-${i}`,
-          type: 'start',
-          properties: {
-            name: '开始节点',
-            inputs: []
-          }
-        }))
-      } else if (i === 99) {
-        nodes.push(new EndNodeModel({
-          id: `end-${i}`,
-          type: 'end',
-          properties: {
-            name: '结束节点',
-            outputs: []
-          }
-        }))
-      } else {
-        nodes.push(new BaseNodeModel({
-          id: `node-${i}`,
-          type: 'process',
-          properties: {
-            name: `处理节点-${i}`,
-            inputs: [],
-            outputs: []
-          }
-        }))
-      }
+      performanceMonitor.recordNodeExecution(
+        `node-${i}`,
+        i % 3 === 0 ? 'start' : i % 3 === 1 ? 'process' : 'end',
+        Math.random() * 10,
+        100,
+        200
+      )
     }
-    const nodeDuration = performance.now() - nodeStart
-    performanceMonitor.addMetric('100-nodes-creation', nodeDuration)
+    
+    const recordDuration = performance.now() - recordStart
 
-    performanceMonitor.endOperation('node-creation-benchmark')
+    performanceMonitor.startOperation('node-record-benchmark')
+    performanceMonitor.endOperation('node-record-benchmark', {
+      '100-node-records': `${recordDuration.toFixed(2)}ms`
+    })
+
+    const data = performanceMonitor.getData()
+    expect(data.nodeExecutions.length).toBe(100)
+    expect(recordDuration).toBeLessThan(50)
   })
 
-
+  it('测试性能监控数据获取', async () => {
+    performanceMonitor.clear()
+    
+    performanceMonitor.startOperation('test-op')
+    
+    performanceMonitor.recordNodeExecution('test-node-1', 'test-type', 5.5, 10, 20)
+    performanceMonitor.recordNodeExecution('test-node-2', 'test-type', 3.2, 5)
+    
+    const data = performanceMonitor.getData()
+    
+    expect(data.nodeExecutions.length).toBe(2)
+    expect(data.nodeExecutions[0].nodeId).toBe('test-node-1')
+    expect(data.nodeExecutions[0].nodeType).toBe('test-type')
+    expect(data.nodeExecutions[0].duration).toBe(5.5)
+    expect(data.nodeExecutions[0].inputSize).toBe(10)
+    expect(data.nodeExecutions[0].outputSize).toBe(20)
+    
+    performanceMonitor.endOperation('test-op')
+  })
 })

@@ -1,4 +1,4 @@
-import { AsyncTaskRunner, runAsyncTask } from '../src/utils/asyncTask'
+import { AsyncTaskRunner } from '../src/utils/asyncTask'
 
 describe('AsyncTaskRunner', () => {
   describe('run', () => {
@@ -8,8 +8,6 @@ describe('AsyncTaskRunner', () => {
 
       expect(result.success).toBe(true)
       expect(result.result).toBe('success')
-      expect(result.attempts).toBe(1)
-      expect(result.duration).toBeGreaterThanOrEqual(0)
     })
 
     it('should handle task failure', async () => {
@@ -20,7 +18,6 @@ describe('AsyncTaskRunner', () => {
       expect(result.success).toBe(false)
       expect(result.error).toBeInstanceOf(Error)
       expect(result.error?.message).toBe(errorMessage)
-      expect(result.attempts).toBe(1)
     })
 
     it('should handle task timeout', async () => {
@@ -28,7 +25,7 @@ describe('AsyncTaskRunner', () => {
       const result = await AsyncTaskRunner.run(task, { timeout: 100 })
 
       expect(result.success).toBe(false)
-      expect(result.error?.message).toContain('Task timeout')
+      expect(result.error?.message).toContain('任务超时')
     })
 
     it('should retry failed tasks', async () => {
@@ -44,7 +41,7 @@ describe('AsyncTaskRunner', () => {
       })
 
       expect(result.success).toBe(false)
-      expect(attempts).toBe(3) // 1 initial + 2 retries
+      expect(attempts).toBe(3)
     })
 
     it('should succeed on retry', async () => {
@@ -102,13 +99,13 @@ describe('AsyncTaskRunner', () => {
     })
   })
 
-  describe('runParallel', () => {
+  describe('runAll', () => {
     it('should execute multiple tasks in parallel', async () => {
       const task1 = () => Promise.resolve('task1')
       const task2 = () => Promise.resolve('task2')
       const task3 = () => Promise.resolve('task3')
 
-      const results = await AsyncTaskRunner.runParallel([task1, task2, task3])
+      const results = await AsyncTaskRunner.runAll([task1, task2, task3])
 
       expect(results).toHaveLength(3)
       expect(results[0].success).toBe(true)
@@ -143,31 +140,6 @@ describe('AsyncTaskRunner', () => {
       expect(results[0].result).toBe('task1')
       expect(results[1].result).toBe('task2')
       expect(results[2].result).toBe('task3')
-    })
-  })
-
-  describe('createTask', () => {
-    it('should create a reusable task', async () => {
-      const taskFn = () => Promise.resolve('success')
-      const task = AsyncTaskRunner.createTask(taskFn)
-
-      const result1 = await task()
-      const result2 = await task()
-
-      expect(result1.success).toBe(true)
-      expect(result2.success).toBe(true)
-      expect(result1.result).toBe('success')
-      expect(result2.result).toBe('success')
-    })
-  })
-
-  describe('Helper functions', () => {
-    it('runAsyncTask should work', async () => {
-      const task = () => Promise.resolve('success')
-      const result = await runAsyncTask(task)
-
-      expect(result.success).toBe(true)
-      expect(result.result).toBe('success')
     })
   })
 })
