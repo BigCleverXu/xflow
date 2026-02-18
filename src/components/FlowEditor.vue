@@ -105,13 +105,27 @@
 
   const filteredCategories = computed(() => {
     const keyword = debouncedSearchKeyword.value.toLowerCase().trim()
+    const hiddenNodeTypes = ['start-node', 'end-node']
+
+    const filterNodes = (nodes: any[]) => {
+      return nodes.filter(node => !hiddenNodeTypes.includes(node.type))
+    }
+
     if (!keyword) {
       return allCategories.value
+        .map(category => ({
+          ...category,
+          nodes: filterNodes(category.nodes)
+        }))
+        .filter(category => category.nodes.length > 0)
     }
 
     return allCategories.value
       .map(category => {
-        const filteredNodes = category.nodes.filter(node => node.type.toLowerCase().includes(keyword) || (node.description && node.description.toLowerCase().includes(keyword)))
+        const filteredNodes = category.nodes.filter(node => 
+          !hiddenNodeTypes.includes(node.type) &&
+          (node.type.toLowerCase().includes(keyword) || (node.description && node.description.toLowerCase().includes(keyword)))
+        )
         return {
           ...category,
           nodes: filteredNodes
