@@ -284,8 +284,30 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
 
     let executionResult: NodeExecutionResult | null = null
 
+    let nodeTimeout = nodeData.properties?.timeout || 30000
+    
+    if (nodeData.type === 'delay-logic') {
+      const delayTimeout = nodeData.properties?.timeout || 1000
+      const units = nodeData.properties?.units || 'milliseconds'
+      let delayMs: number
+      
+      switch (units) {
+        case 'seconds':
+          delayMs = delayTimeout * 1000
+          break
+        case 'minutes':
+          delayMs = delayTimeout * 60000
+          break
+        case 'milliseconds':
+        default:
+          delayMs = delayTimeout
+      }
+      
+      nodeTimeout = Math.max(delayMs + 5000, 10000)
+    }
+
     const taskOptions: AsyncTaskOptions<NodeExecutionResult> = {
-      timeout: nodeData.properties?.timeout || 30000,
+      timeout: nodeTimeout,
       retries: nodeData.properties?.retries || 0,
       retryDelay: nodeData.properties?.retryDelay || 1000,
       onError: (err, attempt) => {

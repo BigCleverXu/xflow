@@ -951,17 +951,35 @@ export const executeSwitchNode: NodeExecutor = async context => {
 export const executeDelayNode: NodeExecutor = async context => {
   const logs: NodeExecutionResult['logs'] = []
   const logStore = getLogStore()
-  const { timeout = 1000 } = context.properties
+  const { timeout = 1000, units = 'milliseconds' } = context.properties
   const startTime = new Date()
 
-  await new Promise(resolve => setTimeout(resolve, timeout))
+  let delayMs: number
+  let unitLabel: string
+  
+  switch (units) {
+    case 'seconds':
+      delayMs = timeout * 1000
+      unitLabel = '秒'
+      break
+    case 'minutes':
+      delayMs = timeout * 60000
+      unitLabel = '分钟'
+      break
+    case 'milliseconds':
+    default:
+      delayMs = timeout
+      unitLabel = '毫秒'
+  }
+
+  await new Promise(resolve => setTimeout(resolve, delayMs))
 
   const duration = new Date().getTime() - startTime.getTime()
   const nodeText = getNodeText(context)
   const inputType = typeof context.inputData
   const outputType = typeof context.inputData
 
-  const message = `延迟节点 ${nodeText}: 执行成功 (${duration}ms) | 延迟时间: ${timeout}ms | 入参类型: ${inputType} | 出参类型: ${outputType}`
+  const message = `延迟节点 ${nodeText}: 执行成功 (${duration}ms) | 延迟时间: ${timeout}${unitLabel} (${delayMs}ms) | 入参类型: ${inputType} | 出参类型: ${outputType}`
   const details = {
     nodeId: context.nodeId,
     nodeType: context.nodeType,
@@ -973,7 +991,9 @@ export const executeDelayNode: NodeExecutor = async context => {
     inputType,
     outputType,
     config: {
-      timeout
+      timeout,
+      units,
+      delayMs
     }
   }
 
