@@ -1,4 +1,0 @@
-- [x] asyncTask.test.ts 所有测试通过
-- [x] performance.test.ts 所有测试通过
-- [x] PortManagement.test.ts 所有测试通过
-- [x] 运行 `pnpm run test:run` 显示 0 个失败测试
