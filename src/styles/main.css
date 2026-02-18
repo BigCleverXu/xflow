@@ -200,3 +200,29 @@ a:hover {
 .lf-bezier-adjust {
   display: none !important;
 }
+
+/* Edge hover cursor - show grab cursor */
+.lf-edge:hover {
+  cursor: grab;
+}
+
+.lf-edge:hover path {
+  cursor: grab;
+}
+
+/* Always show anchor points */
+.lf-node-anchor-hover {
+  visibility: visible !important;
+}
+
+.lf-edge:hover path {
+  stroke: #1890ff !important;
+  stroke-width: 4px !important;
+  filter: drop-shadow(0 0 4px rgba(24, 144, 255, 0.3));
+}
+
+.lf-edge:hover .lf-edge-arrow {
+  fill: #1890ff !important;
+  transform: scale(1.2);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}

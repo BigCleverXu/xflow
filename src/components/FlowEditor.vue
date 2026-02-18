@@ -19,13 +19,13 @@
   import { DataType } from '@/types/model/node'
   import { computed, ref, shallowRef, onMounted, onBeforeUnmount, watchEffect } from 'vue'
 
-const throttle = <T extends (...args: any[]) => any>(fn: T, delay: number): ((...args: Parameters<T>) => void) => {
-  let timeoutId: ReturnType<typeof setTimeout> | null = null
-  return (...args: Parameters<T>) => {
-    if (timeoutId) clearTimeout(timeoutId)
-    timeoutId = setTimeout(() => fn(...args), delay)
+  const throttle = <T extends (...args: any[]) => any>(fn: T, delay: number): ((...args: Parameters<T>) => void) => {
+    let timeoutId: ReturnType<typeof setTimeout> | null = null
+    return (...args: Parameters<T>) => {
+      if (timeoutId) clearTimeout(timeoutId)
+      timeoutId = setTimeout(() => fn(...args), delay)
+    }
   }
-}
 
   const emit = defineEmits<{
     'flow-save': [data: any]
@@ -136,10 +136,7 @@ const throttle = <T extends (...args: any[]) => any>(fn: T, delay: number): ((..
 
     return allCategories.value
       .map(category => {
-        const filteredNodes = category.nodes.filter(node => 
-          node.type.toLowerCase().includes(keyword) ||
-          (node.description && node.description.toLowerCase().includes(keyword))
-        )
+        const filteredNodes = category.nodes.filter(node => node.type.toLowerCase().includes(keyword) || (node.description && node.description.toLowerCase().includes(keyword)))
         return {
           ...category,
           nodes: filteredNodes
@@ -159,7 +156,7 @@ const throttle = <T extends (...args: any[]) => any>(fn: T, delay: number): ((..
     if (node && node.description) {
       return node.description
     }
-    
+
     // 类型转换为中文标签
     const labelMap: Record<string, string> = {
       'http-input': 'HTTP输入',
@@ -230,7 +227,7 @@ const throttle = <T extends (...args: any[]) => any>(fn: T, delay: number): ((..
           textWidth: 100
         },
         bezier: {
-          strokeWidth: 2,
+          strokeWidth: 3,
           stroke: '#999999',
           strokeDasharray: '',
           hoverStroke: '#1890ff',
@@ -597,27 +594,18 @@ const throttle = <T extends (...args: any[]) => any>(fn: T, delay: number): ((..
     <div class="flex flex-1 overflow-hidden">
       <div class="w-64 bg-white border-r border-gray-200 flex flex-col flex-shrink-0">
         <div class="p-4 font-semibold text-sm text-gray-800 border-b border-gray-200 bg-gray-50">节点库</div>
-        
+
         <!-- 搜索框 -->
         <div class="p-3 border-b border-gray-200">
           <div class="relative">
             <Search class="absolute left-2.5 top-2.5 h-4 w-4 text-gray-500" />
-            <Input
-              v-model="searchKeyword"
-              placeholder="搜索节点..."
-              class="pl-9 h-8 text-xs w-full"
-            />
+            <Input v-model="searchKeyword" placeholder="搜索节点..." class="pl-9 h-8 text-xs w-full" />
           </div>
         </div>
-        
+
         <div class="flex-1 overflow-y-auto">
           <Accordion type="multiple" collapsible class="w-full">
-            <AccordionItem 
-              v-for="category in filteredCategories" 
-              :key="category.id" 
-              :value="category.id" 
-              class="border-b border-gray-100 last:border-b-0"
-            >
+            <AccordionItem v-for="category in filteredCategories" :key="category.id" :value="category.id" class="border-b border-gray-100 last:border-b-0">
               <AccordionTrigger class="text-xs font-medium text-gray-700 hover:text-gray-900 px-4 py-2.5 transition-colors duration-150">
                 {{ category.name }}
                 <span class="ml-auto text-xs text-gray-500">{{ category.nodes.length }}</span>
@@ -637,7 +625,7 @@ const throttle = <T extends (...args: any[]) => any>(fn: T, delay: number): ((..
               </AccordionContent>
             </AccordionItem>
           </Accordion>
-          
+
           <!-- 搜索无结果提示 -->
           <div v-if="filteredCategories.length === 0" class="flex flex-col items-center justify-center p-8 text-gray-500">
             <Search class="h-8 w-8 mb-2 opacity-50" />
@@ -670,38 +658,35 @@ const throttle = <T extends (...args: any[]) => any>(fn: T, delay: number): ((..
   </div>
 </template>
 
-<style scoped>
-</style>
+<style scoped lang="scss">
+  .lf-mini-map {
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    border: 1px solid #e5e7eb;
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(4px);
+  }
 
-<style>
-.lf-mini-map {
-  border-radius: 8px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-  border: 1px solid #e5e7eb;
-  background: rgba(255, 255, 255, 0.95);
-  backdrop-filter: blur(4px);
-}
+  .lf-mini-map-header {
+    background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+    border-bottom: 1px solid #e5e7eb;
+    border-radius: 8px 8px 0 0;
+    padding: 6px 10px;
+    font-size: 12px;
+    font-weight: 500;
+    color: #475569;
+  }
 
-.lf-mini-map-header {
-  background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
-  border-bottom: 1px solid #e5e7eb;
-  border-radius: 8px 8px 0 0;
-  padding: 6px 10px;
-  font-size: 12px;
-  font-weight: 500;
-  color: #475569;
-}
+  .lf-mini-map-graph {
+    border-radius: 0 0 8px 8px;
+  }
 
-.lf-mini-map-graph {
-  border-radius: 0 0 8px 8px;
-}
+  .lf-mini-map-close {
+    color: #94a3b8;
+    transition: color 0.2s;
+  }
 
-.lf-mini-map-close {
-  color: #94a3b8;
-  transition: color 0.2s;
-}
-
-.lf-mini-map-close:hover {
-  color: #475569;
-}
+  .lf-mini-map-close:hover {
+    color: #475569;
+  }
 </style>

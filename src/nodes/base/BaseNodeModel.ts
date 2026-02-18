@@ -129,14 +129,16 @@ export class BaseNodeModel extends RectNodeModel {
 
   getAnchorStyle(anchorInfo?: Point): Record<string, any> {
     return {
-      r: 6,
+      r: 3,
       fill: '#fff',
       stroke: '#1890ff',
-      strokeWidth: 2,
+      strokeWidth: 1.5,
       hover: {
-        r: 8,
+        r: 6,
         fill: '#1890ff',
-        fillOpacity: 0.5
+        fillOpacity: 0.3,
+        stroke: '#1890ff',
+        strokeWidth: 2
       }
     }
   }
