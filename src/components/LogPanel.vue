@@ -13,6 +13,16 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import type { LogLevel } from '@/types/model/log';
 
 const logStore = useLogStore();
@@ -22,6 +32,7 @@ const { clearLogs, setLevelFilter, setSearchFilter, formatTimestamp } = logStore
 
 const logContainerRef = ref<HTMLElement | null>(null);
 const autoScroll = ref(true);
+const showClearConfirm = ref(false);
 
 const LOG_LEVEL_CONFIG: Record<LogLevel, { icon: any; colorClass: string; bgClass: string }> = {
   INFO: {
@@ -125,6 +136,11 @@ const handleLevelChange = (value: unknown) => {
 const handleSearchChange = (value: string | number) => {
   setSearchFilter(String(value) || undefined);
 };
+
+const handleClearConfirm = () => {
+  clearLogs();
+  showClearConfirm.value = false;
+};
 </script>
 
 <template>
@@ -172,12 +188,27 @@ const handleSearchChange = (value: string | number) => {
           size="icon-sm"
           class="h-7 w-7 text-muted-foreground hover:text-destructive"
           title="清空日志"
-          @click="clearLogs"
+          @click="showClearConfirm = true"
         >
           <Trash2 class="w-4 h-4" />
         </Button>
       </div>
     </div>
+
+    <AlertDialog :open="showClearConfirm" @update:open="showClearConfirm = $event">
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>确认清空日志</AlertDialogTitle>
+          <AlertDialogDescription>
+            确定要清空所有日志记录吗？此操作不可撤销。
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>取消</AlertDialogCancel>
+          <AlertDialogAction @click="handleClearConfirm">确认清空</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
 
     <div
       ref="logContainerRef"

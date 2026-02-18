@@ -1,7 +1,7 @@
 import { ref, type Ref, watch } from 'vue'
 import { useFlowAnimation, type LogicFlowInstance } from './useFlowAnimation'
 import { useLogStore } from '@/stores/log'
-import { useExecutionStore, type ExecutionPath, type ExecutionBreakpoint } from '@/stores/execution'
+import { useExecutionStore, type ExecutionPath } from '@/stores/execution'
 import { useAppStore } from '@/stores/app'
 import { executeNode, type NodeExecutionContext, type NodeExecutionResult } from '@/nodes/executors'
 import { AsyncTaskRunner, type AsyncTaskOptions } from '@/utils/asyncTask'
@@ -19,9 +19,13 @@ class BatchUpdater {
   private lf: LogicFlowInstance | null = null
 
   constructor(lf: Ref<LogicFlowInstance | null>) {
-    watch(lf, (newLf) => {
-      this.lf = newLf
-    }, { immediate: true })
+    watch(
+      lf,
+      newLf => {
+        this.lf = newLf
+      },
+      { immediate: true }
+    )
   }
 
   addUpdate(nodeId: string, properties?: Record<string, any>, text?: string) {
@@ -50,7 +54,7 @@ class BatchUpdater {
       return
     }
 
-    this.updates.forEach((update) => {
+    this.updates.forEach(update => {
       if (update.properties) {
         try {
           this.lf?.setProperties(update.id, update.properties)
@@ -118,7 +122,7 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
 
   const flowAnimation = useFlowAnimation({
     lf,
-    animationDuration,
+    animationDuration
   })
 
   const logStore = useLogStore()
@@ -169,7 +173,7 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
       nodeMap.set(node.id, {
         ...node,
         processed: false,
-        hasConnection: connectedNodeIds.has(node.id),
+        hasConnection: connectedNodeIds.has(node.id)
       })
     })
 
@@ -217,16 +221,12 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
     return startNodes
   }
 
-  const recordExecution = (
-    nodeId: string,
-    status: 'started' | 'completed' | 'error',
-    edgeId?: string
-  ) => {
+  const recordExecution = (nodeId: string, status: 'started' | 'completed' | 'error', edgeId?: string) => {
     executionPath.value.push({
       nodeId,
       edgeId,
       timestamp: new Date(),
-      status,
+      status
     })
     executionStore.recordExecution(nodeId, status, edgeId)
   }
@@ -239,13 +239,7 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
     })
   }
 
-  const executeFlowNode = async (
-    node: ExecutionNode,
-    nodeMap: Map<string, ExecutionNode>,
-    edgeMap: Map<string, ExecutionEdge[]>,
-    edgeIdMap: Map<string, string>,
-    dynamicNodeDelay: number = nodeDelay
-  ): Promise<void> => {
+  const executeFlowNode = async (node: ExecutionNode, nodeMap: Map<string, ExecutionNode>, edgeMap: Map<string, ExecutionEdge[]>, edgeIdMap: Map<string, string>, dynamicNodeDelay: number = nodeDelay): Promise<void> => {
     if (node.processed) return
 
     if (!checkNodeDependencies(node.id, nodeMap)) return
@@ -275,7 +269,7 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
       nodeType: nodeData.type,
       nodeText: getNodeText(nodeData),
       properties: nodeData.properties || {},
-      inputData,
+      inputData
     }
 
     const inputSize = typeof inputData === 'object' ? JSON.stringify(inputData).length : String(inputData).length
@@ -285,12 +279,12 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
     let executionResult: NodeExecutionResult | null = null
 
     let nodeTimeout = nodeData.properties?.timeout || 30000
-    
+
     if (nodeData.type === 'delay-logic') {
       const delayTimeout = nodeData.properties?.timeout || 1000
       const units = nodeData.properties?.units || 'milliseconds'
       let delayMs: number
-      
+
       switch (units) {
         case 'seconds':
           delayMs = delayTimeout * 1000
@@ -302,7 +296,7 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
         default:
           delayMs = delayTimeout
       }
-      
+
       nodeTimeout = Math.max(delayMs + 5000, 10000)
     }
 
@@ -313,17 +307,17 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
       onError: (err, attempt) => {
         const duration = performance.now() - startTime
         performanceMonitor.recordNodeExecution(node.id, nodeData.type, duration, inputSize)
-        logError(`节点 ${getNodeText(nodeData)} 执行错误 (尝试 ${attempt}): ${err}`, { 
-          nodeId: node.id, 
+        logError(`节点 ${getNodeText(nodeData)} 执行错误 (尝试 ${attempt}): ${err}`, {
+          nodeId: node.id,
           nodeType: nodeData.type,
           attempt,
           duration
         })
       },
-      onSuccess: (result) => {
+      onSuccess: result => {
         executionResult = result
         const duration = performance.now() - startTime
-        
+
         if (!result.success) {
           performanceMonitor.recordNodeExecution(node.id, nodeData.type, duration, inputSize)
           recordExecution(node.id, 'error')
@@ -334,16 +328,12 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
         nodeData.properties.data = result.outputData
 
         const outputSize = typeof result.outputData === 'object' ? JSON.stringify(result.outputData).length : String(result.outputData).length
-        
+
         performanceMonitor.recordNodeExecution(node.id, nodeData.type, duration, inputSize, outputSize)
 
         executionStore.setNodeOutput(nodeData.id, result.outputData)
 
-        batchUpdater.addUpdate(
-          nodeData.id,
-          nodeData.properties,
-          nodeData.text ? (typeof nodeData.text === 'string' ? nodeData.text : nodeData.text.value) : undefined
-        )
+        batchUpdater.addUpdate(nodeData.id, nodeData.properties, nodeData.text ? (typeof nodeData.text === 'string' ? nodeData.text : nodeData.text.value) : undefined)
 
         recordExecution(node.id, 'completed')
       },
@@ -356,7 +346,7 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
     await AsyncTaskRunner.run(() => executeNode(context), taskOptions)
 
     const nextEdges = edgeMap.get(node.id) || []
-    
+
     let edgesToExecute: ExecutionEdge[] = nextEdges
 
     if (nodeData.type === 'condition-logic') {
@@ -369,26 +359,26 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
           conditionResult,
           outputData: result.outputData
         })
-        
+
         edgesToExecute = nextEdges.filter(edge => {
           if (!edge.sourceAnchorId) return true
-          
+
           const isTrueBranch = edge.sourceAnchorId.includes('_output_true')
           const isFalseBranch = edge.sourceAnchorId.includes('_output_false')
-          
+
           if (conditionResult === true && isTrueBranch) {
-            debug(`条件判断节点: 选择 true 分支 -> ${edge.targetNodeId}`, { 
-              nodeId: node.id, 
+            debug(`条件判断节点: 选择 true 分支 -> ${edge.targetNodeId}`, {
+              nodeId: node.id,
               edgeId: edge.id,
-              branch: 'true' 
+              branch: 'true'
             })
             return true
           }
           if (conditionResult === false && isFalseBranch) {
-            debug(`条件判断节点: 选择 false 分支 -> ${edge.targetNodeId}`, { 
-              nodeId: node.id, 
+            debug(`条件判断节点: 选择 false 分支 -> ${edge.targetNodeId}`, {
+              nodeId: node.id,
               edgeId: edge.id,
-              branch: 'false' 
+              branch: 'false'
             })
             return true
           }
@@ -397,7 +387,7 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
       }
     }
 
-    const nextNodeTasks = edgesToExecute.map(async (edge) => {
+    const nextNodeTasks = edgesToExecute.map(async edge => {
       const edgeKey = `${node.id}-${edge.targetNodeId}`
       const edgeId = edgeIdMap.get(edgeKey) || edge.id
 
@@ -428,7 +418,7 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
         success: false,
         executedNodes: [],
         executionPath: [],
-        error: isRunning.value ? '流程正在执行中' : 'LogicFlow实例未初始化',
+        error: isRunning.value ? '流程正在执行中' : 'LogicFlow实例未初始化'
       }
     }
 
@@ -448,13 +438,13 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
         success: false,
         executedNodes: [],
         executionPath: [],
-        error: '无法获取流程图数据',
+        error: '无法获取流程图数据'
       }
     }
 
     const { nodeMap, edgeMap, edgeIdMap, edges, connectedNodeIds, nodeDependencies, nodeCount } = graphData
     executionStore.setNodeDependencies(nodeDependencies)
-    
+
     // 计算动态节点延迟
     const dynamicNodeDelay = getDynamicNodeDelay(nodeCount)
 
@@ -474,10 +464,8 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
     const flowTask = async (): Promise<FlowExecutionResult> => {
       // 记录节点执行性能
       performanceMonitor.startOperation('flow:nodes:execute')
-      
-      const startNodeTasks = startNodes.map(startNode => 
-        executeFlowNode(startNode, nodeMap, edgeMap, edgeIdMap, dynamicNodeDelay)
-      )
+
+      const startNodeTasks = startNodes.map(startNode => executeFlowNode(startNode, nodeMap, edgeMap, edgeIdMap, dynamicNodeDelay))
       await Promise.all(startNodeTasks)
 
       performanceMonitor.endOperation('flow:nodes:execute', {
@@ -486,21 +474,19 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
         edgeCount: edges.length
       })
 
-      const executedNodes = executionPath.value
-        .filter(p => p.status === 'completed')
-        .map(p => p.nodeId)
+      const executedNodes = executionPath.value.filter(p => p.status === 'completed').map(p => p.nodeId)
 
       return {
         success: true,
         executedNodes,
-        executionPath: executionPath.value,
+        executionPath: executionPath.value
       }
     }
 
     const taskOptions: AsyncTaskOptions<FlowExecutionResult> = {
       timeout: 600000, // 10分钟超时
       retries: 0,
-      onError: (err) => {
+      onError: err => {
         logError(`流程执行错误: ${err}`)
         executionStore.setError(String(err))
         performanceMonitor.endOperation('flow:execute', { error: String(err) })
@@ -526,7 +512,7 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
         success: false,
         executedNodes: [],
         executionPath: executionPath.value,
-        error: String(result.error),
+        error: String(result.error)
       }
     }
   }
@@ -537,7 +523,7 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
         success: false,
         executedNodes: [],
         executionPath: [],
-        error: isRunning.value ? '流程正在执行中' : 'LogicFlow实例未初始化',
+        error: isRunning.value ? '流程正在执行中' : 'LogicFlow实例未初始化'
       }
     }
 
@@ -547,7 +533,7 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
         success: false,
         executedNodes: [],
         executionPath: [],
-        error: '没有找到断点信息',
+        error: '没有找到断点信息'
       }
     }
 
@@ -568,20 +554,18 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
         success: false,
         executedNodes: [],
         executionPath: [],
-        error: '无法获取流程图数据',
+        error: '无法获取流程图数据'
       }
     }
 
     const { nodeMap, edgeMap, edgeIdMap, edges, connectedNodeIds, nodeDependencies, nodeCount } = graphData
     executionStore.setNodeDependencies(nodeDependencies)
-    
+
     // 计算动态节点延迟
     const dynamicNodeDelay = getDynamicNodeDelay(nodeCount)
 
     nodeMap.forEach((node, nodeId) => {
-      const hasExecuted = breakpoint.executionPath.some(path => 
-        path.nodeId === nodeId && path.status === 'completed'
-      )
+      const hasExecuted = breakpoint.executionPath.some(path => path.nodeId === nodeId && path.status === 'completed')
       if (hasExecuted) {
         node.processed = true
       }
@@ -599,10 +583,8 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
     const flowTask = async (): Promise<FlowExecutionResult> => {
       // 记录节点执行性能
       performanceMonitor.startOperation('flow:nodes:execute:breakpoint')
-      
-      const startNodeTasks = startNodes.map(startNode => 
-        executeFlowNode(startNode, nodeMap, edgeMap, edgeIdMap, dynamicNodeDelay)
-      )
+
+      const startNodeTasks = startNodes.map(startNode => executeFlowNode(startNode, nodeMap, edgeMap, edgeIdMap, dynamicNodeDelay))
       await Promise.all(startNodeTasks)
 
       performanceMonitor.endOperation('flow:nodes:execute:breakpoint', {
@@ -612,21 +594,19 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
         resumedFromBreakpoint: true
       })
 
-      const executedNodes = executionPath.value
-        .filter(p => p.status === 'completed')
-        .map(p => p.nodeId)
+      const executedNodes = executionPath.value.filter(p => p.status === 'completed').map(p => p.nodeId)
 
       return {
         success: true,
         executedNodes,
-        executionPath: executionPath.value,
+        executionPath: executionPath.value
       }
     }
 
     const taskOptions: AsyncTaskOptions<FlowExecutionResult> = {
       timeout: 600000, // 10分钟超时
       retries: 0,
-      onError: (err) => {
+      onError: err => {
         logError(`流程执行错误: ${err}`)
         executionStore.setError(String(err))
         performanceMonitor.endOperation('flow:execute:breakpoint', { error: String(err) })
@@ -653,7 +633,7 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
         success: false,
         executedNodes: [],
         executionPath: executionPath.value,
-        error: String(result.error),
+        error: String(result.error)
       }
     }
   }
@@ -699,7 +679,7 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
     stopExecution,
     pauseExecution,
     resetExecution,
-    flowAnimation,
+    flowAnimation
   }
 }
 
