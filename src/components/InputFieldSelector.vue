@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import type { InputVariable, OutputProperty } from '@/types/model/node';
+import type { InputVariable } from '@/types/model/node';
 import { DataType } from '@/types/model/node';
 import { FileInput, Plus } from 'lucide-vue-next';
-import { computed, ref, watch } from 'vue';
+import { computed, ref, toRef } from 'vue';
 import Button from './ui/button/Button.vue';
 import InputNodeVariableItem from './InputNodeVariableItem.vue';
+import { useUpstreamNodes } from '@/composables/useUpstreamNodes';
+import { generateId } from '@/utils/typeUtils';
 
 interface Props {
   lf: any;
@@ -18,106 +20,25 @@ const emit = defineEmits<{
   (e: 'update:modelValue', value: InputVariable[]): void;
 }>();
 
-interface UpstreamNode {
-  id: string;
-  label: string;
-  type: string;
-  outputType: DataType;
-  outputProperties?: OutputProperty[];
-  distance?: number;
-}
+const lfRef = toRef(props, 'lf');
+const nodeIdRef = toRef(props, 'nodeId');
+
+const { upstreamNodes } = useUpstreamNodes(lfRef, nodeIdRef);
 
 const inputVariables = computed({
   get: () => props.modelValue,
   set: (value) => emit('update:modelValue', value),
 });
 
-const upstreamNodes = ref<UpstreamNode[]>([]);
-
-const getAllUpstreamNodes = (): UpstreamNode[] => {
-  if (!props.lf || !props.nodeId) return [];
-
-  const graphData = props.lf.getGraphData() as any;
-  const edges = graphData.edges || [];
-  const nodes = graphData.nodes || [];
-
-  const visitedIds = new Set<string>();
-  const result: UpstreamNode[] = [];
-
-  const findUpstreamNodes = (currentNodeId: string, distance: number) => {
-    const directUpstreamIds = edges
-      .filter((edge: any) => edge.targetNodeId === currentNodeId)
-      .map((edge: any) => edge.sourceNodeId);
-
-    for (const sourceId of directUpstreamIds) {
-      if (visitedIds.has(sourceId)) {
-        continue;
-      }
-      visitedIds.add(sourceId);
-
-      const node = nodes.find((n: any) => n.id === sourceId);
-      if (node) {
-        const label = typeof node.text === 'string' ? node.text : node.text?.value || node.type;
-        const properties = node.properties || {};
-        const nodeType = node.type;
-        const isStartNode = nodeType === 'start-node';
-
-        let outputType = properties.outputDataType || DataType.ANY;
-        let outputProperties = properties.outputProperties || properties.outputDataConfig?.properties;
-
-        if (isStartNode) {
-          const inputVars = properties.inputVariables || [];
-          if (inputVars.length > 0) {
-            outputType = DataType.OBJECT;
-            outputProperties = convertInputVariablesToOutputProperties(inputVars);
-          }
-        }
-
-        result.push({
-          id: node.id,
-          label,
-          type: nodeType,
-          outputType,
-          outputProperties,
-          distance,
-        });
-
-        findUpstreamNodes(sourceId, distance + 1);
-      }
-    }
-  };
-
-  findUpstreamNodes(props.nodeId, 1);
-
-  return result.sort((a, b) => (a.distance || 0) - (b.distance || 0));
-};
-
-const getUpstreamNodes = (): UpstreamNode[] => {
-  return getAllUpstreamNodes();
-};
-
-const convertInputVariablesToOutputProperties = (inputVariables: InputVariable[]): OutputProperty[] => {
-  return inputVariables.map((variable) => ({
-    id: variable.id,
-    name: variable.name,
-    type: variable.type,
-    required: variable.required,
-    children: variable.children ? convertInputVariablesToOutputProperties(variable.children) : undefined,
-  }));
-};
-
-const generateId = (): string => {
-  return `var_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
-};
+const createInputVariable = (): InputVariable => ({
+  id: generateId('var'),
+  name: '',
+  type: DataType.STRING,
+  required: false,
+});
 
 const addVariable = () => {
-  const newVariable: InputVariable = {
-    id: generateId(),
-    name: '',
-    type: DataType.STRING,
-    required: false,
-  };
-  inputVariables.value = [...inputVariables.value, newVariable];
+  inputVariables.value = [...inputVariables.value, createInputVariable()];
 };
 
 const updateVariable = (index: number, variable: InputVariable) => {
@@ -135,26 +56,13 @@ const deleteVariable = (index: number) => {
 const addChildToVariable = (index: number) => {
   const newList = [...inputVariables.value];
   const variable = newList[index];
-  const newChild: InputVariable = {
-    id: generateId(),
-    name: '',
-    type: DataType.STRING,
-    required: false,
-  };
+  const newChild = createInputVariable();
   if (!variable.children) {
     variable.children = [];
   }
   variable.children.push(newChild);
   inputVariables.value = newList;
 };
-
-watch(
-  () => [props.lf, props.nodeId],
-  () => {
-    upstreamNodes.value = getUpstreamNodes();
-  },
-  { immediate: true, deep: true }
-);
 </script>
 
 <template>

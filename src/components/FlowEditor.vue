@@ -18,14 +18,8 @@
   import { Inbox, Cog, ArrowUpFromLine, HelpCircle, FileText, Search } from 'lucide-vue-next'
   import { DataType } from '@/types/model/node'
   import { computed, ref, shallowRef, onMounted, onBeforeUnmount, watchEffect } from 'vue'
-
-  const throttle = <T extends (...args: any[]) => any>(fn: T, delay: number): ((...args: Parameters<T>) => void) => {
-    let timeoutId: ReturnType<typeof setTimeout> | null = null
-    return (...args: Parameters<T>) => {
-      if (timeoutId) clearTimeout(timeoutId)
-      timeoutId = setTimeout(() => fn(...args), delay)
-    }
-  }
+  import { useDebounceFn, useThrottleFn } from '@vueuse/core'
+  import { isTypeCompatible } from '@/utils/typeUtils'
 
   const emit = defineEmits<{
     'flow-save': [data: any]
@@ -54,20 +48,6 @@
     return PROTECTED_NODE_TYPES.includes(nodeType)
   }
 
-  const isTypeCompatible = (sourceType: DataType | string, targetType: DataType | string): boolean => {
-    if (!sourceType || !targetType) return true
-    if (sourceType === DataType.ANY || targetType === DataType.ANY) return true
-    return sourceType === targetType
-  }
-
-  const debounce = <T extends (...args: any[]) => any>(fn: T, delay: number): ((...args: Parameters<T>) => void) => {
-    let timeoutId: ReturnType<typeof setTimeout> | null = null
-    return (...args: Parameters<T>) => {
-      if (timeoutId) clearTimeout(timeoutId)
-      timeoutId = setTimeout(() => fn(...args), delay)
-    }
-  }
-
   const validateEdgeConnection = (sourceNode: any, targetNode: any): { valid: boolean; warning?: string } => {
     const sourceType = sourceNode?.properties?.outputDataType || DataType.ANY
     const targetType = targetNode?.properties?.outputDataType || DataType.ANY
@@ -88,46 +68,41 @@
     return graphData.nodes?.find((n: any) => n.id === nodeId)
   }
 
-  // 获取节点图标映射
-  const getNodeIcon = (nodeType: string) => {
-    const iconMap: Record<string, any> = {
-      'http-input': Inbox,
-      'mqtt-input': Inbox,
-      'inject-input': Inbox,
-      'http-request': ArrowUpFromLine,
-      'mqtt-output': ArrowUpFromLine,
-      'debug-output': ArrowUpFromLine,
-      'function-process': Cog,
-      'template-process': Cog,
-      'convert-process': Cog,
-      'condition-logic': HelpCircle,
-      'switch-logic': HelpCircle,
-      'delay-logic': HelpCircle,
-      'file-storage': Cog,
-      'database-storage': Cog,
-      'context-storage': Cog
-    }
-    return iconMap[nodeType] || Cog
+  const NODE_ICON_MAP: Record<string, any> = {
+    'http-input': Inbox,
+    'mqtt-input': Inbox,
+    'inject-input': Inbox,
+    'http-request': ArrowUpFromLine,
+    'mqtt-output': ArrowUpFromLine,
+    'debug-output': ArrowUpFromLine,
+    'function-process': Cog,
+    'template-process': Cog,
+    'convert-process': Cog,
+    'condition-logic': HelpCircle,
+    'switch-logic': HelpCircle,
+    'delay-logic': HelpCircle,
+    'file-storage': Cog,
+    'database-storage': Cog,
+    'context-storage': Cog
   }
 
-  // 从 NodeRegistry 获取节点数据（使用 shallowRef 提高性能）
+  const getNodeIcon = (nodeType: string) => {
+    return NODE_ICON_MAP[nodeType] || Cog
+  }
+
   const allCategories = shallowRef(nodeRegistry.getCategories())
 
-  // 搜索关键词
   const searchKeyword = ref('')
   const debouncedSearchKeyword = ref('')
 
-  // 搜索防抖
-  const debouncedSearch = debounce((keyword: string) => {
+  const debouncedSearch = useDebounceFn((keyword: string) => {
     debouncedSearchKeyword.value = keyword
   }, 200)
 
-  // 监听搜索关键词变化
   watchEffect(() => {
     debouncedSearch(searchKeyword.value)
   })
 
-  // 过滤后的节点分类
   const filteredCategories = computed(() => {
     const keyword = debouncedSearchKeyword.value.toLowerCase().trim()
     if (!keyword) {
@@ -145,40 +120,36 @@
       .filter(category => category.nodes.length > 0)
   })
 
-  // 所有节点类型
   const nodeTypes = computed(() => {
     return allCategories.value.flatMap(category => category.nodes)
   })
 
-  // 获取节点标签
+  const NODE_LABEL_MAP: Record<string, string> = {
+    'http-input': 'HTTP输入',
+    'mqtt-input': 'MQTT订阅',
+    'inject-input': '定时器',
+    'http-request': 'HTTP请求',
+    'mqtt-output': 'MQTT发布',
+    'debug-output': '调试输出',
+    'function-process': '函数处理',
+    'template-process': '模板处理',
+    'convert-process': '转换处理',
+    'condition-logic': '条件判断',
+    'switch-logic': '开关',
+    'delay-logic': '延迟',
+    'file-storage': '文件操作',
+    'database-storage': '数据库',
+    'context-storage': '上下文存储'
+  }
+
   const getNodeLabel = (nodeType: string): string => {
     const node = nodeTypes.value.find(n => n.type === nodeType)
     if (node && node.description) {
       return node.description
     }
-
-    // 类型转换为中文标签
-    const labelMap: Record<string, string> = {
-      'http-input': 'HTTP输入',
-      'mqtt-input': 'MQTT订阅',
-      'inject-input': '定时器',
-      'http-request': 'HTTP请求',
-      'mqtt-output': 'MQTT发布',
-      'debug-output': '调试输出',
-      'function-process': '函数处理',
-      'template-process': '模板处理',
-      'convert-process': '转换处理',
-      'condition-logic': '条件判断',
-      'switch-logic': '开关',
-      'delay-logic': '延迟',
-      'file-storage': '文件操作',
-      'database-storage': '数据库',
-      'context-storage': '上下文存储'
-    }
-    return labelMap[nodeType] || nodeType
+    return NODE_LABEL_MAP[nodeType] || nodeType
   }
 
-  // 获取节点颜色
   const getNodeColor = (categoryId: string): string => {
     const category = allCategories.value.find(c => c.id === categoryId)
     return category ? category.color : '#8c8c8c'
@@ -273,7 +244,6 @@
 
     lf.render(defaultData)
 
-    // 统一处理节点相关事件
     lf.on('node:click', ({ data }) => {
       selectNode(data)
     })
@@ -287,7 +257,6 @@
       updateCounts()
     })
 
-    // 统一处理连线相关事件
     lf.on('edge:click', () => {
       setStatusText('选中连线')
     })
@@ -316,7 +285,6 @@
       updateCounts()
     })
 
-    // 统一处理删除相关事件
     lf.on('node:delete', ({ data }: any) => {
       if (selectedNode.value && selectedNode.value.id === data.id) {
         selectNode(null)
@@ -335,7 +303,6 @@
       return true
     })
 
-    // 统一处理选择相关事件
     lf.on('blank:click', () => {
       selectNode(null)
       setStatusText('就绪')
@@ -355,8 +322,7 @@
     emit('lf-ready', lf)
   }
 
-  // 使用节流优化updateCounts方法，减少频繁调用updateGraphData带来的性能开销
-  const updateCounts = throttle(() => {
+  const updateCounts = useThrottleFn(() => {
     updateGraphData()
   }, 100)
 
@@ -498,6 +464,12 @@
     }
   }
 
+  const handleResize = useDebounceFn(() => {
+    if (lfInstance.value && containerRef.value) {
+      lfInstance.value.resize(containerRef.value.clientWidth, containerRef.value.clientHeight)
+    }
+  }, 100)
+
   onMounted(() => {
     initLogicFlow()
     window.addEventListener('resize', handleResize)
@@ -509,12 +481,6 @@
     }
     window.removeEventListener('resize', handleResize)
   })
-
-  const handleResize = debounce(() => {
-    if (lfInstance.value && containerRef.value) {
-      lfInstance.value.resize(containerRef.value.clientWidth, containerRef.value.clientHeight)
-    }
-  }, 100)
 
   const handleToggleLogPanel = () => {
     toggleLogPanel()
@@ -595,7 +561,6 @@
       <div class="w-64 bg-white border-r border-gray-200 flex flex-col flex-shrink-0">
         <div class="p-4 font-semibold text-sm text-gray-800 border-b border-gray-200 bg-gray-50">节点库</div>
 
-        <!-- 搜索框 -->
         <div class="p-3 border-b border-gray-200">
           <div class="relative">
             <Search class="absolute left-2.5 top-2.5 h-4 w-4 text-gray-500" />
@@ -626,7 +591,6 @@
             </AccordionItem>
           </Accordion>
 
-          <!-- 搜索无结果提示 -->
           <div v-if="filteredCategories.length === 0" class="flex flex-col items-center justify-center p-8 text-gray-500">
             <Search class="h-8 w-8 mb-2 opacity-50" />
             <p class="text-xs text-center">未找到匹配的节点</p>

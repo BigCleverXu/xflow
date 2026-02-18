@@ -6,28 +6,20 @@ import { FileOutput, Plus, GripVertical } from 'lucide-vue-next';
 import Button from './ui/button/Button.vue';
 import OutputPropertyItem from './OutputPropertyItem.vue';
 import draggable from 'vuedraggable';
-
-/**
- * 输出属性编辑器组件
- * 用于管理对象输出属性列表
- */
+import { generateId } from '@/utils/typeUtils';
 
 interface Props {
-  /** 属性列表数据 */
   modelValue: OutputProperty[];
 }
 
 const props = defineProps<Props>();
 
 const emit = defineEmits<{
-  /** 更新属性列表 */
   (e: 'update:modelValue', value: OutputProperty[]): void;
 }>();
 
-// 使用本地ref存储modelValue的副本
-const localModelValue = ref([...props.modelValue]);
+const localModelValue = ref<OutputProperty[]>([...props.modelValue]);
 
-// 监听props变化，更新本地副本
 watch(
   () => props.modelValue,
   (newValue) => {
@@ -38,7 +30,6 @@ watch(
   { deep: true }
 );
 
-// 监听本地副本变化，emit事件
 watch(
   localModelValue,
   (newValue) => {
@@ -49,56 +40,33 @@ watch(
   { deep: true }
 );
 
-/**
- * 生成唯一 ID
- */
-const generateId = (): string => {
-  return `prop_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
-};
+const createOutputProperty = (): OutputProperty => ({
+  id: generateId('prop'),
+  name: '',
+  type: DataType.STRING,
+  required: false,
+});
 
-/**
- * 添加新属性
- */
 const addProperty = () => {
-  const newProperty: OutputProperty = {
-    id: generateId(),
-    name: '',
-    type: DataType.STRING,
-    required: false,
-  };
-  localModelValue.value = [...localModelValue.value, newProperty];
+  localModelValue.value = [...localModelValue.value, createOutputProperty()];
 };
 
-/**
- * 更新属性
- */
 const updateProperty = (index: number, property: OutputProperty) => {
   const newList = [...localModelValue.value];
   newList[index] = property;
   localModelValue.value = newList;
 };
 
-/**
- * 删除属性
- */
 const deleteProperty = (index: number) => {
   const newList = [...localModelValue.value];
   newList.splice(index, 1);
   localModelValue.value = newList;
 };
 
-/**
- * 为 Object 类型属性添加子属性
- */
 const addChildToProperty = (index: number) => {
   const newList = [...localModelValue.value];
   const property = newList[index];
-  const newChild: OutputProperty = {
-    id: generateId(),
-    name: '',
-    type: DataType.STRING,
-    required: false,
-  };
+  const newChild = createOutputProperty();
   if (!property.children) {
     property.children = [];
   }
@@ -109,7 +77,6 @@ const addChildToProperty = (index: number) => {
 
 <template>
   <div class="output-properties-editor">
-    <!-- 标题区域 -->
     <div class="mb-4">
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-1">
         <h3 class="text-sm font-medium">
@@ -130,10 +97,7 @@ const addChildToProperty = (index: number) => {
       </p>
     </div>
 
-    <!-- 属性列表 -->
-    <div
-      v-if="localModelValue.length > 0"
-    >
+    <div v-if="localModelValue.length > 0">
       <draggable
         v-model="localModelValue"
         item-key="id"
@@ -159,7 +123,6 @@ const addChildToProperty = (index: number) => {
       </draggable>
     </div>
 
-    <!-- 空状态 -->
     <div
       v-else
       class="flex flex-col items-center justify-center py-10 border rounded-lg border-dashed bg-gray-50/50"

@@ -124,7 +124,7 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
   const logStore = useLogStore()
   const executionStore = useExecutionStore()
   const appStore = useAppStore()
-  const { info, error, warning, debug } = logStore
+  const { info, error: logError, warning, debug } = logStore
 
   // 根据节点数量动态调整延迟
   const getDynamicNodeDelay = (nodeCount: number): number => {
@@ -288,10 +288,10 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
       timeout: nodeData.properties?.timeout || 30000,
       retries: nodeData.properties?.retries || 0,
       retryDelay: nodeData.properties?.retryDelay || 1000,
-      onError: (error, attempt) => {
+      onError: (err, attempt) => {
         const duration = performance.now() - startTime
         performanceMonitor.recordNodeExecution(node.id, nodeData.type, duration, inputSize)
-        error(`节点 ${getNodeText(nodeData)} 执行错误 (尝试 ${attempt}): ${error}`, { 
+        logError(`节点 ${getNodeText(nodeData)} 执行错误 (尝试 ${attempt}): ${err}`, { 
           nodeId: node.id, 
           nodeType: nodeData.type,
           attempt,
@@ -337,39 +337,42 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
     
     let edgesToExecute: ExecutionEdge[] = nextEdges
 
-    if (nodeData.type === 'condition-logic' && executionResult?.success && executionResult.outputData) {
-      const conditionResult = executionResult.outputData.result
-      debug(`条件判断节点 ${getNodeText(nodeData)}: 条件结果 = ${conditionResult}`, {
-        nodeId: node.id,
-        nodeType: nodeData.type,
-        conditionResult,
-        outputData: executionResult.outputData
-      })
-      
-      edgesToExecute = nextEdges.filter(edge => {
-        if (!edge.sourceAnchorId) return true
+    if (nodeData.type === 'condition-logic') {
+      const result = executionResult as NodeExecutionResult | null
+      if (result?.success && result.outputData) {
+        const conditionResult = result.outputData.result
+        debug(`条件判断节点 ${getNodeText(nodeData)}: 条件结果 = ${conditionResult}`, {
+          nodeId: node.id,
+          nodeType: nodeData.type,
+          conditionResult,
+          outputData: result.outputData
+        })
         
-        const isTrueBranch = edge.sourceAnchorId.includes('_output_true')
-        const isFalseBranch = edge.sourceAnchorId.includes('_output_false')
-        
-        if (conditionResult === true && isTrueBranch) {
-          debug(`条件判断节点: 选择 true 分支 -> ${edge.targetNodeId}`, { 
-            nodeId: node.id, 
-            edgeId: edge.id,
-            branch: 'true' 
-          })
-          return true
-        }
-        if (conditionResult === false && isFalseBranch) {
-          debug(`条件判断节点: 选择 false 分支 -> ${edge.targetNodeId}`, { 
-            nodeId: node.id, 
-            edgeId: edge.id,
-            branch: 'false' 
-          })
-          return true
-        }
-        return false
-      })
+        edgesToExecute = nextEdges.filter(edge => {
+          if (!edge.sourceAnchorId) return true
+          
+          const isTrueBranch = edge.sourceAnchorId.includes('_output_true')
+          const isFalseBranch = edge.sourceAnchorId.includes('_output_false')
+          
+          if (conditionResult === true && isTrueBranch) {
+            debug(`条件判断节点: 选择 true 分支 -> ${edge.targetNodeId}`, { 
+              nodeId: node.id, 
+              edgeId: edge.id,
+              branch: 'true' 
+            })
+            return true
+          }
+          if (conditionResult === false && isFalseBranch) {
+            debug(`条件判断节点: 选择 false 分支 -> ${edge.targetNodeId}`, { 
+              nodeId: node.id, 
+              edgeId: edge.id,
+              branch: 'false' 
+            })
+            return true
+          }
+          return false
+        })
+      }
     }
 
     const nextNodeTasks = edgesToExecute.map(async (edge) => {
@@ -475,10 +478,10 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
     const taskOptions: AsyncTaskOptions<FlowExecutionResult> = {
       timeout: 600000, // 10分钟超时
       retries: 0,
-      onError: (error) => {
-        error(`流程执行错误: ${error}`)
-        executionStore.setError(String(error))
-        performanceMonitor.endOperation('flow:execute', { error: String(error) })
+      onError: (err) => {
+        logError(`流程执行错误: ${err}`)
+        executionStore.setError(String(err))
+        performanceMonitor.endOperation('flow:execute', { error: String(err) })
         performanceMonitor.logSummary()
       },
       onComplete: () => {
@@ -601,10 +604,10 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
     const taskOptions: AsyncTaskOptions<FlowExecutionResult> = {
       timeout: 600000, // 10分钟超时
       retries: 0,
-      onError: (error) => {
-        error(`流程执行错误: ${error}`)
-        executionStore.setError(String(error))
-        performanceMonitor.endOperation('flow:execute:breakpoint', { error: String(error) })
+      onError: (err) => {
+        logError(`流程执行错误: ${err}`)
+        executionStore.setError(String(err))
+        performanceMonitor.endOperation('flow:execute:breakpoint', { error: String(err) })
         performanceMonitor.logSummary()
       },
       onComplete: () => {

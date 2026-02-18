@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import type { ConditionRule, InputVariable, OutputProperty } from '@/types/model/node';
+import type { ConditionRule } from '@/types/model/node';
 import { ConditionOperator, DataType, type TargetType, type LogicRelation } from '@/types/model/node';
 import { ChevronDown, ChevronRight, Plus, X, Link } from 'lucide-vue-next';
-import { computed, ref, watch } from 'vue';
+import { computed, ref, toRef } from 'vue';
 import { cn } from '@/lib/utils';
 import Button from './ui/button/Button.vue';
 import Input from './ui/input/Input.vue';
@@ -12,21 +12,9 @@ import SelectItem from './ui/select/SelectItem.vue';
 import SelectTrigger from './ui/select/SelectTrigger.vue';
 import SelectValue from './ui/select/SelectValue.vue';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-
-interface UpstreamNode {
-  id: string;
-  label: string;
-  type: string;
-  outputType: DataType;
-  outputProperties?: OutputProperty[];
-}
-
-interface CascaderOption {
-  value: string;
-  label: string;
-  dataType?: DataType;
-  children?: CascaderOption[];
-}
+import { getTypeLabel, getTypeColor } from '@/utils/dataTypeHelpers';
+import { generateId } from '@/utils/typeUtils';
+import { useUpstreamNodes, buildCascaderOptions, type CascaderOption } from '@/composables/useUpstreamNodes';
 
 interface Props {
   modelValue: ConditionRule[];
@@ -40,12 +28,15 @@ const emit = defineEmits<{
   (e: 'update:modelValue', value: ConditionRule[]): void;
 }>();
 
+const lfRef = toRef(props, 'lf');
+const nodeIdRef = toRef(props, 'nodeId');
+
+const { upstreamNodes } = useUpstreamNodes(lfRef, nodeIdRef);
+
 const conditionRules = computed({
   get: () => props.modelValue,
   set: (value) => emit('update:modelValue', value),
 });
-
-const upstreamNodes = ref<UpstreamNode[]>([]);
 
 const operatorOptions = [
   { value: ConditionOperator.GT, label: '大于 (>)' },
@@ -61,155 +52,12 @@ const targetTypeOptions = [
   { value: 'fixed' as TargetType, label: '固定值' },
 ];
 
-const getAllUpstreamNodes = (): UpstreamNode[] => {
-  if (!props.lf || !props.nodeId) return [];
-
-  const graphData = props.lf.getGraphData() as any;
-  const edges = graphData.edges || [];
-  const nodes = graphData.nodes || [];
-
-  const visitedIds = new Set<string>();
-  const result: UpstreamNode[] = [];
-
-  const findUpstreamNodes = (currentNodeId: string) => {
-    const directUpstreamIds = edges
-      .filter((edge: any) => edge.targetNodeId === currentNodeId)
-      .map((edge: any) => edge.sourceNodeId);
-
-    for (const sourceId of directUpstreamIds) {
-      if (visitedIds.has(sourceId)) {
-        continue;
-      }
-      visitedIds.add(sourceId);
-
-      const node = nodes.find((n: any) => n.id === sourceId);
-      if (node) {
-        const label = typeof node.text === 'string' ? node.text : node.text?.value || node.type;
-        const properties = node.properties || {};
-        const nodeType = node.type;
-        const isStartNode = nodeType === 'start-node';
-
-        let outputType = properties.outputDataType || DataType.ANY;
-        let outputProperties = properties.outputProperties || properties.outputDataConfig?.properties;
-
-        if (isStartNode) {
-          const inputVars = properties.inputVariables || [];
-          if (inputVars.length > 0) {
-            outputType = DataType.OBJECT;
-            outputProperties = convertInputVariablesToOutputProperties(inputVars);
-          }
-        }
-
-        result.push({
-          id: node.id,
-          label,
-          type: nodeType,
-          outputType,
-          outputProperties,
-        });
-
-        findUpstreamNodes(sourceId);
-      }
-    }
-  };
-
-  findUpstreamNodes(props.nodeId);
-
-  return result;
-};
-
-const convertInputVariablesToOutputProperties = (inputVariables: InputVariable[]): OutputProperty[] => {
-  return inputVariables.map((variable) => ({
-    id: variable.id,
-    name: variable.name,
-    type: variable.type,
-    required: variable.required,
-    children: variable.children ? convertInputVariablesToOutputProperties(variable.children) : undefined,
-  }));
-};
-
-const generateId = (): string => {
-  return `rule_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
-};
-
 const logicRelationOptions: { value: LogicRelation; label: string }[] = [
   { value: 'AND', label: '且' },
   { value: 'OR', label: '或' },
 ];
 
-const addRule = () => {
-  const newRule: ConditionRule = {
-    id: generateId(),
-    operator: ConditionOperator.EQ,
-    targetType: 'fixed',
-    fixedValue: '',
-    logicRelation: 'AND',
-  };
-  conditionRules.value = [...conditionRules.value, newRule];
-};
-
-const updateRule = (index: number, rule: ConditionRule) => {
-  const newList = [...conditionRules.value];
-  newList[index] = rule;
-  conditionRules.value = newList;
-};
-
-const deleteRule = (index: number) => {
-  const newList = [...conditionRules.value];
-  newList.splice(index, 1);
-  conditionRules.value = newList;
-};
-
-const buildCascaderOptions = (nodes: UpstreamNode[]): CascaderOption[] => {
-  return nodes.map((node) => ({
-    value: node.id,
-    label: node.label,
-    dataType: node.outputType,
-    children: buildPropertyOptions(node),
-  }));
-};
-
-const buildPropertyOptions = (node: UpstreamNode): CascaderOption[] => {
-  const options: CascaderOption[] = [
-    {
-      value: '',
-      label: '整个节点输出',
-      dataType: node.outputType,
-    },
-  ];
-
-  if (node.outputType === DataType.OBJECT && node.outputProperties && node.outputProperties.length > 0) {
-    const propertyOptions = buildNestedOptions(node.outputProperties);
-    options.push(...propertyOptions);
-  }
-
-  return options;
-};
-
-const buildNestedOptions = (properties: OutputProperty[], parentPath: string = ''): CascaderOption[] => {
-  const options: CascaderOption[] = [];
-
-  for (const property of properties) {
-    const fullPath = parentPath ? `${parentPath}.${property.name}` : property.name;
-    const option: CascaderOption = {
-      value: fullPath,
-      label: property.name,
-      dataType: property.type,
-    };
-
-    if (property.type === DataType.OBJECT && property.children && property.children.length > 0) {
-      option.children = buildNestedOptions(property.children, fullPath);
-    }
-
-    options.push(option);
-  }
-
-  return options;
-};
-
-const cascaderOptions = computed<CascaderOption[]>(() => {
-  return buildCascaderOptions(upstreamNodes.value);
-});
+const cascaderOptions = computed<CascaderOption[]>(() => buildCascaderOptions(upstreamNodes.value));
 
 const hasUpstreamNodes = computed(() => upstreamNodes.value.length > 0);
 
@@ -248,38 +96,6 @@ const getRulePreview = (rule: ConditionRule): string => {
   return `${source} ${operator} ${target}`;
 };
 
-const getTypeLabel = (type?: DataType): string => {
-  if (!type) return 'Any';
-  const labels: Record<DataType, string> = {
-    [DataType.STRING]: 'String',
-    [DataType.NUMBER]: 'Number',
-    [DataType.BOOLEAN]: 'Boolean',
-    [DataType.OBJECT]: 'Object',
-    [DataType.ARRAY]: 'Array',
-    [DataType.FILE]: 'File',
-    [DataType.NULL]: 'Null',
-    [DataType.UNDEFINED]: 'Undefined',
-    [DataType.ANY]: 'Any',
-  };
-  return labels[type] || type;
-};
-
-const getTypeColor = (type?: DataType): string => {
-  if (!type) return 'bg-gray-100 text-gray-700';
-  const colors: Record<DataType, string> = {
-    [DataType.STRING]: 'bg-green-100 text-green-700',
-    [DataType.NUMBER]: 'bg-blue-100 text-blue-700',
-    [DataType.BOOLEAN]: 'bg-purple-100 text-purple-700',
-    [DataType.OBJECT]: 'bg-orange-100 text-orange-700',
-    [DataType.ARRAY]: 'bg-cyan-100 text-cyan-700',
-    [DataType.FILE]: 'bg-pink-100 text-pink-700',
-    [DataType.NULL]: 'bg-gray-100 text-gray-700',
-    [DataType.UNDEFINED]: 'bg-gray-100 text-gray-700',
-    [DataType.ANY]: 'bg-gray-100 text-gray-700',
-  };
-  return colors[type] || colors[DataType.ANY];
-};
-
 const getLogicRelationColor = (relation?: LogicRelation): string => {
   if (relation === 'AND') return 'bg-green-100 text-green-800';
   if (relation === 'OR') return 'bg-blue-100 text-blue-800';
@@ -303,16 +119,8 @@ const sourceActivePath = ref<Record<string, string[]>>({});
 const targetPopoverOpen = ref<Record<string, boolean>>({});
 const targetActivePath = ref<Record<string, string[]>>({});
 
-const getSourcePopoverOpen = (ruleId: string): boolean => {
-  return sourcePopoverOpen.value[ruleId] || false;
-};
-
-const getSourceActivePath = (ruleId: string): string[] => {
-  return sourceActivePath.value[ruleId] || [];
-};
-
 const getSourceCurrentOptions = (ruleId: string): CascaderOption[] => {
-  const path = getSourceActivePath(ruleId);
+  const path = sourceActivePath.value[ruleId] || [];
   if (path.length === 0) {
     return cascaderOptions.value;
   }
@@ -332,7 +140,7 @@ const getSourceCurrentOptions = (ruleId: string): CascaderOption[] => {
 
 const handleSourceOptionClick = (ruleIndex: number, rule: ConditionRule, option: CascaderOption) => {
   const ruleId = rule.id;
-  const path = getSourceActivePath(ruleId);
+  const path = sourceActivePath.value[ruleId] || [];
 
   if (option.children && option.children.length > 0) {
     sourceActivePath.value[ruleId] = [...path, option.value];
@@ -352,22 +160,14 @@ const handleSourceOptionClick = (ruleIndex: number, rule: ConditionRule, option:
 };
 
 const handleSourceGoBack = (ruleId: string) => {
-  const path = getSourceActivePath(ruleId);
+  const path = sourceActivePath.value[ruleId] || [];
   if (path.length > 0) {
     sourceActivePath.value[ruleId] = path.slice(0, -1);
   }
 };
 
-const getTargetPopoverOpen = (ruleId: string): boolean => {
-  return targetPopoverOpen.value[ruleId] || false;
-};
-
-const getTargetActivePath = (ruleId: string): string[] => {
-  return targetActivePath.value[ruleId] || [];
-};
-
 const getTargetCurrentOptions = (ruleId: string): CascaderOption[] => {
-  const path = getTargetActivePath(ruleId);
+  const path = targetActivePath.value[ruleId] || [];
   if (path.length === 0) {
     return cascaderOptions.value;
   }
@@ -387,7 +187,7 @@ const getTargetCurrentOptions = (ruleId: string): CascaderOption[] => {
 
 const handleTargetOptionClick = (ruleIndex: number, rule: ConditionRule, option: CascaderOption) => {
   const ruleId = rule.id;
-  const path = getTargetActivePath(ruleId);
+  const path = targetActivePath.value[ruleId] || [];
 
   if (option.children && option.children.length > 0) {
     targetActivePath.value[ruleId] = [...path, option.value];
@@ -409,7 +209,7 @@ const handleTargetOptionClick = (ruleIndex: number, rule: ConditionRule, option:
 };
 
 const handleTargetGoBack = (ruleId: string) => {
-  const path = getTargetActivePath(ruleId);
+  const path = targetActivePath.value[ruleId] || [];
   if (path.length > 0) {
     targetActivePath.value[ruleId] = path.slice(0, -1);
   }
@@ -432,13 +232,28 @@ const handleTargetTypeChange = (ruleIndex: number, rule: ConditionRule, value: T
   }
 };
 
-watch(
-  () => [props.lf, props.nodeId],
-  () => {
-    upstreamNodes.value = getAllUpstreamNodes();
-  },
-  { immediate: true, deep: true }
-);
+const addRule = () => {
+  const newRule: ConditionRule = {
+    id: generateId('rule'),
+    operator: ConditionOperator.EQ,
+    targetType: 'fixed',
+    fixedValue: '',
+    logicRelation: 'AND',
+  };
+  conditionRules.value = [...conditionRules.value, newRule];
+};
+
+const updateRule = (index: number, rule: ConditionRule) => {
+  const newList = [...conditionRules.value];
+  newList[index] = rule;
+  conditionRules.value = newList;
+};
+
+const deleteRule = (index: number) => {
+  const newList = [...conditionRules.value];
+  newList.splice(index, 1);
+  conditionRules.value = newList;
+};
 </script>
 
 <template>
@@ -496,9 +311,8 @@ watch(
 
         <div class="space-y-3">
           <div class="grid grid-cols-[1fr,auto,1fr] gap-2 items-center">
-            <!-- 源属性选择器 -->
             <Popover
-              :open="getSourcePopoverOpen(rule.id)"
+              :open="sourcePopoverOpen[rule.id]"
               @update:open="(v: boolean) => { sourcePopoverOpen[rule.id] = v; if (!v) sourceActivePath[rule.id] = []; }"
             >
               <PopoverTrigger as-child>
@@ -523,7 +337,7 @@ watch(
               <PopoverContent class="w-64 p-0" align="start">
                 <div class="p-2">
                   <div
-                    v-if="getSourceActivePath(rule.id).length > 0"
+                    v-if="(sourceActivePath[rule.id] || []).length > 0"
                     class="flex items-center gap-1 px-2 py-1.5 text-sm text-muted-foreground border-b mb-2 cursor-pointer hover:bg-accent rounded"
                     @click="handleSourceGoBack(rule.id)"
                   >
@@ -556,7 +370,6 @@ watch(
               </PopoverContent>
             </Popover>
 
-            <!-- 运算符选择器 -->
             <Select
               :model-value="rule.operator"
               @update:model-value="(value) => updateRule(index, { ...rule, operator: value as ConditionOperator })"
@@ -571,7 +384,6 @@ watch(
               </SelectContent>
             </Select>
 
-            <!-- 目标值选择器 -->
             <div class="w-full flex gap-1">
               <Select
                 :model-value="rule.targetType"
@@ -587,7 +399,6 @@ watch(
                 </SelectContent>
               </Select>
 
-              <!-- 固定值输入 -->
               <Input
                 v-if="rule.targetType === 'fixed'"
                 :model-value="rule.fixedValue ?? ''"
@@ -596,10 +407,9 @@ watch(
                 @update:model-value="(value) => updateRule(index, { ...rule, fixedValue: value })"
               />
 
-              <!-- 节点属性选择 -->
               <Popover
                 v-else
-                :open="getTargetPopoverOpen(rule.id)"
+                :open="targetPopoverOpen[rule.id]"
                 @update:open="(v: boolean) => { targetPopoverOpen[rule.id] = v; if (!v) targetActivePath[rule.id] = []; }"
               >
                 <PopoverTrigger as-child>
@@ -624,7 +434,7 @@ watch(
                 <PopoverContent class="w-64 p-0" align="start">
                   <div class="p-2">
                     <div
-                      v-if="getTargetActivePath(rule.id).length > 0"
+                      v-if="(targetActivePath[rule.id] || []).length > 0"
                       class="flex items-center gap-1 px-2 py-1.5 text-sm text-muted-foreground border-b mb-2 cursor-pointer hover:bg-accent rounded"
                       @click="handleTargetGoBack(rule.id)"
                     >

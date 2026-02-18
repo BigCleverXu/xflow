@@ -12,14 +12,10 @@ import SelectItem from './ui/select/SelectItem.vue';
 import SelectTrigger from './ui/select/SelectTrigger.vue';
 import SelectValue from './ui/select/SelectValue.vue';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-
-interface UpstreamNode {
-  id: string;
-  label: string;
-  type: string;
-  outputType: DataType;
-  outputProperties?: OutputProperty[];
-}
+import { getTypeLabel, getTypeColor, TYPE_SELECT_OPTIONS } from '@/utils/dataTypeHelpers';
+import { generateId } from '@/utils/typeUtils';
+import type { UpstreamNode, CascaderOption } from '@/composables/useUpstreamNodes';
+import { buildCascaderOptions } from '@/composables/useUpstreamNodes';
 
 interface Props {
   variable: InputVariable;
@@ -37,14 +33,6 @@ const emit = defineEmits<{
   (e: 'addChild'): void;
 }>();
 
-const typeOptions = [
-  { value: DataType.STRING, label: 'String' },
-  { value: DataType.NUMBER, label: 'Number' },
-  { value: DataType.ARRAY, label: 'Array' },
-  { value: DataType.OBJECT, label: 'Object' },
-  { value: DataType.FILE, label: 'File' },
-];
-
 const isObjectType = computed(() => props.variable.type === DataType.OBJECT);
 const hasChildren = computed(() => props.variable.children && props.variable.children.length > 0);
 const isRootLevel = computed(() => props.depth === 0);
@@ -54,13 +42,6 @@ const activePath = ref<string[]>([]);
 const inputMode = ref<'cascade' | 'fixed'>('cascade');
 const fixedInputValue = ref<string>('');
 
-interface CascaderOption {
-  value: string;
-  label: string;
-  dataType?: DataType;
-  children?: CascaderOption[];
-}
-
 const cascaderOptions = computed<CascaderOption[]>(() => {
   const fixedValueOption: CascaderOption = {
     value: '__fixed__',
@@ -68,53 +49,10 @@ const cascaderOptions = computed<CascaderOption[]>(() => {
     dataType: DataType.ANY,
   };
 
-  const nodeOptions: CascaderOption[] = props.upstreamNodes.map((node) => ({
-    value: node.id,
-    label: node.label,
-    dataType: node.outputType,
-    children: buildPropertyOptions(node),
-  }));
+  const nodeOptions = buildCascaderOptions(props.upstreamNodes);
 
   return [fixedValueOption, ...nodeOptions];
 });
-
-const buildPropertyOptions = (node: UpstreamNode): CascaderOption[] => {
-  const options: CascaderOption[] = [
-    {
-      value: '',
-      label: '整个节点输出',
-      dataType: node.outputType,
-    },
-  ];
-
-  if (node.outputType === DataType.OBJECT && node.outputProperties && node.outputProperties.length > 0) {
-    const propertyOptions = buildNestedOptions(node.outputProperties);
-    options.push(...propertyOptions);
-  }
-
-  return options;
-};
-
-const buildNestedOptions = (properties: OutputProperty[], parentPath: string = ''): CascaderOption[] => {
-  const options: CascaderOption[] = [];
-
-  for (const property of properties) {
-    const fullPath = parentPath ? `${parentPath}.${property.name}` : property.name;
-    const option: CascaderOption = {
-      value: fullPath,
-      label: property.name,
-      dataType: property.type,
-    };
-
-    if (property.type === DataType.OBJECT && property.children && property.children.length > 0) {
-      option.children = buildNestedOptions(property.children, fullPath);
-    }
-
-    options.push(option);
-  }
-
-  return options;
-};
 
 const currentLevelOptions = computed<CascaderOption[]>(() => {
   if (activePath.value.length === 0) {
@@ -260,38 +198,6 @@ const goBack = () => {
   }
 };
 
-const getTypeLabel = (type?: DataType): string => {
-  if (!type) return 'Any';
-  const labels: Record<DataType, string> = {
-    [DataType.STRING]: 'String',
-    [DataType.NUMBER]: 'Number',
-    [DataType.BOOLEAN]: 'Boolean',
-    [DataType.OBJECT]: 'Object',
-    [DataType.ARRAY]: 'Array',
-    [DataType.FILE]: 'File',
-    [DataType.NULL]: 'Null',
-    [DataType.UNDEFINED]: 'Undefined',
-    [DataType.ANY]: 'Any',
-  };
-  return labels[type] || type;
-};
-
-const getTypeColor = (type?: DataType): string => {
-  if (!type) return 'bg-gray-100 text-gray-700';
-  const colors: Record<DataType, string> = {
-    [DataType.STRING]: 'bg-green-100 text-green-700',
-    [DataType.NUMBER]: 'bg-blue-100 text-blue-700',
-    [DataType.BOOLEAN]: 'bg-purple-100 text-purple-700',
-    [DataType.OBJECT]: 'bg-orange-100 text-orange-700',
-    [DataType.ARRAY]: 'bg-cyan-100 text-cyan-700',
-    [DataType.FILE]: 'bg-pink-100 text-pink-700',
-    [DataType.NULL]: 'bg-gray-100 text-gray-700',
-    [DataType.UNDEFINED]: 'bg-gray-100 text-gray-700',
-    [DataType.ANY]: 'bg-gray-100 text-gray-700',
-  };
-  return colors[type] || colors[DataType.ANY];
-};
-
 const updateChild = (index: number, child: InputVariable) => {
   const newChildren = [...(props.variable.children || [])];
   newChildren[index] = child;
@@ -350,7 +256,7 @@ const addChild = () => {
           </SelectTrigger>
           <SelectContent>
             <SelectItem
-              v-for="option in typeOptions"
+              v-for="option in TYPE_SELECT_OPTIONS"
               :key="option.value"
               :value="option.value"
             >
@@ -486,7 +392,7 @@ const addChild = () => {
             @delete="deleteChild(index)"
             @add-child="() => {
               const newChild: InputVariable = {
-                id: `var_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`,
+                id: generateId('var'),
                 name: '',
                 type: DataType.STRING,
                 required: false,
