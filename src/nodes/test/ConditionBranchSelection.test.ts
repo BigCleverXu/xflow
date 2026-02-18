@@ -1,6 +1,16 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { ref } from 'vue'
 
+interface TestEdge {
+  id: string
+  sourceNodeId: string
+  targetNodeId: string
+  sourceAnchorId?: string
+}
+
+const TRUE_VALUE = true as boolean
+const FALSE_VALUE = false as boolean
+
 vi.mock('@/stores/log', () => ({
   useLogStore: () => ({
     info: vi.fn(),
@@ -34,7 +44,7 @@ vi.mock('@/stores/app', () => ({
 
 vi.mock('@/utils/asyncTask', () => ({
   AsyncTaskRunner: {
-    run: vi.fn((fn) => fn())
+    run: vi.fn(fn => fn())
   }
 }))
 
@@ -57,7 +67,7 @@ describe('Flow Executor - Condition Branch Selection', () => {
         targetNodeId: 'true-target',
         sourceAnchorId: 'condition-node_output_true'
       }
-      
+
       const isTrueBranch = edge.sourceAnchorId?.includes('_output_true')
       expect(isTrueBranch).toBe(true)
     })
@@ -69,7 +79,7 @@ describe('Flow Executor - Condition Branch Selection', () => {
         targetNodeId: 'false-target',
         sourceAnchorId: 'condition-node_output_false'
       }
-      
+
       const isFalseBranch = edge.sourceAnchorId?.includes('_output_false')
       expect(isFalseBranch).toBe(true)
     })
@@ -81,7 +91,7 @@ describe('Flow Executor - Condition Branch Selection', () => {
         targetNodeId: 'true-target',
         sourceAnchorId: 'condition-node_output_true'
       }
-      
+
       const isFalseBranch = edge.sourceAnchorId?.includes('_output_false')
       expect(isFalseBranch).toBe(false)
     })
@@ -93,7 +103,7 @@ describe('Flow Executor - Condition Branch Selection', () => {
         targetNodeId: 'false-target',
         sourceAnchorId: 'condition-node_output_false'
       }
-      
+
       const isTrueBranch = edge.sourceAnchorId?.includes('_output_true')
       expect(isTrueBranch).toBe(false)
     })
@@ -101,8 +111,8 @@ describe('Flow Executor - Condition Branch Selection', () => {
 
   describe('Branch Selection Logic', () => {
     it('should select true branch when condition result is true', () => {
-      const conditionResult = true
-      const edges = [
+      const conditionResult = TRUE_VALUE
+      const edges: TestEdge[] = [
         {
           id: 'edge-1',
           sourceNodeId: 'condition-node',
@@ -119,10 +129,10 @@ describe('Flow Executor - Condition Branch Selection', () => {
 
       const selectedEdges = edges.filter(edge => {
         if (!edge.sourceAnchorId) return true
-        
+
         const isTrueBranch = edge.sourceAnchorId.includes('_output_true')
         const isFalseBranch = edge.sourceAnchorId.includes('_output_false')
-        
+
         if (conditionResult === true && isTrueBranch) {
           return true
         }
@@ -137,8 +147,8 @@ describe('Flow Executor - Condition Branch Selection', () => {
     })
 
     it('should select false branch when condition result is false', () => {
-      const conditionResult = false
-      const edges = [
+      const conditionResult = FALSE_VALUE
+      const edges: TestEdge[] = [
         {
           id: 'edge-1',
           sourceNodeId: 'condition-node',
@@ -155,10 +165,10 @@ describe('Flow Executor - Condition Branch Selection', () => {
 
       const selectedEdges = edges.filter(edge => {
         if (!edge.sourceAnchorId) return true
-        
+
         const isTrueBranch = edge.sourceAnchorId.includes('_output_true')
         const isFalseBranch = edge.sourceAnchorId.includes('_output_false')
-        
+
         if (conditionResult === true && isTrueBranch) {
           return true
         }
@@ -173,8 +183,8 @@ describe('Flow Executor - Condition Branch Selection', () => {
     })
 
     it('should include all edges when sourceAnchorId is missing', () => {
-      const conditionResult = true
-      const edges = [
+      const conditionResult = TRUE_VALUE
+      const edges: TestEdge[] = [
         {
           id: 'edge-1',
           sourceNodeId: 'condition-node',
@@ -189,10 +199,10 @@ describe('Flow Executor - Condition Branch Selection', () => {
 
       const selectedEdges = edges.filter(edge => {
         if (!edge.sourceAnchorId) return true
-        
+
         const isTrueBranch = edge.sourceAnchorId.includes('_output_true')
         const isFalseBranch = edge.sourceAnchorId.includes('_output_false')
-        
+
         if (conditionResult === true && isTrueBranch) {
           return true
         }
@@ -206,8 +216,8 @@ describe('Flow Executor - Condition Branch Selection', () => {
     })
 
     it('should handle only true branch connected', () => {
-      const conditionResult = false
-      const edges = [
+      const conditionResult = FALSE_VALUE
+      const edges: TestEdge[] = [
         {
           id: 'edge-1',
           sourceNodeId: 'condition-node',
@@ -218,10 +228,10 @@ describe('Flow Executor - Condition Branch Selection', () => {
 
       const selectedEdges = edges.filter(edge => {
         if (!edge.sourceAnchorId) return true
-        
+
         const isTrueBranch = edge.sourceAnchorId.includes('_output_true')
         const isFalseBranch = edge.sourceAnchorId.includes('_output_false')
-        
+
         if (conditionResult === true && isTrueBranch) {
           return true
         }
@@ -235,8 +245,8 @@ describe('Flow Executor - Condition Branch Selection', () => {
     })
 
     it('should handle only false branch connected', () => {
-      const conditionResult = true
-      const edges = [
+      const conditionResult = TRUE_VALUE
+      const edges: TestEdge[] = [
         {
           id: 'edge-2',
           sourceNodeId: 'condition-node',
@@ -247,10 +257,10 @@ describe('Flow Executor - Condition Branch Selection', () => {
 
       const selectedEdges = edges.filter(edge => {
         if (!edge.sourceAnchorId) return true
-        
+
         const isTrueBranch = edge.sourceAnchorId.includes('_output_true')
         const isFalseBranch = edge.sourceAnchorId.includes('_output_false')
-        
+
         if (conditionResult === true && isTrueBranch) {
           return true
         }

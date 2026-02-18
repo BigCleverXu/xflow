@@ -584,8 +584,9 @@ describe('Port Management', () => {
 
       nodeModel.addPort({ name: 'Test Port', type: 'input' })
 
-      expect(nodeModel.properties.ports).toHaveLength(1)
-      expect(nodeModel.properties.ports[0].name).toBe('Test Port')
+      const ports = nodeModel.properties.ports as PortConfig[]
+      expect(ports).toHaveLength(1)
+      expect(ports[0].name).toBe('Test Port')
     })
   })
 })
