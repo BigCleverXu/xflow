@@ -95,7 +95,6 @@ export interface SwitchRule {
   targetNodeId?: string
   targetFieldPath?: string
   fixedValue?: any
-  enabled: boolean
 }
 
 export interface SwitchConditionGroup {
@@ -103,7 +102,6 @@ export interface SwitchConditionGroup {
   logic: LogicRelation
   rules: SwitchRule[]
   groups: SwitchConditionGroup[]
-  enabled: boolean
 }
 
 export type SwitchRuleItem = SwitchRule | SwitchConditionGroup

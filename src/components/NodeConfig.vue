@@ -63,7 +63,6 @@
   const nodeInputVariables = ref<InputVariable[]>([])
   const conditionRules = ref<ConditionRule[]>([])
   const switchRules = ref<SwitchRuleItem[]>([])
-  const enableDefaultOutput = ref(true)
 
   const getPreviousNodes = (): PreviousNode[] => {
     if (!props.lf || !props.node) return []
@@ -210,7 +209,6 @@
         nodeInputVariables.value = newNode.properties?.nodeInputVariables || []
         conditionRules.value = newNode.properties?.conditionRules || []
         switchRules.value = newNode.properties?.switchRules || []
-        enableDefaultOutput.value = newNode.properties?.enableDefaultOutput ?? true
       }
     },
     { deep: true, immediate: true }
@@ -328,8 +326,7 @@
           outputProperties: outputProperties.value,
           nodeInputVariables: nodeInputVariables.value,
           conditionRules: conditionRules.value,
-          switchRules: switchRules.value,
-          enableDefaultOutput: enableDefaultOutput.value
+          switchRules: switchRules.value
         }
 
         const updatedNode = {
@@ -621,7 +618,6 @@
           <div v-if="isSwitchNode" class="bg-white p-4 rounded-lg shadow-sm border border-gray-100 transition-all duration-200 hover:shadow-md">
             <SwitchRuleEditor 
               v-model="switchRules"
-              v-model:enable-default-output="enableDefaultOutput"
               :lf="lf"
               :node-id="node?.id"
             />

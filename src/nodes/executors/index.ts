@@ -55,7 +55,7 @@ const getNestedValue = (obj: any, path: string): any => {
 const compareValues = (sourceValue: any, targetValue: any, operator: ConditionOperator): boolean => {
   const sourceNum = Number(sourceValue)
   const targetNum = Number(targetValue)
-  
+
   switch (operator) {
     case ConditionOperator.GT:
       return sourceNum > targetNum
@@ -77,7 +77,7 @@ const compareValues = (sourceValue: any, targetValue: any, operator: ConditionOp
 const compareWithOperator = (sourceValue: any, targetValue: any, operator: SwitchOperator): { result: boolean; error?: string } => {
   const sourceNum = Number(sourceValue)
   const targetNum = Number(targetValue)
-  
+
   switch (operator) {
     case SwitchOperator.EQ:
       return { result: sourceValue == targetValue }
@@ -141,26 +141,20 @@ const compareWithOperator = (sourceValue: any, targetValue: any, operator: Switc
   }
 }
 
-const evaluateConditionRule = (
-  rule: ConditionRule,
-  executionStore: ReturnType<typeof useExecutionStore>,
-  inputData: any
-): { result: boolean; error?: string } => {
+const evaluateConditionRule = (rule: ConditionRule, executionStore: ReturnType<typeof useExecutionStore>, inputData: any): { result: boolean; error?: string } => {
   let sourceValue: any
   let targetValue: any
-  
+
   if (rule.sourceNodeId) {
     const nodeOutput = executionStore.getNodeOutput(rule.sourceNodeId)
     if (nodeOutput === undefined) {
       return { result: false, error: `无法获取节点 ${rule.sourceNodeId} 的输出` }
     }
-    sourceValue = rule.sourceFieldPath 
-      ? getNestedValue(nodeOutput, rule.sourceFieldPath)
-      : nodeOutput
+    sourceValue = rule.sourceFieldPath ? getNestedValue(nodeOutput, rule.sourceFieldPath) : nodeOutput
   } else {
     sourceValue = inputData
   }
-  
+
   if (rule.targetType === 'fixed') {
     targetValue = rule.fixedValue
     if (typeof targetValue === 'string' && !isNaN(Number(targetValue))) {
@@ -171,30 +165,22 @@ const evaluateConditionRule = (
     if (nodeOutput === undefined) {
       return { result: false, error: `无法获取节点 ${rule.targetNodeId} 的输出` }
     }
-    targetValue = rule.targetFieldPath
-      ? getNestedValue(nodeOutput, rule.targetFieldPath)
-      : nodeOutput
+    targetValue = rule.targetFieldPath ? getNestedValue(nodeOutput, rule.targetFieldPath) : nodeOutput
   }
-  
+
   const result = compareValues(sourceValue, targetValue, rule.operator)
   return { result }
 }
 
-const evaluateSwitchRule = (
-  rule: SwitchRule,
-  executionStore: ReturnType<typeof useExecutionStore>,
-  inputData: any
-): { result: boolean; error?: string } => {
+const evaluateSwitchRule = (rule: SwitchRule, executionStore: ReturnType<typeof useExecutionStore>, inputData: any): { result: boolean; error?: string } => {
   let sourceValue: any
-  
+
   if (rule.sourceNodeId) {
     const nodeOutput = executionStore.getNodeOutput(rule.sourceNodeId)
     if (nodeOutput === undefined) {
       return { result: false, error: `无法获取节点 ${rule.sourceNodeId} 的输出` }
     }
-    sourceValue = rule.sourceFieldPath 
-      ? getNestedValue(nodeOutput, rule.sourceFieldPath)
-      : nodeOutput
+    sourceValue = rule.sourceFieldPath ? getNestedValue(nodeOutput, rule.sourceFieldPath) : nodeOutput
   } else {
     sourceValue = inputData
     if (sourceValue && typeof sourceValue === 'object' && !Array.isArray(sourceValue)) {
@@ -207,7 +193,7 @@ const evaluateSwitchRule = (
       }
     }
   }
-  
+
   let targetValue: any
   if (rule.targetType === 'fixed') {
     targetValue = rule.fixedValue
@@ -216,61 +202,47 @@ const evaluateSwitchRule = (
     if (nodeOutput === undefined) {
       return { result: false, error: `无法获取节点 ${rule.targetNodeId} 的输出` }
     }
-    targetValue = rule.targetFieldPath
-      ? getNestedValue(nodeOutput, rule.targetFieldPath)
-      : nodeOutput
+    targetValue = rule.targetFieldPath ? getNestedValue(nodeOutput, rule.targetFieldPath) : nodeOutput
   }
-  
+
   return compareWithOperator(sourceValue, targetValue, rule.operator)
 }
 
-const evaluateConditionGroup = (
-  group: SwitchConditionGroup,
-  executionStore: ReturnType<typeof useExecutionStore>,
-  inputData: any,
-  depth: number = 0
-): { result: boolean; errors: string[] } => {
+const evaluateConditionGroup = (group: SwitchConditionGroup, executionStore: ReturnType<typeof useExecutionStore>, inputData: any, depth: number = 0): { result: boolean; errors: string[] } => {
   const errors: string[] = []
-  
+
   if (depth > 3) {
     errors.push('条件组嵌套深度超过最大限制 (3层)')
     return { result: false, errors }
   }
-  
-  if (!group.enabled) {
-    return { result: false, errors: [] }
-  }
-  
+
   const results: boolean[] = []
-  
+
   for (const rule of group.rules) {
-    if (!rule.enabled) {
-      continue
-    }
     const evalResult = evaluateSwitchRule(rule, executionStore, inputData)
     if (evalResult.error) {
       errors.push(evalResult.error)
     }
     results.push(evalResult.result)
   }
-  
+
   for (const subGroup of group.groups) {
     const groupResult = evaluateConditionGroup(subGroup, executionStore, inputData, depth + 1)
     errors.push(...groupResult.errors)
     results.push(groupResult.result)
   }
-  
+
   if (results.length === 0) {
     return { result: false, errors }
   }
-  
+
   let finalResult: boolean
   if (group.logic === 'OR') {
     finalResult = results.some(r => r)
   } else {
     finalResult = results.every(r => r)
   }
-  
+
   return { result: finalResult, errors }
 }
 
@@ -307,9 +279,7 @@ export const executeStartNode: NodeExecutor = async context => {
         // 尝试解析 JSON（对于 Object 和 Array 类型）
         if (variable.type === DataType.OBJECT || variable.type === DataType.ARRAY) {
           try {
-            outputData[varName] = typeof variable.value === 'string'
-              ? JSON.parse(variable.value)
-              : variable.value
+            outputData[varName] = typeof variable.value === 'string' ? JSON.parse(variable.value) : variable.value
           } catch {
             outputData[varName] = variable.value
           }
@@ -346,7 +316,7 @@ export const executeStartNode: NodeExecutor = async context => {
     startTime: startTime.toISOString(),
     duration,
     inputData: inputVariables,
-    outputData: outputData,
+    outputData: outputData
   }
 
   logs.push({ level: 'info', message })
@@ -932,7 +902,7 @@ export const executeConditionNode: NodeExecutor = async context => {
   try {
     if (conditionRules && Array.isArray(conditionRules) && conditionRules.length > 0) {
       conditionDescription = `${conditionRules.length} 条规则`
-      
+
       const ruleResults: Array<{
         ruleIndex: number
         ruleId: string
@@ -941,20 +911,20 @@ export const executeConditionNode: NodeExecutor = async context => {
         accumulatedResult: boolean
         error?: string
       }> = []
-      
+
       let accumulatedResult: boolean | null = null
-      
+
       for (let i = 0; i < conditionRules.length; i++) {
         const rule = conditionRules[i] as ConditionRule
         const evalResult = evaluateConditionRule(rule, executionStore, context.inputData)
-        
+
         if (evalResult.error) {
           logs.push({ level: 'warning', message: evalResult.error })
         }
-        
+
         const ruleResult = evalResult.result
         const logicRelation = rule.logicRelation
-        
+
         if (i === 0 || accumulatedResult === null) {
           accumulatedResult = ruleResult
         } else {
@@ -964,7 +934,7 @@ export const executeConditionNode: NodeExecutor = async context => {
             accumulatedResult = accumulatedResult && ruleResult
           }
         }
-        
+
         ruleResults.push({
           ruleIndex: i + 1,
           ruleId: rule.id,
@@ -973,26 +943,28 @@ export const executeConditionNode: NodeExecutor = async context => {
           accumulatedResult: accumulatedResult
         })
       }
-      
+
       result = accumulatedResult ?? false
-      
-      const evaluationSteps = ruleResults.map(r => {
-        const logicPrefix = r.ruleIndex === 1 ? '' : `${r.logicRelation || 'AND'} `
-        return `[规则${r.ruleIndex}: ${logicPrefix}结果=${r.ruleResult}, 累积=${r.accumulatedResult}]`
-      }).join(' ')
-      
-      logs.push({ 
-        level: 'debug', 
-        message: `条件规则左结合评估: ${evaluationSteps} => 最终结果=${result}` 
+
+      const evaluationSteps = ruleResults
+        .map(r => {
+          const logicPrefix = r.ruleIndex === 1 ? '' : `${r.logicRelation || 'AND'} `
+          return `[规则${r.ruleIndex}: ${logicPrefix}结果=${r.ruleResult}, 累积=${r.accumulatedResult}]`
+        })
+        .join(' ')
+
+      logs.push({
+        level: 'debug',
+        message: `条件规则左结合评估: ${evaluationSteps} => 最终结果=${result}`
       })
-      
+
       const detailedSteps = ruleResults.map(r => ({
         规则序号: r.ruleIndex,
-        逻辑关系: r.ruleIndex === 1 ? '起始' : (r.logicRelation || 'AND'),
+        逻辑关系: r.ruleIndex === 1 ? '起始' : r.logicRelation || 'AND',
         规则结果: r.ruleResult,
         累积结果: r.accumulatedResult
       }))
-      
+
       logStore.debug('条件规则评估详情', {
         nodeId: context.nodeId,
         evaluationSteps: detailedSteps,
@@ -1075,7 +1047,7 @@ export const executeSwitchNode: NodeExecutor = async context => {
   const logs: NodeExecutionResult['logs'] = []
   const logStore = getLogStore()
   const executionStore = getExecutionStore()
-  const { switchRules = [], enableDefaultOutput = true } = context.properties
+  const { switchRules = [] } = context.properties
   const startTime = new Date()
 
   if (!switchRules || switchRules.length === 0) {
@@ -1084,62 +1056,57 @@ export const executeSwitchNode: NodeExecutor = async context => {
     const message = `开关节点 ${nodeText}: 无规则配置 (${duration}ms)`
     logs.push({ level: 'warning', message })
     logStore.warning(message, { nodeId: context.nodeId, nodeType: context.nodeType })
-    
-    return createResult(true, {
-      matchedIndex: enableDefaultOutput ? -1 : undefined,
-      matchedLabel: enableDefaultOutput ? '默认' : undefined,
-      payload: context.inputData
-    }, logs)
+
+    return createResult(
+      true,
+      {
+        matchedIndex: -1,
+        matchedLabel: '默认',
+        payload: context.inputData
+      },
+      logs
+    )
   }
 
   let matchedIndex: number | undefined = undefined
   let matchedLabel: string | undefined = undefined
   const allErrors: string[] = []
-  let enabledIndex = 0
 
   for (let i = 0; i < switchRules.length; i++) {
     const ruleItem = switchRules[i] as SwitchRuleItem
-    
+
     if (isSwitchRule(ruleItem)) {
-      if (!ruleItem.enabled) {
-        continue
-      }
       const evalResult = evaluateSwitchRule(ruleItem, executionStore, context.inputData)
       if (evalResult.error) {
         allErrors.push(evalResult.error)
         logs.push({ level: 'warning', message: `规则 ${i + 1} (${ruleItem.label}): ${evalResult.error}` })
       }
       if (evalResult.result) {
-        matchedIndex = enabledIndex
+        matchedIndex = i
         matchedLabel = ruleItem.label
         logs.push({ level: 'debug', message: `规则 ${i + 1} (${ruleItem.label}): 匹配成功` })
         break
       } else {
         logs.push({ level: 'debug', message: `规则 ${i + 1} (${ruleItem.label}): 未匹配` })
       }
-      enabledIndex++
     } else if (isSwitchConditionGroup(ruleItem)) {
-      if (!ruleItem.enabled) {
-        continue
-      }
       const groupResult = evaluateConditionGroup(ruleItem, executionStore, context.inputData)
       allErrors.push(...groupResult.errors)
       groupResult.errors.forEach(err => {
         logs.push({ level: 'warning', message: `条件组 ${i + 1}: ${err}` })
       })
       if (groupResult.result) {
-        matchedIndex = enabledIndex
+        matchedIndex = i
         matchedLabel = `条件组 ${i + 1}`
         logs.push({ level: 'debug', message: `条件组 ${i + 1}: 匹配成功` })
         break
       } else {
         logs.push({ level: 'debug', message: `条件组 ${i + 1}: 未匹配` })
       }
-      enabledIndex++
     }
   }
 
-  if (matchedIndex === undefined && enableDefaultOutput) {
+  if (matchedIndex === undefined) {
     matchedIndex = -1
     matchedLabel = '默认'
     logs.push({ level: 'debug', message: '无匹配规则，使用默认输出' })
@@ -1167,8 +1134,7 @@ export const executeSwitchNode: NodeExecutor = async context => {
     inputType,
     outputType: 'object',
     config: {
-      rulesCount: switchRules.length,
-      enableDefaultOutput
+      rulesCount: switchRules.length
     },
     matchedIndex,
     matchedLabel,
@@ -1189,7 +1155,7 @@ export const executeDelayNode: NodeExecutor = async context => {
 
   let delayMs: number
   let unitLabel: string
-  
+
   switch (units) {
     case 'seconds':
       delayMs = timeout * 1000

@@ -22,14 +22,12 @@ interface Props {
   modelValue: SwitchRuleItem[];
   lf: any;
   nodeId: string;
-  enableDefaultOutput: boolean;
 }
 
 const props = defineProps<Props>();
 
 const emit = defineEmits<{
   (e: 'update:modelValue', value: SwitchRuleItem[]): void;
-  (e: 'update:enableDefaultOutput', value: boolean): void;
 }>();
 
 const lfRef = toRef(props, 'lf');
@@ -40,11 +38,6 @@ const { upstreamNodes } = useUpstreamNodes(lfRef, nodeIdRef);
 const switchRules = computed({
   get: () => props.modelValue,
   set: (value) => emit('update:modelValue', value),
-});
-
-const defaultOutputEnabled = computed({
-  get: () => props.enableDefaultOutput,
-  set: (value) => emit('update:enableDefaultOutput', value),
 });
 
 const operatorOptions = [
@@ -240,7 +233,6 @@ const addRule = () => {
     operator: SwitchOperator.EQ,
     targetType: 'fixed',
     fixedValue: '',
-    enabled: true,
   };
   switchRules.value = [...switchRules.value, newRule];
 };
@@ -271,13 +263,6 @@ const moveRuleDown = (index: number) => {
   switchRules.value = newList;
 };
 
-const toggleRuleEnabled = (index: number, rule: SwitchRule) => {
-  updateRule(index, {
-    ...rule,
-    enabled: !rule.enabled,
-  });
-};
-
 const isNoTargetOperator = (operator: SwitchOperator): boolean => {
   return operator === SwitchOperator.IS_EMPTY || operator === SwitchOperator.IS_NOT_EMPTY;
 };
@@ -292,7 +277,6 @@ const createRule = (): SwitchRule => {
     operator: SwitchOperator.EQ,
     targetType: 'fixed',
     fixedValue: '',
-    enabled: true,
   };
 };
 
@@ -301,7 +285,6 @@ const createConditionGroup = (): SwitchConditionGroup => ({
   logic: 'AND',
   rules: [],
   groups: [],
-  enabled: true,
 });
 
 const addConditionGroup = () => {
@@ -323,11 +306,6 @@ const updateSwitchRules = () => {
 
 const updateGroupLogic = (group: SwitchConditionGroup, logic: LogicRelation) => {
   group.logic = logic;
-  updateSwitchRules();
-};
-
-const toggleGroupEnabled = (group: SwitchConditionGroup) => {
-  group.enabled = !group.enabled;
   updateSwitchRules();
 };
 
@@ -484,10 +462,7 @@ const handleTargetTypeChangeInGroup = (group: SwitchConditionGroup, rule: Switch
 
     <div v-if="switchRules.length > 0" class="space-y-3">
       <template v-for="(item, index) in switchRules" :key="item.id">
-        <div v-if="isSwitchRule(item)" :class="cn(
-          'bg-white border rounded-lg p-3 shadow-sm transition-opacity',
-          !item.enabled && 'opacity-50'
-        )">
+        <div v-if="isSwitchRule(item)" class="bg-white border rounded-lg p-3 shadow-sm transition-opacity">
           <div class="flex items-center justify-between mb-3">
             <div class="flex items-center gap-2">
               <GripVertical class="w-4 h-4 text-muted-foreground cursor-grab" />
@@ -499,13 +474,6 @@ const handleTargetTypeChangeInGroup = (group: SwitchConditionGroup, rule: Switch
               <span class="text-xs text-muted-foreground">端口 {{ index + 1 }}</span>
             </div>
             <div class="flex items-center gap-1">
-              <div class="flex items-center gap-1 mr-2">
-                <span class="text-xs text-muted-foreground">启用</span>
-                <Switch
-                  :checked="item.enabled"
-                  @update:checked="toggleRuleEnabled(index, item)"
-                />
-              </div>
               <Button
                 variant="ghost"
                 size="icon-sm"
@@ -704,10 +672,7 @@ const handleTargetTypeChangeInGroup = (group: SwitchConditionGroup, rule: Switch
           </div>
         </div>
 
-        <div v-else-if="isSwitchConditionGroup(item)" :class="cn(
-          'condition-group border rounded-lg p-3 bg-gray-50 shadow-sm transition-opacity',
-          !item.enabled && 'opacity-50'
-        )">
+        <div v-else-if="isSwitchConditionGroup(item)" class="condition-group border rounded-lg p-3 bg-gray-50 shadow-sm transition-opacity">
           <div class="flex items-center justify-between mb-3">
             <div class="flex items-center gap-2">
               <Button
@@ -732,13 +697,6 @@ const handleTargetTypeChangeInGroup = (group: SwitchConditionGroup, rule: Switch
                   <SelectItem value="OR">OR</SelectItem>
                 </SelectContent>
               </Select>
-              <div class="flex items-center gap-1">
-                <span class="text-xs text-muted-foreground">启用</span>
-                <Switch
-                  :checked="item.enabled"
-                  @update:checked="toggleGroupEnabled(item)"
-                />
-              </div>
             </div>
             <div class="flex items-center gap-1">
               <Button
@@ -774,10 +732,7 @@ const handleTargetTypeChangeInGroup = (group: SwitchConditionGroup, rule: Switch
 
           <div v-show="!isGroupCollapsed(item.id)" class="space-y-2 pl-4 border-l-2 border-gray-200">
             <template v-for="(rule, ruleIndex) in item.rules" :key="rule.id">
-              <div :class="cn(
-                'bg-white border rounded-lg p-2 shadow-sm transition-opacity',
-                !rule.enabled && 'opacity-50'
-              )">
+              <div class="bg-white border rounded-lg p-2 shadow-sm transition-opacity">
                 <div class="flex items-center justify-between mb-2">
                   <div class="flex items-center gap-2">
                     <GripVertical class="w-3 h-3 text-muted-foreground cursor-grab" />
@@ -788,13 +743,6 @@ const handleTargetTypeChangeInGroup = (group: SwitchConditionGroup, rule: Switch
                     />
                   </div>
                   <div class="flex items-center gap-1">
-                    <div class="flex items-center gap-1 mr-1">
-                      <span class="text-xs text-muted-foreground">启用</span>
-                      <Switch
-                        :checked="rule.enabled"
-                        @update:checked="() => { rule.enabled = !rule.enabled; updateSwitchRules(); }"
-                      />
-                    </div>
                     <Button
                       variant="ghost"
                       size="icon-sm"
@@ -971,10 +919,7 @@ const handleTargetTypeChangeInGroup = (group: SwitchConditionGroup, rule: Switch
             </template>
 
             <template v-for="subGroup in item.groups" :key="subGroup.id">
-              <div :class="cn(
-                'condition-group border rounded-lg p-2 bg-white shadow-sm transition-opacity',
-                !subGroup.enabled && 'opacity-50'
-              )">
+              <div class="condition-group border rounded-lg p-2 bg-white shadow-sm transition-opacity">
                 <div class="flex items-center justify-between mb-2">
                   <div class="flex items-center gap-2">
                     <Button
@@ -999,12 +944,6 @@ const handleTargetTypeChangeInGroup = (group: SwitchConditionGroup, rule: Switch
                         <SelectItem value="OR">OR</SelectItem>
                       </SelectContent>
                     </Select>
-                    <div class="flex items-center gap-1">
-                      <Switch
-                        :checked="subGroup.enabled"
-                        @update:checked="toggleGroupEnabled(subGroup)"
-                      />
-                    </div>
                   </div>
                   <div class="flex items-center gap-1">
                     <Button
@@ -1040,10 +979,7 @@ const handleTargetTypeChangeInGroup = (group: SwitchConditionGroup, rule: Switch
 
                 <div v-show="!isGroupCollapsed(subGroup.id)" class="space-y-2 pl-3 border-l-2 border-gray-300">
                   <template v-for="(rule, ruleIndex) in subGroup.rules" :key="rule.id">
-                    <div :class="cn(
-                      'bg-gray-50 border rounded p-1.5 shadow-sm transition-opacity',
-                      !rule.enabled && 'opacity-50'
-                    )">
+                    <div class="bg-gray-50 border rounded p-1.5 shadow-sm transition-opacity">
                       <div class="flex items-center justify-between mb-1">
                         <div class="flex items-center gap-1">
                           <Input
@@ -1053,10 +989,6 @@ const handleTargetTypeChangeInGroup = (group: SwitchConditionGroup, rule: Switch
                           />
                         </div>
                         <div class="flex items-center gap-1">
-                          <Switch
-                            :checked="rule.enabled"
-                            @update:checked="() => { rule.enabled = !rule.enabled; updateSwitchRules(); }"
-                          />
                           <Button
                             variant="ghost"
                             size="icon-sm"
@@ -1227,10 +1159,7 @@ const handleTargetTypeChangeInGroup = (group: SwitchConditionGroup, rule: Switch
                   </template>
 
                   <template v-for="subSubGroup in subGroup.groups" :key="subSubGroup.id">
-                    <div :class="cn(
-                      'condition-group border rounded-lg p-1.5 bg-gray-100 shadow-sm transition-opacity',
-                      !subSubGroup.enabled && 'opacity-50'
-                    )">
+                    <div class="condition-group border rounded-lg p-1.5 bg-gray-100 shadow-sm transition-opacity">
                       <div class="flex items-center justify-between mb-1">
                         <div class="flex items-center gap-1">
                           <Button
@@ -1255,10 +1184,6 @@ const handleTargetTypeChangeInGroup = (group: SwitchConditionGroup, rule: Switch
                               <SelectItem value="OR">OR</SelectItem>
                             </SelectContent>
                           </Select>
-                          <Switch
-                            :checked="subSubGroup.enabled"
-                            @update:checked="toggleGroupEnabled(subSubGroup)"
-                          />
                         </div>
                         <div class="flex items-center gap-1">
                           <Button
@@ -1283,10 +1208,7 @@ const handleTargetTypeChangeInGroup = (group: SwitchConditionGroup, rule: Switch
 
                       <div v-show="!isGroupCollapsed(subSubGroup.id)" class="space-y-1 pl-2 border-l-2 border-gray-400">
                         <template v-for="(rule, ruleIndex) in subSubGroup.rules" :key="rule.id">
-                          <div :class="cn(
-                            'bg-white border rounded p-1 shadow-sm transition-opacity text-xs',
-                            !rule.enabled && 'opacity-50'
-                          )">
+                          <div class="bg-white border rounded p-1 shadow-sm transition-opacity text-xs">
                             <div class="flex items-center justify-between mb-0.5">
                               <Input
                                 :model-value="rule.label"
@@ -1294,10 +1216,6 @@ const handleTargetTypeChangeInGroup = (group: SwitchConditionGroup, rule: Switch
                                 @update:model-value="(value) => updateRuleInGroup(subSubGroup, rule.id, { ...rule, label: String(value) })"
                               />
                               <div class="flex items-center gap-0.5">
-                                <Switch
-                                  :checked="rule.enabled"
-                                  @update:checked="() => { rule.enabled = !rule.enabled; updateSwitchRules(); }"
-                                />
                                 <Button
                                   variant="ghost"
                                   size="icon-sm"
@@ -1483,19 +1401,6 @@ const handleTargetTypeChangeInGroup = (group: SwitchConditionGroup, rule: Switch
     >
       <p class="text-sm text-muted-foreground mb-2">暂无条件规则</p>
       <p class="text-xs text-muted-foreground/70">点击上方按钮添加条件或创建条件组</p>
-    </div>
-
-    <div class="mt-4 p-3 bg-gray-50 rounded-lg border">
-      <div class="flex items-center justify-between">
-        <div>
-          <h4 class="text-sm font-medium">默认输出</h4>
-          <p class="text-xs text-muted-foreground">当所有条件都不匹配时，输出到默认端口</p>
-        </div>
-        <Switch
-          :checked="defaultOutputEnabled"
-          @update:checked="(value: boolean) => defaultOutputEnabled = value"
-        />
-      </div>
     </div>
 
     <div

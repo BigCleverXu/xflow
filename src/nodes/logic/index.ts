@@ -190,8 +190,7 @@ class SwitchLogicNodeModel extends BaseNodeModel {
 
   getDefaultProperties(): Record<string, any> {
     return {
-      switchRules: [] as SwitchRuleItem[],
-      enableDefaultOutput: true
+      switchRules: [] as SwitchRuleItem[]
     }
   }
 
@@ -212,11 +211,8 @@ class SwitchLogicNodeModel extends BaseNodeModel {
     ]
 
     const switchRules = this.properties.switchRules as SwitchRuleItem[]
-    const enabledRules = this.getEnabledRules(switchRules)
-
-    const outputCount = enabledRules.length
-    const hasDefault = this.properties.enableDefaultOutput !== false
-    const totalOutputs = outputCount + (hasDefault ? 1 : 0)
+    const outputCount = switchRules.length
+    const totalOutputs = outputCount + 1
 
     if (totalOutputs === 0) {
       return anchors
@@ -225,7 +221,7 @@ class SwitchLogicNodeModel extends BaseNodeModel {
     const outputAnchors: ExtendedAnchorConfig[] = []
     let outputIndex = 0
 
-    for (const rule of enabledRules) {
+    for (const rule of switchRules) {
       const label = this.getRuleLabel(rule)
       const yPos = this.calculateAnchorY(y, height, outputIndex, totalOutputs)
       outputAnchors.push({
@@ -238,31 +234,16 @@ class SwitchLogicNodeModel extends BaseNodeModel {
       outputIndex++
     }
 
-    if (hasDefault) {
-      const yPos = this.calculateAnchorY(y, height, outputIndex, totalOutputs)
-      outputAnchors.push({
-        x: x + width / 2,
-        y: yPos,
-        id: `${id}_output_default`,
-        type: 'output' as const,
-        name: '默认'
-      })
-    }
+    const yPos = this.calculateAnchorY(y, height, outputIndex, totalOutputs)
+    outputAnchors.push({
+      x: x + width / 2,
+      y: yPos,
+      id: `${id}_output_default`,
+      type: 'output' as const,
+      name: '默认'
+    })
 
     return [...anchors, ...outputAnchors]
-  }
-
-  private getEnabledRules(rules: SwitchRuleItem[]): SwitchRuleItem[] {
-    const result: SwitchRuleItem[] = []
-    for (const rule of rules) {
-      if (!rule.enabled) continue
-      if (isSwitchRule(rule)) {
-        result.push(rule)
-      } else if (isSwitchConditionGroup(rule)) {
-        result.push(rule)
-      }
-    }
-    return result
   }
 
   private getRuleLabel(rule: SwitchRuleItem): string {
