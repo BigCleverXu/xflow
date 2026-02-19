@@ -10,12 +10,13 @@
   import { MonacoEditor, type SupportedLanguage } from '@/components/ui/monaco-editor'
   import { AlertTriangle, X, HelpCircle } from 'lucide-vue-next'
   import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
-  import { DataType, type InputVariable, type OutputProperty, type ConditionRule } from '@/types/model/node'
+  import { DataType, type InputVariable, type OutputProperty, type ConditionRule, type SwitchRuleItem } from '@/types/model/node'
   import { toast } from 'vue-sonner'
   import InputVariablesEditor from '@/components/InputVariablesEditor.vue'
   import OutputPropertiesEditor from '@/components/OutputPropertiesEditor.vue'
   import InputFieldSelector from '@/components/InputFieldSelector.vue'
   import ConditionRuleEditor from '@/components/ConditionRuleEditor.vue'
+  import SwitchRuleEditor from '@/components/SwitchRuleEditor.vue'
   import HeadersEditor from '@/components/HeadersEditor.vue'
   import { isTypeCompatible, getDataTypeLabel as getTypeLabel } from '@/utils/typeUtils'
 
@@ -61,6 +62,8 @@
   const outputProperties = ref<OutputProperty[]>([])
   const nodeInputVariables = ref<InputVariable[]>([])
   const conditionRules = ref<ConditionRule[]>([])
+  const switchRules = ref<SwitchRuleItem[]>([])
+  const enableDefaultOutput = ref(true)
 
   const getPreviousNodes = (): PreviousNode[] => {
     if (!props.lf || !props.node) return []
@@ -153,10 +156,7 @@
         { key: 'condition', label: '条件表达式', type: 'text', required: false },
         { key: 'output', label: '输出类型', type: 'select', options: ['boolean', 'value'], required: false }
       ],
-      'switch-logic': [
-        { key: 'property', label: '属性', type: 'text', required: false },
-        { key: 'cases', label: '案例', type: 'textarea', required: false }
-      ],
+      'switch-logic': [],
       'delay-logic': [
         { key: 'timeout', label: '延迟时间', type: 'number', required: false },
         { key: 'units', label: '单位', type: 'select', options: ['milliseconds', 'seconds', 'minutes'], required: false }
@@ -187,6 +187,7 @@
   const isStartNode = computed(() => props.node?.type === 'start-node')
   const isEndNode = computed(() => props.node?.type === 'end-node')
   const isConditionNode = computed(() => props.node?.type === 'condition-logic')
+  const isSwitchNode = computed(() => props.node?.type === 'switch-logic')
   const isHttpRequestNode = computed(() => props.node?.type === 'http-request')
   const isHttpInputNode = computed(() => props.node?.type === 'http-input')
   const hasInputAnchor = computed(() => !isStartNode.value)
@@ -208,6 +209,8 @@
         outputProperties.value = newNode.properties?.outputProperties || []
         nodeInputVariables.value = newNode.properties?.nodeInputVariables || []
         conditionRules.value = newNode.properties?.conditionRules || []
+        switchRules.value = newNode.properties?.switchRules || []
+        enableDefaultOutput.value = newNode.properties?.enableDefaultOutput ?? true
       }
     },
     { deep: true, immediate: true }
@@ -324,7 +327,9 @@
           inputVariables: inputVariables.value,
           outputProperties: outputProperties.value,
           nodeInputVariables: nodeInputVariables.value,
-          conditionRules: conditionRules.value
+          conditionRules: conditionRules.value,
+          switchRules: switchRules.value,
+          enableDefaultOutput: enableDefaultOutput.value
         }
 
         const updatedNode = {
@@ -336,11 +341,20 @@
           properties: updatedProperties
         }
 
-        // 模拟保存延迟，提高用户体验
         await new Promise(resolve => setTimeout(resolve, 300))
 
-        props.lf.updateText(props.node.id, nodeName.value.trim())
-        props.lf.setProperties(props.node.id, updatedProperties)
+        if (isSwitchNode.value) {
+          const oldAnchors = getSwitchNodeAnchors()
+          props.lf.updateText(props.node.id, nodeName.value.trim())
+          props.lf.setProperties(props.node.id, {
+            ...updatedProperties,
+            _forceUpdate: Date.now()
+          })
+          handleSwitchNodeAnchorChanges(oldAnchors)
+        } else {
+          props.lf.updateText(props.node.id, nodeName.value.trim())
+          props.lf.setProperties(props.node.id, updatedProperties)
+        }
 
         emit('update', updatedNode)
         toast.success('配置已保存', {
@@ -358,6 +372,33 @@
       })
     } finally {
       isLoading.value = false
+    }
+  }
+
+  const getSwitchNodeAnchors = (): string[] => {
+    if (!props.lf || !props.node) return []
+    const nodeModel = props.lf.getNodeModelById(props.node.id)
+    if (!nodeModel) return []
+    const anchors = nodeModel.anchors || []
+    return anchors.map((anchor: any) => anchor.id)
+  }
+
+  const handleSwitchNodeAnchorChanges = (oldAnchors: string[]) => {
+    if (!props.lf || !props.node) return
+
+    const nodeModel = props.lf.getNodeModelById(props.node.id)
+    if (!nodeModel) return
+
+    const newAnchors = (nodeModel.anchors || []).map((anchor: any) => anchor.id)
+    const removedAnchors = oldAnchors.filter((id: string) => !newAnchors.includes(id))
+
+    if (removedAnchors.length > 0) {
+      const outgoingEdges = props.lf.getNodeOutgoingEdge(props.node.id) || []
+      for (const edge of outgoingEdges) {
+        if (edge.sourceAnchorId && removedAnchors.includes(edge.sourceAnchorId)) {
+          props.lf.deleteEdge(edge.id)
+        }
+      }
     }
   }
 
@@ -438,7 +479,14 @@
         '条件判断节点根据条件表达式的结果选择不同的执行分支，支持简单表达式和规则配置两种模式。\n\n• 条件表达式：JavaScript表达式，如 msg.payload > 10\n• 规则配置：可视化配置多个条件规则\n\n输出端口：\n• 绿色端口（true）：条件满足时执行\n• 红色端口（false）：条件不满足时执行\n\n规则类型：等于、不等于、大于、小于、包含、为空等\n\n提示：表达式模式使用new Function执行，注意安全风险；建议优先使用规则配置模式。',
 
       'switch-logic':
-        '开关节点根据属性值进行多路分支选择，类似于编程语言中的switch-case语句。\n\n• 属性名：要检查的属性路径，如 payload.status\n• 分支配置：JSON格式映射属性值到输出端口\n\n配置示例：\n{\n  "success": "port1",\n  "error": "port2",\n  "default": "port3"\n}\n\n输出端口：每个分支对应一个输出端口，default为默认分支\n\n提示：使用严格相等（===）匹配，注意数据类型一致性。',
+        '开关节点根据条件进行多路分支选择，支持多个条件和条件组。\n\n' +
+        '• 条件配置：添加多个条件规则，每个条件对应一个输出端口\n' +
+        '• 运算符：支持等于、不等于、大于、小于、包含、正则匹配等\n' +
+        '• 优先级：条件按从上到下的顺序评估，第一个匹配的条件生效\n' +
+        '• 条件组：创建条件组实现复杂的 AND/OR 逻辑组合\n' +
+        '• 默认输出：所有条件都不满足时，从默认端口输出\n\n' +
+        '输出端口：每个启用的条件对应一个输出端口，末尾为默认端口\n\n' +
+        '提示：禁用的条件不会生成输出端口；条件组支持最多 3 层嵌套。',
 
       'delay-logic':
         '延迟节点用于暂停流程执行指定的时间，适用于定时控制、限流等场景。\n\n• 延迟时间：数值，如 5000\n• 时间单位：\n  - milliseconds：毫秒\n  - seconds：秒\n  - minutes：分钟\n\n典型场景：API限流、等待异步操作、定时触发\n\n提示：延迟会阻塞当前分支，不影响其他并行分支；长时间等待建议使用消息队列。',
@@ -569,8 +617,18 @@
             <ConditionRuleEditor v-model="conditionRules" :lf="lf" :node-id="node?.id" />
           </div>
 
+          <!-- 开关节点规则编辑器 -->
+          <div v-if="isSwitchNode" class="bg-white p-4 rounded-lg shadow-sm border border-gray-100 transition-all duration-200 hover:shadow-md">
+            <SwitchRuleEditor 
+              v-model="switchRules"
+              v-model:enable-default-output="enableDefaultOutput"
+              :lf="lf"
+              :node-id="node?.id"
+            />
+          </div>
+
           <!-- 节点配置 -->
-          <div v-if="!isConditionNode && !isStartNode" class="bg-white p-4 rounded-lg shadow-sm border border-gray-100 transition-all duration-200 hover:shadow-md">
+          <div v-if="!isConditionNode && !isSwitchNode && !isStartNode" class="bg-white p-4 rounded-lg shadow-sm border border-gray-100 transition-all duration-200 hover:shadow-md">
             <h4 class="text-sm font-medium mb-3">节点配置</h4>
             <div class="space-y-4">
               <div v-for="(field, index) in configSchema" :key="index" class="space-y-2 transition-all duration-200">

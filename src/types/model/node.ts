@@ -70,3 +70,48 @@ export interface ConditionRule {
   fixedValue?: any
   logicRelation?: LogicRelation
 }
+
+export enum SwitchOperator {
+  EQ = '==',
+  NE = '!=',
+  GT = '>',
+  LT = '<',
+  GTE = '>=',
+  LTE = '<=',
+  CONTAINS = 'contains',
+  NOT_CONTAINS = 'not_contains',
+  IS_EMPTY = 'is_empty',
+  IS_NOT_EMPTY = 'is_not_empty',
+  REGEX = 'regex'
+}
+
+export interface SwitchRule {
+  id: string
+  label: string
+  sourceNodeId?: string
+  sourceFieldPath?: string
+  operator: SwitchOperator
+  targetType: TargetType
+  targetNodeId?: string
+  targetFieldPath?: string
+  fixedValue?: any
+  enabled: boolean
+}
+
+export interface SwitchConditionGroup {
+  id: string
+  logic: LogicRelation
+  rules: SwitchRule[]
+  groups: SwitchConditionGroup[]
+  enabled: boolean
+}
+
+export type SwitchRuleItem = SwitchRule | SwitchConditionGroup
+
+export function isSwitchRule(item: SwitchRuleItem): item is SwitchRule {
+  return 'operator' in item
+}
+
+export function isSwitchConditionGroup(item: SwitchRuleItem): item is SwitchConditionGroup {
+  return 'logic' in item && 'rules' in item
+}

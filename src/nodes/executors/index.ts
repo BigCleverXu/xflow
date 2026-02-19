@@ -1,5 +1,5 @@
 import { useLogStore } from '@/stores/log'
-import { DataType, ConditionOperator, type ConditionRule, type LogicRelation } from '@/types/model/node'
+import { DataType, ConditionOperator, type ConditionRule, type LogicRelation, SwitchOperator, type SwitchRule, type SwitchConditionGroup, type SwitchRuleItem, isSwitchRule, isSwitchConditionGroup } from '@/types/model/node'
 import { useExecutionStore } from '@/stores/execution'
 
 export interface NodeExecutionContext {
@@ -74,6 +74,73 @@ const compareValues = (sourceValue: any, targetValue: any, operator: ConditionOp
   }
 }
 
+const compareWithOperator = (sourceValue: any, targetValue: any, operator: SwitchOperator): { result: boolean; error?: string } => {
+  const sourceNum = Number(sourceValue)
+  const targetNum = Number(targetValue)
+  
+  switch (operator) {
+    case SwitchOperator.EQ:
+      return { result: sourceValue == targetValue }
+    case SwitchOperator.NE:
+      return { result: sourceValue != targetValue }
+    case SwitchOperator.GT:
+      return { result: !isNaN(sourceNum) && !isNaN(targetNum) && sourceNum > targetNum }
+    case SwitchOperator.LT:
+      return { result: !isNaN(sourceNum) && !isNaN(targetNum) && sourceNum < targetNum }
+    case SwitchOperator.GTE:
+      return { result: !isNaN(sourceNum) && !isNaN(targetNum) && sourceNum >= targetNum }
+    case SwitchOperator.LTE:
+      return { result: !isNaN(sourceNum) && !isNaN(targetNum) && sourceNum <= targetNum }
+    case SwitchOperator.CONTAINS:
+      if (typeof sourceValue === 'string' && typeof targetValue === 'string') {
+        return { result: sourceValue.includes(targetValue) }
+      }
+      if (Array.isArray(sourceValue)) {
+        return { result: sourceValue.includes(targetValue) }
+      }
+      return { result: false }
+    case SwitchOperator.NOT_CONTAINS:
+      if (typeof sourceValue === 'string' && typeof targetValue === 'string') {
+        return { result: !sourceValue.includes(targetValue) }
+      }
+      if (Array.isArray(sourceValue)) {
+        return { result: !sourceValue.includes(targetValue) }
+      }
+      return { result: true }
+    case SwitchOperator.IS_EMPTY:
+      if (sourceValue === null || sourceValue === undefined) {
+        return { result: true }
+      }
+      if (typeof sourceValue === 'string' && sourceValue === '') {
+        return { result: true }
+      }
+      if (Array.isArray(sourceValue) && sourceValue.length === 0) {
+        return { result: true }
+      }
+      return { result: false }
+    case SwitchOperator.IS_NOT_EMPTY:
+      if (sourceValue === null || sourceValue === undefined) {
+        return { result: false }
+      }
+      if (typeof sourceValue === 'string' && sourceValue === '') {
+        return { result: false }
+      }
+      if (Array.isArray(sourceValue) && sourceValue.length === 0) {
+        return { result: false }
+      }
+      return { result: true }
+    case SwitchOperator.REGEX:
+      try {
+        const regex = new RegExp(String(targetValue))
+        return { result: regex.test(String(sourceValue)) }
+      } catch (error) {
+        return { result: false, error: `无效的正则表达式: ${targetValue}` }
+      }
+    default:
+      return { result: false }
+  }
+}
+
 const evaluateConditionRule = (
   rule: ConditionRule,
   executionStore: ReturnType<typeof useExecutionStore>,
@@ -111,6 +178,91 @@ const evaluateConditionRule = (
   
   const result = compareValues(sourceValue, targetValue, rule.operator)
   return { result }
+}
+
+const evaluateSwitchRule = (
+  rule: SwitchRule,
+  executionStore: ReturnType<typeof useExecutionStore>,
+  inputData: any
+): { result: boolean; error?: string } => {
+  let sourceValue: any
+  
+  if (rule.sourceNodeId) {
+    const nodeOutput = executionStore.getNodeOutput(rule.sourceNodeId)
+    if (nodeOutput === undefined) {
+      return { result: false, error: `无法获取节点 ${rule.sourceNodeId} 的输出` }
+    }
+    sourceValue = rule.sourceFieldPath 
+      ? getNestedValue(nodeOutput, rule.sourceFieldPath)
+      : nodeOutput
+  } else {
+    sourceValue = inputData
+  }
+  
+  let targetValue: any
+  if (rule.targetType === 'fixed') {
+    targetValue = rule.fixedValue
+  } else if (rule.targetNodeId) {
+    const nodeOutput = executionStore.getNodeOutput(rule.targetNodeId)
+    if (nodeOutput === undefined) {
+      return { result: false, error: `无法获取节点 ${rule.targetNodeId} 的输出` }
+    }
+    targetValue = rule.targetFieldPath
+      ? getNestedValue(nodeOutput, rule.targetFieldPath)
+      : nodeOutput
+  }
+  
+  return compareWithOperator(sourceValue, targetValue, rule.operator)
+}
+
+const evaluateConditionGroup = (
+  group: SwitchConditionGroup,
+  executionStore: ReturnType<typeof useExecutionStore>,
+  inputData: any,
+  depth: number = 0
+): { result: boolean; errors: string[] } => {
+  const errors: string[] = []
+  
+  if (depth > 3) {
+    errors.push('条件组嵌套深度超过最大限制 (3层)')
+    return { result: false, errors }
+  }
+  
+  if (!group.enabled) {
+    return { result: false, errors: [] }
+  }
+  
+  const results: boolean[] = []
+  
+  for (const rule of group.rules) {
+    if (!rule.enabled) {
+      continue
+    }
+    const evalResult = evaluateSwitchRule(rule, executionStore, inputData)
+    if (evalResult.error) {
+      errors.push(evalResult.error)
+    }
+    results.push(evalResult.result)
+  }
+  
+  for (const subGroup of group.groups) {
+    const groupResult = evaluateConditionGroup(subGroup, executionStore, inputData, depth + 1)
+    errors.push(...groupResult.errors)
+    results.push(groupResult.result)
+  }
+  
+  if (results.length === 0) {
+    return { result: false, errors }
+  }
+  
+  let finalResult: boolean
+  if (group.logic === 'OR') {
+    finalResult = results.some(r => r)
+  } else {
+    finalResult = results.every(r => r)
+  }
+  
+  return { result: finalResult, errors }
 }
 
 export const executeStartNode: NodeExecutor = async context => {
@@ -913,18 +1065,82 @@ export const executeConditionNode: NodeExecutor = async context => {
 export const executeSwitchNode: NodeExecutor = async context => {
   const logs: NodeExecutionResult['logs'] = []
   const logStore = getLogStore()
-  const { property = 'payload', rules = [] } = context.properties
+  const executionStore = getExecutionStore()
+  const { switchRules = [], enableDefaultOutput = true } = context.properties
   const startTime = new Date()
 
-  const value = property === 'payload' ? context.inputData : context.properties[property]
-  const result = { property, value, payload: context.inputData }
+  if (!switchRules || switchRules.length === 0) {
+    const duration = new Date().getTime() - startTime.getTime()
+    const nodeText = getNodeText(context)
+    const message = `开关节点 ${nodeText}: 无规则配置 (${duration}ms)`
+    logs.push({ level: 'warning', message })
+    logStore.warning(message, { nodeId: context.nodeId, nodeType: context.nodeType })
+    
+    return createResult(true, {
+      matchedIndex: enableDefaultOutput ? -1 : undefined,
+      matchedLabel: enableDefaultOutput ? '默认' : undefined,
+      payload: context.inputData
+    }, logs)
+  }
+
+  let matchedIndex: number | undefined = undefined
+  let matchedLabel: string | undefined = undefined
+  const allErrors: string[] = []
+
+  for (let i = 0; i < switchRules.length; i++) {
+    const ruleItem = switchRules[i] as SwitchRuleItem
+    
+    if (isSwitchRule(ruleItem)) {
+      if (!ruleItem.enabled) {
+        continue
+      }
+      const evalResult = evaluateSwitchRule(ruleItem, executionStore, context.inputData)
+      if (evalResult.error) {
+        allErrors.push(evalResult.error)
+        logs.push({ level: 'warning', message: `规则 ${i + 1} (${ruleItem.label}): ${evalResult.error}` })
+      }
+      if (evalResult.result) {
+        matchedIndex = i
+        matchedLabel = ruleItem.label
+        logs.push({ level: 'debug', message: `规则 ${i + 1} (${ruleItem.label}): 匹配成功` })
+        break
+      } else {
+        logs.push({ level: 'debug', message: `规则 ${i + 1} (${ruleItem.label}): 未匹配` })
+      }
+    } else if (isSwitchConditionGroup(ruleItem)) {
+      const groupResult = evaluateConditionGroup(ruleItem, executionStore, context.inputData)
+      allErrors.push(...groupResult.errors)
+      groupResult.errors.forEach(err => {
+        logs.push({ level: 'warning', message: `条件组 ${i + 1}: ${err}` })
+      })
+      if (groupResult.result) {
+        matchedIndex = i
+        matchedLabel = `条件组 ${i + 1}`
+        logs.push({ level: 'debug', message: `条件组 ${i + 1}: 匹配成功` })
+        break
+      } else {
+        logs.push({ level: 'debug', message: `条件组 ${i + 1}: 未匹配` })
+      }
+    }
+  }
+
+  if (matchedIndex === undefined && enableDefaultOutput) {
+    matchedIndex = -1
+    matchedLabel = '默认'
+    logs.push({ level: 'debug', message: '无匹配规则，使用默认输出' })
+  }
 
   const duration = new Date().getTime() - startTime.getTime()
   const nodeText = getNodeText(context)
   const inputType = typeof context.inputData
-  const outputType = typeof result
 
-  const message = `开关节点 ${nodeText}: 执行成功 (${duration}ms) | 检查属性: ${property} | 值: ${JSON.stringify(value)} | 入参类型: ${inputType} | 出参类型: ${outputType}`
+  const outputData = {
+    matchedIndex,
+    matchedLabel,
+    payload: context.inputData
+  }
+
+  const message = `开关节点 ${nodeText}: 执行成功 (${duration}ms) | 匹配: ${matchedLabel || '无'} | 索引: ${matchedIndex} | 入参类型: ${inputType}`
   const details = {
     nodeId: context.nodeId,
     nodeType: context.nodeType,
@@ -932,20 +1148,22 @@ export const executeSwitchNode: NodeExecutor = async context => {
     startTime: startTime.toISOString(),
     duration,
     inputData: context.inputData,
-    outputData: result,
+    outputData,
     inputType,
-    outputType,
+    outputType: 'object',
     config: {
-      property,
-      rules: rules.length
+      rulesCount: switchRules.length,
+      enableDefaultOutput
     },
-    value
+    matchedIndex,
+    matchedLabel,
+    errors: allErrors.length > 0 ? allErrors : undefined
   }
 
   logs.push({ level: 'info', message })
   logStore.info(message, details)
 
-  return createResult(true, result, logs)
+  return createResult(true, outputData, logs)
 }
 
 export const executeDelayNode: NodeExecutor = async context => {
