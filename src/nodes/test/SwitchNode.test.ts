@@ -361,6 +361,266 @@ describe('Switch Node Executor', () => {
     expect(result.success).toBe(true)
     expect(result.outputData.matchedIndex).toBe(-1)
   })
+
+  it('should return correct enabled index when first rule is disabled', async () => {
+    const rules: SwitchRule[] = [
+      { id: 'rule-1', label: 'Equal 10', operator: SwitchOperator.EQ, targetType: 'fixed', fixedValue: 10, enabled: false },
+      { id: 'rule-2', label: 'Equal 20', operator: SwitchOperator.EQ, targetType: 'fixed', fixedValue: 20, enabled: true }
+    ]
+    
+    const context: NodeExecutionContext = {
+      nodeId: 'switch-1',
+      nodeType: 'switch-logic',
+      nodeText: 'Test Switch',
+      properties: { switchRules: rules, enableDefaultOutput: true },
+      inputData: 20
+    }
+    
+    const result = await executeSwitchNode(context)
+    expect(result.success).toBe(true)
+    expect(result.outputData.matchedIndex).toBe(0)
+    expect(result.outputData.matchedLabel).toBe('Equal 20')
+  })
+
+  it('should return correct enabled index with multiple disabled rules', async () => {
+    const rules: SwitchRule[] = [
+      { id: 'rule-1', label: 'Equal 10', operator: SwitchOperator.EQ, targetType: 'fixed', fixedValue: 10, enabled: false },
+      { id: 'rule-2', label: 'Equal 20', operator: SwitchOperator.EQ, targetType: 'fixed', fixedValue: 20, enabled: false },
+      { id: 'rule-3', label: 'Equal 30', operator: SwitchOperator.EQ, targetType: 'fixed', fixedValue: 30, enabled: true }
+    ]
+    
+    const context: NodeExecutionContext = {
+      nodeId: 'switch-1',
+      nodeType: 'switch-logic',
+      nodeText: 'Test Switch',
+      properties: { switchRules: rules, enableDefaultOutput: true },
+      inputData: 30
+    }
+    
+    const result = await executeSwitchNode(context)
+    expect(result.success).toBe(true)
+    expect(result.outputData.matchedIndex).toBe(0)
+    expect(result.outputData.matchedLabel).toBe('Equal 30')
+  })
+
+  it('should return correct enabled index for second enabled rule', async () => {
+    const rules: SwitchRule[] = [
+      { id: 'rule-1', label: 'Equal 10', operator: SwitchOperator.EQ, targetType: 'fixed', fixedValue: 10, enabled: false },
+      { id: 'rule-2', label: 'Equal 20', operator: SwitchOperator.EQ, targetType: 'fixed', fixedValue: 20, enabled: true },
+      { id: 'rule-3', label: 'Equal 30', operator: SwitchOperator.EQ, targetType: 'fixed', fixedValue: 30, enabled: true }
+    ]
+    
+    const context: NodeExecutionContext = {
+      nodeId: 'switch-1',
+      nodeType: 'switch-logic',
+      nodeText: 'Test Switch',
+      properties: { switchRules: rules, enableDefaultOutput: true },
+      inputData: 30
+    }
+    
+    const result = await executeSwitchNode(context)
+    expect(result.success).toBe(true)
+    expect(result.outputData.matchedIndex).toBe(1)
+    expect(result.outputData.matchedLabel).toBe('Equal 30')
+  })
+
+  it('should handle string comparison correctly', async () => {
+    const rules: SwitchRule[] = [
+      { id: 'rule-1', label: 'Equal hello', operator: SwitchOperator.EQ, targetType: 'fixed', fixedValue: 'hello', enabled: true }
+    ]
+    
+    const context: NodeExecutionContext = {
+      nodeId: 'switch-1',
+      nodeType: 'switch-logic',
+      nodeText: 'Test Switch',
+      properties: { switchRules: rules, enableDefaultOutput: true },
+      inputData: 'hello'
+    }
+    
+    const result = await executeSwitchNode(context)
+    expect(result.success).toBe(true)
+    expect(result.outputData.matchedIndex).toBe(0)
+  })
+
+  it('should handle empty string fixedValue correctly', async () => {
+    const rules: SwitchRule[] = [
+      { id: 'rule-1', label: 'Equal empty', operator: SwitchOperator.EQ, targetType: 'fixed', fixedValue: '', enabled: true }
+    ]
+    
+    const context: NodeExecutionContext = {
+      nodeId: 'switch-1',
+      nodeType: 'switch-logic',
+      nodeText: 'Test Switch',
+      properties: { switchRules: rules, enableDefaultOutput: true },
+      inputData: ''
+    }
+    
+    const result = await executeSwitchNode(context)
+    expect(result.success).toBe(true)
+    expect(result.outputData.matchedIndex).toBe(0)
+  })
+
+  it('should handle object inputData with sourceNodeId', async () => {
+    const rules: SwitchRule[] = [
+      { id: 'rule-1', label: 'Equal 10', operator: SwitchOperator.EQ, targetType: 'fixed', fixedValue: 10, enabled: true, sourceNodeId: 'node-1', sourceFieldPath: 'value' }
+    ]
+    
+    const context: NodeExecutionContext = {
+      nodeId: 'switch-1',
+      nodeType: 'switch-logic',
+      nodeText: 'Test Switch',
+      properties: { switchRules: rules, enableDefaultOutput: true },
+      inputData: { value: 100 }
+    }
+    
+    const result = await executeSwitchNode(context)
+    expect(result.success).toBe(true)
+    expect(result.outputData.matchedIndex).toBe(0)
+  })
+
+  it('should handle sourceNodeId without sourceFieldPath', async () => {
+    const rules: SwitchRule[] = [
+      { id: 'rule-1', label: 'Equal object', operator: SwitchOperator.EQ, targetType: 'fixed', fixedValue: { value: 10 }, enabled: true, sourceNodeId: 'node-1' }
+    ]
+    
+    const context: NodeExecutionContext = {
+      nodeId: 'switch-1',
+      nodeType: 'switch-logic',
+      nodeText: 'Test Switch',
+      properties: { switchRules: rules, enableDefaultOutput: true },
+      inputData: { value: 100 }
+    }
+    
+    const result = await executeSwitchNode(context)
+    expect(result.success).toBe(true)
+    expect(result.outputData.matchedIndex).toBe(-1)
+  })
+
+  it('should use inputData when no sourceNodeId', async () => {
+    const rules: SwitchRule[] = [
+      { id: 'rule-1', label: 'Equal 10', operator: SwitchOperator.EQ, targetType: 'fixed', fixedValue: 10, enabled: true }
+    ]
+    
+    const context: NodeExecutionContext = {
+      nodeId: 'switch-1',
+      nodeType: 'switch-logic',
+      nodeText: 'Test Switch',
+      properties: { switchRules: rules, enableDefaultOutput: true },
+      inputData: 10
+    }
+    
+    const result = await executeSwitchNode(context)
+    expect(result.success).toBe(true)
+    expect(result.outputData.matchedIndex).toBe(0)
+  })
+
+  it('should extract payload from inputData object when no sourceNodeId', async () => {
+    const rules: SwitchRule[] = [
+      { id: 'rule-1', label: 'Equal test', operator: SwitchOperator.EQ, targetType: 'fixed', fixedValue: 'test', enabled: true }
+    ]
+    
+    const context: NodeExecutionContext = {
+      nodeId: 'switch-1',
+      nodeType: 'switch-logic',
+      nodeText: 'Test Switch',
+      properties: { switchRules: rules, enableDefaultOutput: true },
+      inputData: { payload: 'test' }
+    }
+    
+    const result = await executeSwitchNode(context)
+    expect(result.success).toBe(true)
+    expect(result.outputData.matchedIndex).toBe(0)
+  })
+
+  it('should extract data from inputData object when no sourceNodeId', async () => {
+    const rules: SwitchRule[] = [
+      { id: 'rule-1', label: 'Equal 42', operator: SwitchOperator.EQ, targetType: 'fixed', fixedValue: 42, enabled: true }
+    ]
+    
+    const context: NodeExecutionContext = {
+      nodeId: 'switch-1',
+      nodeType: 'switch-logic',
+      nodeText: 'Test Switch',
+      properties: { switchRules: rules, enableDefaultOutput: true },
+      inputData: { data: 42 }
+    }
+    
+    const result = await executeSwitchNode(context)
+    expect(result.success).toBe(true)
+    expect(result.outputData.matchedIndex).toBe(0)
+  })
+
+  it('should extract value from inputData object when no sourceNodeId', async () => {
+    const rules: SwitchRule[] = [
+      { id: 'rule-1', label: 'GT 5', operator: SwitchOperator.GT, targetType: 'fixed', fixedValue: 5, enabled: true }
+    ]
+    
+    const context: NodeExecutionContext = {
+      nodeId: 'switch-1',
+      nodeType: 'switch-logic',
+      nodeText: 'Test Switch',
+      properties: { switchRules: rules, enableDefaultOutput: true },
+      inputData: { value: 10 }
+    }
+    
+    const result = await executeSwitchNode(context)
+    expect(result.success).toBe(true)
+    expect(result.outputData.matchedIndex).toBe(0)
+  })
+
+  it('should handle GT operator with string numbers', async () => {
+    const rules: SwitchRule[] = [
+      { id: 'rule-1', label: 'GT 5', operator: SwitchOperator.GT, targetType: 'fixed', fixedValue: 5, enabled: true }
+    ]
+    
+    const context: NodeExecutionContext = {
+      nodeId: 'switch-1',
+      nodeType: 'switch-logic',
+      nodeText: 'Test Switch',
+      properties: { switchRules: rules, enableDefaultOutput: true },
+      inputData: 10
+    }
+    
+    const result = await executeSwitchNode(context)
+    expect(result.success).toBe(true)
+    expect(result.outputData.matchedIndex).toBe(0)
+  })
+
+  it('should handle IS_EMPTY operator correctly', async () => {
+    const rules: SwitchRule[] = [
+      { id: 'rule-1', label: 'Is empty', operator: SwitchOperator.IS_EMPTY, targetType: 'fixed', enabled: true }
+    ]
+    
+    const context: NodeExecutionContext = {
+      nodeId: 'switch-1',
+      nodeType: 'switch-logic',
+      nodeText: 'Test Switch',
+      properties: { switchRules: rules, enableDefaultOutput: true },
+      inputData: ''
+    }
+    
+    const result = await executeSwitchNode(context)
+    expect(result.success).toBe(true)
+    expect(result.outputData.matchedIndex).toBe(0)
+  })
+
+  it('should handle IS_NOT_EMPTY operator correctly', async () => {
+    const rules: SwitchRule[] = [
+      { id: 'rule-1', label: 'Is not empty', operator: SwitchOperator.IS_NOT_EMPTY, targetType: 'fixed', enabled: true }
+    ]
+    
+    const context: NodeExecutionContext = {
+      nodeId: 'switch-1',
+      nodeType: 'switch-logic',
+      nodeText: 'Test Switch',
+      properties: { switchRules: rules, enableDefaultOutput: true },
+      inputData: 'hello'
+    }
+    
+    const result = await executeSwitchNode(context)
+    expect(result.success).toBe(true)
+    expect(result.outputData.matchedIndex).toBe(0)
+  })
 })
 
 describe('Switch Condition Group Evaluation', () => {

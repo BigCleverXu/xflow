@@ -197,6 +197,15 @@ const evaluateSwitchRule = (
       : nodeOutput
   } else {
     sourceValue = inputData
+    if (sourceValue && typeof sourceValue === 'object' && !Array.isArray(sourceValue)) {
+      if ('payload' in sourceValue) {
+        sourceValue = sourceValue.payload
+      } else if ('data' in sourceValue) {
+        sourceValue = sourceValue.data
+      } else if ('value' in sourceValue) {
+        sourceValue = sourceValue.value
+      }
+    }
   }
   
   let targetValue: any
@@ -1086,6 +1095,7 @@ export const executeSwitchNode: NodeExecutor = async context => {
   let matchedIndex: number | undefined = undefined
   let matchedLabel: string | undefined = undefined
   const allErrors: string[] = []
+  let enabledIndex = 0
 
   for (let i = 0; i < switchRules.length; i++) {
     const ruleItem = switchRules[i] as SwitchRuleItem
@@ -1100,27 +1110,32 @@ export const executeSwitchNode: NodeExecutor = async context => {
         logs.push({ level: 'warning', message: `规则 ${i + 1} (${ruleItem.label}): ${evalResult.error}` })
       }
       if (evalResult.result) {
-        matchedIndex = i
+        matchedIndex = enabledIndex
         matchedLabel = ruleItem.label
         logs.push({ level: 'debug', message: `规则 ${i + 1} (${ruleItem.label}): 匹配成功` })
         break
       } else {
         logs.push({ level: 'debug', message: `规则 ${i + 1} (${ruleItem.label}): 未匹配` })
       }
+      enabledIndex++
     } else if (isSwitchConditionGroup(ruleItem)) {
+      if (!ruleItem.enabled) {
+        continue
+      }
       const groupResult = evaluateConditionGroup(ruleItem, executionStore, context.inputData)
       allErrors.push(...groupResult.errors)
       groupResult.errors.forEach(err => {
         logs.push({ level: 'warning', message: `条件组 ${i + 1}: ${err}` })
       })
       if (groupResult.result) {
-        matchedIndex = i
+        matchedIndex = enabledIndex
         matchedLabel = `条件组 ${i + 1}`
         logs.push({ level: 'debug', message: `条件组 ${i + 1}: 匹配成功` })
         break
       } else {
         logs.push({ level: 'debug', message: `条件组 ${i + 1}: 未匹配` })
       }
+      enabledIndex++
     }
   }
 

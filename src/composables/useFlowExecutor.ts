@@ -387,9 +387,49 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
       }
     }
 
+    if (nodeData.type === 'switch-logic') {
+      const result = executionResult as NodeExecutionResult | null
+      if (result?.success && result.outputData) {
+        const matchedIndex = result.outputData.matchedIndex
+        debug(`开关节点 ${getNodeText(nodeData)}: 匹配索引 = ${matchedIndex}`, {
+          nodeId: node.id,
+          nodeType: nodeData.type,
+          matchedIndex,
+          outputData: result.outputData
+        })
+
+        edgesToExecute = nextEdges.filter(edge => {
+          if (!edge.sourceAnchorId) return true
+
+          if (matchedIndex === -1) {
+            const isDefaultBranch = edge.sourceAnchorId.includes('_output_default')
+            if (isDefaultBranch) {
+              debug(`开关节点: 选择默认分支 -> ${edge.targetNodeId}`, {
+                nodeId: node.id,
+                edgeId: edge.id,
+                branch: 'default'
+              })
+              return true
+            }
+            return false
+          }
+
+          const expectedAnchorId = `_output_${matchedIndex}`
+          if (edge.sourceAnchorId.includes(expectedAnchorId)) {
+            debug(`开关节点: 选择分支 ${matchedIndex} -> ${edge.targetNodeId}`, {
+              nodeId: node.id,
+              edgeId: edge.id,
+              branch: matchedIndex
+            })
+            return true
+          }
+          return false
+        })
+      }
+    }
+
     const nextNodeTasks = edgesToExecute.map(async edge => {
-      const edgeKey = `${node.id}-${edge.targetNodeId}`
-      const edgeId = edgeIdMap.get(edgeKey) || edge.id
+      const edgeId = edge.id
 
       if (edgeId && appStore.enableAnimations) {
         flowAnimation.highlightEdge(edgeId)
