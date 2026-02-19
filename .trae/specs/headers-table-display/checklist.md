@@ -1,0 +1,9 @@
+- [x] Table 组件正确实现并导出
+- [x] HeadersEditor.vue 使用表格布局显示请求头
+- [x] 表格包含键名、值、操作三列
+- [x] HeaderItem.vue 改为表格行布局（已合并到 HeadersEditor.vue）
+- [x] 行内编辑功能正常工作
+- [x] 预设选项下拉菜单正常显示
+- [x] 添加和删除请求头功能正常
+- [x] 空状态显示正常
+- [x] 运行 pnpm lint 无类型错误

@@ -1,0 +1,10 @@
+- [x] HeaderItem.vue 组件实现请求头项的显示、编辑、删除功能
+- [x] HeaderItem.vue 支持预设请求头选择和自定义输入
+- [x] HeadersEditor.vue 组件实现请求头列表管理
+- [x] HeadersEditor.vue 正确处理JSON格式与数组格式的转换
+- [x] NodeConfig.vue 为HTTP请求节点集成新的请求头编辑器
+- [x] 预设请求头列表包含 Content-Type、Authorization、Accept 等常用选项
+- [x] Content-Type 预设值包含 application/json、application/x-www-form-urlencoded 等常用值
+- [x] 请求头键名重复时显示警告
+- [x] 数据保存后重新加载时正确显示所有请求头
+- [x] 运行 pnpm lint 无类型错误

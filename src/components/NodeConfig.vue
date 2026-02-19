@@ -16,6 +16,7 @@
   import OutputPropertiesEditor from '@/components/OutputPropertiesEditor.vue'
   import InputFieldSelector from '@/components/InputFieldSelector.vue'
   import ConditionRuleEditor from '@/components/ConditionRuleEditor.vue'
+  import HeadersEditor from '@/components/HeadersEditor.vue'
   import { isTypeCompatible, getDataTypeLabel as getTypeLabel } from '@/utils/typeUtils'
 
   interface NodeConfigProps {
@@ -123,7 +124,6 @@
       'http-request': [
         { key: 'method', label: '请求方法', type: 'select', options: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'], required: false },
         { key: 'url', label: 'URL', type: 'text', required: false },
-        { key: 'headers', label: '请求头(JSON)', type: 'textarea', required: false },
         { key: 'body', label: '请求体', type: 'textarea', required: false },
         { key: 'timeout', label: '超时(ms)', type: 'number', required: false }
       ],
@@ -187,6 +187,8 @@
   const isStartNode = computed(() => props.node?.type === 'start-node')
   const isEndNode = computed(() => props.node?.type === 'end-node')
   const isConditionNode = computed(() => props.node?.type === 'condition-logic')
+  const isHttpRequestNode = computed(() => props.node?.type === 'http-request')
+  const isHttpInputNode = computed(() => props.node?.type === 'http-input')
   const hasInputAnchor = computed(() => !isStartNode.value)
   const hasOutputAnchor = computed(() => !isEndNode.value && !isStartNode.value)
 
@@ -568,7 +570,7 @@
           </div>
 
           <!-- 节点配置 -->
-          <div v-if="!isConditionNode" class="bg-white p-4 rounded-lg shadow-sm border border-gray-100 transition-all duration-200 hover:shadow-md">
+          <div v-if="!isConditionNode && !isStartNode" class="bg-white p-4 rounded-lg shadow-sm border border-gray-100 transition-all duration-200 hover:shadow-md">
             <h4 class="text-sm font-medium mb-3">节点配置</h4>
             <div class="space-y-4">
               <div v-for="(field, index) in configSchema" :key="index" class="space-y-2 transition-all duration-200">
@@ -610,6 +612,16 @@
                   {{ validationErrors[field.key] }}
                 </div>
               </div>
+            </div>
+
+            <!-- HTTP请求头编辑器 -->
+            <div v-if="isHttpRequestNode" class="mt-4 pt-4 border-t border-gray-100">
+              <HeadersEditor v-model="nodeProperties.headers" />
+            </div>
+
+            <!-- HTTP输入节点响应头编辑器 -->
+            <div v-if="isHttpInputNode" class="mt-4 pt-4 border-t border-gray-100">
+              <HeadersEditor v-model="nodeProperties.responseHeaders" />
             </div>
           </div>
         </div>

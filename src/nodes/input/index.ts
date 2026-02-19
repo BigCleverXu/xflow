@@ -15,7 +15,8 @@ nodeRegistry.registerNode({
       return {
         method: 'GET',
         path: '/api/data',
-        port: 1880
+        port: 1880,
+        responseHeaders: '{}'
       }
     }
 
