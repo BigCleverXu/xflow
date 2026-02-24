@@ -19,7 +19,7 @@
 
 <template>
   <Sheet :open="open" @update:open="handleOpenChange">
-    <SheetContent side="right" class="w-full max-w-md p-0 flex flex-col">
+    <SheetContent side="right" class="w-full max-w-2xl p-0 flex flex-col">
       <SheetHeader class="p-4 border-b border-gray-200 bg-gray-50 flex-shrink-0">
         <div class="flex items-center justify-between">
           <SheetTitle class="text-lg font-semibold text-gray-800">
