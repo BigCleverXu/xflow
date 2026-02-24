@@ -1,8 +1,8 @@
 /*
  * @Author: xyj
- * @Date: 2026-02-12 15:34:41
+ * @Date: 2026-02-18 13:35:22
  * @LastEditors: xyj
- * @LastEditTime: 2026-02-12 17:33:20
+ * @LastEditTime: 2026-02-24 17:25:28
  * @Description: 文件说明
  */
 import LogicFlow from '@logicflow/core'
@@ -10,11 +10,8 @@ import { nodeRegistry } from './registry'
 
 // Import all node files to register them with the registry
 import './base'
-import './input'
 import './output'
-import './process'
 import './logic'
-import './storage'
 
 export const registerAllNodes = (lf: LogicFlow) => {
   // Register all nodes from the centralized registry
@@ -22,10 +19,7 @@ export const registerAllNodes = (lf: LogicFlow) => {
 }
 
 export * from './base/BaseNodeModel'
-export * from './input'
 export * from './output'
-export * from './process'
 export * from './logic'
-export * from './storage'
 export * from './types'
 export * from './registry'

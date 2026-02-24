@@ -7,7 +7,7 @@ import '../output'
 describe('Output Nodes', () => {
   it('should have output nodes registered in the registry', () => {
     const outputNodes = nodeRegistry.getNodesByCategory('output')
-    expect(outputNodes).toHaveLength(3)
+    expect(outputNodes).toHaveLength(1)
   })
 
   it('should register HTTP request node with correct configuration', () => {
@@ -17,20 +17,6 @@ describe('Output Nodes', () => {
     expect(httpRequestNode?.type).toBe('http-request')
   })
 
-  it('should register MQTT output node with correct configuration', () => {
-    const outputNodes = nodeRegistry.getNodesByCategory('output')
-    const mqttOutputNode = outputNodes.find(node => node.type === 'mqtt-output')
-    expect(mqttOutputNode).toBeDefined()
-    expect(mqttOutputNode?.type).toBe('mqtt-output')
-  })
-
-  it('should register debug output node with correct configuration', () => {
-    const outputNodes = nodeRegistry.getNodesByCategory('output')
-    const debugOutputNode = outputNodes.find(node => node.type === 'debug-output')
-    expect(debugOutputNode).toBeDefined()
-    expect(debugOutputNode?.type).toBe('debug-output')
-  })
-
   it('should register output nodes to LogicFlow correctly', () => {
     const mockLf = {
       register: vi.fn()
@@ -38,7 +24,6 @@ describe('Output Nodes', () => {
 
     nodeRegistry.registerToLogicFlow({ lf: mockLf as any })
 
-    // Verify that all output nodes were registered
     const outputNodes = nodeRegistry.getNodesByCategory('output')
     outputNodes.forEach(node => {
       expect(mockLf.register).toHaveBeenCalledWith({

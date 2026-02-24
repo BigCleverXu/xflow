@@ -19,36 +19,12 @@ export class NodeRegistry {
       order: 0
     })
 
-    this.categories.set('input', {
-      id: 'input',
-      name: '输入节点',
-      color: '#52c41a',
-      nodes: [],
-      order: 1
-    })
-
-    this.categories.set('process', {
-      id: 'process',
-      name: '处理节点',
-      color: '#1890ff',
-      nodes: [],
-      order: 2
-    })
-
     this.categories.set('logic', {
       id: 'logic',
       name: '逻辑节点',
       color: '#fa8c16',
       nodes: [],
       order: 3
-    })
-
-    this.categories.set('storage', {
-      id: 'storage',
-      name: '存储节点',
-      color: '#ff4d4f',
-      nodes: [],
-      order: 4
     })
 
     this.categories.set('output', {

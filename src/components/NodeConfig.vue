@@ -56,7 +56,6 @@
     isConditionNode,
     isSwitchNode,
     isHttpRequestNode,
-    isHttpInputNode,
     hasInputAnchor,
     hasOutputAnchor,
     isOutputObject,
@@ -273,10 +272,6 @@
               <HeadersEditor v-model="nodeProperties.headers" />
             </div>
 
-            <!-- HTTP输入节点响应头编辑器 -->
-            <div v-if="isHttpInputNode" class="mt-4 pt-4 border-t border-gray-100">
-              <HeadersEditor v-model="nodeProperties.responseHeaders" />
-            </div>
           </div>
         </div>
       </div>

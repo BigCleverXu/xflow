@@ -2,7 +2,7 @@ import { RectNodeModel, type Point } from '@logicflow/core'
 import { BaseModel, type ExtendedAnchorConfig } from './BaseModel'
 import { DataType, type OutputProperty, type FieldMapping } from '../../types/model/node'
 
-export type NodeStyleCategory = 'input' | 'output' | 'process' | 'logic' | 'storage' | 'custom'
+export type NodeStyleCategory = 'output' | 'logic' | 'custom'
 
 export interface NodeStyleConfigItem {
   fill: string
@@ -10,25 +10,13 @@ export interface NodeStyleConfigItem {
 }
 
 export const NodeStyleConfig: Record<NodeStyleCategory, NodeStyleConfigItem> = {
-  input: {
-    fill: '#f6ffed',
-    stroke: '#52c41a'
-  },
   output: {
     fill: '#f9f0ff',
     stroke: '#722ed1'
   },
-  process: {
-    fill: '#e6f7ff',
-    stroke: '#1890ff'
-  },
   logic: {
     fill: '#fff7e6',
     stroke: '#fa8c16'
-  },
-  storage: {
-    fill: '#fff1f0',
-    stroke: '#ff4d4f'
   },
   custom: {
     fill: '#fafafa',

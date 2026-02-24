@@ -4,39 +4,17 @@ import type { Component } from 'vue'
 export const PROTECTED_NODE_TYPES = ['start-node', 'end-node']
 
 export const NODE_ICON_MAP: Record<string, Component> = {
-  'http-input': Inbox,
-  'mqtt-input': Inbox,
-  'inject-input': Inbox,
   'http-request': ArrowUpFromLine,
-  'mqtt-output': ArrowUpFromLine,
-  'debug-output': ArrowUpFromLine,
-  'function-process': Cog,
-  'template-process': Cog,
-  'convert-process': Cog,
   'condition-logic': HelpCircle,
   'switch-logic': HelpCircle,
-  'delay-logic': HelpCircle,
-  'file-storage': Cog,
-  'database-storage': Cog,
-  'context-storage': Cog
+  'delay-logic': HelpCircle
 }
 
 export const NODE_LABEL_MAP: Record<string, string> = {
-  'http-input': 'HTTP输入',
-  'mqtt-input': 'MQTT订阅',
-  'inject-input': '定时器',
   'http-request': 'HTTP请求',
-  'mqtt-output': 'MQTT发布',
-  'debug-output': '调试输出',
-  'function-process': '函数处理',
-  'template-process': '模板处理',
-  'convert-process': '转换处理',
   'condition-logic': '条件判断',
   'switch-logic': '开关',
-  'delay-logic': '延迟',
-  'file-storage': '文件操作',
-  'database-storage': '数据库',
-  'context-storage': '上下文存储'
+  'delay-logic': '延迟'
 }
 
 export const HIDDEN_NODE_TYPES = ['start-node', 'end-node']

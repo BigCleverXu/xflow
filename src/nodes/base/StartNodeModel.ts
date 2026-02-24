@@ -1,10 +1,3 @@
-/*
- * @Author: xyj
- * @Date: 2026-02-16 10:17:00
- * @LastEditors: xyj
- * @LastEditTime: 2026-02-16 10:29:05
- * @Description: 文件说明
- */
 import { RectNodeModel } from '@logicflow/core'
 import { BaseNodeModel } from './BaseNodeModel'
 import type { ExtendedAnchorConfig } from './BaseModel'

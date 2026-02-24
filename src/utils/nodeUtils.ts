@@ -30,9 +30,7 @@ export function getEditorLanguage(fieldKey: string): string {
 }
 
 export function getNodeColorByType(nodeType: string): string {
-  if (nodeType.includes('input')) return '#52c41a'
-  if (nodeType.includes('output')) return '#722ed1'
-  if (nodeType.includes('process')) return '#1890ff'
   if (nodeType.includes('logic')) return '#fa8c16'
-  return '#ff4d4f'
+  if (nodeType.includes('output')) return '#722ed1'
+  return '#8c8c8c'
 }
