@@ -11,7 +11,7 @@ const pinia = createPinia()
 pinia.use(piniaPluginPersistedstate)
 
 // 在开发环境中启用性能监控
-if (process.env.NODE_ENV === 'development') {
+if (import.meta.env.DEV) {
   performanceMonitor.enable()
   console.log('性能监控已启用')
 }
