@@ -1,0 +1,212 @@
+import { ref, shallowRef, onMounted, onBeforeUnmount, type Ref } from 'vue'
+import LogicFlow from '@logicflow/core'
+import '@logicflow/core/dist/index.css'
+import '@logicflow/extension/lib/style/index.css'
+import { DndPanel, SelectionSelect, MiniMap } from '@logicflow/extension'
+import { registerAllNodes } from '@/nodes'
+import { useAppStore } from '@/stores/app'
+import { useFlowStore } from '@/stores/flow'
+import { useLogStore } from '@/stores/log'
+import { toast } from 'vue-sonner'
+import { validateEdgeConnection, getNodeById, createDefaultFlowData, isProtectedNode } from '@/utils/flowUtils'
+import { getProtectedNodeName } from '@/config/nodeConstants'
+
+export interface UseLogicFlowOptions {
+  containerRef: Ref<HTMLElement | null>
+  onLfReady?: (lf: LogicFlow) => void
+}
+
+export function useLogicFlow(options: UseLogicFlowOptions) {
+  const { containerRef, onLfReady } = options
+
+  const appStore = useAppStore()
+  const flowStore = useFlowStore()
+  const logStore = useLogStore()
+
+  const lfInstance = shallowRef<LogicFlow | null>(null)
+  const isProcessingNodeClick = ref(false)
+  let nodeClickTimer: ReturnType<typeof setTimeout> | null = null
+
+  const { setStatusText } = appStore
+  const { selectNode, updateGraphData } = flowStore
+  const { warning } = logStore
+
+  const initLogicFlow = () => {
+    if (!containerRef.value) return
+
+    LogicFlow.use(DndPanel)
+    LogicFlow.use(SelectionSelect)
+    LogicFlow.use(MiniMap)
+
+    const lf = new LogicFlow({
+      container: containerRef.value,
+      width: containerRef.value.clientWidth,
+      height: containerRef.value.clientHeight,
+      edgeType: 'bezier',
+      grid: {
+        size: 20,
+        visible: true,
+        type: 'dot',
+        config: {
+          color: '#e0e0e0',
+          thickness: 1
+        }
+      },
+      tools: {
+        select: true
+      },
+      style: {
+        rect: {
+          rx: 5,
+          ry: 5,
+          strokeWidth: 2
+        },
+        circle: {
+          r: 20
+        },
+        nodeText: {
+          fontSize: 12,
+          fill: '#333'
+        },
+        edgeText: {
+          fontSize: 12,
+          fill: '#666',
+          textWidth: 100
+        },
+        bezier: {
+          strokeWidth: 3,
+          stroke: '#999999',
+          strokeDasharray: '',
+          hoverStroke: '#1890ff',
+          selectedStroke: '#1890ff'
+        },
+        outline: {
+          stroke: 'transparent',
+          strokeWidth: 0
+        }
+      },
+      edgeEditable: false
+    })
+
+    registerAllNodes(lf)
+
+    const defaultData = createDefaultFlowData()
+    lf.render(defaultData)
+
+    setupEventListeners(lf)
+
+    lfInstance.value = lf
+    flowStore.setLfInstance(lf)
+    onLfReady?.(lf)
+  }
+
+  const setupEventListeners = (lf: LogicFlow) => {
+    lf.on('node:click', ({ data }) => {
+      isProcessingNodeClick.value = true
+      if (nodeClickTimer) {
+        clearTimeout(nodeClickTimer)
+      }
+      selectNode(data)
+      nodeClickTimer = setTimeout(() => {
+        isProcessingNodeClick.value = false
+      }, 100)
+    })
+
+    lf.on('node:drag', () => {
+      setStatusText('正在拖拽节点')
+    })
+
+    lf.on('node:drop', () => {
+      setStatusText('节点已放置')
+      updateGraphData()
+    })
+
+    lf.on('edge:click', () => {
+      setStatusText('选中连线')
+    })
+
+    lf.on('edge:add', ({ data }: any) => {
+      const sourceNode = getNodeById(lf, data.sourceNodeId)
+      const targetNode = getNodeById(lf, data.targetNodeId)
+
+      if (sourceNode && targetNode) {
+        const validation = validateEdgeConnection(sourceNode, targetNode)
+        if (validation.warning) {
+          toast.warning('数据类型警告', { description: validation.warning })
+          warning(validation.warning, { sourceNodeId: sourceNode.id, targetNodeId: targetNode.id })
+          setStatusText(`警告: ${validation.warning}`)
+        } else {
+          setStatusText('连线已添加')
+        }
+      } else {
+        setStatusText('连线已添加')
+      }
+      updateGraphData()
+    })
+
+    lf.on('edge:delete', () => {
+      setStatusText('连线已删除')
+      updateGraphData()
+    })
+
+    lf.on('node:delete', ({ data }: any) => {
+      if (flowStore.selectedNode && flowStore.selectedNode.id === data.id) {
+        selectNode(null)
+      }
+      setStatusText('节点已删除')
+      updateGraphData()
+    })
+
+    lf.on('node:before-delete', ({ data }: any) => {
+      if (isProtectedNode(data.type)) {
+        const nodeName = getProtectedNodeName(data.type)
+        toast.error(`${nodeName}不可删除`, { description: '开始节点和结束节点是流程的必需节点，无法删除' })
+        setStatusText(`${nodeName}不可删除`)
+        return false
+      }
+      return true
+    })
+
+    lf.on('blank:click', () => {
+      if (isProcessingNodeClick.value) {
+        return
+      }
+      selectNode(null)
+      setStatusText('就绪')
+    })
+
+    lf.on('selection:selected', ({ elements }) => {
+      const nodeCount = elements.nodes ? elements.nodes.length : 0
+      const edgeCount = elements.edges ? elements.edges.length : 0
+      setStatusText(`已选中 ${nodeCount} 个节点和 ${edgeCount} 条连线`)
+    })
+
+    lf.on('selection:clear', () => {
+      setStatusText('选择已清除')
+    })
+  }
+
+  const destroyLogicFlow = () => {
+    if (nodeClickTimer) {
+      clearTimeout(nodeClickTimer)
+      nodeClickTimer = null
+    }
+    if (lfInstance.value) {
+      lfInstance.value.destroy()
+    }
+  }
+
+  onMounted(() => {
+    initLogicFlow()
+  })
+
+  onBeforeUnmount(() => {
+    destroyLogicFlow()
+  })
+
+  return {
+    lfInstance,
+    initLogicFlow,
+    destroyLogicFlow
+  }
+}

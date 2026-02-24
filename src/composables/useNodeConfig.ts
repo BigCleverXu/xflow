@@ -1,0 +1,204 @@
+import { ref, computed, watch, type Ref } from 'vue'
+import { toast } from 'vue-sonner'
+import { getNodeConfigSchema } from '@/config/nodeConfigSchemas'
+import { DataType, type InputVariable, type OutputProperty, type ConditionRule, type SwitchRuleItem } from '@/types/model/node'
+import { getNodeText } from '@/utils/nodeUtils'
+
+export interface PreviousNode {
+  id: string
+  text: string
+  type: string
+  outputDataType: DataType
+  outputProperties?: OutputProperty[]
+}
+
+export interface UseNodeConfigOptions {
+  node: Ref<any>
+  lf: Ref<any>
+}
+
+export function useNodeConfig(options: UseNodeConfigOptions) {
+  const { node, lf } = options
+
+  const isLoading = ref(false)
+  const nodeName = ref<string>('')
+  const outputDataType = ref<DataType>(DataType.ANY)
+  const selectedInputSource = ref<string>('')
+  const inputVariables = ref<InputVariable[]>([])
+  const outputProperties = ref<OutputProperty[]>([])
+  const nodeInputVariables = ref<InputVariable[]>([])
+  const conditionRules = ref<ConditionRule[]>([])
+  const switchRules = ref<SwitchRuleItem[]>([])
+  const previousNodes = ref<PreviousNode[]>([])
+  const nodeProperties = ref<Record<string, any>>({})
+
+  const configSchema = ref(getNodeConfigSchema(node.value?.type || ''))
+
+  const isStartNode = computed(() => node.value?.type === 'start-node')
+  const isEndNode = computed(() => node.value?.type === 'end-node')
+  const isConditionNode = computed(() => node.value?.type === 'condition-logic')
+  const isSwitchNode = computed(() => node.value?.type === 'switch-logic')
+  const isHttpRequestNode = computed(() => node.value?.type === 'http-request')
+  const isHttpInputNode = computed(() => node.value?.type === 'http-input')
+  const hasInputAnchor = computed(() => !isStartNode.value)
+  const hasOutputAnchor = computed(() => !isEndNode.value && !isStartNode.value)
+  const isOutputObject = computed(() => outputDataType.value === DataType.OBJECT)
+
+  const selectedSourceNode = computed(() => {
+    return previousNodes.value.find(n => n.id === selectedInputSource.value)
+  })
+
+  const getPreviousNodes = (): PreviousNode[] => {
+    if (!lf.value || !node.value) return []
+
+    const graphData = lf.value.getGraphData() as any
+    const edges = graphData.edges || []
+    const nodes = graphData.nodes || []
+
+    const previousNodeIds = edges.filter((edge: any) => edge.targetNodeId === node.value.id).map((edge: any) => edge.sourceNodeId)
+
+    return nodes
+      .filter((n: any) => previousNodeIds.includes(n.id))
+      .map((n: any) => ({
+        id: n.id,
+        text: typeof n.text === 'string' ? n.text : n.text?.value || n.type,
+        type: n.type,
+        outputDataType: n.properties?.outputDataType || DataType.ANY,
+        outputProperties: n.properties?.outputProperties || []
+      }))
+  }
+
+  const initializeFromNode = () => {
+    if (node.value) {
+      configSchema.value = getNodeConfigSchema(node.value.type)
+      nodeProperties.value = { ...(node.value.properties || {}) }
+      outputDataType.value = node.value.properties?.outputDataType || DataType.ANY
+      selectedInputSource.value = node.value.properties?.inputSource || ''
+      previousNodes.value = getPreviousNodes()
+      nodeName.value = getNodeText(node.value)
+      inputVariables.value = node.value.properties?.inputVariables || []
+      outputProperties.value = node.value.properties?.outputProperties || []
+      nodeInputVariables.value = node.value.properties?.nodeInputVariables || []
+      conditionRules.value = node.value.properties?.conditionRules || []
+      switchRules.value = node.value.properties?.switchRules || []
+    }
+  }
+
+  const saveConfig = async (validateFn: () => boolean, onSuccess?: (updatedNode: any) => void) => {
+    if (!validateFn()) {
+      return
+    }
+
+    try {
+      isLoading.value = true
+
+      if (lf.value && node.value) {
+        const updatedProperties = {
+          ...nodeProperties.value,
+          outputDataType: outputDataType.value,
+          inputSource: selectedInputSource.value,
+          inputVariables: inputVariables.value,
+          outputProperties: outputProperties.value,
+          nodeInputVariables: nodeInputVariables.value,
+          conditionRules: conditionRules.value,
+          switchRules: switchRules.value
+        }
+
+        const updatedNode = {
+          ...node.value,
+          text: {
+            ...node.value.text,
+            value: nodeName.value.trim()
+          },
+          properties: updatedProperties
+        }
+
+        await new Promise(resolve => setTimeout(resolve, 300))
+
+        if (isSwitchNode.value) {
+          const oldAnchors = getSwitchNodeAnchors()
+          lf.value.updateText(node.value.id, nodeName.value.trim())
+          lf.value.setProperties(node.value.id, {
+            ...updatedProperties,
+            _forceUpdate: Date.now()
+          })
+          handleSwitchNodeAnchorChanges(oldAnchors)
+        } else {
+          lf.value.updateText(node.value.id, nodeName.value.trim())
+          lf.value.setProperties(node.value.id, updatedProperties)
+        }
+
+        onSuccess?.(updatedNode)
+        toast.success('配置已保存', {
+          description: `节点 ${nodeName.value.trim()} 配置已成功保存`,
+          duration: 2000
+        })
+      }
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : String(error)
+      toast.error('保存配置失败', {
+        description: errorMessage,
+        duration: 3000
+      })
+    } finally {
+      isLoading.value = false
+    }
+  }
+
+  const getSwitchNodeAnchors = (): string[] => {
+    if (!lf.value || !node.value) return []
+    const nodeModel = lf.value.getNodeModelById(node.value.id)
+    if (!nodeModel) return []
+    const anchors = nodeModel.anchors || []
+    return anchors.map((anchor: any) => anchor.id)
+  }
+
+  const handleSwitchNodeAnchorChanges = (oldAnchors: string[]) => {
+    if (!lf.value || !node.value) return
+
+    const nodeModel = lf.value.getNodeModelById(node.value.id)
+    if (!nodeModel) return
+
+    const newAnchors = (nodeModel.anchors || []).map((anchor: any) => anchor.id)
+    const removedAnchors = oldAnchors.filter((id: string) => !newAnchors.includes(id))
+
+    if (removedAnchors.length > 0) {
+      const outgoingEdges = lf.value.getNodeOutgoingEdge(node.value.id) || []
+      for (const edge of outgoingEdges) {
+        if (edge.sourceAnchorId && removedAnchors.includes(edge.sourceAnchorId)) {
+          lf.value.deleteEdge(edge.id)
+        }
+      }
+    }
+  }
+
+  watch(node, initializeFromNode, { deep: true, immediate: true })
+
+  return {
+    isLoading,
+    nodeName,
+    outputDataType,
+    selectedInputSource,
+    inputVariables,
+    outputProperties,
+    nodeInputVariables,
+    conditionRules,
+    switchRules,
+    previousNodes,
+    nodeProperties,
+    configSchema,
+    selectedSourceNode,
+    isStartNode,
+    isEndNode,
+    isConditionNode,
+    isSwitchNode,
+    isHttpRequestNode,
+    isHttpInputNode,
+    hasInputAnchor,
+    hasOutputAnchor,
+    isOutputObject,
+    initializeFromNode,
+    saveConfig,
+    getPreviousNodes
+  }
+}

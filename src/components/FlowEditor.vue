@@ -1,11 +1,6 @@
 <script setup lang="ts">
-  import LogicFlow from '@logicflow/core'
-  import '@logicflow/core/dist/index.css'
-  import '@logicflow/extension/lib/style/index.css'
-  import { DndPanel, SelectionSelect, MiniMap } from '@logicflow/extension'
   import '@/nodes'
   import { storeToRefs } from 'pinia'
-  import { registerAllNodes, nodeRegistry } from '@/nodes'
   import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
   import { Input } from '@/components/ui/input'
   import FlowToolbar from './FlowToolbar.vue'
@@ -14,12 +9,11 @@
   import { useAppStore } from '@/stores/app'
   import { useFlowStore } from '@/stores/flow'
   import { useLogStore } from '@/stores/log'
-  import { toast } from 'vue-sonner'
-  import { Inbox, Cog, ArrowUpFromLine, HelpCircle, FileText, Search } from 'lucide-vue-next'
-  import { DataType } from '@/types/model/node'
-  import { computed, ref, shallowRef, onMounted, onBeforeUnmount, watchEffect } from 'vue'
-  import { useDebounceFn, useThrottleFn } from '@vueuse/core'
-  import { isTypeCompatible } from '@/utils/typeUtils'
+  import { FileText, Search } from 'lucide-vue-next'
+  import { ref, onMounted, onBeforeUnmount } from 'vue'
+  import { useLogicFlow } from '@/composables/useLogicFlow'
+  import { useNodeLibrary } from '@/composables/useNodeLibrary'
+  import { useFlowActions } from '@/composables/useFlowActions'
 
   const emit = defineEmits<{
     'flow-save': [data: any]
@@ -36,322 +30,23 @@
   const containerRef = ref<HTMLElement | null>(null)
 
   const { showLogPanel, statusText, isSelectionMode } = storeToRefs(appStore)
-  const { setStatusText, toggleLogPanel, toggleSelectionMode } = appStore
-  const { lfInstance, nodeCount, edgeCount, selectedNode } = storeToRefs(flowStore)
-  const { setLfInstance, selectNode, updateGraphData } = flowStore
+  const { toggleLogPanel } = appStore
+  const { nodeCount, edgeCount } = storeToRefs(flowStore)
   const { stats } = storeToRefs(logStore)
-  const { info, warning } = logStore
 
-  const PROTECTED_NODE_TYPES = ['start-node', 'end-node']
-
-  const isProcessingNodeClick = ref(false)
-  let nodeClickTimer: ReturnType<typeof setTimeout> | null = null
-
-  const isProtectedNode = (nodeType: string): boolean => {
-    return PROTECTED_NODE_TYPES.includes(nodeType)
-  }
-
-  const validateEdgeConnection = (sourceNode: any, targetNode: any): { valid: boolean; warning?: string } => {
-    const sourceType = sourceNode?.properties?.outputDataType || DataType.ANY
-    const targetType = targetNode?.properties?.outputDataType || DataType.ANY
-
-    if (!isTypeCompatible(sourceType, targetType)) {
-      return {
-        valid: true,
-        warning: `数据类型不匹配: "${sourceNode.text || sourceNode.type}" 输出 ${sourceType} → "${targetNode.text || targetNode.type}" 期望 ${targetType}`
-      }
+  const { lfInstance } = useLogicFlow({
+    containerRef,
+    onLfReady: lf => {
+      emit('lf-ready', lf)
     }
-
-    return { valid: true }
-  }
-
-  const getNodeById = (nodeId: string): any => {
-    if (!lfInstance.value) return null
-    const graphData = lfInstance.value.getGraphData() as any
-    return graphData.nodes?.find((n: any) => n.id === nodeId)
-  }
-
-  const NODE_ICON_MAP: Record<string, any> = {
-    'http-input': Inbox,
-    'mqtt-input': Inbox,
-    'inject-input': Inbox,
-    'http-request': ArrowUpFromLine,
-    'mqtt-output': ArrowUpFromLine,
-    'debug-output': ArrowUpFromLine,
-    'function-process': Cog,
-    'template-process': Cog,
-    'convert-process': Cog,
-    'condition-logic': HelpCircle,
-    'switch-logic': HelpCircle,
-    'delay-logic': HelpCircle,
-    'file-storage': Cog,
-    'database-storage': Cog,
-    'context-storage': Cog
-  }
-
-  const getNodeIcon = (nodeType: string) => {
-    return NODE_ICON_MAP[nodeType] || Cog
-  }
-
-  const allCategories = shallowRef(nodeRegistry.getCategories())
-
-  const searchKeyword = ref('')
-  const debouncedSearchKeyword = ref('')
-
-  const debouncedSearch = useDebounceFn((keyword: string) => {
-    debouncedSearchKeyword.value = keyword
-  }, 200)
-
-  watchEffect(() => {
-    debouncedSearch(searchKeyword.value)
   })
 
-  const filteredCategories = computed(() => {
-    const keyword = debouncedSearchKeyword.value.toLowerCase().trim()
-    const hiddenNodeTypes = ['start-node', 'end-node']
+  const { filteredCategories, searchKeyword, getNodeLabel, getNodeColor, getNodeIcon, createNodeConfig } = useNodeLibrary()
 
-    const filterNodes = (nodes: any[]) => {
-      return nodes.filter(node => !hiddenNodeTypes.includes(node.type))
-    }
-
-    if (!keyword) {
-      return allCategories.value
-        .map(category => ({
-          ...category,
-          nodes: filterNodes(category.nodes)
-        }))
-        .filter(category => category.nodes.length > 0)
-    }
-
-    return allCategories.value
-      .map(category => {
-        const filteredNodes = category.nodes.filter(node => 
-          !hiddenNodeTypes.includes(node.type) &&
-          (node.type.toLowerCase().includes(keyword) || (node.description && node.description.toLowerCase().includes(keyword)))
-        )
-        return {
-          ...category,
-          nodes: filteredNodes
-        }
-      })
-      .filter(category => category.nodes.length > 0)
+  const { miniMapVisible, handleSave, handleLoad, handleClear, handleRun, handleZoomIn, handleZoomOut, handleFitView, handleDeleteSelected, handleCopySelected, handleToggleSelectionMode, handleToggleMiniMap, handleResize } = useFlowActions({
+    lfInstance,
+    containerRef
   })
-
-  const nodeTypes = computed(() => {
-    return allCategories.value.flatMap(category => category.nodes)
-  })
-
-  const NODE_LABEL_MAP: Record<string, string> = {
-    'http-input': 'HTTP输入',
-    'mqtt-input': 'MQTT订阅',
-    'inject-input': '定时器',
-    'http-request': 'HTTP请求',
-    'mqtt-output': 'MQTT发布',
-    'debug-output': '调试输出',
-    'function-process': '函数处理',
-    'template-process': '模板处理',
-    'convert-process': '转换处理',
-    'condition-logic': '条件判断',
-    'switch-logic': '开关',
-    'delay-logic': '延迟',
-    'file-storage': '文件操作',
-    'database-storage': '数据库',
-    'context-storage': '上下文存储'
-  }
-
-  const getNodeLabel = (nodeType: string): string => {
-    const node = nodeTypes.value.find(n => n.type === nodeType)
-    if (node && node.description) {
-      return node.description
-    }
-    return NODE_LABEL_MAP[nodeType] || nodeType
-  }
-
-  const getNodeColor = (categoryId: string): string => {
-    const category = allCategories.value.find(c => c.id === categoryId)
-    return category ? category.color : '#8c8c8c'
-  }
-
-  const initLogicFlow = () => {
-    if (!containerRef.value) return
-
-    LogicFlow.use(DndPanel)
-    LogicFlow.use(SelectionSelect)
-    LogicFlow.use(MiniMap)
-
-    const lf = new LogicFlow({
-      container: containerRef.value,
-      width: containerRef.value.clientWidth,
-      height: containerRef.value.clientHeight,
-      edgeType: 'bezier',
-      grid: {
-        size: 20,
-        visible: true,
-        type: 'dot',
-        config: {
-          color: '#e0e0e0',
-          thickness: 1
-        }
-      },
-      tools: {
-        select: true
-      },
-      style: {
-        rect: {
-          rx: 5,
-          ry: 5,
-          strokeWidth: 2
-        },
-        circle: {
-          r: 20
-        },
-        nodeText: {
-          fontSize: 12,
-          fill: '#333'
-        },
-        edgeText: {
-          fontSize: 12,
-          fill: '#666',
-          textWidth: 100
-        },
-        bezier: {
-          strokeWidth: 3,
-          stroke: '#999999',
-          strokeDasharray: '',
-          hoverStroke: '#1890ff',
-          selectedStroke: '#1890ff'
-        },
-        outline: {
-          stroke: 'transparent',
-          strokeWidth: 0
-        }
-      },
-      edgeEditable: false
-    })
-
-    registerAllNodes(lf)
-
-    const defaultData = {
-      nodes: [
-        {
-          id: 'start-node-' + Date.now(),
-          type: 'start-node',
-          x: 150,
-          y: 200,
-          text: '开始',
-          properties: {
-            data: '',
-            text: '开始'
-          }
-        },
-        {
-          id: 'end-node-' + Date.now(),
-          type: 'end-node',
-          x: 150,
-          y: 400,
-          text: '结束',
-          properties: {
-            data: '',
-            text: '结束'
-          }
-        }
-      ],
-      edges: []
-    }
-
-    lf.render(defaultData)
-
-    lf.on('node:click', ({ data }) => {
-      isProcessingNodeClick.value = true
-      if (nodeClickTimer) {
-        clearTimeout(nodeClickTimer)
-      }
-      selectNode(data)
-      nodeClickTimer = setTimeout(() => {
-        isProcessingNodeClick.value = false
-      }, 100)
-    })
-
-    lf.on('node:drag', () => {
-      setStatusText('正在拖拽节点')
-    })
-
-    lf.on('node:drop', () => {
-      setStatusText('节点已放置')
-      updateCounts()
-    })
-
-    lf.on('edge:click', () => {
-      setStatusText('选中连线')
-    })
-
-    lf.on('edge:add', ({ data }: any) => {
-      const sourceNode = getNodeById(data.sourceNodeId)
-      const targetNode = getNodeById(data.targetNodeId)
-
-      if (sourceNode && targetNode) {
-        const validation = validateEdgeConnection(sourceNode, targetNode)
-        if (validation.warning) {
-          toast.warning('数据类型警告', { description: validation.warning })
-          warning(validation.warning, { sourceNodeId: sourceNode.id, targetNodeId: targetNode.id })
-          setStatusText(`警告: ${validation.warning}`)
-        } else {
-          setStatusText('连线已添加')
-        }
-      } else {
-        setStatusText('连线已添加')
-      }
-      updateCounts()
-    })
-
-    lf.on('edge:delete', () => {
-      setStatusText('连线已删除')
-      updateCounts()
-    })
-
-    lf.on('node:delete', ({ data }: any) => {
-      if (selectedNode.value && selectedNode.value.id === data.id) {
-        selectNode(null)
-      }
-      setStatusText('节点已删除')
-      updateCounts()
-    })
-
-    lf.on('node:before-delete', ({ data }: any) => {
-      if (isProtectedNode(data.type)) {
-        const nodeName = data.type === 'start-node' ? '开始节点' : '结束节点'
-        toast.error(`${nodeName}不可删除`, { description: '开始节点和结束节点是流程的必需节点，无法删除' })
-        setStatusText(`${nodeName}不可删除`)
-        return false
-      }
-      return true
-    })
-
-    lf.on('blank:click', () => {
-      if (isProcessingNodeClick.value) {
-        return
-      }
-      selectNode(null)
-      setStatusText('就绪')
-    })
-
-    lf.on('selection:selected', ({ elements }) => {
-      const nodeCount = elements.nodes ? elements.nodes.length : 0
-      const edgeCount = elements.edges ? elements.edges.length : 0
-      setStatusText(`已选中 ${nodeCount} 个节点和 ${edgeCount} 条连线`)
-    })
-
-    lf.on('selection:clear', () => {
-      setStatusText('选择已清除')
-    })
-
-    setLfInstance(lf)
-    emit('lf-ready', lf)
-  }
-
-  const updateCounts = useThrottleFn(() => {
-    updateGraphData()
-  }, 100)
 
   const handleDragStart = (event: DragEvent, nodeType: string) => {
     event.dataTransfer?.setData('application/logicflow-node', nodeType)
@@ -366,191 +61,34 @@
     const x = event.clientX - rect.left
     const y = event.clientY - rect.top
 
-    const nodeConfig = {
-      type: nodeType,
-      x,
-      y,
-      text: getNodeLabel(nodeType),
-      properties: {
-        data: '',
-        operation: 'identity',
-        condition: 'true'
-      }
-    }
-
+    const nodeConfig = createNodeConfig(nodeType, x, y)
     lfInstance.value.addNode(nodeConfig)
-    updateCounts()
+    flowStore.updateGraphData()
   }
 
   const handleDragOver = (event: DragEvent) => {
     event.preventDefault()
   }
 
-  const handleSave = () => {
-    if (!lfInstance.value) return
-    const data = lfInstance.value.getGraphData()
+  const onSave = (data: any) => {
     emit('flow-save', data)
-    setStatusText('流程已保存')
   }
 
-  const handleLoad = () => {
-    if (!lfInstance.value) return
-    emit('flow-load', (loadedData: any) => {
-      if (loadedData) {
-        lfInstance.value?.render(loadedData)
-        updateCounts()
-        setStatusText('流程已加载')
-      } else {
-        alert('没有找到保存的流程')
-      }
-    })
+  const onLoad = (callback: (data: any) => void) => {
+    emit('flow-load', callback)
   }
 
-  const handleClear = () => {
-    if (!lfInstance.value) return
-
-    const graphData = lfInstance.value.getGraphData() as any
-
-    const reservedNodes = (graphData.nodes || []).filter((node: any) => {
-      return node.type === 'start-node' || node.type === 'end-node'
-    })
-
-    const newData = {
-      nodes: reservedNodes,
-      edges: []
-    }
-
-    lfInstance.value.render(newData)
-
-    updateCounts()
-    setStatusText('画布已清空，保留了开始和结束节点')
-  }
-
-  const handleRun = () => {
+  const onRun = () => {
     emit('flow-run')
-    setStatusText('正在执行流程')
   }
-
-  const handleZoomIn = () => {
-    lfInstance.value?.zoom(true)
-    setStatusText('放大')
-  }
-
-  const handleZoomOut = () => {
-    lfInstance.value?.zoom(false)
-    setStatusText('缩小')
-  }
-
-  const handleFitView = () => {
-    lfInstance.value?.fitView()
-    setStatusText('适应视图')
-  }
-
-  const handleDeleteSelected = () => {
-    const elements = lfInstance.value?.getSelectElements(true)
-    if (elements && (elements.nodes.length > 0 || elements.edges.length > 0)) {
-      const protectedNodes = elements.nodes.filter((node: any) => isProtectedNode(node.type))
-      const deletableNodes = elements.nodes.filter((node: any) => !isProtectedNode(node.type))
-
-      if (protectedNodes.length > 0) {
-        const protectedNames = protectedNodes.map((n: any) => (n.type === 'start-node' ? '开始节点' : '结束节点')).join('、')
-        toast.error(`${protectedNames}不可删除`, { description: '开始节点和结束节点是流程的必需节点，无法删除' })
-        setStatusText(`${protectedNames}不可删除`)
-      }
-
-      if (deletableNodes.length > 0 || elements.edges.length > 0) {
-        lfInstance.value?.clearSelectElements()
-        deletableNodes.forEach((node: any) => lfInstance.value?.deleteNode(node.id))
-        elements.edges.forEach((edge: any) => lfInstance.value?.deleteEdge(edge.id))
-        updateCounts()
-        if (deletableNodes.length > 0) {
-          setStatusText('已删除选中元素')
-        }
-      } else if (protectedNodes.length > 0) {
-        lfInstance.value?.clearSelectElements()
-      }
-    }
-  }
-
-  const handleCopySelected = () => {
-    const elements = lfInstance.value?.getSelectElements(true)
-    if (elements && elements.nodes.length > 0) {
-      const newElements = elements.nodes.map(node => ({
-        ...node,
-        id: `${node.id}-copy-${Date.now()}`,
-        x: node.x + 20,
-        y: node.y + 20
-      }))
-
-      newElements.forEach(node => {
-        lfInstance.value?.addNode(node)
-      })
-
-      updateCounts()
-      setStatusText('已复制选中元素')
-    }
-  }
-
-  const handleResize = useDebounceFn(() => {
-    if (lfInstance.value && containerRef.value) {
-      lfInstance.value.resize(containerRef.value.clientWidth, containerRef.value.clientHeight)
-    }
-  }, 100)
 
   onMounted(() => {
-    initLogicFlow()
     window.addEventListener('resize', handleResize)
   })
 
   onBeforeUnmount(() => {
-    if (nodeClickTimer) {
-      clearTimeout(nodeClickTimer)
-      nodeClickTimer = null
-    }
-    if (lfInstance.value) {
-      lfInstance.value.destroy()
-    }
     window.removeEventListener('resize', handleResize)
   })
-
-  const handleToggleLogPanel = () => {
-    toggleLogPanel()
-  }
-
-  const handleToggleSelectionMode = () => {
-    toggleSelectionMode()
-    if (lfInstance.value) {
-      if (isSelectionMode.value) {
-        lfInstance.value.openSelectionSelect()
-        setStatusText('框选模式已激活')
-      } else {
-        lfInstance.value.closeSelectionSelect()
-        setStatusText('框选模式已关闭')
-        lfInstance.value.clearSelectElements()
-      }
-    }
-  }
-
-  const miniMapVisible = ref(false)
-
-  const handleToggleMiniMap = () => {
-    miniMapVisible.value = !miniMapVisible.value
-    const ext = lfInstance.value?.extension as any
-    if (ext && ext.miniMap) {
-      if (miniMapVisible.value) {
-        if (containerRef.value) {
-          const containerWidth = containerRef.value.clientWidth
-          const leftPosition = containerWidth - 220
-          ext.miniMap.show(leftPosition, 10)
-        } else {
-          ext.miniMap.show()
-        }
-      } else {
-        ext.miniMap.hide()
-      }
-    }
-    setStatusText(miniMapVisible.value ? '小地图已显示' : '小地图已隐藏')
-  }
 </script>
 
 <template>
@@ -560,16 +98,16 @@
       :is-selection-mode="isSelectionMode"
       :mini-map-visible="miniMapVisible"
       :stats="stats"
-      @save="handleSave"
-      @load="handleLoad"
+      @save="handleSave(onSave)"
+      @load="handleLoad(onLoad)"
       @clear="handleClear"
-      @run="handleRun"
+      @run="handleRun(onRun)"
       @zoom-in="handleZoomIn"
       @zoom-out="handleZoomOut"
       @fit-view="handleFitView"
       @delete-selected="handleDeleteSelected"
       @toggle-selection-mode="handleToggleSelectionMode"
-      @toggle-log-panel="handleToggleLogPanel"
+      @toggle-log-panel="toggleLogPanel"
       @toggle-mini-map="handleToggleMiniMap"
     />
 
