@@ -44,6 +44,9 @@
 
   const PROTECTED_NODE_TYPES = ['start-node', 'end-node']
 
+  const isProcessingNodeClick = ref(false)
+  let nodeClickTimer: ReturnType<typeof setTimeout> | null = null
+
   const isProtectedNode = (nodeType: string): boolean => {
     return PROTECTED_NODE_TYPES.includes(nodeType)
   }
@@ -259,7 +262,14 @@
     lf.render(defaultData)
 
     lf.on('node:click', ({ data }) => {
+      isProcessingNodeClick.value = true
+      if (nodeClickTimer) {
+        clearTimeout(nodeClickTimer)
+      }
       selectNode(data)
+      nodeClickTimer = setTimeout(() => {
+        isProcessingNodeClick.value = false
+      }, 100)
     })
 
     lf.on('node:drag', () => {
@@ -318,6 +328,9 @@
     })
 
     lf.on('blank:click', () => {
+      if (isProcessingNodeClick.value) {
+        return
+      }
       selectNode(null)
       setStatusText('就绪')
     })
@@ -490,6 +503,10 @@
   })
 
   onBeforeUnmount(() => {
+    if (nodeClickTimer) {
+      clearTimeout(nodeClickTimer)
+      nodeClickTimer = null
+    }
     if (lfInstance.value) {
       lfInstance.value.destroy()
     }

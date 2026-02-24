@@ -424,6 +424,17 @@
     }
   }
 
+  const handleInteractOutside = (event: any) => {
+    const target = event.target as HTMLElement
+    if (target) {
+      const isLogicFlowElement = target.closest('.lf-container, .lf-canvas, .lf-node, .lf-graph')
+      if (isLogicFlowElement) {
+        event.preventDefault()
+        return
+      }
+    }
+  }
+
   const getEditorLanguage = (fieldKey: string): SupportedLanguage => {
     const keyToLanguage: Record<string, SupportedLanguage> = {
       function: 'javascript',
@@ -504,7 +515,7 @@
 
 <template>
   <Sheet :open="open" :modal="false" @update:open="handleOpenChange">
-    <SheetContent side="right" class="w-full sm:max-w-lg md:max-w-xl p-0 flex flex-col overflow-hidden">
+    <SheetContent side="right" class="w-full sm:max-w-lg md:max-w-xl p-0 flex flex-col overflow-hidden" @interact-outside="handleInteractOutside">
       <!-- 头部区域 -->
       <SheetHeader class="p-4 border-b border-gray-200 bg-white flex-shrink-0 shadow-sm">
         <div class="flex items-center justify-between w-full">
