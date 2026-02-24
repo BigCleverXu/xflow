@@ -38,6 +38,7 @@ export function useNodeConfig(options: UseNodeConfigOptions) {
   const isEndNode = computed(() => node.value?.type === 'end-node')
   const isConditionNode = computed(() => node.value?.type === 'condition-logic')
   const isSwitchNode = computed(() => node.value?.type === 'switch-logic')
+  const isDelayNode = computed(() => node.value?.type === 'delay-logic')
   const isHttpRequestNode = computed(() => node.value?.type === 'http-request')
   const hasInputAnchor = computed(() => !isStartNode.value)
   const hasOutputAnchor = computed(() => !isEndNode.value && !isStartNode.value)
@@ -191,6 +192,7 @@ export function useNodeConfig(options: UseNodeConfigOptions) {
     isEndNode,
     isConditionNode,
     isSwitchNode,
+    isDelayNode,
     isHttpRequestNode,
     hasInputAnchor,
     hasOutputAnchor,

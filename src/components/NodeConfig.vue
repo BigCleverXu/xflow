@@ -55,6 +55,7 @@
     isEndNode,
     isConditionNode,
     isSwitchNode,
+    isDelayNode,
     isHttpRequestNode,
     hasInputAnchor,
     hasOutputAnchor,
@@ -174,13 +175,13 @@
           </div>
 
           <!-- 输入字段选择器 -->
-          <div v-if="hasInputAnchor && !isConditionNode && !isSwitchNode" class="bg-white p-4 rounded-lg shadow-sm border border-gray-100 transition-all duration-200 hover:shadow-md">
+          <div v-if="hasInputAnchor && !isConditionNode && !isSwitchNode && !isDelayNode" class="bg-white p-4 rounded-lg shadow-sm border border-gray-100 transition-all duration-200 hover:shadow-md">
             <h4 class="text-sm font-medium mb-3">输入字段</h4>
             <InputFieldSelector v-model="nodeInputVariables" :lf="lf" :node-id="node?.id" />
           </div>
 
           <!-- 输出配置 -->
-          <div v-if="hasOutputAnchor && !isConditionNode && !isSwitchNode" class="bg-white p-4 rounded-lg shadow-sm border border-gray-100 transition-all duration-200 hover:shadow-md">
+          <div v-if="hasOutputAnchor && !isConditionNode && !isSwitchNode && !isDelayNode" class="bg-white p-4 rounded-lg shadow-sm border border-gray-100 transition-all duration-200 hover:shadow-md">
             <h4 class="text-sm font-medium mb-3">输出配置</h4>
             <div class="space-y-4">
               <div class="space-y-2">
