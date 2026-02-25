@@ -1,9 +1,8 @@
 <script setup lang="ts">
   import type { InputVariable } from '@/types/model/node'
   import { DataType } from '@/types/model/node'
-  import { Plus, X, ChevronDown, ChevronRight } from 'lucide-vue-next'
+  import { Plus, X, ChevronDown, ChevronRight, GripVertical } from 'lucide-vue-next'
   import { computed, ref } from 'vue'
-  import Button from './ui/button/Button.vue'
   import Input from './ui/input/Input.vue'
   import Select from './ui/select/Select.vue'
   import SelectContent from './ui/select/SelectContent.vue'
@@ -16,10 +15,12 @@
   interface Props {
     variable: InputVariable
     depth?: number
+    showDragHandle?: boolean
   }
 
   const props = withDefaults(defineProps<Props>(), {
-    depth: 0
+    depth: 0,
+    showDragHandle: true
   })
 
   const emit = defineEmits<{
@@ -30,7 +31,6 @@
 
   const isObjectType = computed(() => props.variable.type === DataType.OBJECT)
   const hasChildren = computed(() => props.variable.children && props.variable.children.length > 0)
-  const isRootLevel = computed(() => props.depth === 0)
   const isExpanded = ref(true)
 
   const toggleExpanded = () => {
@@ -86,76 +86,121 @@
     })
   }
 
-  const addChild = () => {
-    emit('addChild')
+  const addChildToSelf = () => {
+    const newChild: InputVariable = {
+      id: generateId('var'),
+      name: '',
+      type: DataType.STRING,
+      required: false
+    }
+    const newChildren = [...(props.variable.children || []), newChild]
+    emit('update', {
+      ...props.variable,
+      children: newChildren
+    })
   }
+
+  const addChild = () => {
+    if (props.depth === 0) {
+      emit('addChild')
+    } else {
+      addChildToSelf()
+    }
+  }
+
+  const indentStyle = computed(() => ({
+    paddingLeft: `${props.depth * 20}px`
+  }))
 </script>
 
 <template>
   <div class="variable-item">
-    <div :class="['bg-white border rounded-lg p-3 shadow-sm transition-all duration-200 hover:shadow-md', isRootLevel ? '' : 'ml-4 pl-3 border-l-2 border-blue-200 bg-gray-50/50']">
-      <div class="flex items-center gap-2 mb-2">
-        <button v-if="isObjectType && hasChildren" type="button" class="p-1 rounded-md hover:bg-gray-100 transition-colors shrink-0" @click="toggleExpanded">
-          <ChevronDown v-if="isExpanded" class="w-4 h-4 text-gray-500" />
-          <ChevronRight v-else class="w-4 h-4 text-gray-500" />
-        </button>
-        <div v-else class="w-5"></div>
-
-        <Input :model-value="variable.name" placeholder="变量名称" class="h-8 text-sm flex-1 transition-all duration-200" :class="{ 'ring-orange-200 ring-offset-2 ring-1': variable.required }" @input="updateName" />
-
-        <Button variant="ghost" size="icon-sm" class="shrink-0 text-muted-foreground hover:text-destructive transition-colors duration-200" @click="emit('delete')">
-          <X class="w-4 h-4" />
-        </Button>
+    <div
+      :style="indentStyle"
+      class="flex items-center gap-1.5 py-1.5 border-b border-gray-100 hover:bg-gray-50/50 transition-colors group"
+    >
+      <div v-if="depth > 0" class="flex items-center">
+        <div class="w-4 h-4 flex items-center justify-center text-gray-300">
+          <span class="text-xs">└</span>
+        </div>
       </div>
 
-      <div class="flex items-center gap-2">
-        <Select :model-value="variable.type" @update:model-value="updateType">
-          <SelectTrigger class="flex-1 h-8 text-sm">
-            <SelectValue placeholder="类型" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem v-for="option in TYPE_SELECT_OPTIONS" :key="option.value" :value="option.value">
-              {{ option.label }}
-            </SelectItem>
-          </SelectContent>
-        </Select>
-
-        <button type="button" :class="['px-2 py-0.5 text-xs rounded-full transition-colors cursor-pointer shrink-0 font-medium', variable.required ? 'bg-orange-100 text-orange-600 hover:bg-orange-200' : 'bg-gray-100 text-gray-500 hover:bg-gray-200']" @click="toggleRequired">
-          {{ variable.required ? '必填' : '可选' }}
-        </button>
+      <div v-if="showDragHandle && depth === 0" class="cursor-move opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+        <GripVertical class="w-3.5 h-3.5 text-gray-400" />
       </div>
+      <div v-else-if="depth === 0" class="w-3.5"></div>
 
-      <template v-if="isObjectType">
-        <div class="mt-3">
-          <Button variant="ghost" size="sm" class="h-7 text-xs text-muted-foreground hover:text-primary transition-colors duration-200" @click="addChild">
-            <Plus class="w-3 h-3 mr-1" />
-            添加子属性
-          </Button>
-        </div>
+      <button
+        v-if="isObjectType"
+        type="button"
+        class="p-0.5 rounded hover:bg-gray-200 transition-colors shrink-0"
+        @click="toggleExpanded"
+      >
+        <ChevronDown v-if="isExpanded && hasChildren" class="w-3.5 h-3.5 text-gray-500" />
+        <ChevronRight v-else class="w-3.5 h-3.5 text-gray-500" />
+      </button>
+      <div v-else class="w-4"></div>
 
-        <div v-if="hasChildren && isExpanded" class="space-y-2 mt-2 animate-fade-in">
-          <InputVariableItem
-            v-for="(child, index) in variable.children"
-            :key="child.id"
-            :variable="child"
-            :depth="depth + 1"
-            @update="updatedChild => updateChild(index, updatedChild)"
-            @delete="deleteChild(index)"
-            @add-child="
-              () => {
-                const newChild: InputVariable = {
-                  id: generateId('var'),
-                  name: '',
-                  type: DataType.STRING,
-                  required: false
-                }
-                const newChildren = [...(variable.children || []), newChild]
-                emit('update', { ...variable, children: newChildren })
-              }
-            "
-          />
-        </div>
-      </template>
+      <Input
+        :model-value="variable.name"
+        placeholder="变量名称"
+        class="h-7 text-xs flex-1 min-w-0"
+        @input="updateName"
+      />
+
+      <Select :model-value="variable.type" @update:model-value="updateType">
+        <SelectTrigger class="w-20 h-7 text-xs shrink-0">
+          <SelectValue placeholder="类型" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem v-for="option in TYPE_SELECT_OPTIONS" :key="option.value" :value="option.value">
+            {{ option.label }}
+          </SelectItem>
+        </SelectContent>
+      </Select>
+
+      <button
+        type="button"
+        :class="[
+          'px-1.5 py-0.5 text-xs rounded transition-colors cursor-pointer shrink-0',
+          variable.required
+            ? 'bg-orange-100 text-orange-600 hover:bg-orange-200'
+            : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
+        ]"
+        @click="toggleRequired"
+      >
+        {{ variable.required ? '必填' : '可选' }}
+      </button>
+
+      <button
+        v-if="isObjectType"
+        type="button"
+        class="p-1 rounded hover:bg-blue-100 text-gray-400 hover:text-blue-500 transition-colors shrink-0"
+        title="添加子属性"
+        @click="addChild"
+      >
+        <Plus class="w-3.5 h-3.5" />
+      </button>
+
+      <button
+        type="button"
+        class="p-1 rounded hover:bg-red-100 text-gray-400 hover:text-red-500 transition-colors shrink-0 opacity-0 group-hover:opacity-100"
+        @click="emit('delete')"
+      >
+        <X class="w-3.5 h-3.5" />
+      </button>
     </div>
+
+    <template v-if="isObjectType && hasChildren && isExpanded">
+      <InputVariableItem
+        v-for="(child, index) in variable.children"
+        :key="child.id"
+        :variable="child"
+        :depth="depth + 1"
+        :show-drag-handle="false"
+        @update="updatedChild => updateChild(index, updatedChild)"
+        @delete="deleteChild(index)"
+      />
+    </template>
   </div>
 </template>

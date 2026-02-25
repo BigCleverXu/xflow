@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { InputVariable } from '@/types/model/node';
 import { DataType } from '@/types/model/node';
-import { FileOutput, Plus, GripVertical } from 'lucide-vue-next';
+import { FileOutput, Plus } from 'lucide-vue-next';
 import { computed, toRef } from 'vue';
 import Button from './ui/button/Button.vue';
 import OutputVariableItem from './OutputVariableItem.vue';
@@ -73,7 +73,7 @@ const addChildToVariable = (index: number) => {
 
 <template>
   <div class="output-variables-editor">
-    <div class="mb-4">
+    <div class="mb-3">
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-1">
         <h3 class="text-sm font-medium">
           {{ title }}
@@ -81,10 +81,10 @@ const addChildToVariable = (index: number) => {
         <Button
           variant="outline"
           size="sm"
-          class="h-8 w-full sm:w-auto"
+          class="h-7 w-full sm:w-auto text-xs"
           @click="addVariable"
         >
-          <Plus class="w-4 h-4 mr-1" />
+          <Plus class="w-3.5 h-3.5 mr-1" />
           添加变量
         </Button>
       </div>
@@ -93,39 +93,33 @@ const addChildToVariable = (index: number) => {
       </p>
     </div>
 
-    <div v-if="localModelValue.length > 0">
+    <div v-if="localModelValue.length > 0" class="border rounded-md overflow-hidden">
       <draggable
         v-model="localModelValue"
         item-key="id"
-        class="space-y-3"
         ghost-class="bg-gray-100"
-        drag-handle-class="cursor-move"
+        handle=".cursor-move"
       >
         <template #item="{ element, index }">
-          <div class="flex items-start gap-2">
-            <div class="mt-1 drag-handle-class">
-              <GripVertical class="w-4 h-4 text-gray-400" />
-            </div>
-            <OutputVariableItem
-              :key="element.id"
-              :variable="element"
-              :depth="0"
-              :upstream-nodes="upstreamNodes"
-              @update="(updated) => updateVariable(index, updated)"
-              @delete="deleteVariable(index)"
-              @add-child="addChildToVariable(index)"
-            />
-          </div>
+          <OutputVariableItem
+            :key="element.id"
+            :variable="element"
+            :depth="0"
+            :upstream-nodes="upstreamNodes"
+            @update="(updated) => updateVariable(index, updated)"
+            @delete="deleteVariable(index)"
+            @add-child="addChildToVariable(index)"
+          />
         </template>
       </draggable>
     </div>
 
     <div
       v-else
-      class="flex flex-col items-center justify-center py-10 border rounded-lg border-dashed bg-gray-50/50"
+      class="flex flex-col items-center justify-center py-8 border rounded-lg border-dashed bg-gray-50/50"
     >
-      <FileOutput class="w-10 h-10 text-muted-foreground/50 mb-3" />
-      <p class="text-sm text-muted-foreground mb-1">
+      <FileOutput class="w-8 h-8 text-muted-foreground/50 mb-2" />
+      <p class="text-xs text-muted-foreground mb-1">
         暂无输出变量
       </p>
       <p class="text-xs text-muted-foreground/70">
