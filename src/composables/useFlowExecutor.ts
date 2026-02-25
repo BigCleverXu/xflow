@@ -85,6 +85,7 @@ export interface FlowExecutorOptions {
   lf: Ref<LogicFlowInstance | null>
   nodeDelay?: number
   animationDuration?: number
+  traceId?: string
 }
 
 export interface ExecutionNode {
@@ -117,6 +118,7 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
   const isRunning = ref(false)
   const currentNodeId = ref<string | null>(null)
   const executionPath = ref<ExecutionPath[]>([])
+  const currentTraceId = ref<string | null>(null)
 
   const batchUpdater = new BatchUpdater(lf)
 
@@ -128,7 +130,13 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
   const logStore = useLogStore()
   const executionStore = useExecutionStore()
   const appStore = useAppStore()
-  const { info, error: logError, warning, debug } = logStore
+  const { execution } = logStore
+
+  const generateTraceId = (): string => {
+    const timestamp = Date.now().toString(36)
+    const randomPart = Math.random().toString(36).substring(2, 9)
+    return `trace_${timestamp}_${randomPart}`
+  }
 
   // 根据节点数量动态调整延迟
   const getDynamicNodeDelay = (nodeCount: number): number => {
@@ -269,7 +277,8 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
       nodeType: nodeData.type,
       nodeText: getNodeText(nodeData),
       properties: nodeData.properties || {},
-      inputData
+      inputData,
+      traceId: currentTraceId.value || undefined
     }
 
     const inputSize = typeof inputData === 'object' ? JSON.stringify(inputData).length : String(inputData).length
@@ -307,11 +316,12 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
       onError: (err, attempt) => {
         const duration = performance.now() - startTime
         performanceMonitor.recordNodeExecution(node.id, nodeData.type, duration, inputSize)
-        logError(`节点 ${getNodeText(nodeData)} 执行错误 (尝试 ${attempt}): ${err}`, {
+        execution('ERROR', `节点 ${getNodeText(nodeData)} 执行错误 (尝试 ${attempt}): ${err}`, {
           nodeId: node.id,
           nodeType: nodeData.type,
           attempt,
-          duration
+          duration,
+          traceId: currentTraceId.value || undefined
         })
       },
       onSuccess: result => {
@@ -353,11 +363,12 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
       const result = executionResult as NodeExecutionResult | null
       if (result?.success && result.outputData) {
         const conditionResult = result.outputData.result
-        debug(`条件判断节点 ${getNodeText(nodeData)}: 条件结果 = ${conditionResult}`, {
+        execution('DEBUG', `条件判断节点 ${getNodeText(nodeData)}: 条件结果 = ${conditionResult}`, {
           nodeId: node.id,
           nodeType: nodeData.type,
           conditionResult,
-          outputData: result.outputData
+          outputData: result.outputData,
+          traceId: currentTraceId.value || undefined
         })
 
         edgesToExecute = nextEdges.filter(edge => {
@@ -367,18 +378,20 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
           const isFalseBranch = edge.sourceAnchorId.includes('_output_false')
 
           if (conditionResult === true && isTrueBranch) {
-            debug(`条件判断节点: 选择 true 分支 -> ${edge.targetNodeId}`, {
+            execution('DEBUG', `条件判断节点: 选择 true 分支 -> ${edge.targetNodeId}`, {
               nodeId: node.id,
               edgeId: edge.id,
-              branch: 'true'
+              branch: 'true',
+              traceId: currentTraceId.value || undefined
             })
             return true
           }
           if (conditionResult === false && isFalseBranch) {
-            debug(`条件判断节点: 选择 false 分支 -> ${edge.targetNodeId}`, {
+            execution('DEBUG', `条件判断节点: 选择 false 分支 -> ${edge.targetNodeId}`, {
               nodeId: node.id,
               edgeId: edge.id,
-              branch: 'false'
+              branch: 'false',
+              traceId: currentTraceId.value || undefined
             })
             return true
           }
@@ -391,11 +404,12 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
       const result = executionResult as NodeExecutionResult | null
       if (result?.success && result.outputData) {
         const matchedIndex = result.outputData.matchedIndex
-        debug(`开关节点 ${getNodeText(nodeData)}: 匹配索引 = ${matchedIndex}`, {
+        execution('DEBUG', `开关节点 ${getNodeText(nodeData)}: 匹配索引 = ${matchedIndex}`, {
           nodeId: node.id,
           nodeType: nodeData.type,
           matchedIndex,
-          outputData: result.outputData
+          outputData: result.outputData,
+          traceId: currentTraceId.value || undefined
         })
 
         edgesToExecute = nextEdges.filter(edge => {
@@ -404,10 +418,11 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
           if (matchedIndex === -1) {
             const isDefaultBranch = edge.sourceAnchorId.includes('_output_default')
             if (isDefaultBranch) {
-              debug(`开关节点: 选择默认分支 -> ${edge.targetNodeId}`, {
+              execution('DEBUG', `开关节点: 选择默认分支 -> ${edge.targetNodeId}`, {
                 nodeId: node.id,
                 edgeId: edge.id,
-                branch: 'default'
+                branch: 'default',
+                traceId: currentTraceId.value || undefined
               })
               return true
             }
@@ -416,10 +431,11 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
 
           const expectedAnchorId = `_output_${matchedIndex}`
           if (edge.sourceAnchorId.includes(expectedAnchorId)) {
-            debug(`开关节点: 选择分支 ${matchedIndex} -> ${edge.targetNodeId}`, {
+            execution('DEBUG', `开关节点: 选择分支 ${matchedIndex} -> ${edge.targetNodeId}`, {
               nodeId: node.id,
               edgeId: edge.id,
-              branch: matchedIndex
+              branch: matchedIndex,
+              traceId: currentTraceId.value || undefined
             })
             return true
           }
@@ -462,18 +478,31 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
       }
     }
 
-    // 开始流程执行性能监控
     performanceMonitor.startOperation('flow:execute')
+
+    const traceId = options.traceId || generateTraceId()
+    currentTraceId.value = traceId
 
     isRunning.value = true
     executionPath.value = []
     executionStore.startExecution()
     flowAnimation.clearAllAnimations()
 
+    execution('INFO', `流程执行开始 | traceId: ${traceId}`, {
+      traceId,
+      executionStatus: 'started'
+    })
+
     const graphData = buildGraphData()
     if (!graphData) {
       isRunning.value = false
+      currentTraceId.value = null
       performanceMonitor.endOperation('flow:execute', { error: '无法获取流程图数据' })
+      execution('ERROR', '流程执行失败: 无法获取流程图数据', {
+        traceId,
+        executionStatus: 'error',
+        error: '无法获取流程图数据'
+      })
       return {
         success: false,
         executedNodes: [],
@@ -485,7 +514,6 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
     const { nodeMap, edgeMap, edgeIdMap, edges, connectedNodeIds, nodeDependencies, nodeCount } = graphData
     executionStore.setNodeDependencies(nodeDependencies)
 
-    // 计算动态节点延迟
     const dynamicNodeDelay = getDynamicNodeDelay(nodeCount)
 
     const unconnectedNodes: string[] = []
@@ -498,11 +526,13 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
     const startNodes = getStartNodes(nodeMap, edges)
 
     if (startNodes.length === 0) {
-      warning('未找到起始节点（没有入边的节点）')
+      execution('WARNING', '未找到起始节点（没有入边的节点）', {
+        traceId,
+        executionStatus: 'error'
+      })
     }
 
     const flowTask = async (): Promise<FlowExecutionResult> => {
-      // 记录节点执行性能
       performanceMonitor.startOperation('flow:nodes:execute')
 
       const startNodeTasks = startNodes.map(startNode => executeFlowNode(startNode, nodeMap, edgeMap, edgeIdMap, dynamicNodeDelay))
@@ -524,13 +554,17 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
     }
 
     const taskOptions: AsyncTaskOptions<FlowExecutionResult> = {
-      timeout: 600000, // 10分钟超时
+      timeout: 600000,
       retries: 0,
       onError: err => {
-        logError(`流程执行错误: ${err}`)
         executionStore.setError(String(err))
         performanceMonitor.endOperation('flow:execute', { error: String(err) })
         performanceMonitor.logSummary()
+        execution('ERROR', `流程执行错误: ${err}`, {
+          traceId,
+          executionStatus: 'error',
+          error: String(err)
+        })
       },
       onComplete: () => {
         isRunning.value = false
@@ -540,6 +574,12 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
         batchUpdater.clear()
         performanceMonitor.endOperation('flow:execute')
         performanceMonitor.logSummary()
+        execution('INFO', `流程执行结束 | traceId: ${traceId}`, {
+          traceId,
+          executionStatus: 'completed',
+          executedNodesCount: executionPath.value.filter(p => p.status === 'completed').length
+        })
+        currentTraceId.value = null
       }
     }
 
@@ -577,19 +617,34 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
       }
     }
 
-    // 开始流程执行性能监控
     performanceMonitor.startOperation('flow:execute:breakpoint')
+
+    const traceId = options.traceId || generateTraceId()
+    currentTraceId.value = traceId
 
     isRunning.value = true
     executionPath.value = [...breakpoint.executionPath]
     executionStore.startExecutionFromBreakpoint(breakpoint)
     flowAnimation.clearAllAnimations()
 
+    execution('INFO', `流程从断点恢复执行 | traceId: ${traceId}`, {
+      traceId,
+      executionStatus: 'started',
+      resumedFromBreakpoint: true,
+      breakpointNodeId: breakpoint.nodeId
+    })
+
     const graphData = buildGraphData()
     if (!graphData) {
       isRunning.value = false
+      currentTraceId.value = null
       performanceMonitor.endOperation('flow:execute:breakpoint', { error: '无法获取流程图数据' })
       performanceMonitor.logSummary()
+      execution('ERROR', '流程从断点恢复执行失败: 无法获取流程图数据', {
+        traceId,
+        executionStatus: 'error',
+        error: '无法获取流程图数据'
+      })
       return {
         success: false,
         executedNodes: [],
@@ -601,7 +656,6 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
     const { nodeMap, edgeMap, edgeIdMap, edges, connectedNodeIds, nodeDependencies, nodeCount } = graphData
     executionStore.setNodeDependencies(nodeDependencies)
 
-    // 计算动态节点延迟
     const dynamicNodeDelay = getDynamicNodeDelay(nodeCount)
 
     nodeMap.forEach((node, nodeId) => {
@@ -621,7 +675,6 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
     const startNodes = getStartNodes(nodeMap, edges)
 
     const flowTask = async (): Promise<FlowExecutionResult> => {
-      // 记录节点执行性能
       performanceMonitor.startOperation('flow:nodes:execute:breakpoint')
 
       const startNodeTasks = startNodes.map(startNode => executeFlowNode(startNode, nodeMap, edgeMap, edgeIdMap, dynamicNodeDelay))
@@ -644,13 +697,17 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
     }
 
     const taskOptions: AsyncTaskOptions<FlowExecutionResult> = {
-      timeout: 600000, // 10分钟超时
+      timeout: 600000,
       retries: 0,
       onError: err => {
-        logError(`流程执行错误: ${err}`)
         executionStore.setError(String(err))
         performanceMonitor.endOperation('flow:execute:breakpoint', { error: String(err) })
         performanceMonitor.logSummary()
+        execution('ERROR', `流程从断点恢复执行错误: ${err}`, {
+          traceId,
+          executionStatus: 'error',
+          error: String(err)
+        })
       },
       onComplete: () => {
         isRunning.value = false
@@ -660,6 +717,12 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
         batchUpdater.clear()
         performanceMonitor.endOperation('flow:execute:breakpoint')
         performanceMonitor.logSummary()
+        execution('INFO', `流程从断点恢复执行结束 | traceId: ${traceId}`, {
+          traceId,
+          executionStatus: 'completed',
+          executedNodesCount: executionPath.value.filter(p => p.status === 'completed').length
+        })
+        currentTraceId.value = null
       }
     }
 
@@ -685,12 +748,18 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
     flowAnimation.clearAllAnimations()
     batchUpdater.clear()
     performanceMonitor.clear()
-    warning('流程执行已停止')
+    execution('WARNING', '流程执行已停止', {
+      traceId: currentTraceId.value || undefined,
+      executionStatus: 'error'
+    })
+    currentTraceId.value = null
   }
 
   const pauseExecution = () => {
     if (!currentNodeId.value) {
-      warning('没有正在执行的节点')
+      execution('WARNING', '没有正在执行的节点', {
+        traceId: currentTraceId.value || undefined
+      })
       return
     }
 
@@ -698,7 +767,11 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
     executionStore.pauseExecution(currentNodeId.value)
     flowAnimation.clearAllAnimations()
     batchUpdater.clear()
-    info(`流程执行已暂停，断点设置在节点: ${currentNodeId.value}`)
+    execution('INFO', `流程执行已暂停，断点设置在节点: ${currentNodeId.value}`, {
+      traceId: currentTraceId.value || undefined,
+      executionStatus: 'error',
+      breakpointNodeId: currentNodeId.value
+    })
   }
 
   const resetExecution = () => {
@@ -714,6 +787,7 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
     isRunning,
     currentNodeId,
     executionPath,
+    currentTraceId,
     executeFlow,
     executeFlowFromBreakpoint,
     stopExecution,

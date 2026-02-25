@@ -10,11 +10,12 @@ const app = createApp(App)
 const pinia = createPinia()
 pinia.use(piniaPluginPersistedstate)
 
-// 在开发环境中启用性能监控
+app.use(pinia)
+
+// 在开发环境中启用性能监控（必须在 pinia 初始化之后）
 if (import.meta.env.DEV) {
   performanceMonitor.enable()
   console.log('性能监控已启用')
 }
 
-app.use(pinia)
 app.mount('#app')

@@ -1,8 +1,20 @@
 <script setup lang="ts">
-import { computed, ref, nextTick, watch } from 'vue';
+import { computed, ref, nextTick, watch, onMounted, onUnmounted } from 'vue';
 import { useLogStore } from '@/stores/log';
 import { storeToRefs } from 'pinia';
-import { AlertCircle, Info, AlertTriangle, ChevronDown, Filter, Trash2 } from 'lucide-vue-next';
+import { 
+  AlertCircle, 
+  Info, 
+  AlertTriangle, 
+  ChevronDown, 
+  Filter, 
+  Trash2, 
+  Download, 
+  ChevronRight,
+  Calendar,
+  FileJson,
+  FileSpreadsheet
+} from 'lucide-vue-next';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -14,6 +26,11 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover';
+import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -23,16 +40,34 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import type { LogLevel } from '@/types/model/log';
+import type { LogLevel, LogCategory, LogEntry } from '@/types/model/log';
 
 const logStore = useLogStore();
 
-const { logs, stats, filter } = storeToRefs(logStore);
-const { clearLogs, setLevelFilter, setSearchFilter, formatTimestamp } = logStore;
+const { logs, stats, filter, categoryStats } = storeToRefs(logStore);
+const { 
+  clearLogs, 
+  setLevelFilter, 
+  setSearchFilter, 
+  setCategoryFilter,
+  setTimeRangeFilter,
+  clearFilter,
+  formatTimestamp,
+  exportLogs 
+} = logStore;
 
 const logContainerRef = ref<HTMLElement | null>(null);
 const autoScroll = ref(true);
 const showClearConfirm = ref(false);
+const expandedLogs = ref<Set<string>>(new Set());
+const showExportMenu = ref(false);
+
+const VIRTUAL_SCROLL_THRESHOLD = 100;
+const ITEM_HEIGHT = 80;
+const BUFFER_SIZE = 10;
+
+const scrollTop = ref(0);
+const containerHeight = ref(0);
 
 const LOG_LEVEL_CONFIG: Record<LogLevel, { icon: any; colorClass: string; bgClass: string }> = {
   INFO: {
@@ -55,6 +90,18 @@ const LOG_LEVEL_CONFIG: Record<LogLevel, { icon: any; colorClass: string; bgClas
     colorClass: 'text-gray-500',
     bgClass: 'bg-gray-50',
   },
+  FATAL: {
+    icon: AlertCircle,
+    colorClass: 'text-purple-600',
+    bgClass: 'bg-purple-50',
+  },
+};
+
+const CATEGORY_CONFIG: Record<LogCategory, { label: string; colorClass: string }> = {
+  SYSTEM: { label: '系统', colorClass: 'text-slate-600 bg-slate-100' },
+  EXECUTION: { label: '执行', colorClass: 'text-green-600 bg-green-100' },
+  PERFORMANCE: { label: '性能', colorClass: 'text-orange-600 bg-orange-100' },
+  AUDIT: { label: '审计', colorClass: 'text-indigo-600 bg-indigo-100' },
 };
 
 const filteredLogs = computed(() => {
@@ -62,6 +109,10 @@ const filteredLogs = computed(() => {
 
   if (filter.value.level) {
     result = result.filter((log) => log.level === filter.value.level);
+  }
+
+  if (filter.value.category) {
+    result = result.filter((log) => log.category === filter.value.category);
   }
 
   if (filter.value.search && filter.value.search.trim()) {
@@ -73,7 +124,46 @@ const filteredLogs = computed(() => {
     );
   }
 
+  if (filter.value.startTime) {
+    const startTime = new Date(filter.value.startTime);
+    result = result.filter((log) => new Date(log.timestamp) >= startTime);
+  }
+
+  if (filter.value.endTime) {
+    const endTime = new Date(filter.value.endTime);
+    result = result.filter((log) => new Date(log.timestamp) <= endTime);
+  }
+
   return result;
+});
+
+const enableVirtualScroll = computed(() => filteredLogs.value.length > VIRTUAL_SCROLL_THRESHOLD);
+
+const visibleRange = computed(() => {
+  if (!enableVirtualScroll.value) {
+    return { start: 0, end: filteredLogs.value.length };
+  }
+
+  const start = Math.max(0, Math.floor(scrollTop.value / ITEM_HEIGHT) - BUFFER_SIZE);
+  const visibleCount = Math.ceil(containerHeight.value / ITEM_HEIGHT) + BUFFER_SIZE * 2;
+  const end = Math.min(filteredLogs.value.length, start + visibleCount);
+
+  return { start, end };
+});
+
+const visibleLogs = computed(() => {
+  if (!enableVirtualScroll.value) {
+    return filteredLogs.value;
+  }
+  return filteredLogs.value.slice(visibleRange.value.start, visibleRange.value.end);
+});
+
+const totalHeight = computed(() => {
+  return filteredLogs.value.length * ITEM_HEIGHT;
+});
+
+const offsetY = computed(() => {
+  return visibleRange.value.start * ITEM_HEIGHT;
 });
 
 const scrollToBottom = async () => {
@@ -93,8 +183,14 @@ watch(
 const handleScroll = () => {
   if (!logContainerRef.value) return;
 
-  const { scrollTop, scrollHeight, clientHeight } = logContainerRef.value;
-  const isAtBottom = scrollHeight - scrollTop - clientHeight < 50;
+  const { scrollTop: st, scrollHeight, clientHeight } = logContainerRef.value;
+  
+  if (enableVirtualScroll.value) {
+    scrollTop.value = st;
+    containerHeight.value = clientHeight;
+  }
+
+  const isAtBottom = scrollHeight - st - clientHeight < 50;
   autoScroll.value = isAtBottom;
 };
 
@@ -123,6 +219,23 @@ const levelOptions = [
   { value: 'WARNING', label: '警告' },
   { value: 'ERROR', label: '错误' },
   { value: 'DEBUG', label: '调试' },
+  { value: 'FATAL', label: '致命' },
+];
+
+const categoryOptions = [
+  { value: 'all', label: '全部分类' },
+  { value: 'SYSTEM', label: '系统' },
+  { value: 'EXECUTION', label: '执行' },
+  { value: 'PERFORMANCE', label: '性能' },
+  { value: 'AUDIT', label: '审计' },
+];
+
+const timeRangeOptions = [
+  { value: 'all', label: '全部时间' },
+  { value: '1h', label: '最近1小时' },
+  { value: '6h', label: '最近6小时' },
+  { value: '24h', label: '最近24小时' },
+  { value: '7d', label: '最近7天' },
 ];
 
 const handleLevelChange = (value: unknown) => {
@@ -133,20 +246,113 @@ const handleLevelChange = (value: unknown) => {
   }
 };
 
+const handleCategoryChange = (value: unknown) => {
+  if (value === 'all' || value === null) {
+    setCategoryFilter(undefined);
+  } else {
+    setCategoryFilter(String(value) as LogCategory);
+  }
+};
+
 const handleSearchChange = (value: string | number) => {
   setSearchFilter(String(value) || undefined);
+};
+
+const handleTimeRangeChange = (value: unknown) => {
+  if (value === 'all' || value === null) {
+    setTimeRangeFilter(undefined, undefined);
+    return;
+  }
+
+  const now = new Date();
+  let startTime: Date;
+
+  switch (value) {
+    case '1h':
+      startTime = new Date(now.getTime() - 60 * 60 * 1000);
+      break;
+    case '6h':
+      startTime = new Date(now.getTime() - 6 * 60 * 60 * 1000);
+      break;
+    case '24h':
+      startTime = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+      break;
+    case '7d':
+      startTime = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+      break;
+    default:
+      return;
+  }
+
+  setTimeRangeFilter(startTime, now);
 };
 
 const handleClearConfirm = () => {
   clearLogs();
   showClearConfirm.value = false;
 };
+
+const toggleLogExpand = (logId: string) => {
+  if (expandedLogs.value.has(logId)) {
+    expandedLogs.value.delete(logId);
+  } else {
+    expandedLogs.value.add(logId);
+  }
+};
+
+const isLogExpanded = (logId: string) => {
+  return expandedLogs.value.has(logId);
+};
+
+const handleExport = (format: 'json' | 'csv') => {
+  const content = exportLogs(format);
+  const mimeType = format === 'json' ? 'application/json' : 'text/csv';
+  const extension = format === 'json' ? 'json' : 'csv';
+  const filename = `logs_${new Date().toISOString().slice(0, 19).replace(/[:-]/g, '')}.${extension}`;
+
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+
+  showExportMenu.value = false;
+};
+
+const handleClearFilters = () => {
+  clearFilter();
+};
+
+const resizeObserver = ref<ResizeObserver | null>(null);
+
+onMounted(() => {
+  if (logContainerRef.value) {
+    containerHeight.value = logContainerRef.value.clientHeight;
+    
+    resizeObserver.value = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        containerHeight.value = entry.contentRect.height;
+      }
+    });
+    resizeObserver.value.observe(logContainerRef.value);
+  }
+});
+
+onUnmounted(() => {
+  if (resizeObserver.value) {
+    resizeObserver.value.disconnect();
+  }
+});
 </script>
 
 <template>
   <div class="log-panel h-full flex flex-col">
     <div class="flex items-center gap-2 p-3 border-b bg-gray-50/80 shrink-0">
-      <div class="flex items-center gap-2 flex-1">
+      <div class="flex items-center gap-2 flex-1 flex-wrap">
         <Filter class="w-4 h-4 text-muted-foreground" />
         <Input
           :model-value="filter.search || ''"
@@ -171,9 +377,87 @@ const handleClearConfirm = () => {
             </SelectItem>
           </SelectContent>
         </Select>
+        <Select
+          :model-value="filter.category || 'all'"
+          @update:model-value="handleCategoryChange"
+        >
+          <SelectTrigger class="h-8 w-24 text-xs">
+            <SelectValue placeholder="分类" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem
+              v-for="option in categoryOptions"
+              :key="option.value"
+              :value="option.value"
+            >
+              {{ option.label }}
+            </SelectItem>
+          </SelectContent>
+        </Select>
+        <Select
+          model-value="all"
+          @update:model-value="handleTimeRangeChange"
+        >
+          <SelectTrigger class="h-8 w-28 text-xs">
+            <Calendar class="w-3 h-3 mr-1" />
+            <SelectValue placeholder="时间范围" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem
+              v-for="option in timeRangeOptions"
+              :key="option.value"
+              :value="option.value"
+            >
+              {{ option.label }}
+            </SelectItem>
+          </SelectContent>
+        </Select>
+        <Button
+          v-if="filter.level || filter.category || filter.search || filter.startTime"
+          variant="ghost"
+          size="sm"
+          class="h-8 text-xs text-muted-foreground"
+          @click="handleClearFilters"
+        >
+          清除筛选
+        </Button>
       </div>
 
       <div class="flex items-center gap-1">
+        <Popover v-model:open="showExportMenu">
+          <PopoverTrigger as-child>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              class="h-7 w-7"
+              title="导出日志"
+            >
+              <Download class="w-4 h-4" />
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent class="w-40 p-1" align="end">
+            <div class="flex flex-col gap-0.5">
+              <Button
+                variant="ghost"
+                size="sm"
+                class="h-8 justify-start text-xs"
+                @click="handleExport('json')"
+              >
+                <FileJson class="w-4 h-4 mr-2" />
+                导出 JSON
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                class="h-8 justify-start text-xs"
+                @click="handleExport('csv')"
+              >
+                <FileSpreadsheet class="w-4 h-4 mr-2" />
+                导出 CSV
+              </Button>
+            </div>
+          </PopoverContent>
+        </Popover>
         <Button
           variant="ghost"
           size="icon-sm"
@@ -212,7 +496,8 @@ const handleClearConfirm = () => {
 
     <div
       ref="logContainerRef"
-      class="flex-1 overflow-y-auto p-2 space-y-1"
+      class="flex-1 overflow-y-auto p-2"
+      :class="enableVirtualScroll ? 'relative' : 'space-y-1'"
       @scroll="handleScroll"
     >
       <div
@@ -223,63 +508,201 @@ const handleClearConfirm = () => {
         <p class="text-sm">暂无日志记录</p>
       </div>
 
-      <div
-        v-for="log in filteredLogs"
-        :key="log.id"
-        :class="cn(
-          'p-2 rounded-lg text-xs transition-colors',
-          LOG_LEVEL_CONFIG[log.level].bgClass
-        )"
-      >
-        <div class="flex items-start gap-2">
-          <component
-            :is="LOG_LEVEL_CONFIG[log.level].icon"
-            :class="cn('w-4 h-4 mt-0.5 shrink-0', LOG_LEVEL_CONFIG[log.level].colorClass)"
-          />
-          <div class="flex-1 min-w-0">
-            <div class="flex items-center gap-2 mb-1">
-              <span class="text-muted-foreground font-mono">
-                {{ formatTime(log.timestamp) }}
-              </span>
-              <span
-                :class="cn(
-                  'px-1.5 py-0.5 rounded text-xs font-medium',
-                  LOG_LEVEL_CONFIG[log.level].colorClass
-                )"
-              >
-                {{ log.level }}
-              </span>
+      <template v-else-if="enableVirtualScroll">
+        <div :style="{ height: `${totalHeight}px`, position: 'relative' }">
+          <div
+            :style="{
+              position: 'absolute',
+              top: `${offsetY}px`,
+              left: 0,
+              right: 0,
+            }"
+            class="space-y-1"
+          >
+            <div
+              v-for="log in visibleLogs"
+              :key="log.id"
+              :class="cn(
+                'p-2 rounded-lg text-xs transition-colors cursor-pointer',
+                LOG_LEVEL_CONFIG[log.level].bgClass,
+                isLogExpanded(log.id) && 'ring-1 ring-gray-300'
+              )"
+              @click="toggleLogExpand(log.id)"
+            >
+              <div class="flex items-start gap-2">
+                <component
+                  :is="LOG_LEVEL_CONFIG[log.level].icon"
+                  :class="cn('w-4 h-4 mt-0.5 shrink-0', LOG_LEVEL_CONFIG[log.level].colorClass)"
+                />
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-center gap-2 mb-1 flex-wrap">
+                    <span class="text-muted-foreground font-mono">
+                      {{ formatTime(log.timestamp) }}
+                    </span>
+                    <span
+                      :class="cn(
+                        'px-1.5 py-0.5 rounded text-xs font-medium',
+                        LOG_LEVEL_CONFIG[log.level].colorClass
+                      )"
+                    >
+                      {{ log.level }}
+                    </span>
+                    <span
+                      v-if="log.category"
+                      :class="cn(
+                        'px-1.5 py-0.5 rounded text-xs',
+                        CATEGORY_CONFIG[log.category]?.colorClass || 'text-gray-600 bg-gray-100'
+                      )"
+                    >
+                      {{ CATEGORY_CONFIG[log.category]?.label || log.category }}
+                    </span>
+                    <ChevronRight
+                      :class="cn(
+                        'w-3 h-3 transition-transform ml-auto',
+                        isLogExpanded(log.id) && 'rotate-90'
+                      )"
+                    />
+                  </div>
+                  <p class="text-gray-800 break-all">{{ log.message }}</p>
+                  <div
+                    v-if="isLogExpanded(log.id) && log.details"
+                    class="mt-2 p-2 bg-white/80 rounded border text-xs overflow-x-auto font-mono text-gray-600 max-h-60 overflow-y-auto"
+                  >
+                    <pre class="whitespace-pre-wrap">{{ formatDetails(log.details) }}</pre>
+                  </div>
+                  <div
+                    v-if="isLogExpanded(log.id) && (log.source || log.traceId || log.tags?.length)"
+                    class="mt-2 flex flex-wrap gap-2 text-xs text-muted-foreground"
+                  >
+                    <span v-if="log.source">来源: {{ log.source }}</span>
+                    <span v-if="log.traceId">追踪ID: {{ log.traceId }}</span>
+                    <span v-if="log.tags?.length">标签: {{ log.tags.join(', ') }}</span>
+                  </div>
+                </div>
+              </div>
             </div>
-            <p class="text-gray-800 break-all">{{ log.message }}</p>
-            <pre
-              v-if="log.details"
-              class="mt-1 p-2 bg-gray-100 rounded text-xs overflow-x-auto font-mono text-gray-600"
-            >{{ formatDetails(log.details) }}</pre>
           </div>
         </div>
-      </div>
+      </template>
+
+      <template v-else>
+        <div
+          v-for="log in filteredLogs"
+          :key="log.id"
+          :class="cn(
+            'p-2 rounded-lg text-xs transition-colors cursor-pointer',
+            LOG_LEVEL_CONFIG[log.level].bgClass,
+            isLogExpanded(log.id) && 'ring-1 ring-gray-300'
+          )"
+          @click="toggleLogExpand(log.id)"
+        >
+          <div class="flex items-start gap-2">
+            <component
+              :is="LOG_LEVEL_CONFIG[log.level].icon"
+              :class="cn('w-4 h-4 mt-0.5 shrink-0', LOG_LEVEL_CONFIG[log.level].colorClass)"
+            />
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center gap-2 mb-1 flex-wrap">
+                <span class="text-muted-foreground font-mono">
+                  {{ formatTime(log.timestamp) }}
+                </span>
+                <span
+                  :class="cn(
+                    'px-1.5 py-0.5 rounded text-xs font-medium',
+                    LOG_LEVEL_CONFIG[log.level].colorClass
+                  )"
+                >
+                  {{ log.level }}
+                </span>
+                <span
+                  v-if="log.category"
+                  :class="cn(
+                    'px-1.5 py-0.5 rounded text-xs',
+                    CATEGORY_CONFIG[log.category]?.colorClass || 'text-gray-600 bg-gray-100'
+                  )"
+                >
+                  {{ CATEGORY_CONFIG[log.category]?.label || log.category }}
+                </span>
+                <ChevronRight
+                  :class="cn(
+                    'w-3 h-3 transition-transform ml-auto',
+                    isLogExpanded(log.id) && 'rotate-90'
+                  )"
+                />
+              </div>
+              <p class="text-gray-800 break-all">{{ log.message }}</p>
+              <div
+                v-if="isLogExpanded(log.id) && log.details"
+                class="mt-2 p-2 bg-white/80 rounded border text-xs overflow-x-auto font-mono text-gray-600 max-h-60 overflow-y-auto"
+              >
+                <pre class="whitespace-pre-wrap">{{ formatDetails(log.details) }}</pre>
+              </div>
+              <div
+                v-if="isLogExpanded(log.id) && (log.source || log.traceId || log.tags?.length)"
+                class="mt-2 flex flex-wrap gap-2 text-xs text-muted-foreground"
+              >
+                <span v-if="log.source">来源: {{ log.source }}</span>
+                <span v-if="log.traceId">追踪ID: {{ log.traceId }}</span>
+                <span v-if="log.tags?.length">标签: {{ log.tags.join(', ') }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </template>
     </div>
 
-    <div class="flex items-center justify-between px-3 py-2 border-t bg-gray-50/80 text-xs text-muted-foreground shrink-0">
-      <div class="flex items-center gap-4">
-        <span>共 {{ logs.length }} 条日志</span>
-        <span v-if="filter.level">
-          已过滤: {{ filteredLogs.length }} 条
-        </span>
+    <div class="border-t bg-gray-50/80 shrink-0">
+      <div class="flex items-center justify-between px-3 py-1.5 border-b border-gray-200/50">
+        <div class="flex items-center gap-3 text-xs">
+          <span class="text-muted-foreground">级别统计:</span>
+          <span v-if="stats.debug > 0" class="text-gray-500">
+            <span class="font-medium">{{ stats.debug }}</span> 调试
+          </span>
+          <span v-if="stats.info > 0" class="text-blue-500">
+            <span class="font-medium">{{ stats.info }}</span> 信息
+          </span>
+          <span v-if="stats.warning > 0" class="text-yellow-500">
+            <span class="font-medium">{{ stats.warning }}</span> 警告
+          </span>
+          <span v-if="stats.error > 0" class="text-red-500">
+            <span class="font-medium">{{ stats.error }}</span> 错误
+          </span>
+          <span v-if="stats.fatal > 0" class="text-purple-600">
+            <span class="font-medium">{{ stats.fatal }}</span> 致命
+          </span>
+        </div>
       </div>
-      <div class="flex items-center gap-2">
-        <span
-          v-if="stats.error > 0"
-          class="text-red-500"
-        >
-          {{ stats.error }} 错误
-        </span>
-        <span
-          v-if="stats.warning > 0"
-          class="text-yellow-500"
-        >
-          {{ stats.warning }} 警告
-        </span>
+      <div class="flex items-center justify-between px-3 py-1.5">
+        <div class="flex items-center gap-3 text-xs">
+          <span class="text-muted-foreground">分类统计:</span>
+          <span v-if="categoryStats.system > 0" class="text-slate-600">
+            <span class="font-medium">{{ categoryStats.system }}</span> 系统
+          </span>
+          <span v-if="categoryStats.execution > 0" class="text-green-600">
+            <span class="font-medium">{{ categoryStats.execution }}</span> 执行
+          </span>
+          <span v-if="categoryStats.performance > 0" class="text-orange-600">
+            <span class="font-medium">{{ categoryStats.performance }}</span> 性能
+          </span>
+          <span v-if="categoryStats.audit > 0" class="text-indigo-600">
+            <span class="font-medium">{{ categoryStats.audit }}</span> 审计
+          </span>
+          <span v-if="categoryStats.uncategorized > 0" class="text-gray-500">
+            <span class="font-medium">{{ categoryStats.uncategorized }}</span> 未分类
+          </span>
+        </div>
+        <div class="flex items-center gap-2 text-xs text-muted-foreground">
+          <span>共 {{ logs.length }} 条日志</span>
+          <span v-if="filteredLogs.length !== logs.length">
+            | 已过滤: {{ filteredLogs.length }} 条
+          </span>
+          <span
+            v-if="enableVirtualScroll"
+            class="text-green-600"
+          >
+            | 虚拟滚动已启用
+          </span>
+        </div>
       </div>
     </div>
   </div>

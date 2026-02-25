@@ -8,6 +8,7 @@ export interface NodeExecutionContext {
   nodeText: string
   properties: Record<string, any>
   inputData: any
+  traceId?: string
 }
 
 export interface NodeExecutionResult {
@@ -266,7 +267,7 @@ export const executeStartNode: NodeExecutor = async context => {
     if (missingRequired.length > 0) {
       const errorMessage = `必填变量未填值: ${missingRequired.join(', ')}`
       logs.push({ level: 'error', message: errorMessage })
-      logStore.error(errorMessage, { nodeId: context.nodeId, missingRequired })
+      logStore.execution('ERROR', errorMessage, { nodeId: context.nodeId, missingRequired, traceId: context.traceId })
       return createResult(false, {}, logs, errorMessage)
     }
 
@@ -311,11 +312,12 @@ export const executeStartNode: NodeExecutor = async context => {
     startTime: startTime.toISOString(),
     duration,
     inputData: inputVariables,
-    outputData: outputData
+    outputData: outputData,
+    traceId: context.traceId
   }
 
   logs.push({ level: 'info', message })
-  logStore.info(message, details)
+  logStore.execution('INFO', message, details)
 
   return createResult(true, outputData, logs)
 }
@@ -392,11 +394,12 @@ export const executeEndNode: NodeExecutor = async context => {
     inputType,
     outputType,
     outputFormat,
-    outputVariables: outputVariables ? outputVariables.length : 0
+    outputVariables: outputVariables ? outputVariables.length : 0,
+    traceId: context.traceId
   }
 
   logs.push({ level: 'info', message })
-  logStore.info(message, details)
+  logStore.execution('INFO', message, details)
 
   return createResult(true, outputData, logs)
 }
@@ -482,15 +485,16 @@ export const executeHttpRequestNode: NodeExecutor = async context => {
         statusText: response.statusText,
         headers: headersObj,
         data: responseData
-      }
+      },
+      traceId: context.traceId
     }
 
     if (response.ok) {
       logs.push({ level: 'info', message })
-      logStore.info(message, details)
+      logStore.execution('INFO', message, details)
     } else {
       logs.push({ level: 'error', message })
-      logStore.error(message, details)
+      logStore.execution('ERROR', message, details)
     }
 
     return createResult(response.ok, result, logs)
@@ -517,11 +521,12 @@ export const executeHttpRequestNode: NodeExecutor = async context => {
         headers: {},
         body: ['POST', 'PUT', 'PATCH'].includes(method) ? body : undefined
       },
-      error: errorMessage
+      error: errorMessage,
+      traceId: context.traceId
     }
 
     logs.push({ level: 'error', message })
-    logStore.error(message, details)
+    logStore.execution('ERROR', message, details)
 
     return createResult(false, { error: errorMessage }, logs, message)
   }
@@ -605,10 +610,11 @@ export const executeConditionNode: NodeExecutor = async context => {
         累积结果: r.accumulatedResult
       }))
 
-      logStore.debug('条件规则评估详情', {
+      logStore.execution('DEBUG', '条件规则评估详情', {
         nodeId: context.nodeId,
         evaluationSteps: detailedSteps,
-        finalResult: result
+        finalResult: result,
+        traceId: context.traceId
       })
     } else {
       conditionDescription = condition
@@ -643,11 +649,12 @@ export const executeConditionNode: NodeExecutor = async context => {
         trueOutput,
         falseOutput
       },
-      error: errorMessage
+      error: errorMessage,
+      traceId: context.traceId
     }
 
     logs.push({ level: 'error', message })
-    logStore.error(message, details)
+    logStore.execution('ERROR', message, details)
 
     return createResult(false, context.inputData, logs, message)
   }
@@ -674,11 +681,12 @@ export const executeConditionNode: NodeExecutor = async context => {
       trueOutput,
       falseOutput
     },
-    result
+    result,
+    traceId: context.traceId
   }
 
   logs.push({ level: 'info', message })
-  logStore.info(message, details)
+  logStore.execution('INFO', message, details)
 
   return createResult(true, { condition: conditionDescription || condition, result, payload: context.inputData }, logs)
 }
@@ -695,7 +703,7 @@ export const executeSwitchNode: NodeExecutor = async context => {
     const nodeText = getNodeText(context)
     const message = `开关节点 ${nodeText}: 无规则配置 (${duration}ms)`
     logs.push({ level: 'warning', message })
-    logStore.warning(message, { nodeId: context.nodeId, nodeType: context.nodeType })
+    logStore.execution('WARNING', message, { nodeId: context.nodeId, nodeType: context.nodeType, traceId: context.traceId })
 
     return createResult(
       true,
@@ -778,11 +786,12 @@ export const executeSwitchNode: NodeExecutor = async context => {
     },
     matchedIndex,
     matchedLabel,
-    errors: allErrors.length > 0 ? allErrors : undefined
+    errors: allErrors.length > 0 ? allErrors : undefined,
+    traceId: context.traceId
   }
 
   logs.push({ level: 'info', message })
-  logStore.info(message, details)
+  logStore.execution('INFO', message, details)
 
   return createResult(true, outputData, logs)
 }
@@ -833,11 +842,12 @@ export const executeDelayNode: NodeExecutor = async context => {
       timeout,
       units,
       delayMs
-    }
+    },
+    traceId: context.traceId
   }
 
   logs.push({ level: 'info', message })
-  logStore.info(message, details)
+  logStore.execution('INFO', message, details)
 
   return createResult(true, context.inputData, logs)
 }
@@ -859,7 +869,7 @@ export const executeNode = async (context: NodeExecutionContext): Promise<NodeEx
     const logStore = getLogStore()
     const warningMessage = `未知节点类型: ${context.nodeType}`
     logs.push({ level: 'warning', message: warningMessage })
-    logStore.warning(warningMessage, { nodeId: context.nodeId, nodeType: context.nodeType })
+    logStore.execution('WARNING', warningMessage, { nodeId: context.nodeId, nodeType: context.nodeType, traceId: context.traceId })
 
     return createResult(true, context.inputData, logs)
   }
@@ -878,11 +888,12 @@ export const executeNode = async (context: NodeExecutionContext): Promise<NodeEx
       nodeText,
       inputData: context.inputData,
       error: error instanceof Error ? error.message : error,
-      stack: error instanceof Error ? error.stack : undefined
+      stack: error instanceof Error ? error.stack : undefined,
+      traceId: context.traceId
     }
 
     logs.push({ level: 'error', message: errorMessage })
-    logStore.error(`节点 ${nodeText} 执行异常: ${errorMessage}`, details)
+    logStore.execution('ERROR', `节点 ${nodeText} 执行异常: ${errorMessage}`, details)
 
     return createResult(false, context.inputData, logs, errorMessage)
   }
