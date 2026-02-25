@@ -5,7 +5,6 @@ import { DataType } from '@/types/model/node';
 import { FileInput, Plus } from 'lucide-vue-next';
 import Button from './ui/button/Button.vue';
 import InputVariableItem from './InputVariableItem.vue';
-import draggable from 'vuedraggable';
 import { generateId } from '@/utils/typeUtils';
 
 interface Props {
@@ -103,23 +102,15 @@ const addChildToVariable = (index: number) => {
     </div>
 
     <div v-if="localModelValue.length > 0" class="border rounded-md overflow-hidden">
-      <draggable
-        v-model="localModelValue"
-        item-key="id"
-        ghost-class="bg-gray-100"
-        handle=".cursor-move"
-      >
-        <template #item="{ element, index }">
-          <InputVariableItem
-            :key="element.id"
-            :variable="element"
-            :depth="0"
-            @update="(updated) => updateVariable(index, updated)"
-            @delete="deleteVariable(index)"
-            @add-child="addChildToVariable(index)"
-          />
-        </template>
-      </draggable>
+      <InputVariableItem
+        v-for="(element, index) in localModelValue"
+        :key="element.id"
+        :variable="element"
+        :depth="0"
+        @update="(updated) => updateVariable(index, updated)"
+        @delete="deleteVariable(index)"
+        @add-child="addChildToVariable(index)"
+      />
     </div>
 
     <div

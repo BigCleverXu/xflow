@@ -5,7 +5,6 @@ import { FileOutput, Plus } from 'lucide-vue-next';
 import { computed, toRef } from 'vue';
 import Button from './ui/button/Button.vue';
 import OutputVariableItem from './OutputVariableItem.vue';
-import draggable from 'vuedraggable';
 import { generateId } from '@/utils/typeUtils';
 import { useUpstreamNodes } from '@/composables/useUpstreamNodes';
 
@@ -94,24 +93,16 @@ const addChildToVariable = (index: number) => {
     </div>
 
     <div v-if="localModelValue.length > 0" class="border rounded-md overflow-hidden">
-      <draggable
-        v-model="localModelValue"
-        item-key="id"
-        ghost-class="bg-gray-100"
-        handle=".cursor-move"
-      >
-        <template #item="{ element, index }">
-          <OutputVariableItem
-            :key="element.id"
-            :variable="element"
-            :depth="0"
-            :upstream-nodes="upstreamNodes"
-            @update="(updated) => updateVariable(index, updated)"
-            @delete="deleteVariable(index)"
-            @add-child="addChildToVariable(index)"
-          />
-        </template>
-      </draggable>
+      <OutputVariableItem
+        v-for="(element, index) in localModelValue"
+        :key="element.id"
+        :variable="element"
+        :depth="0"
+        :upstream-nodes="upstreamNodes"
+        @update="(updated) => updateVariable(index, updated)"
+        @delete="deleteVariable(index)"
+        @add-child="addChildToVariable(index)"
+      />
     </div>
 
     <div

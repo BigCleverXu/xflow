@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { InputVariable } from '@/types/model/node';
 import { DataType } from '@/types/model/node';
-import { ChevronDown, ChevronRight, Plus, X, Link, Unlink, GripVertical } from 'lucide-vue-next';
+import { ChevronDown, ChevronRight, Plus, X, Link, Unlink } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
 import { cn } from '@/lib/utils';
 import Input from './ui/input/Input.vue';
@@ -20,12 +20,10 @@ interface Props {
   variable: InputVariable;
   depth?: number;
   upstreamNodes: UpstreamNode[];
-  showDragHandle?: boolean;
 }
 
 const props = withDefaults(defineProps<Props>(), {
   depth: 0,
-  showDragHandle: true,
 });
 
 const emit = defineEmits<{
@@ -260,11 +258,6 @@ const indentStyle = computed(() => ({
         </div>
       </div>
 
-      <div v-if="showDragHandle && depth === 0" class="cursor-move opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
-        <GripVertical class="w-3.5 h-3.5 text-gray-400" />
-      </div>
-      <div v-else-if="depth === 0" class="w-3.5"></div>
-
       <button
         v-if="isObjectType"
         type="button"
@@ -276,12 +269,16 @@ const indentStyle = computed(() => ({
       </button>
       <div v-else class="w-4"></div>
 
-      <Input
-        :model-value="variable.name"
-        placeholder="变量名称"
-        class="h-7 text-xs flex-1 min-w-0"
-        @input="updateName"
-      />
+      <div class="flex items-center gap-1 shrink-0">
+        <Input
+          :model-value="variable.name"
+          placeholder="变量名称"
+          maxlength="20"
+          class="h-7 text-xs w-28"
+          @input="updateName"
+        />
+        <span class="text-xs text-gray-400 w-8">{{ variable.name?.length || 0 }}/20</span>
+      </div>
 
       <Select :model-value="variable.type" @update:model-value="updateType">
         <SelectTrigger class="w-20 h-7 text-xs shrink-0">
@@ -404,7 +401,7 @@ const indentStyle = computed(() => ({
 
       <button
         type="button"
-        class="p-1 rounded hover:bg-red-100 text-gray-400 hover:text-red-500 transition-colors shrink-0 opacity-0 group-hover:opacity-100"
+        class="p-1 rounded hover:bg-red-100 text-gray-400 hover:text-red-500 transition-colors shrink-0 opacity-0 group-hover:opacity-100 mr-1"
         @click="emit('delete')"
       >
         <X class="w-3.5 h-3.5" />
@@ -418,7 +415,6 @@ const indentStyle = computed(() => ({
         :variable="child"
         :depth="depth + 1"
         :upstream-nodes="upstreamNodes"
-        :show-drag-handle="false"
         @update="(updatedChild) => updateChild(index, updatedChild)"
         @delete="deleteChild(index)"
       />
