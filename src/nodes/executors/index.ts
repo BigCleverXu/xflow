@@ -448,9 +448,8 @@ export const executeHttpRequestNode: NodeExecutor = async context => {
     const duration = new Date().getTime() - startTime.getTime()
     const result = {
       status: response.status,
-      statusText: response.statusText,
-      headers: headersObj,
-      data: responseData,
+      headers: JSON.stringify(headersObj),
+      data: typeof responseData === 'string' ? responseData : JSON.stringify(responseData),
       duration
     }
 

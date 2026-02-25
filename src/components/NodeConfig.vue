@@ -177,13 +177,13 @@
           </div>
 
           <!-- 输入字段选择器 -->
-          <div v-if="hasInputAnchor && !isConditionNode && !isSwitchNode && !isDelayNode && !isEndNode" class="bg-white p-4 rounded-lg shadow-sm border border-gray-100 transition-all duration-200 hover:shadow-md">
+          <div v-if="hasInputAnchor && !isConditionNode && !isSwitchNode && !isDelayNode && !isEndNode && !isHttpRequestNode" class="bg-white p-4 rounded-lg shadow-sm border border-gray-100 transition-all duration-200 hover:shadow-md">
             <h4 class="text-sm font-medium mb-3">输入字段</h4>
             <InputFieldSelector v-model="nodeInputVariables" :lf="lf" :node-id="node?.id" />
           </div>
 
           <!-- 输出配置 -->
-          <div v-if="hasOutputAnchor && !isConditionNode && !isSwitchNode && !isDelayNode && !isEndNode" class="bg-white p-4 rounded-lg shadow-sm border border-gray-100 transition-all duration-200 hover:shadow-md">
+          <div v-if="hasOutputAnchor && !isConditionNode && !isSwitchNode && !isDelayNode && !isEndNode && !isHttpRequestNode" class="bg-white p-4 rounded-lg shadow-sm border border-gray-100 transition-all duration-200 hover:shadow-md">
             <h4 class="text-sm font-medium mb-3">输出配置</h4>
             <div class="space-y-4">
               <div class="space-y-2">
@@ -279,7 +279,6 @@
             <div v-if="isHttpRequestNode" class="mt-4 pt-4 border-t border-gray-100">
               <HeadersEditor v-model="nodeProperties.headers" />
             </div>
-
           </div>
         </div>
       </div>
