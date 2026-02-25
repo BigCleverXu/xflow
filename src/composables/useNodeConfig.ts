@@ -25,6 +25,7 @@ export function useNodeConfig(options: UseNodeConfigOptions) {
   const outputDataType = ref<DataType>(DataType.ANY)
   const selectedInputSource = ref<string>('')
   const inputVariables = ref<InputVariable[]>([])
+  const outputVariables = ref<InputVariable[]>([])
   const outputProperties = ref<OutputProperty[]>([])
   const nodeInputVariables = ref<InputVariable[]>([])
   const conditionRules = ref<ConditionRule[]>([])
@@ -77,6 +78,7 @@ export function useNodeConfig(options: UseNodeConfigOptions) {
       previousNodes.value = getPreviousNodes()
       nodeName.value = getNodeText(node.value)
       inputVariables.value = node.value.properties?.inputVariables || []
+      outputVariables.value = node.value.properties?.outputVariables || []
       outputProperties.value = node.value.properties?.outputProperties || []
       nodeInputVariables.value = node.value.properties?.nodeInputVariables || []
       conditionRules.value = node.value.properties?.conditionRules || []
@@ -98,6 +100,7 @@ export function useNodeConfig(options: UseNodeConfigOptions) {
           outputDataType: outputDataType.value,
           inputSource: selectedInputSource.value,
           inputVariables: inputVariables.value,
+          outputVariables: outputVariables.value,
           outputProperties: outputProperties.value,
           nodeInputVariables: nodeInputVariables.value,
           conditionRules: conditionRules.value,
@@ -180,6 +183,7 @@ export function useNodeConfig(options: UseNodeConfigOptions) {
     outputDataType,
     selectedInputSource,
     inputVariables,
+    outputVariables,
     outputProperties,
     nodeInputVariables,
     conditionRules,

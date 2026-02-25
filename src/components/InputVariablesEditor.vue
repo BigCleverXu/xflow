@@ -10,9 +10,14 @@ import { generateId } from '@/utils/typeUtils';
 
 interface Props {
   modelValue: InputVariable[];
+  title?: string;
+  description?: string;
 }
 
-const props = defineProps<Props>();
+const props = withDefaults(defineProps<Props>(), {
+  title: '输入变量',
+  description: '定义节点的输入参数，支持基本类型和嵌套对象结构',
+});
 
 const emit = defineEmits<{
   (e: 'update:modelValue', value: InputVariable[]): void;
@@ -80,7 +85,7 @@ const addChildToVariable = (index: number) => {
     <div class="mb-4">
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-1">
         <h3 class="text-sm font-medium">
-          输入变量
+          {{ title }}
         </h3>
         <Button
           variant="outline"
@@ -93,7 +98,7 @@ const addChildToVariable = (index: number) => {
         </Button>
       </div>
       <p class="text-xs text-muted-foreground">
-        定义节点的输入参数，支持基本类型和嵌套对象结构
+        {{ description }}
       </p>
     </div>
 

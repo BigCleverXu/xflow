@@ -323,18 +323,54 @@ export const executeStartNode: NodeExecutor = async context => {
 export const executeEndNode: NodeExecutor = async context => {
   const logs: NodeExecutionResult['logs'] = []
   const logStore = getLogStore()
-  const { outputFormat = 'json' } = context.properties
+  const executionStore = getExecutionStore()
+  const { outputFormat = 'json', outputVariables } = context.properties
   const startTime = new Date()
 
+  let outputData: any = context.inputData
+
+  if (outputVariables && Array.isArray(outputVariables) && outputVariables.length > 0) {
+    outputData = {}
+    
+    for (const variable of outputVariables) {
+      const varName = variable.name || variable.id
+      let value: any = undefined
+      
+      if (variable.isFixedValue) {
+        value = variable.fixedValue
+        if (variable.type === DataType.OBJECT || variable.type === DataType.ARRAY) {
+          try {
+            value = typeof variable.fixedValue === 'string' ? JSON.parse(variable.fixedValue) : variable.fixedValue
+          } catch {
+            value = variable.fixedValue
+          }
+        } else if (variable.type === DataType.NUMBER) {
+          value = Number(variable.fixedValue)
+        } else if (variable.type === DataType.BOOLEAN) {
+          value = variable.fixedValue === 'true' || variable.fixedValue === true
+        }
+      } else if (variable.sourceNodeId) {
+        const nodeOutput = executionStore.getNodeOutput(variable.sourceNodeId)
+        if (nodeOutput !== undefined) {
+          value = variable.sourceFieldPath ? getNestedValue(nodeOutput, variable.sourceFieldPath) : nodeOutput
+        }
+      } else {
+        value = variable.sourceFieldPath ? getNestedValue(context.inputData, variable.sourceFieldPath) : context.inputData
+      }
+      
+      outputData[varName] = value
+    }
+  }
+
   let output: string
-  if (context.inputData !== undefined) {
+  if (outputData !== undefined) {
     if (outputFormat === 'text') {
-      output = String(context.inputData)
+      output = String(outputData)
     } else {
       try {
-        output = JSON.stringify(context.inputData, null, 2)
+        output = JSON.stringify(outputData, null, 2)
       } catch {
-        output = String(context.inputData)
+        output = String(outputData)
       }
     }
   }
@@ -342,7 +378,7 @@ export const executeEndNode: NodeExecutor = async context => {
   const duration = new Date().getTime() - startTime.getTime()
   const nodeText = getNodeText(context)
   const inputType = typeof context.inputData
-  const outputType = typeof context.inputData
+  const outputType = typeof outputData
 
   const message = `结束节点 ${nodeText}: 执行成功 (${duration}ms) | 入参类型: ${inputType} | 出参类型: ${outputType}`
   const details = {
@@ -352,16 +388,17 @@ export const executeEndNode: NodeExecutor = async context => {
     startTime: startTime.toISOString(),
     duration,
     inputData: context.inputData,
-    outputData: context.inputData,
+    outputData: outputData,
     inputType,
     outputType,
-    outputFormat
+    outputFormat,
+    outputVariables: outputVariables ? outputVariables.length : 0
   }
 
   logs.push({ level: 'info', message })
   logStore.info(message, details)
 
-  return createResult(true, context.inputData, logs)
+  return createResult(true, outputData, logs)
 }
 
 export const executeHttpRequestNode: NodeExecutor = async context => {

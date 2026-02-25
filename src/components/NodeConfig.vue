@@ -11,6 +11,7 @@
   import { AlertTriangle, X, HelpCircle } from 'lucide-vue-next'
   import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
   import InputVariablesEditor from '@/components/InputVariablesEditor.vue'
+  import OutputVariablesEditor from '@/components/OutputVariablesEditor.vue'
   import OutputPropertiesEditor from '@/components/OutputPropertiesEditor.vue'
   import InputFieldSelector from '@/components/InputFieldSelector.vue'
   import ConditionRuleEditor from '@/components/ConditionRuleEditor.vue'
@@ -43,6 +44,7 @@
     outputDataType,
     selectedInputSource,
     inputVariables,
+    outputVariables,
     outputProperties,
     nodeInputVariables,
     conditionRules,
@@ -175,13 +177,13 @@
           </div>
 
           <!-- 输入字段选择器 -->
-          <div v-if="hasInputAnchor && !isConditionNode && !isSwitchNode && !isDelayNode" class="bg-white p-4 rounded-lg shadow-sm border border-gray-100 transition-all duration-200 hover:shadow-md">
+          <div v-if="hasInputAnchor && !isConditionNode && !isSwitchNode && !isDelayNode && !isEndNode" class="bg-white p-4 rounded-lg shadow-sm border border-gray-100 transition-all duration-200 hover:shadow-md">
             <h4 class="text-sm font-medium mb-3">输入字段</h4>
             <InputFieldSelector v-model="nodeInputVariables" :lf="lf" :node-id="node?.id" />
           </div>
 
           <!-- 输出配置 -->
-          <div v-if="hasOutputAnchor && !isConditionNode && !isSwitchNode && !isDelayNode" class="bg-white p-4 rounded-lg shadow-sm border border-gray-100 transition-all duration-200 hover:shadow-md">
+          <div v-if="hasOutputAnchor && !isConditionNode && !isSwitchNode && !isDelayNode && !isEndNode" class="bg-white p-4 rounded-lg shadow-sm border border-gray-100 transition-all duration-200 hover:shadow-md">
             <h4 class="text-sm font-medium mb-3">输出配置</h4>
             <div class="space-y-4">
               <div class="space-y-2">
@@ -213,6 +215,11 @@
             <InputVariablesEditor v-model="inputVariables" />
           </div>
 
+          <!-- 输出变量编辑器（结束节点） -->
+          <div v-if="isEndNode" class="bg-white p-4 rounded-lg shadow-sm border border-gray-100 transition-all duration-200 hover:shadow-md">
+            <OutputVariablesEditor v-model="outputVariables" :lf="lf" :node-id="node?.id" />
+          </div>
+
           <!-- 条件规则编辑器 -->
           <div v-if="isConditionNode" class="bg-white p-4 rounded-lg shadow-sm border border-gray-100 transition-all duration-200 hover:shadow-md">
             <ConditionRuleEditor v-model="conditionRules" :lf="lf" :node-id="node?.id" />
@@ -224,7 +231,7 @@
           </div>
 
           <!-- 节点配置 -->
-          <div v-if="!isConditionNode && !isSwitchNode && !isStartNode" class="bg-white p-4 rounded-lg shadow-sm border border-gray-100 transition-all duration-200 hover:shadow-md">
+          <div v-if="!isConditionNode && !isSwitchNode && !isStartNode && !isEndNode" class="bg-white p-4 rounded-lg shadow-sm border border-gray-100 transition-all duration-200 hover:shadow-md">
             <h4 class="text-sm font-medium mb-3">节点配置</h4>
             <div class="space-y-4">
               <div v-for="(field, index) in configSchema" :key="index" class="space-y-2 transition-all duration-200">
