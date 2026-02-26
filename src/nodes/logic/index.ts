@@ -251,7 +251,7 @@ class SwitchLogicNodeModel extends BaseNodeModel {
       return rule.label || '条件'
     }
     if (isSwitchConditionGroup(rule)) {
-      return `组(${rule.rules.length})`
+      return rule.label || `组(${rule.rules.length})`
     }
     return '条件'
   }

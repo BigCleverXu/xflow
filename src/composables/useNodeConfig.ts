@@ -1,7 +1,7 @@
 import { ref, computed, watch, type Ref } from 'vue'
 import { toast } from 'vue-sonner'
 import { getNodeConfigSchema } from '@/config/nodeConfigSchemas'
-import { DataType, type InputVariable, type OutputProperty, type ConditionRule, type SwitchRuleItem } from '@/types/model/node'
+import { DataType, type InputVariable, type OutputProperty, type ConditionRule, type SwitchRuleItem, type LogicRelation } from '@/types/model/node'
 import { getNodeText } from '@/utils/nodeUtils'
 
 export interface PreviousNode {
@@ -30,6 +30,7 @@ export function useNodeConfig(options: UseNodeConfigOptions) {
   const nodeInputVariables = ref<InputVariable[]>([])
   const conditionRules = ref<ConditionRule[]>([])
   const switchRules = ref<SwitchRuleItem[]>([])
+  const switchRulesLogic = ref<LogicRelation>('OR')
   const previousNodes = ref<PreviousNode[]>([])
   const nodeProperties = ref<Record<string, any>>({})
 
@@ -83,6 +84,7 @@ export function useNodeConfig(options: UseNodeConfigOptions) {
       nodeInputVariables.value = node.value.properties?.nodeInputVariables || []
       conditionRules.value = node.value.properties?.conditionRules || []
       switchRules.value = node.value.properties?.switchRules || []
+      switchRulesLogic.value = node.value.properties?.switchRulesLogic || 'OR'
     }
   }
 
@@ -104,7 +106,8 @@ export function useNodeConfig(options: UseNodeConfigOptions) {
           outputProperties: outputProperties.value,
           nodeInputVariables: nodeInputVariables.value,
           conditionRules: conditionRules.value,
-          switchRules: switchRules.value
+          switchRules: switchRules.value,
+          switchRulesLogic: switchRulesLogic.value
         }
 
         const updatedNode = {
@@ -188,6 +191,7 @@ export function useNodeConfig(options: UseNodeConfigOptions) {
     nodeInputVariables,
     conditionRules,
     switchRules,
+    switchRulesLogic,
     previousNodes,
     nodeProperties,
     configSchema,

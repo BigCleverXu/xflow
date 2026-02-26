@@ -99,9 +99,14 @@ export interface SwitchRule {
 
 export interface SwitchConditionGroup {
   id: string
+  label?: string
   logic: LogicRelation
   rules: SwitchRule[]
-  groups: SwitchConditionGroup[]
+}
+
+export interface SwitchRulesConfig {
+  rules: SwitchRuleItem[]
+  logic?: LogicRelation
 }
 
 export type SwitchRuleItem = SwitchRule | SwitchConditionGroup

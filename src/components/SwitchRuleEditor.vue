@@ -22,12 +22,16 @@ interface Props {
   modelValue: SwitchRuleItem[];
   lf: any;
   nodeId: string;
+  switchRulesLogic?: LogicRelation;
 }
 
-const props = defineProps<Props>();
+const props = withDefaults(defineProps<Props>(), {
+  switchRulesLogic: 'OR',
+});
 
 const emit = defineEmits<{
   (e: 'update:modelValue', value: SwitchRuleItem[]): void;
+  (e: 'update:switchRulesLogic', value: LogicRelation): void;
 }>();
 
 const lfRef = toRef(props, 'lf');
@@ -38,6 +42,17 @@ const { upstreamNodes } = useUpstreamNodes(lfRef, nodeIdRef);
 const switchRules = computed({
   get: () => props.modelValue,
   set: (value) => emit('update:modelValue', value),
+});
+
+const rulesLogic = computed({
+  get: () => props.switchRulesLogic,
+  set: (value) => emit('update:switchRulesLogic', value),
+});
+
+const hasMultipleRules = computed(() => {
+  const ruleCount = switchRules.value.filter(isSwitchRule).length;
+  const groupCount = switchRules.value.filter(isSwitchConditionGroup).length;
+  return ruleCount + groupCount > 1;
 });
 
 const operatorOptions = [
@@ -284,11 +299,16 @@ const createConditionGroup = (): SwitchConditionGroup => ({
   id: generateId('group'),
   logic: 'AND',
   rules: [],
-  groups: [],
 });
 
 const addConditionGroup = () => {
-  const newGroup = createConditionGroup();
+  const groupCount = switchRules.value.filter(isSwitchConditionGroup).length + 1;
+  const newGroup: SwitchConditionGroup = {
+    id: generateId('group'),
+    label: `条件组${groupCount}`,
+    logic: 'AND',
+    rules: [],
+  };
   switchRules.value = [...switchRules.value, newGroup];
 };
 
@@ -309,39 +329,30 @@ const updateGroupLogic = (group: SwitchConditionGroup, logic: LogicRelation) => 
   updateSwitchRules();
 };
 
+const updateGroupLabel = (group: SwitchConditionGroup, label: string) => {
+  group.label = label;
+  updateSwitchRules();
+};
+
 const addRuleToGroup = (group: SwitchConditionGroup) => {
-  const newRule = createRule();
+  const count = group.rules.length + 1;
+  const newRule: SwitchRule = {
+    id: generateId('switch-rule'),
+    label: `条件${count}`,
+    operator: SwitchOperator.EQ,
+    targetType: 'fixed',
+    fixedValue: '',
+  };
   group.rules.push(newRule);
   updateSwitchRules();
 };
 
-const addSubGroup = (parentGroup: SwitchConditionGroup, depth: number) => {
-  if (depth >= 3) return;
-  const newGroup = createConditionGroup();
-  parentGroup.groups.push(newGroup);
-  updateSwitchRules();
-};
-
-const deleteGroup = (groupId: string, parentList?: SwitchRuleItem[], parentGroup?: SwitchConditionGroup) => {
-  if (parentList) {
-    const index = parentList.findIndex((item) => item.id === groupId);
-    if (index !== -1) {
-      parentList.splice(index, 1);
-      updateSwitchRules();
-    }
-  } else if (parentGroup) {
-    const index = parentGroup.groups.findIndex((g) => g.id === groupId);
-    if (index !== -1) {
-      parentGroup.groups.splice(index, 1);
-      updateSwitchRules();
-    }
-  } else {
-    const index = switchRules.value.findIndex((item) => item.id === groupId);
-    if (index !== -1) {
-      const newList = [...switchRules.value];
-      newList.splice(index, 1);
-      switchRules.value = newList;
-    }
+const deleteGroup = (groupId: string) => {
+  const index = switchRules.value.findIndex((item) => item.id === groupId);
+  if (index !== -1) {
+    const newList = [...switchRules.value];
+    newList.splice(index, 1);
+    switchRules.value = newList;
   }
 };
 
@@ -359,22 +370,6 @@ const updateRuleInGroup = (group: SwitchConditionGroup, ruleId: string, rule: Sw
     group.rules[index] = rule;
     updateSwitchRules();
   }
-};
-
-const getGroupDepth = (groupId: string, items: SwitchRuleItem[] = switchRules.value, depth: number = 1): number => {
-  for (const item of items) {
-    if (item.id === groupId) return depth;
-    if (isSwitchConditionGroup(item)) {
-      const found = getGroupDepth(groupId, item.groups, depth + 1);
-      if (found > 0) return found;
-    }
-  }
-  return 0;
-};
-
-const canAddSubGroup = (groupId: string): boolean => {
-  const depth = getGroupDepth(groupId);
-  return depth < 3;
 };
 
 const handleSourceOptionClickInGroup = (group: SwitchConditionGroup, rule: SwitchRule, option: CascaderOption) => {
@@ -458,6 +453,23 @@ const handleTargetTypeChangeInGroup = (group: SwitchConditionGroup, rule: Switch
       <p class="text-xs text-muted-foreground">
         {{ userGuideText }}
       </p>
+    </div>
+
+    <div v-if="hasMultipleRules" class="flex items-center gap-2 mb-3 px-1">
+      <span class="text-xs text-muted-foreground">顶层规则关系：</span>
+      <Select
+        :model-value="rulesLogic"
+        @update:model-value="(value) => rulesLogic = value as LogicRelation"
+      >
+        <SelectTrigger class="w-20 h-6 text-xs">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="AND">AND</SelectItem>
+          <SelectItem value="OR">OR</SelectItem>
+        </SelectContent>
+      </Select>
+      <span class="text-xs text-muted-foreground">{{ rulesLogic === 'AND' ? '所有条件都满足时匹配' : '任一条件满足时匹配' }}</span>
     </div>
 
     <div v-if="switchRules.length > 0" class="space-y-3">
@@ -684,7 +696,12 @@ const handleTargetTypeChangeInGroup = (group: SwitchConditionGroup, rule: Switch
                 <ChevronRight v-if="isGroupCollapsed(item.id)" class="w-4 h-4" />
                 <ChevronDown v-else class="w-4 h-4" />
               </Button>
-              <span class="text-xs font-medium">条件组</span>
+              <Input
+                :model-value="item.label || ''"
+                placeholder="条件组名称"
+                class="w-24 h-6 text-xs"
+                @update:model-value="(value) => updateGroupLabel(item, String(value))"
+              />
               <Select
                 :model-value="item.logic"
                 @update:model-value="(value) => updateGroupLogic(item, value as LogicRelation)"
@@ -708,16 +725,6 @@ const handleTargetTypeChangeInGroup = (group: SwitchConditionGroup, rule: Switch
               >
                 <Plus class="w-3 h-3 mr-1" />
                 添加条件
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                class="h-6 text-xs"
-                :disabled="!canAddSubGroup(item.id) || isGroupCollapsed(item.id)"
-                @click="addSubGroup(item, getGroupDepth(item.id))"
-              >
-                <Plus class="w-3 h-3 mr-1" />
-                添加子组
               </Button>
               <Button
                 variant="ghost"
@@ -914,479 +921,6 @@ const handleTargetTypeChangeInGroup = (group: SwitchConditionGroup, rule: Switch
                   <div v-else class="w-full h-6 flex items-center text-xs text-muted-foreground">
                     无需目标值
                   </div>
-                </div>
-              </div>
-            </template>
-
-            <template v-for="subGroup in item.groups" :key="subGroup.id">
-              <div class="condition-group border rounded-lg p-2 bg-white shadow-sm transition-opacity">
-                <div class="flex items-center justify-between mb-2">
-                  <div class="flex items-center gap-2">
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      class="shrink-0 h-4 w-4"
-                      @click="toggleGroupCollapse(subGroup.id)"
-                    >
-                      <ChevronRight v-if="isGroupCollapsed(subGroup.id)" class="w-3 h-3" />
-                      <ChevronDown v-else class="w-3 h-3" />
-                    </Button>
-                    <span class="text-xs font-medium">子组</span>
-                    <Select
-                      :model-value="subGroup.logic"
-                      @update:model-value="(value) => updateGroupLogic(subGroup, value as LogicRelation)"
-                    >
-                      <SelectTrigger class="w-16 h-5 text-xs">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="AND">AND</SelectItem>
-                        <SelectItem value="OR">OR</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div class="flex items-center gap-1">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      class="h-5 text-xs px-2"
-                      :disabled="isGroupCollapsed(subGroup.id)"
-                      @click="addRuleToGroup(subGroup)"
-                    >
-                      <Plus class="w-2.5 h-2.5 mr-0.5" />
-                      条件
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      class="h-5 text-xs px-2"
-                      :disabled="!canAddSubGroup(subGroup.id) || isGroupCollapsed(subGroup.id)"
-                      @click="addSubGroup(subGroup, getGroupDepth(subGroup.id))"
-                    >
-                      <Plus class="w-2.5 h-2.5 mr-0.5" />
-                      子组
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      class="shrink-0 text-muted-foreground hover:text-destructive h-4 w-4"
-                      @click="deleteGroup(subGroup.id, undefined, item)"
-                    >
-                      <X class="w-3 h-3" />
-                    </Button>
-                  </div>
-                </div>
-
-                <div v-show="!isGroupCollapsed(subGroup.id)" class="space-y-2 pl-3 border-l-2 border-gray-300">
-                  <template v-for="(rule, ruleIndex) in subGroup.rules" :key="rule.id">
-                    <div class="bg-gray-50 border rounded p-1.5 shadow-sm transition-opacity">
-                      <div class="flex items-center justify-between mb-1">
-                        <div class="flex items-center gap-1">
-                          <Input
-                            :model-value="rule.label"
-                            class="w-16 h-4 text-xs"
-                            @update:model-value="(value) => updateRuleInGroup(subGroup, rule.id, { ...rule, label: String(value) })"
-                          />
-                        </div>
-                        <div class="flex items-center gap-1">
-                          <Button
-                            variant="ghost"
-                            size="icon-sm"
-                            class="shrink-0 text-muted-foreground hover:text-destructive h-4 w-4"
-                            @click="deleteRuleFromGroup(subGroup, rule.id)"
-                          >
-                            <X class="w-2.5 h-2.5" />
-                          </Button>
-                        </div>
-                      </div>
-
-                      <div class="grid grid-cols-[1fr,auto,1fr] gap-1 items-center">
-                        <Popover
-                          :open="sourcePopoverOpen[rule.id]"
-                          @update:open="(v: boolean) => { sourcePopoverOpen[rule.id] = v; if (!v) sourceActivePath[rule.id] = []; }"
-                        >
-                          <PopoverTrigger as-child>
-                            <button
-                              type="button"
-                              :disabled="!hasUpstreamNodes"
-                              :class="cn(
-                                'flex h-5 w-full items-center justify-between whitespace-nowrap rounded border px-1.5 py-0.5 text-xs',
-                                'hover:bg-accent hover:text-accent-foreground',
-                                'focus:outline-none focus:ring-1 focus:ring-ring',
-                                !hasUpstreamNodes ? 'opacity-50 cursor-not-allowed' : '',
-                                rule.sourceNodeId ? 'border-blue-300 bg-blue-50/50 text-blue-700' : 'border-input bg-transparent text-muted-foreground'
-                              )"
-                            >
-                              <span class="truncate text-xs">{{ getSourceDisplay(rule) }}</span>
-                              <ChevronDown class="w-2 h-2 opacity-50 shrink-0" />
-                            </button>
-                          </PopoverTrigger>
-                          <PopoverContent class="w-64 p-0" align="start">
-                            <div class="p-2">
-                              <div
-                                v-if="(sourceActivePath[rule.id] || []).length > 0"
-                                class="flex items-center gap-1 px-2 py-1.5 text-sm text-muted-foreground border-b mb-2 cursor-pointer hover:bg-accent rounded"
-                                @click="handleSourceGoBack(rule.id)"
-                              >
-                                <ChevronRight class="w-4 h-4 rotate-180" />
-                                <span>返回上一级</span>
-                              </div>
-                              <div class="max-h-48 overflow-y-auto">
-                                <div
-                                  v-for="option in getSourceCurrentOptions(rule.id)"
-                                  :key="option.value"
-                                  class="flex items-center justify-between px-2 py-1.5 text-sm rounded cursor-pointer hover:bg-accent hover:text-accent-foreground"
-                                  @click="handleSourceOptionClickInGroup(subGroup, rule, option)"
-                                >
-                                  <div class="flex items-center gap-2 flex-1 min-w-0">
-                                    <span class="truncate">{{ option.label }}</span>
-                                    <span
-                                      v-if="option.dataType"
-                                      :class="cn('text-xs px-1.5 py-0.5 rounded shrink-0', getTypeColor(option.dataType))"
-                                    >
-                                      {{ getTypeLabel(option.dataType) }}
-                                    </span>
-                                  </div>
-                                  <ChevronRight
-                                    v-if="option.children && option.children.length > 0"
-                                    class="w-4 h-4 opacity-50 shrink-0"
-                                  />
-                                </div>
-                              </div>
-                            </div>
-                          </PopoverContent>
-                        </Popover>
-
-                        <Select
-                          :model-value="rule.operator"
-                          @update:model-value="(value) => updateRuleInGroup(subGroup, rule.id, { ...rule, operator: value as SwitchOperator })"
-                        >
-                          <SelectTrigger class="w-24 h-5 text-xs">
-                            <SelectValue placeholder="运算符" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem v-for="option in operatorOptions" :key="option.value" :value="option.value">
-                              {{ option.label }}
-                            </SelectItem>
-                          </SelectContent>
-                        </Select>
-
-                        <div v-if="!isNoTargetOperator(rule.operator)" class="w-full flex gap-1">
-                          <Select
-                            :model-value="rule.targetType"
-                            @update:model-value="(value) => handleTargetTypeChangeInGroup(subGroup, rule, value as TargetType)"
-                          >
-                            <SelectTrigger class="w-14 h-5 text-xs shrink-0">
-                              <SelectValue placeholder="类型" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem v-for="option in targetTypeOptions" :key="option.value" :value="option.value">
-                                {{ option.label }}
-                              </SelectItem>
-                            </SelectContent>
-                          </Select>
-
-                          <Input
-                            v-if="rule.targetType === 'fixed'"
-                            :model-value="rule.fixedValue ?? ''"
-                            placeholder="固定值"
-                            class="flex-1 h-5 text-xs"
-                            @update:model-value="(value) => updateRuleInGroup(subGroup, rule.id, { ...rule, fixedValue: value })"
-                          />
-
-                          <Popover
-                            v-else
-                            :open="targetPopoverOpen[rule.id]"
-                            @update:open="(v: boolean) => { targetPopoverOpen[rule.id] = v; if (!v) targetActivePath[rule.id] = []; }"
-                          >
-                            <PopoverTrigger as-child>
-                              <button
-                                type="button"
-                                :disabled="!hasUpstreamNodes"
-                                :class="cn(
-                                  'flex h-5 flex-1 items-center justify-between whitespace-nowrap rounded border px-1.5 py-0.5 text-xs',
-                                  'hover:bg-accent hover:text-accent-foreground',
-                                  'focus:outline-none focus:ring-1 focus:ring-ring',
-                                  !hasUpstreamNodes ? 'opacity-50 cursor-not-allowed' : '',
-                                  rule.targetNodeId ? 'border-blue-300 bg-blue-50/50 text-blue-700' : 'border-input bg-transparent text-muted-foreground'
-                                )"
-                              >
-                                <span class="truncate text-xs">{{ getTargetDisplay(rule) }}</span>
-                                <ChevronDown class="w-2 h-2 opacity-50 shrink-0" />
-                              </button>
-                            </PopoverTrigger>
-                            <PopoverContent class="w-64 p-0" align="start">
-                              <div class="p-2">
-                                <div
-                                  v-if="(targetActivePath[rule.id] || []).length > 0"
-                                  class="flex items-center gap-1 px-2 py-1.5 text-sm text-muted-foreground border-b mb-2 cursor-pointer hover:bg-accent rounded"
-                                  @click="handleTargetGoBack(rule.id)"
-                                >
-                                  <ChevronRight class="w-4 h-4 rotate-180" />
-                                  <span>返回上一级</span>
-                                </div>
-                                <div class="max-h-48 overflow-y-auto">
-                                  <div
-                                    v-for="option in getTargetCurrentOptions(rule.id)"
-                                    :key="option.value"
-                                    class="flex items-center justify-between px-2 py-1.5 text-sm rounded cursor-pointer hover:bg-accent hover:text-accent-foreground"
-                                    @click="handleTargetOptionClickInGroup(subGroup, rule, option)"
-                                  >
-                                    <div class="flex items-center gap-2 flex-1 min-w-0">
-                                      <span class="truncate">{{ option.label }}</span>
-                                      <span
-                                        v-if="option.dataType"
-                                        :class="cn('text-xs px-1.5 py-0.5 rounded shrink-0', getTypeColor(option.dataType))"
-                                      >
-                                        {{ getTypeLabel(option.dataType) }}
-                                      </span>
-                                    </div>
-                                    <ChevronRight
-                                      v-if="option.children && option.children.length > 0"
-                                      class="w-4 h-4 opacity-50 shrink-0"
-                                    />
-                                  </div>
-                                </div>
-                              </div>
-                            </PopoverContent>
-                          </Popover>
-                        </div>
-                        <div v-else class="w-full h-5 flex items-center text-xs text-muted-foreground">
-                          无需目标值
-                        </div>
-                      </div>
-                    </div>
-                  </template>
-
-                  <template v-for="subSubGroup in subGroup.groups" :key="subSubGroup.id">
-                    <div class="condition-group border rounded-lg p-1.5 bg-gray-100 shadow-sm transition-opacity">
-                      <div class="flex items-center justify-between mb-1">
-                        <div class="flex items-center gap-1">
-                          <Button
-                            variant="ghost"
-                            size="icon-sm"
-                            class="shrink-0 h-3 w-3"
-                            @click="toggleGroupCollapse(subSubGroup.id)"
-                          >
-                            <ChevronRight v-if="isGroupCollapsed(subSubGroup.id)" class="w-2.5 h-2.5" />
-                            <ChevronDown v-else class="w-2.5 h-2.5" />
-                          </Button>
-                          <span class="text-xs font-medium">嵌套组</span>
-                          <Select
-                            :model-value="subSubGroup.logic"
-                            @update:model-value="(value) => updateGroupLogic(subSubGroup, value as LogicRelation)"
-                          >
-                            <SelectTrigger class="w-14 h-4 text-xs">
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="AND">AND</SelectItem>
-                              <SelectItem value="OR">OR</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </div>
-                        <div class="flex items-center gap-1">
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            class="h-4 text-xs px-1.5"
-                            :disabled="isGroupCollapsed(subSubGroup.id)"
-                            @click="addRuleToGroup(subSubGroup)"
-                          >
-                            <Plus class="w-2 h-2" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon-sm"
-                            class="shrink-0 text-muted-foreground hover:text-destructive h-3 w-3"
-                            @click="deleteGroup(subSubGroup.id, undefined, subGroup)"
-                          >
-                            <X class="w-2.5 h-2.5" />
-                          </Button>
-                        </div>
-                      </div>
-
-                      <div v-show="!isGroupCollapsed(subSubGroup.id)" class="space-y-1 pl-2 border-l-2 border-gray-400">
-                        <template v-for="(rule, ruleIndex) in subSubGroup.rules" :key="rule.id">
-                          <div class="bg-white border rounded p-1 shadow-sm transition-opacity text-xs">
-                            <div class="flex items-center justify-between mb-0.5">
-                              <Input
-                                :model-value="rule.label"
-                                class="w-14 h-3 text-xs"
-                                @update:model-value="(value) => updateRuleInGroup(subSubGroup, rule.id, { ...rule, label: String(value) })"
-                              />
-                              <div class="flex items-center gap-0.5">
-                                <Button
-                                  variant="ghost"
-                                  size="icon-sm"
-                                  class="shrink-0 text-muted-foreground hover:text-destructive h-3 w-3"
-                                  @click="deleteRuleFromGroup(subSubGroup, rule.id)"
-                                >
-                                  <X class="w-2 h-2" />
-                                </Button>
-                              </div>
-                            </div>
-
-                            <div class="grid grid-cols-[1fr,auto,1fr] gap-1 items-center">
-                              <Popover
-                                :open="sourcePopoverOpen[rule.id]"
-                                @update:open="(v: boolean) => { sourcePopoverOpen[rule.id] = v; if (!v) sourceActivePath[rule.id] = []; }"
-                              >
-                                <PopoverTrigger as-child>
-                                  <button
-                                    type="button"
-                                    :disabled="!hasUpstreamNodes"
-                                    :class="cn(
-                                      'flex h-4 w-full items-center justify-between whitespace-nowrap rounded border px-1 py-0.5 text-xs',
-                                      'hover:bg-accent hover:text-accent-foreground',
-                                      'focus:outline-none focus:ring-1 focus:ring-ring',
-                                      !hasUpstreamNodes ? 'opacity-50 cursor-not-allowed' : '',
-                                      rule.sourceNodeId ? 'border-blue-300 bg-blue-50/50 text-blue-700' : 'border-input bg-transparent text-muted-foreground'
-                                    )"
-                                  >
-                                    <span class="truncate">{{ getSourceDisplay(rule) }}</span>
-                                    <ChevronDown class="w-2 h-2 opacity-50 shrink-0" />
-                                  </button>
-                                </PopoverTrigger>
-                                <PopoverContent class="w-64 p-0" align="start">
-                                  <div class="p-2">
-                                    <div
-                                      v-if="(sourceActivePath[rule.id] || []).length > 0"
-                                      class="flex items-center gap-1 px-2 py-1.5 text-sm text-muted-foreground border-b mb-2 cursor-pointer hover:bg-accent rounded"
-                                      @click="handleSourceGoBack(rule.id)"
-                                    >
-                                      <ChevronRight class="w-4 h-4 rotate-180" />
-                                      <span>返回上一级</span>
-                                    </div>
-                                    <div class="max-h-48 overflow-y-auto">
-                                      <div
-                                        v-for="option in getSourceCurrentOptions(rule.id)"
-                                        :key="option.value"
-                                        class="flex items-center justify-between px-2 py-1.5 text-sm rounded cursor-pointer hover:bg-accent hover:text-accent-foreground"
-                                        @click="handleSourceOptionClickInGroup(subSubGroup, rule, option)"
-                                      >
-                                        <div class="flex items-center gap-2 flex-1 min-w-0">
-                                          <span class="truncate">{{ option.label }}</span>
-                                          <span
-                                            v-if="option.dataType"
-                                            :class="cn('text-xs px-1.5 py-0.5 rounded shrink-0', getTypeColor(option.dataType))"
-                                          >
-                                            {{ getTypeLabel(option.dataType) }}
-                                          </span>
-                                        </div>
-                                        <ChevronRight
-                                          v-if="option.children && option.children.length > 0"
-                                          class="w-4 h-4 opacity-50 shrink-0"
-                                        />
-                                      </div>
-                                    </div>
-                                  </div>
-                                </PopoverContent>
-                              </Popover>
-
-                              <Select
-                                :model-value="rule.operator"
-                                @update:model-value="(value) => updateRuleInGroup(subSubGroup, rule.id, { ...rule, operator: value as SwitchOperator })"
-                              >
-                                <SelectTrigger class="w-20 h-4 text-xs">
-                                  <SelectValue placeholder="运算符" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                  <SelectItem v-for="option in operatorOptions" :key="option.value" :value="option.value">
-                                    {{ option.label }}
-                                  </SelectItem>
-                                </SelectContent>
-                              </Select>
-
-                              <div v-if="!isNoTargetOperator(rule.operator)" class="w-full flex gap-1">
-                                <Select
-                                  :model-value="rule.targetType"
-                                  @update:model-value="(value) => handleTargetTypeChangeInGroup(subSubGroup, rule, value as TargetType)"
-                                >
-                                  <SelectTrigger class="w-12 h-4 text-xs shrink-0">
-                                    <SelectValue placeholder="类型" />
-                                  </SelectTrigger>
-                                  <SelectContent>
-                                    <SelectItem v-for="option in targetTypeOptions" :key="option.value" :value="option.value">
-                                      {{ option.label }}
-                                    </SelectItem>
-                                  </SelectContent>
-                                </Select>
-
-                                <Input
-                                  v-if="rule.targetType === 'fixed'"
-                                  :model-value="rule.fixedValue ?? ''"
-                                  placeholder="值"
-                                  class="flex-1 h-4 text-xs"
-                                  @update:model-value="(value) => updateRuleInGroup(subSubGroup, rule.id, { ...rule, fixedValue: value })"
-                                />
-
-                                <Popover
-                                  v-else
-                                  :open="targetPopoverOpen[rule.id]"
-                                  @update:open="(v: boolean) => { targetPopoverOpen[rule.id] = v; if (!v) targetActivePath[rule.id] = []; }"
-                                >
-                                  <PopoverTrigger as-child>
-                                    <button
-                                      type="button"
-                                      :disabled="!hasUpstreamNodes"
-                                      :class="cn(
-                                        'flex h-4 flex-1 items-center justify-between whitespace-nowrap rounded border px-1 py-0.5 text-xs',
-                                        'hover:bg-accent hover:text-accent-foreground',
-                                        'focus:outline-none focus:ring-1 focus:ring-ring',
-                                        !hasUpstreamNodes ? 'opacity-50 cursor-not-allowed' : '',
-                                        rule.targetNodeId ? 'border-blue-300 bg-blue-50/50 text-blue-700' : 'border-input bg-transparent text-muted-foreground'
-                                      )"
-                                    >
-                                      <span class="truncate">{{ getTargetDisplay(rule) }}</span>
-                                      <ChevronDown class="w-2 h-2 opacity-50 shrink-0" />
-                                    </button>
-                                  </PopoverTrigger>
-                                  <PopoverContent class="w-64 p-0" align="start">
-                                    <div class="p-2">
-                                      <div
-                                        v-if="(targetActivePath[rule.id] || []).length > 0"
-                                        class="flex items-center gap-1 px-2 py-1.5 text-sm text-muted-foreground border-b mb-2 cursor-pointer hover:bg-accent rounded"
-                                        @click="handleTargetGoBack(rule.id)"
-                                      >
-                                        <ChevronRight class="w-4 h-4 rotate-180" />
-                                        <span>返回上一级</span>
-                                      </div>
-                                      <div class="max-h-48 overflow-y-auto">
-                                        <div
-                                          v-for="option in getTargetCurrentOptions(rule.id)"
-                                          :key="option.value"
-                                          class="flex items-center justify-between px-2 py-1.5 text-sm rounded cursor-pointer hover:bg-accent hover:text-accent-foreground"
-                                          @click="handleTargetOptionClickInGroup(subSubGroup, rule, option)"
-                                        >
-                                          <div class="flex items-center gap-2 flex-1 min-w-0">
-                                            <span class="truncate">{{ option.label }}</span>
-                                            <span
-                                              v-if="option.dataType"
-                                              :class="cn('text-xs px-1.5 py-0.5 rounded shrink-0', getTypeColor(option.dataType))"
-                                            >
-                                              {{ getTypeLabel(option.dataType) }}
-                                            </span>
-                                          </div>
-                                          <ChevronRight
-                                            v-if="option.children && option.children.length > 0"
-                                            class="w-4 h-4 opacity-50 shrink-0"
-                                          />
-                                        </div>
-                                      </div>
-                                    </div>
-                                  </PopoverContent>
-                                </Popover>
-                              </div>
-                              <div v-else class="w-full h-4 flex items-center text-xs text-muted-foreground">
-                                无需值
-                              </div>
-                            </div>
-                          </div>
-                        </template>
-                      </div>
-                    </div>
-                  </template>
                 </div>
               </div>
             </template>

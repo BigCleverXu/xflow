@@ -248,30 +248,72 @@ type LogicRelation = 'AND' | 'OR'
 
 | 参数名 | 类型 | 取值范围 | 默认值 | 说明 |
 |--------|------|----------|--------|------|
-| property | string | 有效属性名 | "payload" | 要检查的属性 |
-| cases | string | 有效JSON对象字符串 | "{}" | 分支映射配置 |
+| switchRules | SwitchRuleItem[] | 规则项数组 | [] | 条件规则列表 |
+| switchRulesLogic | LogicRelation | "AND" \| "OR" | "OR" | 顶层规则项之间的逻辑关系 |
 
-#### cases 配置格式
+#### SwitchRule 接口定义
 
-```json
-{
-  "value1": "outputPort1",
-  "value2": "outputPort2",
-  "default": "defaultPort"
+```typescript
+interface SwitchRule {
+  id: string                    // 规则唯一标识
+  label: string                 // 规则标签（显示名称）
+  sourceNodeId?: string         // 来源节点ID
+  sourceFieldPath?: string      // 来源字段路径
+  operator: SwitchOperator      // 比较运算符
+  targetType: 'node' | 'fixed'  // 目标类型
+  targetNodeId?: string         // 目标节点ID
+  targetFieldPath?: string      // 目标字段路径
+  fixedValue?: any              // 固定值
+}
+
+enum SwitchOperator {
+  EQ = '==',           NE = '!=',
+  GT = '>',            LT = '<',
+  GTE = '>=',          LTE = '<=',
+  CONTAINS = 'contains',
+  NOT_CONTAINS = 'not_contains',
+  IS_EMPTY = 'is_empty',
+  IS_NOT_EMPTY = 'is_not_empty',
+  REGEX = 'regex'
 }
 ```
 
+#### SwitchConditionGroup 接口定义
+
+```typescript
+interface SwitchConditionGroup {
+  id: string                    // 条件组唯一标识
+  logic: LogicRelation          // 条件组内部逻辑关系（AND/OR）
+  rules: SwitchRule[]           // 条件组内的条件规则列表
+}
+
+type LogicRelation = 'AND' | 'OR'
+```
+
+**注意**：条件组内部只能添加条件（SwitchRule），不能再嵌套条件组。
+
+#### SwitchRulesConfig 接口定义
+
+```typescript
+interface SwitchRulesConfig {
+  rules: SwitchRuleItem[]       // 规则项列表（条件或条件组）
+  logic?: LogicRelation         // 顶层规则项之间的逻辑关系（AND/OR）
+}
+
+type SwitchRuleItem = SwitchRule | SwitchConditionGroup
+```
+
 **配置说明**：
-- 键（key）：要匹配的属性值
-- 值（value）：输出端口标识
-- `default`：必须配置，用于处理未匹配的情况
+- `rules`：包含条件规则或条件组的数组
+- `logic`：顶层规则项之间的逻辑关系，默认为 OR
+- 顶层可以有多个条件或条件组，它们之间通过 `logic` 字段组合
 
 ### 输入/输出数据格式规范
 
 #### 输入数据
 
 - **类型**：任意类型
-- **说明**：节点接收任意类型的输入数据，根据配置的属性进行路由
+- **说明**：节点接收任意类型的输入数据，根据配置的条件进行路由
 
 #### 输出数据
 
@@ -279,27 +321,42 @@ type LogicRelation = 'AND' | 'OR'
 
 ```typescript
 {
-  property: string   // 检查的属性名
-  value: any         // 属性值
-  payload: any       // 原始输入数据
+  matchedIndex: number   // 匹配的条件索引（-1 表示默认端口）
+  matchedRule: SwitchRuleItem | null  // 匹配的规则项
+  payload: any           // 原始输入数据
 }
 ```
 
 #### 端口配置
 
 - **输入锚点**：1个（左侧输入端口）
-- **输出锚点**：根据配置动态生成
+- **输出锚点**：根据配置动态生成（每个启用的条件对应一个输出端口，末尾为默认端口）
 
 ### 典型应用场景示例
 
-#### 场景1：状态路由
+#### 场景1：简单条件路由
 
-根据处理状态将消息路由到不同的处理流程。
+根据单一条件进行路由选择。
 
 ```json
 {
-  "property": "status",
-  "cases": "{\"success\": \"port1\", \"error\": \"port2\", \"default\": \"port3\"}"
+  "switchRules": [
+    {
+      "id": "rule-1",
+      "label": "等于成功",
+      "operator": "==",
+      "targetType": "fixed",
+      "fixedValue": "success"
+    },
+    {
+      "id": "rule-2",
+      "label": "等于错误",
+      "operator": "==",
+      "targetType": "fixed",
+      "fixedValue": "error"
+    }
+  ],
+  "switchRulesLogic": "OR"
 }
 ```
 
@@ -311,92 +368,189 @@ type LogicRelation = 'AND' | 'OR'
 }
 ```
 
-**执行结果**：消息从 port1 输出
-
-**输出数据**：
-```json
-{
-  "property": "status",
-  "value": "success",
-  "payload": {
-    "status": "success",
-    "data": { "id": 123, "name": "test" }
-  }
-}
-```
+**执行结果**：匹配第一个条件，从对应输出端口输出
 
 ---
 
-#### 场景2：类型分发
+#### 场景2：条件组（AND逻辑）
 
-根据消息类型分发到不同的处理通道。
+使用条件组实现多个条件必须同时满足的场景。
 
 ```json
 {
-  "property": "type",
-  "cases": "{\"email\": \"emailPort\", \"sms\": \"smsPort\", \"push\": \"pushPort\", \"default\": \"unknownPort\"}"
+  "switchRules": [
+    {
+      "id": "group-1",
+      "logic": "AND",
+      "rules": [
+        {
+          "id": "rule-1",
+          "label": "温度大于30",
+          "sourceFieldPath": "temperature",
+          "operator": ">",
+          "targetType": "fixed",
+          "fixedValue": 30
+        },
+        {
+          "id": "rule-2",
+          "label": "湿度小于50",
+          "sourceFieldPath": "humidity",
+          "operator": "<",
+          "targetType": "fixed",
+          "fixedValue": 50
+        }
+      ]
+    }
+  ]
 }
 ```
 
-**逻辑说明**：根据消息类型分发到不同处理流程
+**逻辑说明**：温度 > 30 且 湿度 < 50 时匹配
 
 **输入数据**：
 ```json
 {
-  "type": "email",
-  "recipient": "user@example.com",
-  "content": "Hello World"
+  "temperature": 35,
+  "humidity": 40
 }
 ```
 
-**执行结果**：消息从 emailPort 输出
+**执行结果**：匹配条件组，从对应输出端口输出
 
 ---
 
-#### 场景3：优先级路由
+#### 场景3：多个条件组组合（顶层OR逻辑）
 
-根据优先级级别进行不同的处理。
+多个条件组之间使用 OR 逻辑，任一条件组匹配即可。
 
 ```json
 {
-  "property": "priority",
-  "cases": "{\"high\": \"urgentQueue\", \"medium\": \"normalQueue\", \"low\": \"batchQueue\", \"default\": \"normalQueue\"}"
+  "switchRules": [
+    {
+      "id": "group-1",
+      "logic": "AND",
+      "rules": [
+        {
+          "id": "rule-1",
+          "label": "大于5",
+          "operator": ">",
+          "targetType": "fixed",
+          "fixedValue": 5
+        },
+        {
+          "id": "rule-2",
+          "label": "小于15",
+          "operator": "<",
+          "targetType": "fixed",
+          "fixedValue": 15
+        }
+      ]
+    },
+    {
+      "id": "group-2",
+      "logic": "OR",
+      "rules": [
+        {
+          "id": "rule-3",
+          "label": "等于100",
+          "operator": "==",
+          "targetType": "fixed",
+          "fixedValue": 100
+        },
+        {
+          "id": "rule-4",
+          "label": "等于200",
+          "operator": "==",
+          "targetType": "fixed",
+          "fixedValue": 200
+        }
+      ]
+    }
+  ],
+  "switchRulesLogic": "OR"
 }
 ```
 
-**输入数据**：
-```json
-{
-  "priority": "high",
-  "task": "system_backup"
-}
-```
+**逻辑说明**：
+- 条件组1：(值 > 5 AND 值 < 15)
+- 条件组2：(值 == 100 OR 值 == 200)
+- 顶层逻辑：条件组1 OR 条件组2
 
-**执行结果**：任务进入 urgentQueue 紧急处理队列
+**输入数据**：`10`
+
+**执行结果**：匹配条件组1，从对应输出端口输出
 
 ---
 
-#### 场景4：多状态处理
+#### 场景4：多个条件组组合（顶层AND逻辑）
 
-处理复杂的状态机转换。
+多个条件组之间使用 AND 逻辑，所有条件组都必须匹配。
 
 ```json
 {
-  "property": "orderStatus",
-  "cases": "{\"pending\": \"processOrder\", \"paid\": \"shipOrder\", \"shipped\": \"trackDelivery\", \"completed\": \"archiveOrder\", \"cancelled\": \"refundOrder\", \"default\": \"errorHandler\"}"
+  "switchRules": [
+    {
+      "id": "group-1",
+      "logic": "AND",
+      "rules": [
+        {
+          "id": "rule-1",
+          "label": "大于5",
+          "operator": ">",
+          "targetType": "fixed",
+          "fixedValue": 5
+        },
+        {
+          "id": "rule-2",
+          "label": "小于15",
+          "operator": "<",
+          "targetType": "fixed",
+          "fixedValue": 15
+        }
+      ]
+    },
+    {
+      "id": "group-2",
+      "logic": "OR",
+      "rules": [
+        {
+          "id": "rule-3",
+          "label": "等于10",
+          "operator": "==",
+          "targetType": "fixed",
+          "fixedValue": 10
+        },
+        {
+          "id": "rule-4",
+          "label": "等于12",
+          "operator": "==",
+          "targetType": "fixed",
+          "fixedValue": 12
+        }
+      ]
+    }
+  ],
+  "switchRulesLogic": "AND"
 }
 ```
 
-**逻辑说明**：根据订单状态执行相应的业务逻辑
+**逻辑说明**：
+- 条件组1：(值 > 5 AND 值 < 15)
+- 条件组2：(值 == 10 OR 值 == 12)
+- 顶层逻辑：条件组1 AND 条件组2
+
+**输入数据**：`10`
+
+**执行结果**：两个条件组都匹配，从对应输出端口输出
 
 ### 使用注意事项及限制条件
 
-1. **严格相等匹配**：属性值匹配使用严格相等（`===`），注意数据类型的一致性
-2. **默认分支配置**：必须配置 `default` 分支，用于处理未匹配的值
-3. **JSON格式要求**：`cases` 参数需要有效的 JSON 格式字符串
-4. **动态端口配置**：当前版本动态端口配置尚未完全实现，建议预先定义好端口映射
-5. **属性路径**：`property` 支持嵌套属性访问，如 `data.status`
-6. **空值处理**：如果属性不存在或值为 `undefined`，将走 default 分支
+1. **条件组结构**：条件组内部只能添加条件（SwitchRule），不能再嵌套条件组
+2. **顶层逻辑关系**：多个顶层规则项（条件或条件组）之间通过 `switchRulesLogic` 字段配置逻辑关系
+3. **默认输出端口**：所有条件都不满足时，数据从默认端口输出
+4. **运算符选择**：根据数据类型选择合适的运算符，注意 `IS_EMPTY` 和 `IS_NOT_EMPTY` 不需要目标值
+5. **数据类型一致性**：比较时注意数据类型的一致性，避免类型转换导致的意外结果
+6. **跨节点数据引用**：可通过 `sourceNodeId` 和 `targetNodeId` 引用其他节点的输出数据进行比较
 
 ### 与其他节点的兼容性说明
 
