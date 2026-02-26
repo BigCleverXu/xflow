@@ -467,7 +467,7 @@
       </div>
     </div>
 
-    <div v-if="!isLoading && !loadError && !modelValue && placeholder" class="absolute top-2 left-12 pointer-events-none text-muted-foreground text-sm">
+    <div v-if="!isLoading && !loadError && !modelValue && placeholder" class="absolute left-12 pointer-events-none text-muted-foreground text-sm" :class="{ 'top-12': showToolbar, 'top-2': !showToolbar }">
       {{ placeholder }}
     </div>
 

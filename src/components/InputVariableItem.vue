@@ -132,7 +132,7 @@
       </div>
 
       <Select :model-value="variable.type" @update:model-value="updateType">
-        <SelectTrigger class="w-20 h-7 text-xs shrink-0">
+        <SelectTrigger class="w-24 h-7 text-xs shrink-0">
           <SelectValue placeholder="类型" />
         </SelectTrigger>
         <SelectContent>

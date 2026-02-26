@@ -1,6 +1,7 @@
 import { useLogStore } from '@/stores/log'
 import { DataType, ConditionOperator, type ConditionRule, type LogicRelation, SwitchOperator, type SwitchRule, type SwitchConditionGroup, type SwitchRuleItem, isSwitchRule, isSwitchConditionGroup } from '@/types/model/node'
 import { useExecutionStore } from '@/stores/execution'
+import { useFlowStore } from '@/stores/flow'
 
 export interface NodeExecutionContext {
   nodeId: string
@@ -40,6 +41,10 @@ const getLogStore = () => {
 
 const getExecutionStore = () => {
   return useExecutionStore()
+}
+
+const getFlowStore = () => {
+  return useFlowStore()
 }
 
 const getNestedValue = (obj: any, path: string): any => {
@@ -171,6 +176,51 @@ const evaluateConditionRule = (rule: ConditionRule, executionStore: ReturnType<t
 
   const result = compareValues(sourceValue, targetValue, rule.operator)
   return { result }
+}
+
+const getConditionRuleInputData = (rules: ConditionRule[], executionStore: ReturnType<typeof useExecutionStore>): Array<Record<string, any>> => {
+  const inputData: Array<Record<string, any>> = []
+  const flowStore = getFlowStore()
+
+  const getNodeLabel = (nodeId: string): string => {
+    const node = flowStore.getNodeById(nodeId)
+    if (node) {
+      const nodeText = node.text
+      const text = typeof nodeText === 'string' ? nodeText : (nodeText?.value || '')
+      return text ? `${text}(${nodeId})` : nodeId
+    }
+    return nodeId
+  }
+
+  for (const rule of rules) {
+    const ruleData: Record<string, any> = {}
+
+    if (rule.sourceNodeId) {
+      const fieldPath = rule.sourceFieldPath || '全部输出'
+      const nodeLabel = getNodeLabel(rule.sourceNodeId)
+      const nodeOutput = executionStore.getNodeOutput(rule.sourceNodeId)
+      const sourceValue = nodeOutput !== undefined ? (rule.sourceFieldPath ? getNestedValue(nodeOutput, rule.sourceFieldPath) : nodeOutput) : undefined
+      const key = `${nodeLabel}的${fieldPath}属性`
+      ruleData[key] = sourceValue
+    }
+
+    if (rule.targetType === 'fixed') {
+      ruleData['固定值'] = rule.fixedValue
+    } else if (rule.targetNodeId) {
+      const fieldPath = rule.targetFieldPath || '全部输出'
+      const nodeLabel = getNodeLabel(rule.targetNodeId)
+      const nodeOutput = executionStore.getNodeOutput(rule.targetNodeId)
+      const targetValue = nodeOutput !== undefined ? (rule.targetFieldPath ? getNestedValue(nodeOutput, rule.targetFieldPath) : nodeOutput) : undefined
+      const key = `${nodeLabel}的${fieldPath}属性`
+      ruleData[key] = targetValue
+    }
+
+    if (Object.keys(ruleData).length > 0) {
+      inputData.push(ruleData)
+    }
+  }
+
+  return inputData
 }
 
 const evaluateSwitchRule = (rule: SwitchRule, executionStore: ReturnType<typeof useExecutionStore>, inputData: any): { result: boolean; error?: string } => {
@@ -382,7 +432,7 @@ export const executeEndNode: NodeExecutor = async context => {
   const inputType = typeof context.inputData
   const outputType = typeof outputData
 
-  const message = `结束节点 ${nodeText}: 执行成功 (${duration}ms) | 入参类型: ${inputType} | 出参类型: ${outputType}`
+  const message = `结束节点 ${nodeText}: 执行成功 (${duration}ms)`
   const details = {
     nodeId: context.nodeId,
     nodeType: context.nodeType,
@@ -463,7 +513,7 @@ export const executeHttpRequestNode: NodeExecutor = async context => {
     const outputType = typeof result
     const executionStatus: 'completed' | 'error' = response.ok ? 'completed' : 'error'
 
-    const message = `HTTP请求节点 ${nodeText}: ${response.status} ${response.statusText} (${duration}ms) | ${method} ${url} | 入参类型: ${inputType} | 出参类型: ${outputType}`
+    const message = `HTTP请求节点 ${nodeText}: ${response.status} ${response.statusText} (${duration}ms) | ${method} ${url}`
     const details = {
       nodeId: context.nodeId,
       nodeType: context.nodeType,
@@ -664,14 +714,18 @@ export const executeConditionNode: NodeExecutor = async context => {
   const inputType = typeof context.inputData
   const outputType = 'object'
 
-  const message = `条件判断节点 ${nodeText}: 执行成功 (${duration}ms) | 条件: "${conditionDescription || condition}" | 结果: ${result} | 入参类型: ${inputType} | 出参类型: ${outputType}`
+  const ruleInputData = (conditionRules && Array.isArray(conditionRules) && conditionRules.length > 0)
+    ? getConditionRuleInputData(conditionRules as ConditionRule[], executionStore)
+    : context.inputData
+
+  const message = `条件判断节点 ${nodeText}: 执行成功 (${duration}ms) | 条件: "${conditionDescription || condition}" | 结果: ${result}`
   const details = {
     nodeId: context.nodeId,
     nodeType: context.nodeType,
     executionStatus,
     startTime: startTime.toISOString(),
     duration,
-    inputData: context.inputData,
+    inputData: ruleInputData,
     outputData: { condition: conditionDescription || condition, result, payload: context.inputData },
     inputType,
     outputType,
@@ -827,7 +881,7 @@ export const executeDelayNode: NodeExecutor = async context => {
   const inputType = typeof context.inputData
   const outputType = typeof context.inputData
 
-  const message = `延迟节点 ${nodeText}: 执行成功 (${duration}ms) | 延迟时间: ${timeout}${unitLabel} (${delayMs}ms) | 入参类型: ${inputType} | 出参类型: ${outputType}`
+  const message = `延迟节点 ${nodeText}: 执行成功 (${duration}ms) | 延迟时间: ${timeout}${unitLabel} (${delayMs}ms)`
   const details = {
     nodeId: context.nodeId,
     nodeType: context.nodeType,
