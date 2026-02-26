@@ -2,25 +2,23 @@
   import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
   import { Button } from '@/components/ui/button'
   import { Input } from '@/components/ui/input'
-  import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
   import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
   import { cn } from '@/lib/utils'
   import { useLogStore } from '@/stores/log'
   import type { LogCategory, LogLevel } from '@/types/model/log'
-  import { AlertCircle, AlertTriangle, Calendar, ChevronDown, ChevronRight, Copy, Download, FileJson, FileSpreadsheet, Filter, Info, Trash2 } from 'lucide-vue-next'
+  import { AlertCircle, AlertTriangle, Calendar, ChevronDown, ChevronRight, Copy, Filter, Info, Trash2 } from 'lucide-vue-next'
   import { storeToRefs } from 'pinia'
   import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 
   const logStore = useLogStore()
 
   const { logs, stats, filter, categoryStats } = storeToRefs(logStore)
-  const { clearLogs, setLevelFilter, setSearchFilter, setCategoryFilter, setTimeRangeFilter, clearFilter, formatTimestamp, exportLogs } = logStore
+  const { clearLogs, setLevelFilter, setSearchFilter, setCategoryFilter, setTimeRangeFilter, clearFilter, formatTimestamp } = logStore
 
   const logContainerRef = ref<HTMLElement | null>(null)
   const autoScroll = ref(true)
   const showClearConfirm = ref(false)
   const expandedLogs = ref<Set<string>>(new Set())
-  const showExportMenu = ref(false)
   const copiedLogId = ref<string | null>(null)
 
   const VIRTUAL_SCROLL_THRESHOLD = 100
@@ -274,25 +272,6 @@
     }
   }
 
-  const handleExport = (format: 'json' | 'csv') => {
-    const content = exportLogs(format)
-    const mimeType = format === 'json' ? 'application/json' : 'text/csv'
-    const extension = format === 'json' ? 'json' : 'csv'
-    const filename = `logs_${new Date().toISOString().slice(0, 19).replace(/[:-]/g, '')}.${extension}`
-
-    const blob = new Blob([content], { type: mimeType })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = filename
-    document.body.appendChild(a)
-    a.click()
-    document.body.removeChild(a)
-    URL.revokeObjectURL(url)
-
-    showExportMenu.value = false
-  }
-
   const handleClearFilters = () => {
     clearFilter()
   }
@@ -360,25 +339,6 @@
       </div>
 
       <div class="flex items-center gap-1">
-        <Popover v-model:open="showExportMenu">
-          <PopoverTrigger as-child>
-            <Button variant="ghost" size="icon-sm" class="h-7 w-7" title="导出日志">
-              <Download class="w-4 h-4" />
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent class="w-40 p-1" align="end">
-            <div class="flex flex-col gap-0.5">
-              <Button variant="ghost" size="sm" class="h-8 justify-start text-xs" @click="handleExport('json')">
-                <FileJson class="w-4 h-4 mr-2" />
-                导出 JSON
-              </Button>
-              <Button variant="ghost" size="sm" class="h-8 justify-start text-xs" @click="handleExport('csv')">
-                <FileSpreadsheet class="w-4 h-4 mr-2" />
-                导出 CSV
-              </Button>
-            </div>
-          </PopoverContent>
-        </Popover>
         <Button variant="ghost" size="icon-sm" class="h-7 w-7" title="滚动到最新" @click="scrollToLatest">
           <ChevronDown class="w-4 h-4" />
         </Button>

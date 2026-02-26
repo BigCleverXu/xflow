@@ -41,8 +41,6 @@ export function useLogs() {
     resetConfig: logStore.resetConfig,
     getConfig: logStore.getConfig,
 
-    exportLogs: logStore.exportLogs,
-
     categoryStats: logStore.categoryStats,
 
     getLogsByNodeId: logStore.getLogsByNodeId,

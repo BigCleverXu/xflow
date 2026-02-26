@@ -403,24 +403,6 @@ export const useLogStore = defineStore('log', () => {
     })
   }
 
-  const exportLogs = (format: 'json' | 'csv' = 'json'): string => {
-    if (format === 'json') {
-      return JSON.stringify(logs.value, null, 2)
-    }
-    
-    const headers = ['id', 'timestamp', 'level', 'category', 'message', 'source', 'traceId']
-    const rows = logs.value.map(log => 
-      headers.map(h => {
-        const value = log[h as keyof LogEntry]
-        if (value instanceof Date) return value.toISOString()
-        if (typeof value === 'string') return `"${value.replace(/"/g, '""')}"`
-        return value ?? ''
-      }).join(',')
-    )
-    
-    return [headers.join(','), ...rows].join('\n')
-  }
-
   const flush = async () => {
     await flushWriteQueue()
   }
@@ -489,7 +471,6 @@ export const useLogStore = defineStore('log', () => {
     getLogsByLevel,
     getLogsByTimeRange,
     searchLogs,
-    exportLogs,
     flush,
     $reset,
     destroy
