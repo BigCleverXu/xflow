@@ -17,6 +17,7 @@
   import ConditionRuleEditor from '@/components/ConditionRuleEditor.vue'
   import SwitchRuleEditor from '@/components/SwitchRuleEditor.vue'
   import HeadersEditor from '@/components/HeadersEditor.vue'
+  import UrlFieldSelector from '@/components/UrlFieldSelector.vue'
   import { DATA_TYPE_OPTIONS } from '@/config/nodeConstants'
   import { getNodeUsageGuide } from '@/config/nodeUsageGuides'
   import { useNodeConfig } from '@/composables/useNodeConfig'
@@ -245,6 +246,8 @@
                 </div>
 
                 <Input v-if="field.type === 'text'" :id="field.key" v-model="nodeProperties[field.key]" class="text-sm transition-all duration-200" :class="{ 'ring-red-200 ring-offset-2 ring-1': validationErrors[field.key] }" />
+
+                <UrlFieldSelector v-else-if="field.type === 'url-with-selector'" :id="field.key" v-model="nodeProperties[field.key]" :lf="lf" :node-id="node?.id" />
 
                 <Input v-else-if="field.type === 'number'" :id="field.key" type="number" v-model.number="nodeProperties[field.key]" class="text-sm transition-all duration-200" :class="{ 'ring-red-200 ring-offset-2 ring-1': validationErrors[field.key] }" />
 

@@ -504,8 +504,73 @@ export const executeEndNode: NodeExecutor = async context => {
 export const executeHttpRequestNode: NodeExecutor = async context => {
   const logs: NodeExecutionResult['logs'] = []
   const logStore = getLogStore()
-  const { method = 'GET', url = 'http://localhost:1880/api', headers = '{}', timeout = 5000, body = '' } = context.properties
+  const executionStore = getExecutionStore()
+  const flowStore = getFlowStore()
+  const { method = 'GET', url: rawUrl = 'http://localhost:1880/api', headers = '{}', timeout = 5000, body = '' } = context.properties
   const startTime = new Date()
+
+  const getNodeLabel = (nodeId: string): string => {
+    const node = flowStore.getNodeById(nodeId)
+    if (node) {
+      const nodeText = node.text
+      const text = typeof nodeText === 'string' ? nodeText : nodeText?.value || ''
+      return text ? `${text}(${nodeId})` : nodeId
+    }
+    return nodeId
+  }
+
+  const getUrlInputData = (): Array<Record<string, any>> => {
+    const inputData: Array<Record<string, any>> = []
+    const regex = /\{\{([^}]+)\}\}/g
+    let match
+
+    while ((match = regex.exec(rawUrl)) !== null) {
+      const ref = match[1].trim()
+      const [nodeId, ...propertyParts] = ref.split('.')
+      const propertyPath = propertyParts.join('.')
+      const nodeLabel = getNodeLabel(nodeId)
+      const fieldPath = propertyPath || '全部输出'
+
+      const nodeOutput = executionStore.getNodeOutput(nodeId)
+      let value: any = undefined
+      if (nodeOutput !== undefined) {
+        value = propertyPath ? getNestedValue(nodeOutput, propertyPath) : nodeOutput
+      }
+
+      const key = `${nodeLabel}的${fieldPath}属性`
+      inputData.push({ [key]: value })
+    }
+
+    return inputData
+  }
+
+  const resolveVariableReferences = (template: string): string => {
+    const regex = /\{\{([^}]+)\}\}/g
+    return template.replace(regex, (match, ref) => {
+      const [nodeId, ...propertyParts] = ref.trim().split('.')
+      const propertyPath = propertyParts.join('.')
+
+      const nodeOutput = executionStore.getNodeOutput(nodeId)
+      if (nodeOutput === undefined) {
+        logs.push({ level: 'warning', message: `无法解析变量引用 ${match}: 节点 ${nodeId} 的输出不存在` })
+        return match
+      }
+
+      if (propertyPath) {
+        const value = getNestedValue(nodeOutput, propertyPath)
+        if (value === undefined) {
+          logs.push({ level: 'warning', message: `无法解析变量引用 ${match}: 属性 ${propertyPath} 不存在` })
+          return match
+        }
+        return String(value)
+      }
+
+      return String(nodeOutput)
+    })
+  }
+
+  const url = resolveVariableReferences(rawUrl)
+  const urlInputData = getUrlInputData()
 
   try {
     let parsedHeaders: Record<string, string> = {}
@@ -567,13 +632,14 @@ export const executeHttpRequestNode: NodeExecutor = async context => {
       executionStatus,
       startTime: startTime.toISOString(),
       duration,
-      inputData: context.inputData,
+      inputData: urlInputData.length > 0 ? urlInputData : context.inputData,
       outputData: result,
       inputType,
       outputType,
       request: {
         method,
         url,
+        resolvedFrom: rawUrl !== url ? rawUrl : undefined,
         headers: parsedHeaders,
         body: ['POST', 'PUT', 'PATCH'].includes(method) ? body : undefined
       },
@@ -608,13 +674,14 @@ export const executeHttpRequestNode: NodeExecutor = async context => {
       executionStatus: 'error' as const,
       startTime: startTime.toISOString(),
       duration,
-      inputData: context.inputData,
+      inputData: urlInputData.length > 0 ? urlInputData : context.inputData,
       outputData: { error: errorMessage },
       inputType,
       outputType: 'object',
       request: {
         method,
         url,
+        resolvedFrom: rawUrl !== url ? rawUrl : undefined,
         headers: {},
         body: ['POST', 'PUT', 'PATCH'].includes(method) ? body : undefined
       },
