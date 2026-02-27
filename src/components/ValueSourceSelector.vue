@@ -1,0 +1,243 @@
+<script setup lang="ts">
+  import type { CascaderOption, UpstreamNode } from '@/composables/useUpstreamNodes'
+  import { buildCascaderOptions, useUpstreamNodes } from '@/composables/useUpstreamNodes'
+  import { DataType } from '@/types/model/node'
+  import { ChevronDown, ChevronRight, Edit, Link, Unlink } from 'lucide-vue-next'
+  import { computed, ref, toRef } from 'vue'
+  import { cn } from '@/lib/utils'
+  import Input from './ui/input/Input.vue'
+  import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+
+  export interface ValueSource {
+    valueType: 'node' | 'fixed'
+    sourceNodeId?: string
+    sourceFieldPath?: string
+    fixedValue?: string
+  }
+
+  interface Props {
+    modelValue: ValueSource
+    lf: any
+    nodeId: string
+    placeholder?: string
+    disabled?: boolean
+  }
+
+  const props = withDefaults(defineProps<Props>(), {
+    placeholder: '选择值来源...',
+    disabled: false
+  })
+
+  const emit = defineEmits<{
+    (e: 'update:modelValue', value: ValueSource): void
+  }>()
+
+  const lfRef = toRef(props, 'lf')
+  const nodeIdRef = toRef(props, 'nodeId')
+
+  const { upstreamNodes } = useUpstreamNodes(lfRef, nodeIdRef)
+
+  const openPopover = ref(false)
+  const activePath = ref<string[]>([])
+
+  const cascaderOptions = computed<CascaderOption[]>(() => {
+    return buildCascaderOptions(upstreamNodes.value)
+  })
+
+  const currentLevelOptions = computed<CascaderOption[]>(() => {
+    if (activePath.value.length === 0) {
+      return cascaderOptions.value
+    }
+
+    let currentOptions = cascaderOptions.value
+    for (const pathValue of activePath.value) {
+      const found = currentOptions.find(opt => opt.value === pathValue)
+      if (found && found.children) {
+        currentOptions = found.children
+      } else {
+        return []
+      }
+    }
+
+    return currentOptions
+  })
+
+  const displayText = computed((): string => {
+    if (props.modelValue.valueType === 'fixed') {
+      return props.modelValue.fixedValue || props.placeholder
+    }
+    if (props.modelValue.sourceNodeId) {
+      const node = upstreamNodes.value.find(n => n.id === props.modelValue.sourceNodeId)
+      if (node) {
+        if (props.modelValue.sourceFieldPath) {
+          return `${node.label}.${props.modelValue.sourceFieldPath}`
+        }
+        return node.label
+      }
+    }
+    return props.placeholder
+  })
+
+  const hasValue = computed((): boolean => {
+    if (props.modelValue.valueType === 'fixed') {
+      return !!props.modelValue.fixedValue
+    }
+    return !!props.modelValue.sourceNodeId
+  })
+
+  const toggleValueType = () => {
+    const newType = props.modelValue.valueType === 'node' ? 'fixed' : 'node'
+    emit('update:modelValue', {
+      valueType: newType,
+      sourceNodeId: newType === 'fixed' ? undefined : undefined,
+      sourceFieldPath: undefined,
+      fixedValue: newType === 'node' ? undefined : ''
+    })
+  }
+
+  const updateFixedValue = (value: string) => {
+    emit('update:modelValue', {
+      ...props.modelValue,
+      fixedValue: value
+    })
+  }
+
+  const clearValueSource = () => {
+    emit('update:modelValue', {
+      valueType: 'node',
+      sourceNodeId: undefined,
+      sourceFieldPath: undefined,
+      fixedValue: undefined
+    })
+  }
+
+  const goBack = () => {
+    activePath.value = activePath.value.slice(0, -1)
+  }
+
+  const handleOptionClick = (option: CascaderOption) => {
+    if (option.children && option.children.length > 0) {
+      activePath.value = [...activePath.value, option.value]
+    } else {
+      selectOption(option)
+    }
+  }
+
+  const selectOption = (option: CascaderOption) => {
+    const nodeId = activePath.value[0] || option.value
+    const fieldPath = activePath.value.length > 1 ? activePath.value[1] : option.value
+
+    emit('update:modelValue', {
+      valueType: 'node',
+      sourceNodeId: nodeId,
+      sourceFieldPath: fieldPath,
+      fixedValue: undefined
+    })
+
+    openPopover.value = false
+    activePath.value = []
+  }
+
+  const handlePopoverOpen = (isOpen: boolean) => {
+    openPopover.value = isOpen
+    if (!isOpen) {
+      activePath.value = []
+    }
+  }
+
+  const getTypeLabel = (dataType: DataType): string => {
+    const labels: Record<DataType, string> = {
+      [DataType.STRING]: 'string',
+      [DataType.NUMBER]: 'number',
+      [DataType.BOOLEAN]: 'boolean',
+      [DataType.OBJECT]: 'object',
+      [DataType.ARRAY]: 'array',
+      [DataType.ANY]: 'any',
+      [DataType.NULL]: 'null',
+      [DataType.UNDEFINED]: 'undefined',
+      [DataType.FILE]: 'file'
+    }
+    return labels[dataType] || 'any'
+  }
+
+  const getTypeLabelClass = (dataType: DataType): string => {
+    const classes: Record<DataType, string> = {
+      [DataType.STRING]: 'bg-green-100 text-green-700',
+      [DataType.NUMBER]: 'bg-blue-100 text-blue-700',
+      [DataType.BOOLEAN]: 'bg-purple-100 text-purple-700',
+      [DataType.OBJECT]: 'bg-orange-100 text-orange-700',
+      [DataType.ARRAY]: 'bg-yellow-100 text-yellow-700',
+      [DataType.ANY]: 'bg-gray-100 text-gray-700',
+      [DataType.NULL]: 'bg-gray-100 text-gray-700',
+      [DataType.UNDEFINED]: 'bg-gray-100 text-gray-700',
+      [DataType.FILE]: 'bg-pink-100 text-pink-700'
+    }
+    return classes[dataType] || 'bg-gray-100 text-gray-700'
+  }
+</script>
+
+<template>
+  <div class="flex items-center gap-1">
+    <button
+      type="button"
+      :disabled="disabled"
+      :class="cn('flex h-8 w-8 items-center justify-center rounded-md border shrink-0', modelValue.valueType === 'fixed' ? 'bg-blue-50 border-blue-300 text-blue-600' : 'bg-transparent border-input text-muted-foreground', disabled && 'opacity-50 cursor-not-allowed')"
+      :title="modelValue.valueType === 'node' ? '切换到固定值' : '切换到节点属性'"
+      @click="toggleValueType"
+    >
+      <Edit v-if="modelValue.valueType === 'fixed'" class="w-3.5 h-3.5" />
+      <Link v-else class="w-3.5 h-3.5" />
+    </button>
+
+    <Input v-if="modelValue.valueType === 'fixed'" :model-value="modelValue.fixedValue" placeholder="输入固定值" :disabled="disabled" class="h-8 text-sm flex-1" @input="(e: Event) => updateFixedValue((e.target as HTMLInputElement).value)" />
+
+    <Popover v-else :open="openPopover" @update:open="handlePopoverOpen">
+      <PopoverTrigger as-child>
+        <button
+          type="button"
+          :disabled="disabled"
+          :class="
+            cn(
+              'flex h-8 w-full items-center justify-between whitespace-nowrap rounded-md border px-3 py-1.5 text-xs shadow-sm',
+              'hover:bg-accent hover:text-accent-foreground',
+              'focus:outline-none focus:ring-1 focus:ring-ring',
+              hasValue ? 'border-blue-300 bg-blue-50/50 text-blue-700' : 'border-input bg-transparent text-muted-foreground',
+              disabled && 'opacity-50 cursor-not-allowed'
+            )
+          "
+        >
+          <span class="truncate flex items-center gap-1">
+            <Link v-if="hasValue" class="w-3 h-3" />
+            <span>{{ displayText }}</span>
+          </span>
+          <div class="flex items-center gap-1 shrink-0">
+            <button v-if="hasValue" type="button" class="hover:bg-blue-100 rounded p-0.5" title="取消链接" @click.stop="clearValueSource">
+              <Unlink class="w-3 h-3" />
+            </button>
+            <ChevronDown class="w-3 h-3 opacity-50" />
+          </div>
+        </button>
+      </PopoverTrigger>
+      <PopoverContent class="w-72 p-0" align="start">
+        <div class="p-2">
+          <div v-if="activePath.length > 0" class="flex items-center gap-1 px-2 py-1.5 text-sm text-muted-foreground border-b mb-2 cursor-pointer hover:bg-accent rounded" @click="goBack">
+            <ChevronRight class="w-4 h-4 rotate-180" />
+            <span>返回上一级</span>
+          </div>
+
+          <div class="max-h-48 overflow-y-auto">
+            <div v-for="option in currentLevelOptions" :key="option.value" :class="cn('flex items-center justify-between px-2 py-1.5 text-sm rounded cursor-pointer', 'hover:bg-accent hover:text-accent-foreground')" @click="handleOptionClick(option)">
+              <div class="flex items-center gap-2 flex-1 min-w-0">
+                <span class="truncate">{{ option.label }}</span>
+                <span v-if="option.dataType" :class="cn('px-1.5 py-0.5 text-xs rounded shrink-0', getTypeLabelClass(option.dataType))">
+                  {{ getTypeLabel(option.dataType) }}
+                </span>
+              </div>
+              <ChevronRight v-if="option.children && option.children.length > 0" class="w-4 h-4 opacity-50 shrink-0" />
+            </div>
+          </div>
+        </div>
+      </PopoverContent>
+    </Popover>
+  </div>
+</template>

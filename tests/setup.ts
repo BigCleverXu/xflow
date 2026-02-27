@@ -1,10 +1,10 @@
 // 模拟ResizeObserver
-(global as any).ResizeObserver = class ResizeObserverMock {
+;(global as any).ResizeObserver = class ResizeObserverMock {
+  callback: Function
+
   constructor(callback: Function) {
     this.callback = callback
   }
-
-  callback: Function
 
   observe() {
     // 空实现
@@ -19,8 +19,33 @@
   }
 }
 
+// 模拟IntersectionObserver
+;(global as any).IntersectionObserver = class IntersectionObserverMock {
+  callback: Function
+
+  constructor(callback: Function) {
+    this.callback = callback
+  }
+
+  observe() {
+    // 空实现
+  }
+
+  unobserve() {
+    // 空实现
+  }
+
+  disconnect() {
+    // 空实现
+  }
+
+  takeRecords() {
+    return []
+  }
+}
+
 // 模拟DOM元素的getBoundingClientRect方法
-Element.prototype.getBoundingClientRect = function() {
+Element.prototype.getBoundingClientRect = function () {
   return {
     width: 100,
     height: 100,
@@ -30,7 +55,7 @@ Element.prototype.getBoundingClientRect = function() {
     right: 100,
     x: 0,
     y: 0,
-    toJSON: function() {}
+    toJSON: function () {}
   }
 }
 

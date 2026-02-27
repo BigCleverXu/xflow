@@ -661,6 +661,7 @@ export const executeHttpRequestNode: NodeExecutor = async context => {
   const allInputData = [...urlInputData, ...headersInputData, ...bodyParamsInputData]
 
   let parsedHeaders: Record<string, string> = {}
+  let resolvedHeaders: Record<string, string> = {}
   try {
     try {
       parsedHeaders = JSON.parse(headers)
@@ -668,7 +669,7 @@ export const executeHttpRequestNode: NodeExecutor = async context => {
       parsedHeaders = {}
     }
 
-    const resolvedHeaders: Record<string, string> = {}
+    resolvedHeaders = {}
     for (const [key, value] of Object.entries(parsedHeaders)) {
       resolvedHeaders[key] = resolveVariableReferences(value)
     }
@@ -733,7 +734,7 @@ export const executeHttpRequestNode: NodeExecutor = async context => {
         method,
         url,
         resolvedFrom: rawUrl !== url ? rawUrl : undefined,
-        headers: parsedHeaders,
+        headers: resolvedHeaders,
         body: requestBody || undefined,
         bodyParams: bodyParams && Array.isArray(bodyParams) && bodyParams.length > 0 ? bodyParams : undefined
       },
@@ -776,7 +777,7 @@ export const executeHttpRequestNode: NodeExecutor = async context => {
         method,
         url,
         resolvedFrom: rawUrl !== url ? rawUrl : undefined,
-        headers: parsedHeaders,
+        headers: resolvedHeaders,
         body: requestBody || undefined,
         bodyParams: bodyParams && Array.isArray(bodyParams) && bodyParams.length > 0 ? bodyParams : undefined
       },
