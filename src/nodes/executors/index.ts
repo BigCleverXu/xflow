@@ -506,8 +506,26 @@ export const executeHttpRequestNode: NodeExecutor = async context => {
   const logStore = getLogStore()
   const executionStore = getExecutionStore()
   const flowStore = getFlowStore()
-  const { method = 'GET', url: rawUrl = 'http://localhost:1880/api', headers = '{}', timeout = 5000, body = '' } = context.properties
+  const { method = 'GET', url: rawUrl = 'http://localhost:1880/api', headers = '{}', timeout = 5000, bodyParams } = context.properties
   const startTime = new Date()
+
+  let requestBody = ''
+  if (bodyParams && Array.isArray(bodyParams) && bodyParams.length > 0) {
+    const paramsObj: Record<string, any> = {}
+    for (const param of bodyParams) {
+      if (param.key) {
+        if (param.valueType === 'fixed') {
+          paramsObj[param.key] = param.fixedValue || ''
+        } else if (param.sourceNodeId) {
+          const nodeOutput = executionStore.getNodeOutput(param.sourceNodeId)
+          if (nodeOutput !== undefined) {
+            paramsObj[param.key] = param.sourceFieldPath ? getNestedValue(nodeOutput, param.sourceFieldPath) : nodeOutput
+          }
+        }
+      }
+    }
+    requestBody = JSON.stringify(paramsObj)
+  }
 
   const getNodeLabel = (nodeId: string): string => {
     const node = flowStore.getNodeById(nodeId)
@@ -537,8 +555,75 @@ export const executeHttpRequestNode: NodeExecutor = async context => {
         value = propertyPath ? getNestedValue(nodeOutput, propertyPath) : nodeOutput
       }
 
-      const key = `${nodeLabel}的${fieldPath}属性`
-      inputData.push({ [key]: value })
+      const innerKey = `${nodeLabel}的${fieldPath}属性`
+      inputData.push({ URL: { [innerKey]: value } })
+    }
+
+    return inputData
+  }
+
+  const getHeadersInputData = (): Array<Record<string, any>> => {
+    const inputData: Array<Record<string, any>> = []
+
+    try {
+      const parsedHeaders = JSON.parse(headers)
+      if (parsedHeaders && typeof parsedHeaders === 'object') {
+        for (const [key, value] of Object.entries(parsedHeaders)) {
+          const regex = /\{\{([^}]+)\}\}/g
+          const match = regex.exec(String(value))
+
+          if (match) {
+            const ref = match[1].trim()
+            const [nodeId, ...propertyParts] = ref.split('.')
+            const propertyPath = propertyParts.join('.')
+            const nodeLabel = getNodeLabel(nodeId)
+            const fieldPath = propertyPath || '全部输出'
+
+            const nodeOutput = executionStore.getNodeOutput(nodeId)
+            let actualValue: any = undefined
+            if (nodeOutput !== undefined) {
+              actualValue = propertyPath ? getNestedValue(nodeOutput, propertyPath) : nodeOutput
+            }
+
+            const outerKey = `请求头-${key}`
+            const innerKey = `${nodeLabel}的${fieldPath}属性`
+            inputData.push({ [outerKey]: { [innerKey]: actualValue } })
+          } else {
+            const outerKey = `请求头-${key}`
+            inputData.push({ [outerKey]: { 固定值: value } })
+          }
+        }
+      }
+    } catch {}
+
+    return inputData
+  }
+
+  const getBodyParamsInputData = (): Array<Record<string, any>> => {
+    const inputData: Array<Record<string, any>> = []
+
+    if (bodyParams && Array.isArray(bodyParams)) {
+      for (const param of bodyParams) {
+        if (param.key) {
+          if (param.valueType === 'fixed') {
+            const outerKey = `请求体-${param.key}`
+            inputData.push({ [outerKey]: { 固定值: param.fixedValue || '' } })
+          } else if (param.sourceNodeId) {
+            const nodeLabel = getNodeLabel(param.sourceNodeId)
+            const fieldPath = param.sourceFieldPath || '全部输出'
+
+            const nodeOutput = executionStore.getNodeOutput(param.sourceNodeId)
+            let actualValue: any = undefined
+            if (nodeOutput !== undefined) {
+              actualValue = param.sourceFieldPath ? getNestedValue(nodeOutput, param.sourceFieldPath) : nodeOutput
+            }
+
+            const outerKey = `请求体-${param.key}`
+            const innerKey = `${nodeLabel}的${fieldPath}属性`
+            inputData.push({ [outerKey]: { [innerKey]: actualValue } })
+          }
+        }
+      }
     }
 
     return inputData
@@ -571,13 +656,21 @@ export const executeHttpRequestNode: NodeExecutor = async context => {
 
   const url = resolveVariableReferences(rawUrl)
   const urlInputData = getUrlInputData()
+  const headersInputData = getHeadersInputData()
+  const bodyParamsInputData = getBodyParamsInputData()
+  const allInputData = [...urlInputData, ...headersInputData, ...bodyParamsInputData]
 
+  let parsedHeaders: Record<string, string> = {}
   try {
-    let parsedHeaders: Record<string, string> = {}
     try {
       parsedHeaders = JSON.parse(headers)
     } catch {
       parsedHeaders = {}
+    }
+
+    const resolvedHeaders: Record<string, string> = {}
+    for (const [key, value] of Object.entries(parsedHeaders)) {
+      resolvedHeaders[key] = resolveVariableReferences(value)
     }
 
     const controller = new AbortController()
@@ -587,13 +680,13 @@ export const executeHttpRequestNode: NodeExecutor = async context => {
       method,
       headers: {
         'Content-Type': 'application/json',
-        ...parsedHeaders
+        ...resolvedHeaders
       },
       signal: controller.signal
     }
 
-    if (['POST', 'PUT', 'PATCH'].includes(method) && body) {
-      fetchOptions.body = body
+    if (['POST', 'PUT', 'PATCH'].includes(method) && requestBody) {
+      fetchOptions.body = requestBody
     }
 
     const response = await fetch(url, fetchOptions)
@@ -632,7 +725,7 @@ export const executeHttpRequestNode: NodeExecutor = async context => {
       executionStatus,
       startTime: startTime.toISOString(),
       duration,
-      inputData: urlInputData.length > 0 ? urlInputData : context.inputData,
+      inputData: allInputData.length > 0 ? allInputData : context.inputData,
       outputData: result,
       inputType,
       outputType,
@@ -641,7 +734,8 @@ export const executeHttpRequestNode: NodeExecutor = async context => {
         url,
         resolvedFrom: rawUrl !== url ? rawUrl : undefined,
         headers: parsedHeaders,
-        body: ['POST', 'PUT', 'PATCH'].includes(method) ? body : undefined
+        body: requestBody || undefined,
+        bodyParams: bodyParams && Array.isArray(bodyParams) && bodyParams.length > 0 ? bodyParams : undefined
       },
       response: {
         status: response.status,
@@ -674,7 +768,7 @@ export const executeHttpRequestNode: NodeExecutor = async context => {
       executionStatus: 'error' as const,
       startTime: startTime.toISOString(),
       duration,
-      inputData: urlInputData.length > 0 ? urlInputData : context.inputData,
+      inputData: allInputData.length > 0 ? allInputData : context.inputData,
       outputData: { error: errorMessage },
       inputType,
       outputType: 'object',
@@ -682,18 +776,20 @@ export const executeHttpRequestNode: NodeExecutor = async context => {
         method,
         url,
         resolvedFrom: rawUrl !== url ? rawUrl : undefined,
-        headers: {},
-        body: ['POST', 'PUT', 'PATCH'].includes(method) ? body : undefined
+        headers: parsedHeaders,
+        body: requestBody || undefined,
+        bodyParams: bodyParams && Array.isArray(bodyParams) && bodyParams.length > 0 ? bodyParams : undefined
       },
-      error: errorMessage,
       traceId: context.traceId
     }
 
     logs.push({ level: 'error', message })
     logStore.execution('ERROR', message, details)
 
-    return createResult(false, { error: errorMessage }, logs, message)
+    return createResult(false, undefined, logs, errorMessage)
   }
+
+  return createResult(true, context.inputData, logs)
 }
 
 export const executeConditionNode: NodeExecutor = async context => {

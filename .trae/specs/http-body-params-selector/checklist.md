@@ -1,0 +1,22 @@
+# Checklist
+
+- [x] BodyParamMapping类型定义包含id、key、sourceNodeId、sourceFieldPath字段
+- [x] BodyParamsEditor组件正确渲染表格布局
+- [x] 表格包含Key和Value两列
+- [x] Key列支持手动输入参数名称
+- [x] Value列提供下拉选择上游节点属性功能
+- [x] 添加参数行功能正常工作
+- [x] 删除参数行功能正常工作
+- [x] 上游节点属性列表正确显示
+- [x] 选择上游节点属性后正确保存到配置
+- [x] 无上游节点时显示适当提示
+- [x] nodeConfigSchemas中http-request包含bodyParams字段
+- [x] NodeConfig.vue正确集成BodyParamsEditor组件
+- [x] 数据双向绑定正确工作
+- [x] HTTP请求执行器正确解析bodyParams配置
+- [x] 执行器从上游节点输出中获取参数值
+- [x] 执行器正确构建JSON请求体
+- [x] Key重复时显示警告
+- [x] 空Key或空Value时显示验证错误
+- [x] 保存时进行完整性验证
+- [x] 所有单元测试通过

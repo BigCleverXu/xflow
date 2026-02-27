@@ -17,6 +17,7 @@
   import ConditionRuleEditor from '@/components/ConditionRuleEditor.vue'
   import SwitchRuleEditor from '@/components/SwitchRuleEditor.vue'
   import HeadersEditor from '@/components/HeadersEditor.vue'
+  import BodyParamsEditor from '@/components/BodyParamsEditor.vue'
   import UrlFieldSelector from '@/components/UrlFieldSelector.vue'
   import { DATA_TYPE_OPTIONS } from '@/config/nodeConstants'
   import { getNodeUsageGuide } from '@/config/nodeUsageGuides'
@@ -281,7 +282,16 @@
 
             <!-- HTTP请求头编辑器 -->
             <div v-if="isHttpRequestNode" class="mt-4 pt-4 border-t border-gray-100">
-              <HeadersEditor v-model="nodeProperties.headers" />
+              <HeadersEditor v-model="nodeProperties.headers" :lf="lf" :node-id="node?.id" />
+            </div>
+
+            <!-- HTTP请求体参数编辑器 -->
+            <div v-if="isHttpRequestNode" class="mt-4 pt-4 border-t border-gray-100">
+              <BodyParamsEditor 
+                v-model="nodeProperties.bodyParams" 
+                :lf="lf" 
+                :node-id="node?.id" 
+              />
             </div>
           </div>
         </div>
