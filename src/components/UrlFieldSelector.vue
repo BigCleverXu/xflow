@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import type { OutputProperty } from '@/types/model/node'
 import { DataType } from '@/types/model/node'
 import { ChevronDown, ChevronRight, X, Link2, FileInput } from 'lucide-vue-next'
 import { computed, ref, toRef } from 'vue'

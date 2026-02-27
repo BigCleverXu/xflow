@@ -81,14 +81,14 @@ class BatchUpdater {
   }
 }
 
-export interface FlowExecutorOptions {
+interface FlowExecutorOptions {
   lf: Ref<LogicFlowInstance | null>
   nodeDelay?: number
   animationDuration?: number
   traceId?: string
 }
 
-export interface ExecutionNode {
+interface ExecutionNode {
   id: string
   type: string
   text?: string | { value: string }
@@ -97,7 +97,7 @@ export interface ExecutionNode {
   hasConnection: boolean
 }
 
-export interface ExecutionEdge {
+interface ExecutionEdge {
   id: string
   sourceNodeId: string
   targetNodeId: string
@@ -105,7 +105,7 @@ export interface ExecutionEdge {
   targetAnchorId?: string
 }
 
-export interface FlowExecutionResult {
+interface FlowExecutionResult {
   success: boolean
   executedNodes: string[]
   executionPath: ExecutionPath[]

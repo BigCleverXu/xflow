@@ -3,7 +3,7 @@ import { useDebounceFn } from '@vueuse/core'
 import { nodeRegistry } from '@/nodes'
 import { getNodeIcon, getNodeLabel, HIDDEN_NODE_TYPES, DEFAULT_NODE_PROPERTIES } from '@/config/nodeConstants'
 
-export interface NodeCategory {
+interface NodeCategory {
   id: string
   name: string
   color: string

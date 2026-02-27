@@ -3,14 +3,14 @@ import type { Component } from 'vue'
 
 export const PROTECTED_NODE_TYPES = ['start-node', 'end-node']
 
-export const NODE_ICON_MAP: Record<string, Component> = {
+const NODE_ICON_MAP: Record<string, Component> = {
   'http-request': ArrowUpFromLine,
   'condition-logic': HelpCircle,
   'switch-logic': HelpCircle,
   'delay-logic': HelpCircle
 }
 
-export const NODE_LABEL_MAP: Record<string, string> = {
+const NODE_LABEL_MAP: Record<string, string> = {
   'http-request': 'HTTP请求',
   'condition-logic': '条件判断',
   'switch-logic': '开关',
@@ -44,10 +44,6 @@ export function getNodeLabel(nodeType: string, description?: string): string {
     return description
   }
   return NODE_LABEL_MAP[nodeType] || nodeType
-}
-
-export function isProtectedNodeType(nodeType: string): boolean {
-  return PROTECTED_NODE_TYPES.includes(nodeType)
 }
 
 export function getProtectedNodeName(nodeType: string): string {

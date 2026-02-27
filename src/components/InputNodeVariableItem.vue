@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { InputVariable, OutputProperty } from '@/types/model/node';
+import type { InputVariable } from '@/types/model/node';
 import { DataType } from '@/types/model/node';
 import { ChevronDown, ChevronRight, Plus, X, Link, Unlink } from 'lucide-vue-next';
 import { computed, ref } from 'vue';

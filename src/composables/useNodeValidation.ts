@@ -12,7 +12,7 @@ export interface PreviousNode {
   outputProperties?: OutputProperty[]
 }
 
-export interface UseNodeValidationOptions {
+interface UseNodeValidationOptions {
   nodeName: Ref<string>
   nodeProperties: Ref<Record<string, any>>
   configSchema: Ref<ConfigField[]>

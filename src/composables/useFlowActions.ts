@@ -6,7 +6,7 @@ import { useFlowStore } from '@/stores/flow'
 import { toast } from 'vue-sonner'
 import { isProtectedNode, filterProtectedNodes, getProtectedNodeNames, createClearedFlowData } from '@/utils/flowUtils'
 
-export interface UseFlowActionsOptions {
+interface UseFlowActionsOptions {
   lfInstance: Ref<LogicFlow | null>
   containerRef: Ref<HTMLElement | null>
 }

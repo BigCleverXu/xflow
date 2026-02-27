@@ -1,5 +1,3 @@
-import { getDataTypeLabel as getTypeLabel } from '@/utils/typeUtils'
-
 export function getNodeText(node: any): string {
   if (!node) return '节点'
   const text = node.text
@@ -9,10 +7,6 @@ export function getNodeText(node: any): string {
     return text.value
   }
   return '节点'
-}
-
-export function getDataTypeLabel(type: string): string {
-  return getTypeLabel(type as any)
 }
 
 export function getEditorLanguage(fieldKey: string): string {

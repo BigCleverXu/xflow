@@ -582,6 +582,4 @@ export const createLogStorage = (config?: LogConfig): LogStorageAdapter => {
   return new HybridStorageAdapter(finalConfig)
 }
 
-export const defaultLogStorage = createLogStorage()
 
-export type { LogStorageAdapter as LogStorageAdapterType }

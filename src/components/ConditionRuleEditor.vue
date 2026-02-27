@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { ConditionRule } from '@/types/model/node';
-import { ConditionOperator, DataType, type TargetType, type LogicRelation } from '@/types/model/node';
+import { ConditionOperator, type TargetType, type LogicRelation } from '@/types/model/node';
 import { ChevronDown, ChevronRight, Plus, X, Link } from 'lucide-vue-next';
 import { computed, ref, toRef } from 'vue';
 import { cn } from '@/lib/utils';

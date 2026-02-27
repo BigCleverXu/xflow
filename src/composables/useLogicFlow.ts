@@ -11,7 +11,7 @@ import { toast } from 'vue-sonner'
 import { validateEdgeConnection, getNodeById, createDefaultFlowData, isProtectedNode } from '@/utils/flowUtils'
 import { getProtectedNodeName } from '@/config/nodeConstants'
 
-export interface UseLogicFlowOptions {
+interface UseLogicFlowOptions {
   containerRef: Ref<HTMLElement | null>
   onLfReady?: (lf: LogicFlow) => void
 }

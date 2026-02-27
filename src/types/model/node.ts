@@ -104,11 +104,6 @@ export interface SwitchConditionGroup {
   rules: SwitchRule[]
 }
 
-export interface SwitchRulesConfig {
-  rules: SwitchRuleItem[]
-  logic?: LogicRelation
-}
-
 export type SwitchRuleItem = SwitchRule | SwitchConditionGroup
 
 export function isSwitchRule(item: SwitchRuleItem): item is SwitchRule {
@@ -120,15 +115,6 @@ export function isSwitchConditionGroup(item: SwitchRuleItem): item is SwitchCond
 }
 
 export interface BodyParamMapping {
-  id: string
-  key: string
-  valueType: 'node' | 'fixed'
-  sourceNodeId?: string
-  sourceFieldPath?: string
-  fixedValue?: string
-}
-
-export interface HeaderParamMapping {
   id: string
   key: string
   valueType: 'node' | 'fixed'

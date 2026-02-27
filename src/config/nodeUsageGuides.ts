@@ -1,4 +1,4 @@
-export const nodeUsageGuides: Record<string, string> = {
+const nodeUsageGuides: Record<string, string> = {
   'start-node':
     '开始节点是流程的起点，用于定义流程的输入变量和初始数据。每个流程必须有且仅有一个开始节点。\n\n• 定义输入参数：配置流程所需的输入变量（如用户名、邮箱等）\n• 设置数据类型：为每个变量指定类型（字符串、数字、布尔值等）\n• 必填设置：标记哪些变量是必填的\n• 固定值：可为变量设置固定的默认值\n\n提示：开始节点不可删除，是整个流程的数据入口。',
 

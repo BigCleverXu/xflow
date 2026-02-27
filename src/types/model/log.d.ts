@@ -56,14 +56,3 @@ export interface LogStats {
   debug: number
   fatal: number
 }
-
-export interface ExecutionLogEntry extends LogEntry {
-  details: LogEntryDetails & {
-    nodeId: string
-    nodeType: string
-  }
-}
-
-export type ExecutionLogFilter = LogFilter & {
-  executionStatus?: 'started' | 'completed' | 'error' | 'skipped'
-}

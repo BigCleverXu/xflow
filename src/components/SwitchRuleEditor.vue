@@ -2,7 +2,7 @@
 import type { SwitchRuleItem, SwitchConditionGroup } from '@/types/model/node';
 import { SwitchOperator, type TargetType, type LogicRelation, isSwitchRule, isSwitchConditionGroup } from '@/types/model/node';
 import { ChevronDown, ChevronRight, Plus, X, Link, GripVertical, ArrowUp, ArrowDown, ChevronsUpDown } from 'lucide-vue-next';
-import { computed, ref, toRef, h, type VNode } from 'vue';
+import { computed, ref, toRef } from 'vue';
 import { cn } from '@/lib/utils';
 import Button from './ui/button/Button.vue';
 import Input from './ui/input/Input.vue';

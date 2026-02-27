@@ -6,9 +6,9 @@ export interface ConfigField {
   required?: boolean
 }
 
-export type NodeConfigSchema = ConfigField[]
+type NodeConfigSchema = ConfigField[]
 
-export const nodeConfigSchemas: Record<string, NodeConfigSchema> = {
+const nodeConfigSchemas: Record<string, NodeConfigSchema> = {
   'start-node': [],
   'end-node': [{ key: 'outputFormat', label: '输出格式', type: 'select', options: ['json', 'text'], required: false }],
   'http-request': [

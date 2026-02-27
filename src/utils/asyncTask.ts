@@ -7,7 +7,7 @@ export interface AsyncTaskOptions<T = any> {
   onComplete?: () => void
 }
 
-export interface AsyncTaskResult<T = any> {
+interface AsyncTaskResult<T = any> {
   success: boolean
   result?: T
   error?: Error

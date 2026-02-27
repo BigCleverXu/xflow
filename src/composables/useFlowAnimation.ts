@@ -10,15 +10,10 @@ export interface LogicFlowInstance {
   updateText(id: string, text: string): void
 }
 
-export interface FlowAnimationOptions {
+interface FlowAnimationOptions {
   lf: Ref<LogicFlowInstance | null>
   animationDuration?: number
   animationColor?: string
-}
-
-export interface EdgeAnimationState {
-  activeEdges: Set<string>
-  isAnimating: boolean
 }
 
 export function useFlowAnimation(options: FlowAnimationOptions) {

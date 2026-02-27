@@ -74,9 +74,3 @@ class LogConfigManager {
 }
 
 export const logConfigManager = new LogConfigManager()
-
-export const getLogConfig = (): LogConfig => logConfigManager.getConfig()
-
-export const setLogConfig = (config: Partial<LogConfig>): void => logConfigManager.setConfig(config)
-
-export const resetLogConfig = (): void => logConfigManager.resetConfig()

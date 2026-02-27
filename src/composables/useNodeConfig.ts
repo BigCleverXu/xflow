@@ -12,7 +12,7 @@ export interface PreviousNode {
   outputProperties?: OutputProperty[]
 }
 
-export interface UseNodeConfigOptions {
+interface UseNodeConfigOptions {
   node: Ref<any>
   lf: Ref<any>
 }
