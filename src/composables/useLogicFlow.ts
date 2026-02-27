@@ -85,7 +85,9 @@ export function useLogicFlow(options: UseLogicFlowOptions) {
           strokeWidth: 0
         }
       },
-      edgeEditable: false
+      edgeEditable: false,
+      nodeTextEdit: false,
+      edgeTextEdit: false
     })
 
     registerAllNodes(lf)
