@@ -6,7 +6,8 @@ const mockLogStore = {
   info: vi.fn(),
   error: vi.fn(),
   warning: vi.fn(),
-  debug: vi.fn()
+  debug: vi.fn(),
+  execution: vi.fn()
 }
 
 const mockExecutionStore = {
@@ -23,12 +24,20 @@ vi.mock('@/stores/execution', () => ({
   useExecutionStore: () => mockExecutionStore
 }))
 
+vi.mock('@/stores/flow', () => ({
+  useFlowStore: () => ({
+    getNodeById: vi.fn(),
+    getNodes: vi.fn().mockReturnValue([])
+  })
+}))
+
 describe('Condition Node Executor', () => {
   beforeAll(() => {
     mockLogStore.info.mockClear()
     mockLogStore.error.mockClear()
     mockLogStore.warning.mockClear()
     mockLogStore.debug.mockClear()
+    mockLogStore.execution.mockClear()
   })
 
   beforeEach(() => {
@@ -36,6 +45,7 @@ describe('Condition Node Executor', () => {
     mockLogStore.error.mockClear()
     mockLogStore.warning.mockClear()
     mockLogStore.debug.mockClear()
+    mockLogStore.execution.mockClear()
     mockExecutionStore.getNodeOutput.mockClear()
     mockExecutionStore.hasNodeOutput.mockClear()
     mockExecutionStore.setNodeOutput.mockClear()

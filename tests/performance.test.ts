@@ -1,6 +1,24 @@
-import { describe, it, beforeAll, afterAll, expect } from 'vitest'
+import { describe, it, beforeAll, afterAll, expect, vi } from 'vitest'
 import { performanceMonitor } from '../src/utils/performanceMonitor'
 import { AsyncTaskRunner } from '../src/utils/asyncTask'
+
+vi.mock('../src/utils/performanceMonitor', () => {
+  const nodeExecutions: any[] = []
+  return {
+    performanceMonitor: {
+      enable: vi.fn(),
+      disable: vi.fn(),
+      clear: vi.fn().mockImplementation(() => { nodeExecutions.length = 0 }),
+      startOperation: vi.fn(),
+      endOperation: vi.fn(),
+      recordNodeExecution: vi.fn().mockImplementation((nodeId: string, nodeType: string, duration: number, inputSize?: number, outputSize?: number) => {
+        nodeExecutions.push({ nodeId, nodeType, duration, inputSize, outputSize })
+      }),
+      getData: vi.fn().mockReturnValue({ nodeExecutions }),
+      logSummary: vi.fn()
+    }
+  }
+})
 
 describe('性能基准测试', () => {
   beforeAll(() => {

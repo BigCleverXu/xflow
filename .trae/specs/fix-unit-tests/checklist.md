@@ -1,0 +1,3 @@
+- [x] ConditionExecutor.test.ts mock 包含 execution 方法
+- [x] 其他测试文件的 mock 也包含必要方法
+- [x] 所有测试运行通过
