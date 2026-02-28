@@ -350,45 +350,6 @@ describe('useLogStore', () => {
     })
   })
 
-  describe('导出功能', () => {
-    it.skip('should export logs to JSON', async () => {
-      const store = useLogStore()
-      await store.clearLogs()
-      store.info('Info message')
-      store.error('Error message')
-      store.system('INFO', 'System log')
-      await waitForFlush(store)
-
-      const json = store.exportLogs('json')
-      const parsed = JSON.parse(json)
-      expect(Array.isArray(parsed)).toBe(true)
-      expect(parsed.length).toBe(store.logs.length)
-    })
-
-    it.skip('should export logs to CSV', async () => {
-      const store = useLogStore()
-      await store.clearLogs()
-      store.info('Info message')
-      store.error('Error message')
-      await waitForFlush(store)
-
-      const csv = store.exportLogs('csv')
-      const lines = csv.split('\n')
-      expect(lines[0]).toContain('id,timestamp,level,category,message')
-      expect(lines.length).toBe(store.logs.length + 1)
-    })
-
-    it.skip('should escape special characters in CSV', async () => {
-      const csvStore = useLogStore()
-      await csvStore.clearLogs()
-      csvStore.info('Message with "quotes" and, commas')
-      await waitForFlush(csvStore)
-
-      const csv = csvStore.exportLogs('csv')
-      expect(csv).toContain('"Message with ""quotes"" and, commas"')
-    })
-  })
-
   describe('辅助方法', () => {
     it('should format timestamp correctly', async () => {
       const store = useLogStore()

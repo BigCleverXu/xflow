@@ -733,7 +733,6 @@ export const executeHttpRequestNode: NodeExecutor = async context => {
       request: {
         method,
         url,
-        resolvedFrom: rawUrl !== url ? rawUrl : undefined,
         headers: resolvedHeaders,
         body: requestBody || undefined,
         bodyParams: bodyParams && Array.isArray(bodyParams) && bodyParams.length > 0 ? bodyParams : undefined
@@ -776,7 +775,6 @@ export const executeHttpRequestNode: NodeExecutor = async context => {
       request: {
         method,
         url,
-        resolvedFrom: rawUrl !== url ? rawUrl : undefined,
         headers: resolvedHeaders,
         body: requestBody || undefined,
         bodyParams: bodyParams && Array.isArray(bodyParams) && bodyParams.length > 0 ? bodyParams : undefined
