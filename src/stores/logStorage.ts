@@ -189,7 +189,7 @@ export class IndexedDBStorageAdapter implements LogStorageAdapter {
 
       request.onupgradeneeded = event => {
         const db = (event.target as IDBOpenDBRequest).result
-        if (!db.objectStoreNames.包含(this.storeName)) {
+        if (!db.objectStoreNames.contains(this.storeName)) {
           const store = db.createObjectStore(this.storeName, { keyPath: 'id' })
           store.createIndex('timestamp', 'timestamp', { unique: false })
           store.createIndex('level', 'level', { unique: false })

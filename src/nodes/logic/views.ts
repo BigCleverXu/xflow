@@ -59,6 +59,10 @@ export class ConditionLogicNodeView extends BaseNodeView {
     const sourceField = rule.sourceFieldPath || ''
     const source = sourceField ? `${sourceNodeName}.${sourceField}` : sourceNodeName
     const operator = rule.operator
+
+    if (operator === 'is_empty') return `${source} 为空`
+    if (operator === 'is_not_empty') return `${source} 不为空`
+
     const target = this.formatTargetValue(rule)
     return `${source} ${operator} ${target}`
   }
