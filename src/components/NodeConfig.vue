@@ -1,5 +1,5 @@
 <script setup lang="ts">
-  import { ref, toRef } from 'vue'
+  import { ref, toRef, computed } from 'vue'
   import { Button } from '@/components/ui/button'
   import { Input } from '@/components/ui/input'
   import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -65,10 +65,32 @@
     hasInputAnchor,
     hasOutputAnchor,
     isOutputObject,
-    saveConfig
+    saveConfig,
+    hasDuplicateInputVariables,
+    hasDuplicateOutputVariables,
+    hasDuplicateHeaders,
+    hasDuplicateHeaderParams,
+    hasDuplicateBodyParams
   } = useNodeConfig({
     node: nodeRef,
     lf: lfRef
+  })
+
+  const hasDuplicateVariables = computed(() => {
+    if (isStartNode.value) {
+      return hasDuplicateInputVariables.value
+    }
+    if (isEndNode.value) {
+      return hasDuplicateOutputVariables.value
+    }
+    return false
+  })
+
+  const hasDuplicateHttpParams = computed(() => {
+    if (isHttpRequestNode.value) {
+      return hasDuplicateHeaders.value || hasDuplicateHeaderParams.value || hasDuplicateBodyParams.value
+    }
+    return false
   })
 
   const { configError, typeWarning, validationErrors, validateConfig } = useNodeValidation({
@@ -216,11 +238,19 @@
           <!-- 输入变量编辑器 -->
           <div v-if="isStartNode" class="bg-white p-4 rounded-lg shadow-sm border border-gray-100 transition-all duration-200 hover:shadow-md">
             <InputVariablesEditor v-model="inputVariables" />
+            <div v-if="hasDuplicateVariables" class="mt-2 p-2 bg-red-50 border border-red-200 rounded-lg flex items-center gap-2">
+              <AlertTriangle class="h-4 w-4 text-red-600 flex-shrink-0" />
+              <span class="text-sm text-red-800">存在重复的变量名，请修正后再保存</span>
+            </div>
           </div>
 
           <!-- 输出变量编辑器（结束节点） -->
           <div v-if="isEndNode" class="bg-white p-4 rounded-lg shadow-sm border border-gray-100 transition-all duration-200 hover:shadow-md">
             <OutputVariablesEditor v-model="outputVariables" :lf="lf" :node-id="node?.id" />
+            <div v-if="hasDuplicateVariables" class="mt-2 p-2 bg-red-50 border border-red-200 rounded-lg flex items-center gap-2">
+              <AlertTriangle class="h-4 w-4 text-red-600 flex-shrink-0" />
+              <span class="text-sm text-red-800">存在重复的变量名，请修正后再保存</span>
+            </div>
           </div>
 
           <!-- 条件规则编辑器 -->
@@ -282,7 +312,11 @@
 
             <!-- HTTP请求头编辑器 -->
             <div v-if="isHttpRequestNode" class="mt-4 pt-4 border-t border-gray-100">
-              <HeadersEditor v-model="nodeProperties.headers" :lf="lf" :node-id="node?.id" />
+              <HeadersEditor v-model="nodeProperties.headerParams" :lf="lf" :node-id="node?.id" />
+              <div v-if="hasDuplicateHeaderParams" class="mt-2 p-2 bg-red-50 border border-red-200 rounded-lg flex items-center gap-2">
+                <AlertTriangle class="h-4 w-4 text-red-600 flex-shrink-0" />
+                <span class="text-sm text-red-800">存在重复的请求头键名，请修正后再保存</span>
+              </div>
             </div>
 
             <!-- HTTP请求体参数编辑器 -->
@@ -292,6 +326,10 @@
                 :lf="lf" 
                 :node-id="node?.id" 
               />
+              <div v-if="hasDuplicateBodyParams" class="mt-2 p-2 bg-red-50 border border-red-200 rounded-lg flex items-center gap-2">
+                <AlertTriangle class="h-4 w-4 text-red-600 flex-shrink-0" />
+                <span class="text-sm text-red-800">存在重复的参数键名，请修正后再保存</span>
+              </div>
             </div>
           </div>
         </div>
@@ -299,7 +337,7 @@
 
       <!-- 底部操作区域 -->
       <div class="flex gap-2 p-4 border-t border-gray-200 bg-white flex-shrink-0 shadow-sm">
-        <Button variant="default" size="sm" @click="handleSaveConfig" :disabled="isLoading || Object.keys(validationErrors).length > 0" :loading="isLoading" class="text-sm flex-1 transition-all duration-200 hover:shadow-md">
+        <Button variant="default" size="sm" @click="handleSaveConfig" :disabled="isLoading || Object.keys(validationErrors).length > 0 || hasDuplicateVariables || hasDuplicateHttpParams" :loading="isLoading" class="text-sm flex-1 transition-all duration-200 hover:shadow-md">
           {{ isLoading ? '保存中...' : '保存' }}
         </Button>
         <Button variant="outline" size="sm" @click="cancelConfig" :disabled="isLoading" class="text-sm flex-1 transition-all duration-200 hover:shadow-md"> 取消 </Button>

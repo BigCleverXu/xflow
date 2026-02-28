@@ -20,10 +20,12 @@
     variable: InputVariable
     depth?: number
     upstreamNodes: UpstreamNode[]
+    duplicateVariableIds?: Set<string>
   }
 
   const props = withDefaults(defineProps<Props>(), {
-    depth: 0
+    depth: 0,
+    duplicateVariableIds: () => new Set()
   })
 
   const emit = defineEmits<{
@@ -34,6 +36,7 @@
 
   const isObjectType = computed(() => props.variable.type === DataType.OBJECT)
   const hasChildren = computed(() => props.variable.children && props.variable.children.length > 0)
+  const isDuplicate = computed(() => props.duplicateVariableIds.has(props.variable.id))
 
   const isOpen = ref(false)
   const activePath = ref<string[]>([])
@@ -261,9 +264,12 @@
       </button>
       <div v-else class="w-4"></div>
 
-      <div class="flex items-center gap-1 shrink-0">
-        <Input :model-value="variable.name" placeholder="变量名称" maxlength="20" class="h-7 text-xs w-28" @input="updateName" />
-        <span class="text-xs text-gray-400 w-8">{{ variable.name?.length || 0 }}/20</span>
+      <div class="flex flex-col gap-0.5 shrink-0">
+        <div class="flex items-center gap-1">
+          <Input :model-value="variable.name" placeholder="变量名称" maxlength="20" :class="cn('h-7 text-xs w-28', isDuplicate && 'ring-1 ring-red-300 border-red-300')" @input="updateName" />
+          <span class="text-xs text-gray-400 w-8">{{ variable.name?.length || 0 }}/20</span>
+        </div>
+        <span v-if="isDuplicate" class="text-xs text-red-500">变量名已存在</span>
       </div>
 
       <Select :model-value="variable.type" @update:model-value="updateType">
@@ -345,7 +351,7 @@
     </div>
 
     <template v-if="isObjectType && hasChildren && isExpanded">
-      <OutputVariableItem v-for="(child, index) in variable.children" :key="child.id" :variable="child" :depth="depth + 1" :upstream-nodes="upstreamNodes" @update="updatedChild => updateChild(index, updatedChild)" @delete="deleteChild(index)" />
+      <OutputVariableItem v-for="(child, index) in variable.children" :key="child.id" :variable="child" :depth="depth + 1" :upstream-nodes="upstreamNodes" :duplicate-variable-ids="duplicateVariableIds" @update="updatedChild => updateChild(index, updatedChild)" @delete="deleteChild(index)" />
     </template>
   </div>
 </template>

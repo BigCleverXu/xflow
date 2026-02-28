@@ -58,6 +58,31 @@ const getNestedValue = (obj: any, path: string): any => {
   return result
 }
 
+const convertToType = (value: any, targetType: 'boolean' | 'number' | 'string'): any => {
+  if (value === undefined || value === null) return value
+
+  switch (targetType) {
+    case 'boolean':
+      if (typeof value === 'boolean') return value
+      if (typeof value === 'string') {
+        if (value === 'true') return true
+        if (value === 'false') return false
+      }
+      return value
+    case 'number':
+      if (typeof value === 'number') return value
+      if (typeof value === 'string') {
+        const num = Number(value)
+        if (!isNaN(num)) return num
+      }
+      return value
+    case 'string':
+      return String(value)
+    default:
+      return value
+  }
+}
+
 const compareValues = (sourceValue: any, targetValue: any, operator: ConditionOperator): boolean => {
   const sourceNum = Number(sourceValue)
   const targetNum = Number(targetValue)
@@ -68,9 +93,9 @@ const compareValues = (sourceValue: any, targetValue: any, operator: ConditionOp
     case ConditionOperator.LT:
       return sourceNum < targetNum
     case ConditionOperator.EQ:
-      return sourceValue == targetValue
+      return sourceValue === targetValue
     case ConditionOperator.NE:
-      return sourceValue != targetValue
+      return sourceValue !== targetValue
     case ConditionOperator.GTE:
       return sourceNum >= targetNum
     case ConditionOperator.LTE:
@@ -86,9 +111,9 @@ const compareWithOperator = (sourceValue: any, targetValue: any, operator: Switc
 
   switch (operator) {
     case SwitchOperator.EQ:
-      return { result: sourceValue == targetValue }
+      return { result: sourceValue === targetValue }
     case SwitchOperator.NE:
-      return { result: sourceValue != targetValue }
+      return { result: sourceValue !== targetValue }
     case SwitchOperator.GT:
       return { result: !isNaN(sourceNum) && !isNaN(targetNum) && sourceNum > targetNum }
     case SwitchOperator.LT:
@@ -163,8 +188,11 @@ const evaluateConditionRule = (rule: ConditionRule, executionStore: ReturnType<t
 
   if (rule.targetType === 'fixed') {
     targetValue = rule.fixedValue
-    if (typeof targetValue === 'string' && !isNaN(Number(targetValue))) {
-      targetValue = Number(targetValue)
+    if (sourceValue !== undefined && sourceValue !== null && targetValue !== undefined) {
+      const sourceType = typeof sourceValue
+      if (sourceType === 'boolean' || sourceType === 'number' || sourceType === 'string') {
+        targetValue = convertToType(targetValue, sourceType)
+      }
     }
   } else if (rule.targetNodeId) {
     const nodeOutput = executionStore.getNodeOutput(rule.targetNodeId)
@@ -307,6 +335,12 @@ const evaluateSwitchRule = (rule: SwitchRule, executionStore: ReturnType<typeof 
   let targetValue: any
   if (rule.targetType === 'fixed') {
     targetValue = rule.fixedValue
+    if (sourceValue !== undefined && sourceValue !== null && targetValue !== undefined) {
+      const sourceType = typeof sourceValue
+      if (sourceType === 'boolean' || sourceType === 'number' || sourceType === 'string') {
+        targetValue = convertToType(targetValue, sourceType)
+      }
+    }
   } else if (rule.targetNodeId) {
     const nodeOutput = executionStore.getNodeOutput(rule.targetNodeId)
     if (nodeOutput === undefined) {
@@ -506,7 +540,7 @@ export const executeHttpRequestNode: NodeExecutor = async context => {
   const logStore = getLogStore()
   const executionStore = getExecutionStore()
   const flowStore = getFlowStore()
-  const { method = 'GET', url: rawUrl = 'http://localhost:1880/api', headers = '{}', timeout = 5000, bodyParams } = context.properties
+  const { method = 'GET', url: rawUrl = 'http://localhost:1880/api', headers = '{}', timeout = 5000, bodyParams, headerParams } = context.properties
   const startTime = new Date()
 
   let requestBody = ''
@@ -596,6 +630,30 @@ export const executeHttpRequestNode: NodeExecutor = async context => {
       }
     } catch {}
 
+    if (headerParams && Array.isArray(headerParams)) {
+      for (const param of headerParams) {
+        if (param.key) {
+          if (param.valueType === 'fixed') {
+            const outerKey = `请求头-${param.key}`
+            inputData.push({ [outerKey]: { 固定值: param.fixedValue || '' } })
+          } else if (param.sourceNodeId) {
+            const nodeLabel = getNodeLabel(param.sourceNodeId)
+            const fieldPath = param.sourceFieldPath || '全部输出'
+
+            const nodeOutput = executionStore.getNodeOutput(param.sourceNodeId)
+            let actualValue: any = undefined
+            if (nodeOutput !== undefined) {
+              actualValue = param.sourceFieldPath ? getNestedValue(nodeOutput, param.sourceFieldPath) : nodeOutput
+            }
+
+            const outerKey = `请求头-${param.key}`
+            const innerKey = `${nodeLabel}的${fieldPath}属性`
+            inputData.push({ [outerKey]: { [innerKey]: actualValue } })
+          }
+        }
+      }
+    }
+
     return inputData
   }
 
@@ -672,6 +730,21 @@ export const executeHttpRequestNode: NodeExecutor = async context => {
     resolvedHeaders = {}
     for (const [key, value] of Object.entries(parsedHeaders)) {
       resolvedHeaders[key] = resolveVariableReferences(value)
+    }
+
+    if (headerParams && Array.isArray(headerParams) && headerParams.length > 0) {
+      for (const param of headerParams) {
+        if (param.key) {
+          if (param.valueType === 'fixed') {
+            resolvedHeaders[param.key] = param.fixedValue || ''
+          } else if (param.sourceNodeId) {
+            const nodeOutput = executionStore.getNodeOutput(param.sourceNodeId)
+            if (nodeOutput !== undefined) {
+              resolvedHeaders[param.key] = param.sourceFieldPath ? getNestedValue(nodeOutput, param.sourceFieldPath) : nodeOutput
+            }
+          }
+        }
+      }
     }
 
     const controller = new AbortController()

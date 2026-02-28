@@ -63,6 +63,7 @@ export interface ConditionRule {
   id: string
   sourceNodeId?: string
   sourceFieldPath?: string
+  sourceDataType?: DataType
   operator: ConditionOperator
   targetType: TargetType
   targetNodeId?: string
@@ -90,6 +91,7 @@ export interface SwitchRule {
   label: string
   sourceNodeId?: string
   sourceFieldPath?: string
+  sourceDataType?: DataType
   operator: SwitchOperator
   targetType: TargetType
   targetNodeId?: string

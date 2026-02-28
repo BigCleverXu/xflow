@@ -1,6 +1,6 @@
 <script setup lang="ts">
   import type { ConditionRule } from '@/types/model/node'
-  import { ConditionOperator, type LogicRelation } from '@/types/model/node'
+  import { ConditionOperator, DataType, type LogicRelation } from '@/types/model/node'
   import { ChevronDown, ChevronRight, Plus, X, Link } from 'lucide-vue-next'
   import { computed, ref, toRef } from 'vue'
   import { cn } from '@/lib/utils'
@@ -20,7 +20,8 @@
     valueType: 'node' | 'fixed'
     sourceNodeId?: string
     sourceFieldPath?: string
-    fixedValue?: string
+    fixedValue?: any
+    sourceDataType?: DataType
   }
 
   interface Props {
@@ -123,7 +124,8 @@
     valueType: rule.targetType || 'fixed',
     sourceNodeId: rule.targetNodeId,
     sourceFieldPath: rule.targetFieldPath,
-    fixedValue: rule.fixedValue ?? ''
+    fixedValue: rule.fixedValue,
+    sourceDataType: rule.sourceDataType
   })
 
   const convertValueSourceToRule = (rule: ConditionRule, valueSource: ValueSource): ConditionRule => ({
@@ -170,7 +172,8 @@
       updateRule(ruleIndex, {
         ...rule,
         sourceNodeId: nodeId,
-        sourceFieldPath: fieldPath || undefined
+        sourceFieldPath: fieldPath || undefined,
+        sourceDataType: option.dataType
       })
 
       sourcePopoverOpen.value[ruleId] = false

@@ -1,7 +1,7 @@
 import { ref, computed, watch, type Ref } from 'vue'
 import { toast } from 'vue-sonner'
 import { getNodeConfigSchema } from '@/config/nodeConfigSchemas'
-import { DataType, type InputVariable, type OutputProperty, type ConditionRule, type SwitchRuleItem, type LogicRelation } from '@/types/model/node'
+import { DataType, type InputVariable, type OutputProperty, type ConditionRule, type SwitchRuleItem, type LogicRelation, type BodyParamMapping } from '@/types/model/node'
 import { getNodeText } from '@/utils/nodeUtils'
 
 export interface PreviousNode {
@@ -15,6 +15,63 @@ export interface PreviousNode {
 interface UseNodeConfigOptions {
   node: Ref<any>
   lf: Ref<any>
+}
+
+function findDuplicateVariableIds(variables: InputVariable[]): string[] {
+  const duplicateIds: string[] = []
+  const nameMap = new Map<string, string[]>()
+
+  function collectNames(vars: InputVariable[], parentPath: string = '') {
+    for (const variable of vars) {
+      if (!variable.name || variable.name.trim() === '') continue
+
+      const fullName = parentPath ? `${parentPath}.${variable.name}` : variable.name
+      if (!nameMap.has(variable.name)) {
+        nameMap.set(variable.name, [])
+      }
+      nameMap.get(variable.name)!.push(variable.id)
+      if (variable.children && variable.children.length > 0) {
+        collectNames(variable.children, fullName)
+      }
+    }
+  }
+
+  collectNames(variables)
+
+  for (const [, ids] of nameMap) {
+    if (ids.length > 1) {
+      duplicateIds.push(...ids)
+    }
+  }
+
+  return duplicateIds
+}
+
+function findDuplicateKeys(items: { key: string }[]): boolean {
+  const keySet = new Set<string>()
+  for (const item of items) {
+    if (!item.key || item.key.trim() === '') continue
+    if (keySet.has(item.key)) {
+      return true
+    }
+    keySet.add(item.key)
+  }
+  return false
+}
+
+function parseHeadersToJson(headersStr: string): { key: string }[] {
+  if (!headersStr || headersStr.trim() === '' || headersStr === '{}') {
+    return []
+  }
+  try {
+    const parsed = JSON.parse(headersStr)
+    if (typeof parsed !== 'object' || parsed === null) {
+      return []
+    }
+    return Object.keys(parsed).map(key => ({ key }))
+  } catch {
+    return []
+  }
 }
 
 export function useNodeConfig(options: UseNodeConfigOptions) {
@@ -178,6 +235,30 @@ export function useNodeConfig(options: UseNodeConfigOptions) {
     }
   }
 
+  const hasDuplicateInputVariables = computed(() => {
+    return findDuplicateVariableIds(inputVariables.value).length > 0
+  })
+
+  const hasDuplicateOutputVariables = computed(() => {
+    return findDuplicateVariableIds(outputVariables.value).length > 0
+  })
+
+  const hasDuplicateHeaders = computed(() => {
+    const headersStr = nodeProperties.value.headers
+    const headers = parseHeadersToJson(headersStr)
+    return findDuplicateKeys(headers)
+  })
+
+  const hasDuplicateHeaderParams = computed(() => {
+    const params = nodeProperties.value.headerParams || []
+    return findDuplicateKeys(params)
+  })
+
+  const hasDuplicateBodyParams = computed(() => {
+    const params = nodeProperties.value.bodyParams || []
+    return findDuplicateKeys(params)
+  })
+
   watch(node, initializeFromNode, { deep: true, immediate: true })
 
   return {
@@ -207,6 +288,11 @@ export function useNodeConfig(options: UseNodeConfigOptions) {
     isOutputObject,
     initializeFromNode,
     saveConfig,
-    getPreviousNodes
+    getPreviousNodes,
+    hasDuplicateInputVariables,
+    hasDuplicateOutputVariables,
+    hasDuplicateHeaders,
+    hasDuplicateHeaderParams,
+    hasDuplicateBodyParams
   }
 }

@@ -6,13 +6,19 @@
   import { computed, ref, toRef } from 'vue'
   import { cn } from '@/lib/utils'
   import Input from './ui/input/Input.vue'
+  import Select from './ui/select/Select.vue'
+  import SelectContent from './ui/select/SelectContent.vue'
+  import SelectItem from './ui/select/SelectItem.vue'
+  import SelectTrigger from './ui/select/SelectTrigger.vue'
+  import SelectValue from './ui/select/SelectValue.vue'
   import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 
   export interface ValueSource {
     valueType: 'node' | 'fixed'
     sourceNodeId?: string
     sourceFieldPath?: string
-    fixedValue?: string
+    fixedValue?: any
+    sourceDataType?: DataType
   }
 
   interface Props {
@@ -64,7 +70,10 @@
 
   const displayText = computed((): string => {
     if (props.modelValue.valueType === 'fixed') {
-      return props.modelValue.fixedValue || props.placeholder
+      if (props.modelValue.sourceDataType === DataType.BOOLEAN) {
+        return props.modelValue.fixedValue !== undefined ? String(props.modelValue.fixedValue) : props.placeholder
+      }
+      return props.modelValue.fixedValue !== undefined ? String(props.modelValue.fixedValue) : props.placeholder
     }
     if (props.modelValue.sourceNodeId) {
       const node = upstreamNodes.value.find(n => n.id === props.modelValue.sourceNodeId)
@@ -80,9 +89,25 @@
 
   const hasValue = computed((): boolean => {
     if (props.modelValue.valueType === 'fixed') {
-      return !!props.modelValue.fixedValue
+      return props.modelValue.fixedValue !== undefined && props.modelValue.fixedValue !== ''
     }
     return !!props.modelValue.sourceNodeId
+  })
+
+  const isBooleanType = computed((): boolean => {
+    return props.modelValue.sourceDataType === DataType.BOOLEAN
+  })
+
+  const isNumberType = computed((): boolean => {
+    return props.modelValue.sourceDataType === DataType.NUMBER
+  })
+
+  const shouldShowBooleanSelect = computed((): boolean => {
+    return props.modelValue.valueType === 'fixed' && isBooleanType.value
+  })
+
+  const shouldShowNumberInput = computed((): boolean => {
+    return props.modelValue.valueType === 'fixed' && isNumberType.value
   })
 
   const toggleValueType = () => {
@@ -91,7 +116,8 @@
       valueType: newType,
       sourceNodeId: newType === 'fixed' ? undefined : undefined,
       sourceFieldPath: undefined,
-      fixedValue: newType === 'node' ? undefined : ''
+      fixedValue: newType === 'node' ? undefined : '',
+      sourceDataType: props.modelValue.sourceDataType
     })
   }
 
@@ -102,12 +128,37 @@
     })
   }
 
+  const updateBooleanValue = (value: unknown) => {
+    const strValue = String(value ?? '')
+    if (strValue === '' || strValue === '__none__') {
+      emit('update:modelValue', {
+        ...props.modelValue,
+        fixedValue: undefined
+      })
+      return
+    }
+    const boolValue = strValue === 'true'
+    emit('update:modelValue', {
+      ...props.modelValue,
+      fixedValue: boolValue
+    })
+  }
+
+  const updateNumberValue = (value: string) => {
+    const numValue = value === '' ? undefined : Number(value)
+    emit('update:modelValue', {
+      ...props.modelValue,
+      fixedValue: numValue
+    })
+  }
+
   const clearValueSource = () => {
     emit('update:modelValue', {
       valueType: 'node',
       sourceNodeId: undefined,
       sourceFieldPath: undefined,
-      fixedValue: undefined
+      fixedValue: undefined,
+      sourceDataType: props.modelValue.sourceDataType
     })
   }
 
@@ -131,7 +182,8 @@
       valueType: 'node',
       sourceNodeId: nodeId,
       sourceFieldPath: fieldPath,
-      fixedValue: undefined
+      fixedValue: undefined,
+      sourceDataType: props.modelValue.sourceDataType
     })
 
     openPopover.value = false
@@ -189,7 +241,40 @@
       <Link v-else class="w-3.5 h-3.5" />
     </button>
 
-    <Input v-if="modelValue.valueType === 'fixed'" :model-value="modelValue.fixedValue" placeholder="输入固定值" :disabled="disabled" class="h-8 text-sm flex-1" @input="(e: Event) => updateFixedValue((e.target as HTMLInputElement).value)" />
+    <Select
+      v-if="shouldShowBooleanSelect"
+      :model-value="modelValue.fixedValue !== undefined ? String(modelValue.fixedValue) : '__none__'"
+      :disabled="disabled"
+      @update:model-value="updateBooleanValue"
+    >
+      <SelectTrigger class="h-8 text-sm flex-1">
+        <SelectValue placeholder="请选择布尔值" />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value="__none__">请选择</SelectItem>
+        <SelectItem value="true">true</SelectItem>
+        <SelectItem value="false">false</SelectItem>
+      </SelectContent>
+    </Select>
+
+    <Input
+      v-else-if="shouldShowNumberInput"
+      type="number"
+      :model-value="modelValue.fixedValue !== undefined ? String(modelValue.fixedValue) : ''"
+      placeholder="输入数值"
+      :disabled="disabled"
+      class="h-8 text-sm flex-1"
+      @input="(e: Event) => updateNumberValue((e.target as HTMLInputElement).value)"
+    />
+
+    <Input
+      v-else-if="modelValue.valueType === 'fixed'"
+      :model-value="modelValue.fixedValue !== undefined ? String(modelValue.fixedValue) : ''"
+      placeholder="输入固定值"
+      :disabled="disabled"
+      class="h-8 text-sm flex-1"
+      @input="(e: Event) => updateFixedValue((e.target as HTMLInputElement).value)"
+    />
 
     <Popover v-else :open="openPopover" @update:open="handlePopoverOpen">
       <PopoverTrigger as-child>

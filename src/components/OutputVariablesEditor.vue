@@ -68,6 +68,35 @@ const addChildToVariable = (index: number) => {
   variable.children.push(newChild);
   localModelValue.value = newList;
 };
+
+const duplicateVariableIds = computed(() => {
+  const duplicateIds = new Set<string>();
+
+  const checkDuplicates = (variables: InputVariable[]) => {
+    const nameMap = new Map<string, string[]>();
+
+    for (const variable of variables) {
+      if (!variable.name || variable.name.trim() === '') continue;
+
+      const existingIds = nameMap.get(variable.name) || [];
+      existingIds.push(variable.id);
+      nameMap.set(variable.name, existingIds);
+
+      if (variable.children && variable.children.length > 0) {
+        checkDuplicates(variable.children);
+      }
+    }
+
+    for (const [, ids] of nameMap) {
+      if (ids.length > 1) {
+        ids.forEach(id => duplicateIds.add(id));
+      }
+    }
+  };
+
+  checkDuplicates(props.modelValue);
+  return duplicateIds;
+});
 </script>
 
 <template>
@@ -99,6 +128,7 @@ const addChildToVariable = (index: number) => {
         :variable="element"
         :depth="0"
         :upstream-nodes="upstreamNodes"
+        :duplicate-variable-ids="duplicateVariableIds"
         @update="(updated) => updateVariable(index, updated)"
         @delete="deleteVariable(index)"
         @add-child="addChildToVariable(index)"

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import type { InputVariable } from '@/types/model/node';
 import { DataType } from '@/types/model/node';
 import { FileInput, Plus } from 'lucide-vue-next';
@@ -77,6 +77,43 @@ const addChildToVariable = (index: number) => {
   variable.children.push(newChild);
   localModelValue.value = newList;
 };
+
+const findDuplicatesInLevel = (variables: InputVariable[]): string[] => {
+  const nameCount = new Map<string, string[]>();
+  
+  variables.forEach((v) => {
+    if (v.name && v.name.trim()) {
+      const existing = nameCount.get(v.name) || [];
+      existing.push(v.id);
+      nameCount.set(v.name, existing);
+    }
+  });
+  
+  const duplicateIds: string[] = [];
+  nameCount.forEach((ids) => {
+    if (ids.length > 1) {
+      duplicateIds.push(...ids);
+    }
+  });
+  
+  return duplicateIds;
+};
+
+const findAllDuplicates = (variables: InputVariable[]): string[] => {
+  const allDuplicates = findDuplicatesInLevel(variables);
+  
+  variables.forEach((v) => {
+    if (v.children && v.children.length > 0) {
+      allDuplicates.push(...findAllDuplicates(v.children));
+    }
+  });
+  
+  return allDuplicates;
+};
+
+const duplicateVariableIds = computed(() => {
+  return new Set<string>(findAllDuplicates(localModelValue.value));
+});
 </script>
 
 <template>
@@ -107,6 +144,7 @@ const addChildToVariable = (index: number) => {
         :key="element.id"
         :variable="element"
         :depth="0"
+        :duplicate-variable-ids="duplicateVariableIds"
         @update="(updated) => updateVariable(index, updated)"
         @delete="deleteVariable(index)"
         @add-child="addChildToVariable(index)"

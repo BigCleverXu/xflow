@@ -1,6 +1,6 @@
 <script setup lang="ts">
   import type { SwitchRuleItem, SwitchConditionGroup } from '@/types/model/node'
-  import { SwitchOperator, type LogicRelation, isSwitchRule, isSwitchConditionGroup } from '@/types/model/node'
+  import { SwitchOperator, DataType, type LogicRelation, isSwitchRule, isSwitchConditionGroup } from '@/types/model/node'
   import { ChevronDown, ChevronRight, Plus, X, Link, GripVertical, ArrowUp, ArrowDown } from 'lucide-vue-next'
   import { computed, ref, toRef } from 'vue'
   import { cn } from '@/lib/utils'
@@ -22,14 +22,16 @@
     valueType: 'node' | 'fixed'
     sourceNodeId?: string
     sourceFieldPath?: string
-    fixedValue?: string
+    fixedValue?: any
+    sourceDataType?: DataType
   }
 
   const switchRuleToValueSource = (rule: SwitchRule): ValueSource => ({
     valueType: rule.targetType || 'fixed',
     sourceNodeId: rule.targetNodeId,
     sourceFieldPath: rule.targetFieldPath,
-    fixedValue: rule.fixedValue !== undefined ? String(rule.fixedValue) : undefined
+    fixedValue: rule.fixedValue,
+    sourceDataType: rule.sourceDataType
   })
 
   const valueSourceToSwitchRule = (rule: SwitchRule, valueSource: ValueSource): SwitchRule => ({
@@ -174,7 +176,8 @@
       updateRule(ruleIndex, {
         ...rule,
         sourceNodeId: nodeId,
-        sourceFieldPath: fieldPath || undefined
+        sourceFieldPath: fieldPath || undefined,
+        sourceDataType: option.dataType
       })
 
       sourcePopoverOpen.value[ruleId] = false
@@ -334,7 +337,8 @@
       updateRuleInGroup(group, ruleId, {
         ...rule,
         sourceNodeId: nodeId,
-        sourceFieldPath: fieldPath || undefined
+        sourceFieldPath: fieldPath || undefined,
+        sourceDataType: option.dataType
       })
 
       sourcePopoverOpen.value[ruleId] = false
@@ -366,7 +370,7 @@
 
     <div v-if="hasMultipleRules" class="flex items-center gap-2 mb-3 px-1">
       <span class="text-xs text-muted-foreground">顶层规则关系：</span>
-      <Select :model-value="rulesLogic" @update:model-value="(value) => rulesLogic = value as LogicRelation">
+      <Select :model-value="rulesLogic" @update:model-value="value => (rulesLogic = value as LogicRelation)">
         <SelectTrigger class="w-20 h-6 text-xs">
           <SelectValue />
         </SelectTrigger>
@@ -385,7 +389,6 @@
             <div class="flex items-center gap-2">
               <GripVertical class="w-4 h-4 text-muted-foreground cursor-grab" />
               <Input :model-value="item.label" class="w-24 h-6 text-xs" @update:model-value="value => updateRule(index, { ...item, label: String(value) })" />
-              <span class="text-xs text-muted-foreground">端口 {{ index + 1 }}</span>
             </div>
             <div class="flex items-center gap-1">
               <Button variant="ghost" size="icon-sm" class="shrink-0 text-muted-foreground hover:text-foreground" :disabled="index === 0" @click="moveRuleUp(index)">
@@ -402,7 +405,15 @@
 
           <div class="space-y-3">
             <div class="grid grid-cols-[1fr,auto,1fr] gap-2 items-center">
-              <Popover :open="sourcePopoverOpen[item.id]" @update:open="(v: boolean) => { sourcePopoverOpen[item.id] = v; if (!v) sourceActivePath[item.id] = []; }">
+              <Popover
+                :open="sourcePopoverOpen[item.id]"
+                @update:open="
+                  (v: boolean) => {
+                    sourcePopoverOpen[item.id] = v
+                    if (!v) sourceActivePath[item.id] = []
+                  }
+                "
+              >
                 <PopoverTrigger as-child>
                   <button
                     type="button"
@@ -445,7 +456,7 @@
                 </PopoverContent>
               </Popover>
 
-              <Select :model-value="item.operator" @update:model-value="(value) => updateRule(index, { ...item, operator: value as SwitchOperator })">
+              <Select :model-value="item.operator" @update:model-value="value => updateRule(index, { ...item, operator: value as SwitchOperator })">
                 <SelectTrigger class="w-32 h-8 text-xs">
                   <SelectValue placeholder="运算符" />
                 </SelectTrigger>
@@ -474,7 +485,7 @@
                 <ChevronDown v-else class="w-4 h-4" />
               </Button>
               <Input :model-value="item.label || ''" placeholder="条件组名称" class="w-24 h-6 text-xs" @update:model-value="value => updateGroupLabel(item, String(value))" />
-              <Select :model-value="item.logic" @update:model-value="(value) => updateGroupLogic(item, value as LogicRelation)">
+              <Select :model-value="item.logic" @update:model-value="value => updateGroupLogic(item, value as LogicRelation)">
                 <SelectTrigger class="w-20 h-6 text-xs">
                   <SelectValue />
                 </SelectTrigger>
@@ -511,7 +522,15 @@
                 </div>
 
                 <div class="grid grid-cols-[1fr,auto,1fr] gap-2 items-center">
-                  <Popover :open="sourcePopoverOpen[rule.id]" @update:open="(v: boolean) => { sourcePopoverOpen[rule.id] = v; if (!v) sourceActivePath[rule.id] = []; }">
+                  <Popover
+                    :open="sourcePopoverOpen[rule.id]"
+                    @update:open="
+                      (v: boolean) => {
+                        sourcePopoverOpen[rule.id] = v
+                        if (!v) sourceActivePath[rule.id] = []
+                      }
+                    "
+                  >
                     <PopoverTrigger as-child>
                       <button
                         type="button"
@@ -554,7 +573,7 @@
                     </PopoverContent>
                   </Popover>
 
-                  <Select :model-value="rule.operator" @update:model-value="(value) => updateRuleInGroup(item, rule.id, { ...rule, operator: value as SwitchOperator })">
+                  <Select :model-value="rule.operator" @update:model-value="value => updateRuleInGroup(item, rule.id, { ...rule, operator: value as SwitchOperator })">
                     <SelectTrigger class="w-28 h-6 text-xs">
                       <SelectValue placeholder="运算符" />
                     </SelectTrigger>

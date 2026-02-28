@@ -76,7 +76,7 @@
   ]
 
   interface Props {
-    modelValue: string
+    modelValue: string | HttpHeader[]
     lf?: any
     nodeId?: string
   }
@@ -84,7 +84,7 @@
   const props = defineProps<Props>()
 
   const emit = defineEmits<{
-    (e: 'update:modelValue', value: string): void
+    (e: 'update:modelValue', value: string | HttpHeader[]): void
   }>()
 
   const lfRef = toRef(props, 'lf')
@@ -172,11 +172,11 @@
   watch(
     () => props.modelValue,
     newValue => {
-      const parsed = parseHeaders(newValue)
+      const inputArray = Array.isArray(newValue) ? newValue : parseHeaders(newValue || '{}')
       const currentJson = headersToJson(headers.value)
-      const newJson = headersToJson(parsed)
+      const newJson = headersToJson(inputArray)
       if (currentJson !== newJson) {
-        headers.value = parsed
+        headers.value = inputArray
       }
     },
     { immediate: true }
@@ -185,8 +185,7 @@
   watch(
     headers,
     newHeaders => {
-      const json = headersToJson(newHeaders)
-      emit('update:modelValue', json)
+      emit('update:modelValue', newHeaders)
     },
     { deep: true }
   )
@@ -300,7 +299,7 @@
                 :class="{ 'ring-red-200 ring-1': isDuplicateKey(header.id, header.key) }"
                 @input="(e: Event) => updateHeaderKey(header.id, (e.target as HTMLInputElement).value)"
               />
-              <div v-if="isDuplicateKey(header.id, header.key)" class="text-xs text-orange-500">键名重复</div>
+              <div v-if="isDuplicateKey(header.id, header.key)" class="text-xs text-red-500">键名重复</div>
             </div>
           </TableCell>
           <TableCell>
