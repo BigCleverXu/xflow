@@ -47,13 +47,26 @@
   })
 
   const operatorOptions = [
-    { value: ConditionOperator.GT, label: '大于 (>)' },
-    { value: ConditionOperator.LT, label: '小于 (<)' },
-    { value: ConditionOperator.EQ, label: '等于 (==)' },
-    { value: ConditionOperator.NE, label: '不等于 (!=)' },
-    { value: ConditionOperator.GTE, label: '大于等于 (>=)' },
-    { value: ConditionOperator.LTE, label: '小于等于 (<=)' }
+    { value: ConditionOperator.GT, label: '大于' },
+    { value: ConditionOperator.LT, label: '小于' },
+    { value: ConditionOperator.EQ, label: '等于' },
+    { value: ConditionOperator.NE, label: '不等于' },
+    { value: ConditionOperator.GTE, label: '大于等于' },
+    { value: ConditionOperator.LTE, label: '小于等于' },
+    { value: ConditionOperator.CONTAINS, label: '包含' },
+    { value: ConditionOperator.NOT_CONTAINS, label: '不包含' },
+    { value: ConditionOperator.IS_EMPTY, label: '为空' },
+    { value: ConditionOperator.IS_NOT_EMPTY, label: '不为空' }
   ]
+
+  const getFilteredOperatorOptions = (sourceDataType?: DataType) => {
+    if (sourceDataType === DataType.BOOLEAN) {
+      return operatorOptions.filter(opt =>
+        [ConditionOperator.EQ, ConditionOperator.NE, ConditionOperator.IS_EMPTY, ConditionOperator.IS_NOT_EMPTY].includes(opt.value)
+      )
+    }
+    return operatorOptions
+  }
 
   const logicRelationOptions: { value: LogicRelation; label: string }[] = [
     { value: 'AND', label: '且' },
@@ -92,9 +105,16 @@
     return option ? option.label : operator
   }
 
+  const isNoTargetOperator = (operator: ConditionOperator): boolean => {
+    return operator === ConditionOperator.IS_EMPTY || operator === ConditionOperator.IS_NOT_EMPTY
+  }
+
   const getRulePreview = (rule: ConditionRule): string => {
     const source = getSourceDisplay(rule)
     const operator = getOperatorLabel(rule.operator)
+    if (isNoTargetOperator(rule.operator)) {
+      return `${source} ${operator}`
+    }
     const target = getTargetDisplay(rule)
     return `${source} ${operator} ${target}`
   }
@@ -169,11 +189,19 @@
       const nodeId = path[0] || option.value
       const fieldPath = path.length > 1 ? path.slice(1).join('.') : option.value
 
+      const newDataType = option.dataType
+      const filteredOptions = getFilteredOperatorOptions(newDataType)
+      const currentOperator = rule.operator
+      const newOperator = filteredOptions.some(opt => opt.value === currentOperator)
+        ? currentOperator
+        : ConditionOperator.EQ
+
       updateRule(ruleIndex, {
         ...rule,
         sourceNodeId: nodeId,
         sourceFieldPath: fieldPath || undefined,
-        sourceDataType: option.dataType
+        sourceDataType: newDataType,
+        operator: newOperator
       })
 
       sourcePopoverOpen.value[ruleId] = false
@@ -299,18 +327,21 @@
                 </PopoverContent>
               </Popover>
 
-              <Select :model-value="rule.operator" @update:model-value="(value) => updateRule(index, { ...rule, operator: value as ConditionOperator })">
+              <Select :model-value="rule.operator" @update:model-value="(value) => updateRule(index, { ...rule, operator: value as ConditionOperator, targetNodeId: undefined, targetFieldPath: undefined, fixedValue: undefined })">
                 <SelectTrigger class="w-28 h-8 text-xs">
                   <SelectValue placeholder="运算符" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem v-for="option in operatorOptions" :key="option.value" :value="option.value">
+                  <SelectItem v-for="option in getFilteredOperatorOptions(rule.sourceDataType)" :key="option.value" :value="option.value">
                     {{ option.label }}
                   </SelectItem>
                 </SelectContent>
               </Select>
 
-              <ValueSourceSelector :model-value="convertRuleToValueSource(rule)" :lf="lf" :node-id="nodeId" :disabled="!hasUpstreamNodes" placeholder="选择目标值..." @update:model-value="(valueSource: ValueSource) => handleTargetValueChange(index, rule, valueSource)" />
+              <div v-if="!isNoTargetOperator(rule.operator)" class="w-full">
+                <ValueSourceSelector :model-value="convertRuleToValueSource(rule)" :lf="lf" :node-id="nodeId" :disabled="!hasUpstreamNodes" placeholder="选择目标值..." @update:model-value="(valueSource: ValueSource) => handleTargetValueChange(index, rule, valueSource)" />
+              </div>
+              <div v-else class="w-full h-8 flex items-center text-xs text-muted-foreground">此运算符无需目标值</div>
             </div>
 
             <div class="text-xs text-muted-foreground bg-gray-50 rounded px-2 py-1.5">预览: {{ getRulePreview(rule) }}</div>

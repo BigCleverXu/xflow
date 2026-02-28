@@ -1,6 +1,6 @@
 <script setup lang="ts">
   import type { SwitchRuleItem, SwitchConditionGroup } from '@/types/model/node'
-  import { SwitchOperator, DataType, type LogicRelation, isSwitchRule, isSwitchConditionGroup } from '@/types/model/node'
+  import { ConditionOperator, DataType, type LogicRelation, isSwitchRule, isSwitchConditionGroup } from '@/types/model/node'
   import { ChevronDown, ChevronRight, Plus, X, Link, GripVertical, ArrowUp, ArrowDown } from 'lucide-vue-next'
   import { computed, ref, toRef } from 'vue'
   import { cn } from '@/lib/utils'
@@ -80,18 +80,26 @@
   })
 
   const operatorOptions = [
-    { value: SwitchOperator.EQ, label: '等于 (==)' },
-    { value: SwitchOperator.NE, label: '不等于 (!=)' },
-    { value: SwitchOperator.GT, label: '大于 (>)' },
-    { value: SwitchOperator.LT, label: '小于 (<)' },
-    { value: SwitchOperator.GTE, label: '大于等于 (>=)' },
-    { value: SwitchOperator.LTE, label: '小于等于 (<=)' },
-    { value: SwitchOperator.CONTAINS, label: '包含' },
-    { value: SwitchOperator.NOT_CONTAINS, label: '不包含' },
-    { value: SwitchOperator.IS_EMPTY, label: '为空' },
-    { value: SwitchOperator.IS_NOT_EMPTY, label: '不为空' },
-    { value: SwitchOperator.REGEX, label: '正则匹配' }
+    { value: ConditionOperator.EQ, label: '等于' },
+    { value: ConditionOperator.NE, label: '不等于' },
+    { value: ConditionOperator.GT, label: '大于' },
+    { value: ConditionOperator.LT, label: '小于' },
+    { value: ConditionOperator.GTE, label: '大于等于' },
+    { value: ConditionOperator.LTE, label: '小于等于' },
+    { value: ConditionOperator.CONTAINS, label: '包含' },
+    { value: ConditionOperator.NOT_CONTAINS, label: '不包含' },
+    { value: ConditionOperator.IS_EMPTY, label: '为空' },
+    { value: ConditionOperator.IS_NOT_EMPTY, label: '不为空' }
   ]
+
+  const getFilteredOperatorOptions = (sourceDataType?: DataType) => {
+    if (sourceDataType === DataType.BOOLEAN) {
+      return operatorOptions.filter(option =>
+        [ConditionOperator.EQ, ConditionOperator.NE, ConditionOperator.IS_EMPTY, ConditionOperator.IS_NOT_EMPTY].includes(option.value)
+      )
+    }
+    return operatorOptions
+  }
 
   const cascaderOptions = computed<CascaderOption[]>(() => buildCascaderOptions(upstreamNodes.value))
 
@@ -120,7 +128,7 @@
     return node.label
   }
 
-  const getOperatorLabel = (operator: SwitchOperator): string => {
+  const getOperatorLabel = (operator: ConditionOperator): string => {
     const option = operatorOptions.find(o => o.value === operator)
     return option ? option.label : operator
   }
@@ -173,11 +181,19 @@
       const nodeId = path[0] || option.value
       const fieldPath = path.length > 1 ? path.slice(1).join('.') : option.value
 
+      const newDataType = option.dataType
+      const filteredOptions = getFilteredOperatorOptions(newDataType)
+      const currentOperator = rule.operator
+      const newOperator = filteredOptions.some(opt => opt.value === currentOperator)
+        ? currentOperator
+        : ConditionOperator.EQ
+
       updateRule(ruleIndex, {
         ...rule,
         sourceNodeId: nodeId,
         sourceFieldPath: fieldPath || undefined,
-        sourceDataType: option.dataType
+        sourceDataType: newDataType,
+        operator: newOperator
       })
 
       sourcePopoverOpen.value[ruleId] = false
@@ -197,7 +213,7 @@
     const newRule: SwitchRule = {
       id: generateId('switch-rule'),
       label: `条件 ${count}`,
-      operator: SwitchOperator.EQ,
+      operator: ConditionOperator.EQ,
       targetType: 'fixed',
       fixedValue: ''
     }
@@ -230,8 +246,8 @@
     switchRules.value = newList
   }
 
-  const isNoTargetOperator = (operator: SwitchOperator): boolean => {
-    return operator === SwitchOperator.IS_EMPTY || operator === SwitchOperator.IS_NOT_EMPTY
+  const isNoTargetOperator = (operator: ConditionOperator): boolean => {
+    return operator === ConditionOperator.IS_EMPTY || operator === ConditionOperator.IS_NOT_EMPTY
   }
 
   const groupCollapsedState = ref<Record<string, boolean>>({})
@@ -241,7 +257,7 @@
     return {
       id: generateId('switch-rule'),
       label: `条件 ${count}`,
-      operator: SwitchOperator.EQ,
+      operator: ConditionOperator.EQ,
       targetType: 'fixed',
       fixedValue: ''
     }
@@ -291,7 +307,7 @@
     const newRule: SwitchRule = {
       id: generateId('switch-rule'),
       label: `条件${count}`,
-      operator: SwitchOperator.EQ,
+      operator: ConditionOperator.EQ,
       targetType: 'fixed',
       fixedValue: ''
     }
@@ -334,11 +350,19 @@
       const nodeId = path[0] || option.value
       const fieldPath = path.length > 1 ? path.slice(1).join('.') : option.value
 
+      const newDataType = option.dataType
+      const filteredOptions = getFilteredOperatorOptions(newDataType)
+      const currentOperator = rule.operator
+      const newOperator = filteredOptions.some(opt => opt.value === currentOperator)
+        ? currentOperator
+        : ConditionOperator.EQ
+
       updateRuleInGroup(group, ruleId, {
         ...rule,
         sourceNodeId: nodeId,
         sourceFieldPath: fieldPath || undefined,
-        sourceDataType: option.dataType
+        sourceDataType: newDataType,
+        operator: newOperator
       })
 
       sourcePopoverOpen.value[ruleId] = false
@@ -456,12 +480,12 @@
                 </PopoverContent>
               </Popover>
 
-              <Select :model-value="item.operator" @update:model-value="value => updateRule(index, { ...item, operator: value as SwitchOperator })">
+              <Select :model-value="item.operator" @update:model-value="value => updateRule(index, { ...item, operator: value as ConditionOperator, targetNodeId: undefined, targetFieldPath: undefined, fixedValue: undefined })">
                 <SelectTrigger class="w-32 h-8 text-xs">
                   <SelectValue placeholder="运算符" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem v-for="option in operatorOptions" :key="option.value" :value="option.value">
+                  <SelectItem v-for="option in getFilteredOperatorOptions(item.sourceDataType)" :key="option.value" :value="option.value">
                     {{ option.label }}
                   </SelectItem>
                 </SelectContent>
@@ -573,12 +597,12 @@
                     </PopoverContent>
                   </Popover>
 
-                  <Select :model-value="rule.operator" @update:model-value="value => updateRuleInGroup(item, rule.id, { ...rule, operator: value as SwitchOperator })">
+                  <Select :model-value="rule.operator" @update:model-value="value => updateRuleInGroup(item, rule.id, { ...rule, operator: value as ConditionOperator, targetNodeId: undefined, targetFieldPath: undefined, fixedValue: undefined })">
                     <SelectTrigger class="w-28 h-6 text-xs">
                       <SelectValue placeholder="运算符" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem v-for="option in operatorOptions" :key="option.value" :value="option.value">
+                      <SelectItem v-for="option in getFilteredOperatorOptions(rule.sourceDataType)" :key="option.value" :value="option.value">
                         {{ option.label }}
                       </SelectItem>
                     </SelectContent>

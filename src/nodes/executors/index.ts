@@ -1,5 +1,5 @@
 import { useLogStore } from '@/stores/log'
-import { DataType, ConditionOperator, type ConditionRule, type LogicRelation, SwitchOperator, type SwitchRule, type SwitchConditionGroup, type SwitchRuleItem, isSwitchRule, isSwitchConditionGroup } from '@/types/model/node'
+import { DataType, ConditionOperator, type ConditionRule, type LogicRelation, type SwitchRule, type SwitchConditionGroup, type SwitchRuleItem, isSwitchRule, isSwitchConditionGroup } from '@/types/model/node'
 import { useExecutionStore } from '@/stores/execution'
 import { useFlowStore } from '@/stores/flow'
 
@@ -100,29 +100,67 @@ const compareValues = (sourceValue: any, targetValue: any, operator: ConditionOp
       return sourceNum >= targetNum
     case ConditionOperator.LTE:
       return sourceNum <= targetNum
+    case ConditionOperator.CONTAINS:
+      if (typeof sourceValue === 'string' && typeof targetValue === 'string') {
+        return sourceValue.includes(targetValue)
+      }
+      if (Array.isArray(sourceValue)) {
+        return sourceValue.includes(targetValue)
+      }
+      return false
+    case ConditionOperator.NOT_CONTAINS:
+      if (typeof sourceValue === 'string' && typeof targetValue === 'string') {
+        return !sourceValue.includes(targetValue)
+      }
+      if (Array.isArray(sourceValue)) {
+        return !sourceValue.includes(targetValue)
+      }
+      return true
+    case ConditionOperator.IS_EMPTY:
+      if (sourceValue === null || sourceValue === undefined) {
+        return true
+      }
+      if (typeof sourceValue === 'string' && sourceValue === '') {
+        return true
+      }
+      if (Array.isArray(sourceValue) && sourceValue.length === 0) {
+        return true
+      }
+      return false
+    case ConditionOperator.IS_NOT_EMPTY:
+      if (sourceValue === null || sourceValue === undefined) {
+        return false
+      }
+      if (typeof sourceValue === 'string' && sourceValue === '') {
+        return false
+      }
+      if (Array.isArray(sourceValue) && sourceValue.length === 0) {
+        return false
+      }
+      return true
     default:
       return false
   }
 }
 
-const compareWithOperator = (sourceValue: any, targetValue: any, operator: SwitchOperator): { result: boolean; error?: string } => {
+const compareWithOperator = (sourceValue: any, targetValue: any, operator: ConditionOperator): { result: boolean; error?: string } => {
   const sourceNum = Number(sourceValue)
   const targetNum = Number(targetValue)
 
   switch (operator) {
-    case SwitchOperator.EQ:
+    case ConditionOperator.EQ:
       return { result: sourceValue === targetValue }
-    case SwitchOperator.NE:
+    case ConditionOperator.NE:
       return { result: sourceValue !== targetValue }
-    case SwitchOperator.GT:
+    case ConditionOperator.GT:
       return { result: !isNaN(sourceNum) && !isNaN(targetNum) && sourceNum > targetNum }
-    case SwitchOperator.LT:
+    case ConditionOperator.LT:
       return { result: !isNaN(sourceNum) && !isNaN(targetNum) && sourceNum < targetNum }
-    case SwitchOperator.GTE:
+    case ConditionOperator.GTE:
       return { result: !isNaN(sourceNum) && !isNaN(targetNum) && sourceNum >= targetNum }
-    case SwitchOperator.LTE:
+    case ConditionOperator.LTE:
       return { result: !isNaN(sourceNum) && !isNaN(targetNum) && sourceNum <= targetNum }
-    case SwitchOperator.CONTAINS:
+    case ConditionOperator.CONTAINS:
       if (typeof sourceValue === 'string' && typeof targetValue === 'string') {
         return { result: sourceValue.includes(targetValue) }
       }
@@ -130,7 +168,7 @@ const compareWithOperator = (sourceValue: any, targetValue: any, operator: Switc
         return { result: sourceValue.includes(targetValue) }
       }
       return { result: false }
-    case SwitchOperator.NOT_CONTAINS:
+    case ConditionOperator.NOT_CONTAINS:
       if (typeof sourceValue === 'string' && typeof targetValue === 'string') {
         return { result: !sourceValue.includes(targetValue) }
       }
@@ -138,7 +176,7 @@ const compareWithOperator = (sourceValue: any, targetValue: any, operator: Switc
         return { result: !sourceValue.includes(targetValue) }
       }
       return { result: true }
-    case SwitchOperator.IS_EMPTY:
+    case ConditionOperator.IS_EMPTY:
       if (sourceValue === null || sourceValue === undefined) {
         return { result: true }
       }
@@ -149,7 +187,7 @@ const compareWithOperator = (sourceValue: any, targetValue: any, operator: Switc
         return { result: true }
       }
       return { result: false }
-    case SwitchOperator.IS_NOT_EMPTY:
+    case ConditionOperator.IS_NOT_EMPTY:
       if (sourceValue === null || sourceValue === undefined) {
         return { result: false }
       }
@@ -160,13 +198,6 @@ const compareWithOperator = (sourceValue: any, targetValue: any, operator: Switc
         return { result: false }
       }
       return { result: true }
-    case SwitchOperator.REGEX:
-      try {
-        const regex = new RegExp(String(targetValue))
-        return { result: regex.test(String(sourceValue)) }
-      } catch (error) {
-        return { result: false, error: `无效的正则表达式: ${targetValue}` }
-      }
     default:
       return { result: false }
   }

@@ -70,7 +70,11 @@ export enum ConditionOperator {
   EQ = '==',
   NE = '!=',
   GTE = '>=',
-  LTE = '<='
+  LTE = '<=',
+  CONTAINS = '包含',
+  NOT_CONTAINS = '不包含',
+  IS_EMPTY = 'is_empty',
+  IS_NOT_EMPTY = 'is_not_empty'
 }
 
 export type TargetType = 'node' | 'fixed'
@@ -90,27 +94,13 @@ export interface ConditionRule {
   logicRelation?: LogicRelation
 }
 
-export enum SwitchOperator {
-  EQ = '==',
-  NE = '!=',
-  GT = '>',
-  LT = '<',
-  GTE = '>=',
-  LTE = '<=',
-  CONTAINS = 'contains',
-  NOT_CONTAINS = 'not_contains',
-  IS_EMPTY = 'is_empty',
-  IS_NOT_EMPTY = 'is_not_empty',
-  REGEX = 'regex'
-}
-
 export interface SwitchRule {
   id: string
   label: string
   sourceNodeId?: string
   sourceFieldPath?: string
   sourceDataType?: DataType
-  operator: SwitchOperator
+  operator: ConditionOperator
   targetType: TargetType
   targetNodeId?: string
   targetFieldPath?: string

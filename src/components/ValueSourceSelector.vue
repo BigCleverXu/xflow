@@ -112,11 +112,12 @@
 
   const toggleValueType = () => {
     const newType = props.modelValue.valueType === 'node' ? 'fixed' : 'node'
+    const defaultFixedValue = newType === 'fixed' && isBooleanType.value ? true : ''
     emit('update:modelValue', {
       valueType: newType,
       sourceNodeId: newType === 'fixed' ? undefined : undefined,
       sourceFieldPath: undefined,
-      fixedValue: newType === 'node' ? undefined : '',
+      fixedValue: newType === 'node' ? undefined : defaultFixedValue,
       sourceDataType: props.modelValue.sourceDataType
     })
   }
@@ -130,7 +131,7 @@
 
   const updateBooleanValue = (value: unknown) => {
     const strValue = String(value ?? '')
-    if (strValue === '' || strValue === '__none__') {
+    if (strValue === '') {
       emit('update:modelValue', {
         ...props.modelValue,
         fixedValue: undefined
@@ -243,7 +244,7 @@
 
     <Select
       v-if="shouldShowBooleanSelect"
-      :model-value="modelValue.fixedValue !== undefined ? String(modelValue.fixedValue) : '__none__'"
+      :model-value="modelValue.fixedValue !== undefined ? String(modelValue.fixedValue) : ''"
       :disabled="disabled"
       @update:model-value="updateBooleanValue"
     >
@@ -251,7 +252,6 @@
         <SelectValue placeholder="请选择布尔值" />
       </SelectTrigger>
       <SelectContent>
-        <SelectItem value="__none__">请选择</SelectItem>
         <SelectItem value="true">true</SelectItem>
         <SelectItem value="false">false</SelectItem>
       </SelectContent>

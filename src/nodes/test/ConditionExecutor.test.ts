@@ -1623,4 +1623,827 @@ describe('Condition Node Executor', () => {
       expect(result.outputData.result).toBe(true)
     })
   })
+
+  describe('CONTAINS and NOT_CONTAINS Operators', () => {
+    describe('String CONTAINS', () => {
+      it('should return true when string contains substring', async () => {
+        const context: NodeExecutionContext = {
+          nodeId: 'test-contains-string-1',
+          nodeType: 'condition-logic',
+          nodeText: '条件判断',
+          properties: {
+            conditionRules: [
+              {
+                id: 'rule-1',
+                operator: ConditionOperator.CONTAINS,
+                targetType: 'fixed',
+                fixedValue: 'world'
+              }
+            ]
+          },
+          inputData: 'hello world'
+        }
+
+        const result = await executeConditionNode(context)
+
+        expect(result.success).toBe(true)
+        expect(result.outputData.result).toBe(true)
+      })
+
+      it('should return false when string does not contain substring', async () => {
+        const context: NodeExecutionContext = {
+          nodeId: 'test-contains-string-2',
+          nodeType: 'condition-logic',
+          nodeText: '条件判断',
+          properties: {
+            conditionRules: [
+              {
+                id: 'rule-1',
+                operator: ConditionOperator.CONTAINS,
+                targetType: 'fixed',
+                fixedValue: 'foo'
+              }
+            ]
+          },
+          inputData: 'hello world'
+        }
+
+        const result = await executeConditionNode(context)
+
+        expect(result.success).toBe(true)
+        expect(result.outputData.result).toBe(false)
+      })
+
+      it('should handle case-sensitive string contains', async () => {
+        const context: NodeExecutionContext = {
+          nodeId: 'test-contains-string-3',
+          nodeType: 'condition-logic',
+          nodeText: '条件判断',
+          properties: {
+            conditionRules: [
+              {
+                id: 'rule-1',
+                operator: ConditionOperator.CONTAINS,
+                targetType: 'fixed',
+                fixedValue: 'World'
+              }
+            ]
+          },
+          inputData: 'hello world'
+        }
+
+        const result = await executeConditionNode(context)
+
+        expect(result.success).toBe(true)
+        expect(result.outputData.result).toBe(false)
+      })
+
+      it('should handle empty string target', async () => {
+        const context: NodeExecutionContext = {
+          nodeId: 'test-contains-string-4',
+          nodeType: 'condition-logic',
+          nodeText: '条件判断',
+          properties: {
+            conditionRules: [
+              {
+                id: 'rule-1',
+                operator: ConditionOperator.CONTAINS,
+                targetType: 'fixed',
+                fixedValue: ''
+              }
+            ]
+          },
+          inputData: 'hello world'
+        }
+
+        const result = await executeConditionNode(context)
+
+        expect(result.success).toBe(true)
+        expect(result.outputData.result).toBe(true)
+      })
+    })
+
+    describe('String NOT_CONTAINS', () => {
+      it('should return true when string does not contain substring', async () => {
+        const context: NodeExecutionContext = {
+          nodeId: 'test-not-contains-string-1',
+          nodeType: 'condition-logic',
+          nodeText: '条件判断',
+          properties: {
+            conditionRules: [
+              {
+                id: 'rule-1',
+                operator: ConditionOperator.NOT_CONTAINS,
+                targetType: 'fixed',
+                fixedValue: 'foo'
+              }
+            ]
+          },
+          inputData: 'hello world'
+        }
+
+        const result = await executeConditionNode(context)
+
+        expect(result.success).toBe(true)
+        expect(result.outputData.result).toBe(true)
+      })
+
+      it('should return false when string contains substring', async () => {
+        const context: NodeExecutionContext = {
+          nodeId: 'test-not-contains-string-2',
+          nodeType: 'condition-logic',
+          nodeText: '条件判断',
+          properties: {
+            conditionRules: [
+              {
+                id: 'rule-1',
+                operator: ConditionOperator.NOT_CONTAINS,
+                targetType: 'fixed',
+                fixedValue: 'world'
+              }
+            ]
+          },
+          inputData: 'hello world'
+        }
+
+        const result = await executeConditionNode(context)
+
+        expect(result.success).toBe(true)
+        expect(result.outputData.result).toBe(false)
+      })
+    })
+
+    describe('Array CONTAINS', () => {
+      it('should return true when array contains element', async () => {
+        const context: NodeExecutionContext = {
+          nodeId: 'test-contains-array-1',
+          nodeType: 'condition-logic',
+          nodeText: '条件判断',
+          properties: {
+            conditionRules: [
+              {
+                id: 'rule-1',
+                operator: ConditionOperator.CONTAINS,
+                targetType: 'fixed',
+                fixedValue: 2
+              }
+            ]
+          },
+          inputData: [1, 2, 3]
+        }
+
+        const result = await executeConditionNode(context)
+
+        expect(result.success).toBe(true)
+        expect(result.outputData.result).toBe(true)
+      })
+
+      it('should return false when array does not contain element', async () => {
+        const context: NodeExecutionContext = {
+          nodeId: 'test-contains-array-2',
+          nodeType: 'condition-logic',
+          nodeText: '条件判断',
+          properties: {
+            conditionRules: [
+              {
+                id: 'rule-1',
+                operator: ConditionOperator.CONTAINS,
+                targetType: 'fixed',
+                fixedValue: 5
+              }
+            ]
+          },
+          inputData: [1, 2, 3]
+        }
+
+        const result = await executeConditionNode(context)
+
+        expect(result.success).toBe(true)
+        expect(result.outputData.result).toBe(false)
+      })
+
+      it('should handle string array contains', async () => {
+        const context: NodeExecutionContext = {
+          nodeId: 'test-contains-array-3',
+          nodeType: 'condition-logic',
+          nodeText: '条件判断',
+          properties: {
+            conditionRules: [
+              {
+                id: 'rule-1',
+                operator: ConditionOperator.CONTAINS,
+                targetType: 'fixed',
+                fixedValue: 'apple'
+              }
+            ]
+          },
+          inputData: ['apple', 'banana', 'orange']
+        }
+
+        const result = await executeConditionNode(context)
+
+        expect(result.success).toBe(true)
+        expect(result.outputData.result).toBe(true)
+      })
+
+      it('should handle empty array', async () => {
+        const context: NodeExecutionContext = {
+          nodeId: 'test-contains-array-4',
+          nodeType: 'condition-logic',
+          nodeText: '条件判断',
+          properties: {
+            conditionRules: [
+              {
+                id: 'rule-1',
+                operator: ConditionOperator.CONTAINS,
+                targetType: 'fixed',
+                fixedValue: 1
+              }
+            ]
+          },
+          inputData: []
+        }
+
+        const result = await executeConditionNode(context)
+
+        expect(result.success).toBe(true)
+        expect(result.outputData.result).toBe(false)
+      })
+    })
+
+    describe('Array NOT_CONTAINS', () => {
+      it('should return true when array does not contain element', async () => {
+        const context: NodeExecutionContext = {
+          nodeId: 'test-not-contains-array-1',
+          nodeType: 'condition-logic',
+          nodeText: '条件判断',
+          properties: {
+            conditionRules: [
+              {
+                id: 'rule-1',
+                operator: ConditionOperator.NOT_CONTAINS,
+                targetType: 'fixed',
+                fixedValue: 5
+              }
+            ]
+          },
+          inputData: [1, 2, 3]
+        }
+
+        const result = await executeConditionNode(context)
+
+        expect(result.success).toBe(true)
+        expect(result.outputData.result).toBe(true)
+      })
+
+      it('should return false when array contains element', async () => {
+        const context: NodeExecutionContext = {
+          nodeId: 'test-not-contains-array-2',
+          nodeType: 'condition-logic',
+          nodeText: '条件判断',
+          properties: {
+            conditionRules: [
+              {
+                id: 'rule-1',
+                operator: ConditionOperator.NOT_CONTAINS,
+                targetType: 'fixed',
+                fixedValue: 2
+              }
+            ]
+          },
+          inputData: [1, 2, 3]
+        }
+
+        const result = await executeConditionNode(context)
+
+        expect(result.success).toBe(true)
+        expect(result.outputData.result).toBe(false)
+      })
+    })
+
+    describe('Edge Cases', () => {
+      it('should return false for CONTAINS when source is not string or array', async () => {
+        const context: NodeExecutionContext = {
+          nodeId: 'test-contains-edge-1',
+          nodeType: 'condition-logic',
+          nodeText: '条件判断',
+          properties: {
+            conditionRules: [
+              {
+                id: 'rule-1',
+                operator: ConditionOperator.CONTAINS,
+                targetType: 'fixed',
+                fixedValue: 1
+              }
+            ]
+          },
+          inputData: 123
+        }
+
+        const result = await executeConditionNode(context)
+
+        expect(result.success).toBe(true)
+        expect(result.outputData.result).toBe(false)
+      })
+
+      it('should return true for NOT_CONTAINS when source is not string or array', async () => {
+        const context: NodeExecutionContext = {
+          nodeId: 'test-not-contains-edge-1',
+          nodeType: 'condition-logic',
+          nodeText: '条件判断',
+          properties: {
+            conditionRules: [
+              {
+                id: 'rule-1',
+                operator: ConditionOperator.NOT_CONTAINS,
+                targetType: 'fixed',
+                fixedValue: 1
+              }
+            ]
+          },
+          inputData: 123
+        }
+
+        const result = await executeConditionNode(context)
+
+        expect(result.success).toBe(true)
+        expect(result.outputData.result).toBe(true)
+      })
+
+      it('should combine CONTAINS with other operators using AND logic', async () => {
+        const context: NodeExecutionContext = {
+          nodeId: 'test-contains-combined-1',
+          nodeType: 'condition-logic',
+          nodeText: '条件判断',
+          properties: {
+            conditionRules: [
+              {
+                id: 'rule-1',
+                operator: ConditionOperator.CONTAINS,
+                targetType: 'fixed',
+                fixedValue: 'hello'
+              },
+              {
+                id: 'rule-2',
+                operator: ConditionOperator.CONTAINS,
+                targetType: 'fixed',
+                fixedValue: 'world',
+                logicRelation: 'AND' as LogicRelation
+              }
+            ]
+          },
+          inputData: 'hello world'
+        }
+
+        const result = await executeConditionNode(context)
+
+        expect(result.success).toBe(true)
+        expect(result.outputData.result).toBe(true)
+      })
+
+      it('should combine CONTAINS with other operators using OR logic', async () => {
+        const context: NodeExecutionContext = {
+          nodeId: 'test-contains-combined-2',
+          nodeType: 'condition-logic',
+          nodeText: '条件判断',
+          properties: {
+            conditionRules: [
+              {
+                id: 'rule-1',
+                operator: ConditionOperator.CONTAINS,
+                targetType: 'fixed',
+                fixedValue: 'foo'
+              },
+              {
+                id: 'rule-2',
+                operator: ConditionOperator.CONTAINS,
+                targetType: 'fixed',
+                fixedValue: 'world',
+                logicRelation: 'OR' as LogicRelation
+              }
+            ]
+          },
+          inputData: 'hello world'
+        }
+
+        const result = await executeConditionNode(context)
+
+        expect(result.success).toBe(true)
+        expect(result.outputData.result).toBe(true)
+      })
+    })
+  })
+
+  describe('IS_EMPTY and IS_NOT_EMPTY Operators', () => {
+    describe('IS_EMPTY', () => {
+      it('should return true for null value', async () => {
+        const context: NodeExecutionContext = {
+          nodeId: 'test-is-empty-null',
+          nodeType: 'condition-logic',
+          nodeText: '条件判断',
+          properties: {
+            conditionRules: [
+              {
+                id: 'rule-1',
+                operator: ConditionOperator.IS_EMPTY,
+                targetType: 'fixed'
+              }
+            ]
+          },
+          inputData: null
+        }
+
+        const result = await executeConditionNode(context)
+
+        expect(result.success).toBe(true)
+        expect(result.outputData.result).toBe(true)
+      })
+
+      it('should return true for undefined value', async () => {
+        const context: NodeExecutionContext = {
+          nodeId: 'test-is-empty-undefined',
+          nodeType: 'condition-logic',
+          nodeText: '条件判断',
+          properties: {
+            conditionRules: [
+              {
+                id: 'rule-1',
+                operator: ConditionOperator.IS_EMPTY,
+                targetType: 'fixed'
+              }
+            ]
+          },
+          inputData: undefined
+        }
+
+        const result = await executeConditionNode(context)
+
+        expect(result.success).toBe(true)
+        expect(result.outputData.result).toBe(true)
+      })
+
+      it('should return true for empty string', async () => {
+        const context: NodeExecutionContext = {
+          nodeId: 'test-is-empty-string',
+          nodeType: 'condition-logic',
+          nodeText: '条件判断',
+          properties: {
+            conditionRules: [
+              {
+                id: 'rule-1',
+                operator: ConditionOperator.IS_EMPTY,
+                targetType: 'fixed'
+              }
+            ]
+          },
+          inputData: ''
+        }
+
+        const result = await executeConditionNode(context)
+
+        expect(result.success).toBe(true)
+        expect(result.outputData.result).toBe(true)
+      })
+
+      it('should return true for empty array', async () => {
+        const context: NodeExecutionContext = {
+          nodeId: 'test-is-empty-array',
+          nodeType: 'condition-logic',
+          nodeText: '条件判断',
+          properties: {
+            conditionRules: [
+              {
+                id: 'rule-1',
+                operator: ConditionOperator.IS_EMPTY,
+                targetType: 'fixed'
+              }
+            ]
+          },
+          inputData: []
+        }
+
+        const result = await executeConditionNode(context)
+
+        expect(result.success).toBe(true)
+        expect(result.outputData.result).toBe(true)
+      })
+
+      it('should return false for non-empty string', async () => {
+        const context: NodeExecutionContext = {
+          nodeId: 'test-is-empty-string-false',
+          nodeType: 'condition-logic',
+          nodeText: '条件判断',
+          properties: {
+            conditionRules: [
+              {
+                id: 'rule-1',
+                operator: ConditionOperator.IS_EMPTY,
+                targetType: 'fixed'
+              }
+            ]
+          },
+          inputData: 'hello'
+        }
+
+        const result = await executeConditionNode(context)
+
+        expect(result.success).toBe(true)
+        expect(result.outputData.result).toBe(false)
+      })
+
+      it('should return false for non-empty array', async () => {
+        const context: NodeExecutionContext = {
+          nodeId: 'test-is-empty-array-false',
+          nodeType: 'condition-logic',
+          nodeText: '条件判断',
+          properties: {
+            conditionRules: [
+              {
+                id: 'rule-1',
+                operator: ConditionOperator.IS_EMPTY,
+                targetType: 'fixed'
+              }
+            ]
+          },
+          inputData: [1, 2, 3]
+        }
+
+        const result = await executeConditionNode(context)
+
+        expect(result.success).toBe(true)
+        expect(result.outputData.result).toBe(false)
+      })
+
+      it('should return false for number', async () => {
+        const context: NodeExecutionContext = {
+          nodeId: 'test-is-empty-number',
+          nodeType: 'condition-logic',
+          nodeText: '条件判断',
+          properties: {
+            conditionRules: [
+              {
+                id: 'rule-1',
+                operator: ConditionOperator.IS_EMPTY,
+                targetType: 'fixed'
+              }
+            ]
+          },
+          inputData: 0
+        }
+
+        const result = await executeConditionNode(context)
+
+        expect(result.success).toBe(true)
+        expect(result.outputData.result).toBe(false)
+      })
+    })
+
+    describe('IS_NOT_EMPTY', () => {
+      it('should return false for null value', async () => {
+        const context: NodeExecutionContext = {
+          nodeId: 'test-is-not-empty-null',
+          nodeType: 'condition-logic',
+          nodeText: '条件判断',
+          properties: {
+            conditionRules: [
+              {
+                id: 'rule-1',
+                operator: ConditionOperator.IS_NOT_EMPTY,
+                targetType: 'fixed'
+              }
+            ]
+          },
+          inputData: null
+        }
+
+        const result = await executeConditionNode(context)
+
+        expect(result.success).toBe(true)
+        expect(result.outputData.result).toBe(false)
+      })
+
+      it('should return false for undefined value', async () => {
+        const context: NodeExecutionContext = {
+          nodeId: 'test-is-not-empty-undefined',
+          nodeType: 'condition-logic',
+          nodeText: '条件判断',
+          properties: {
+            conditionRules: [
+              {
+                id: 'rule-1',
+                operator: ConditionOperator.IS_NOT_EMPTY,
+                targetType: 'fixed'
+              }
+            ]
+          },
+          inputData: undefined
+        }
+
+        const result = await executeConditionNode(context)
+
+        expect(result.success).toBe(true)
+        expect(result.outputData.result).toBe(false)
+      })
+
+      it('should return false for empty string', async () => {
+        const context: NodeExecutionContext = {
+          nodeId: 'test-is-not-empty-string',
+          nodeType: 'condition-logic',
+          nodeText: '条件判断',
+          properties: {
+            conditionRules: [
+              {
+                id: 'rule-1',
+                operator: ConditionOperator.IS_NOT_EMPTY,
+                targetType: 'fixed'
+              }
+            ]
+          },
+          inputData: ''
+        }
+
+        const result = await executeConditionNode(context)
+
+        expect(result.success).toBe(true)
+        expect(result.outputData.result).toBe(false)
+      })
+
+      it('should return false for empty array', async () => {
+        const context: NodeExecutionContext = {
+          nodeId: 'test-is-not-empty-array',
+          nodeType: 'condition-logic',
+          nodeText: '条件判断',
+          properties: {
+            conditionRules: [
+              {
+                id: 'rule-1',
+                operator: ConditionOperator.IS_NOT_EMPTY,
+                targetType: 'fixed'
+              }
+            ]
+          },
+          inputData: []
+        }
+
+        const result = await executeConditionNode(context)
+
+        expect(result.success).toBe(true)
+        expect(result.outputData.result).toBe(false)
+      })
+
+      it('should return true for non-empty string', async () => {
+        const context: NodeExecutionContext = {
+          nodeId: 'test-is-not-empty-string-true',
+          nodeType: 'condition-logic',
+          nodeText: '条件判断',
+          properties: {
+            conditionRules: [
+              {
+                id: 'rule-1',
+                operator: ConditionOperator.IS_NOT_EMPTY,
+                targetType: 'fixed'
+              }
+            ]
+          },
+          inputData: 'hello'
+        }
+
+        const result = await executeConditionNode(context)
+
+        expect(result.success).toBe(true)
+        expect(result.outputData.result).toBe(true)
+      })
+
+      it('should return true for non-empty array', async () => {
+        const context: NodeExecutionContext = {
+          nodeId: 'test-is-not-empty-array-true',
+          nodeType: 'condition-logic',
+          nodeText: '条件判断',
+          properties: {
+            conditionRules: [
+              {
+                id: 'rule-1',
+                operator: ConditionOperator.IS_NOT_EMPTY,
+                targetType: 'fixed'
+              }
+            ]
+          },
+          inputData: [1, 2, 3]
+        }
+
+        const result = await executeConditionNode(context)
+
+        expect(result.success).toBe(true)
+        expect(result.outputData.result).toBe(true)
+      })
+
+      it('should return true for number', async () => {
+        const context: NodeExecutionContext = {
+          nodeId: 'test-is-not-empty-number',
+          nodeType: 'condition-logic',
+          nodeText: '条件判断',
+          properties: {
+            conditionRules: [
+              {
+                id: 'rule-1',
+                operator: ConditionOperator.IS_NOT_EMPTY,
+                targetType: 'fixed'
+              }
+            ]
+          },
+          inputData: 0
+        }
+
+        const result = await executeConditionNode(context)
+
+        expect(result.success).toBe(true)
+        expect(result.outputData.result).toBe(true)
+      })
+
+      it('should return true for object', async () => {
+        const context: NodeExecutionContext = {
+          nodeId: 'test-is-not-empty-object',
+          nodeType: 'condition-logic',
+          nodeText: '条件判断',
+          properties: {
+            conditionRules: [
+              {
+                id: 'rule-1',
+                operator: ConditionOperator.IS_NOT_EMPTY,
+                targetType: 'fixed'
+              }
+            ]
+          },
+          inputData: { key: 'value' }
+        }
+
+        const result = await executeConditionNode(context)
+
+        expect(result.success).toBe(true)
+        expect(result.outputData.result).toBe(true)
+      })
+    })
+
+    describe('IS_EMPTY and IS_NOT_EMPTY with Logic Relations', () => {
+      it('should combine IS_EMPTY with other operators using AND logic', async () => {
+        const context: NodeExecutionContext = {
+          nodeId: 'test-is-empty-combined-and',
+          nodeType: 'condition-logic',
+          nodeText: '条件判断',
+          properties: {
+            conditionRules: [
+              {
+                id: 'rule-1',
+                operator: ConditionOperator.IS_NOT_EMPTY,
+                targetType: 'fixed'
+              },
+              {
+                id: 'rule-2',
+                operator: ConditionOperator.GT,
+                targetType: 'fixed',
+                fixedValue: 0,
+                logicRelation: 'AND' as LogicRelation
+              }
+            ]
+          },
+          inputData: 5
+        }
+
+        const result = await executeConditionNode(context)
+
+        expect(result.success).toBe(true)
+        expect(result.outputData.result).toBe(true)
+      })
+
+      it('should combine IS_EMPTY with other operators using OR logic', async () => {
+        const context: NodeExecutionContext = {
+          nodeId: 'test-is-empty-combined-or',
+          nodeType: 'condition-logic',
+          nodeText: '条件判断',
+          properties: {
+            conditionRules: [
+              {
+                id: 'rule-1',
+                operator: ConditionOperator.IS_EMPTY,
+                targetType: 'fixed'
+              },
+              {
+                id: 'rule-2',
+                operator: ConditionOperator.EQ,
+                targetType: 'fixed',
+                fixedValue: 'hello',
+                logicRelation: 'OR' as LogicRelation
+              }
+            ]
+          },
+          inputData: 'hello'
+        }
+
+        const result = await executeConditionNode(context)
+
+        expect(result.success).toBe(true)
+        expect(result.outputData.result).toBe(true)
+      })
+    })
+  })
 })

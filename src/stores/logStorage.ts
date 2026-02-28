@@ -94,9 +94,7 @@ export class MemoryStorageAdapter implements LogStorageAdapter {
   }
 
   async getAll(): Promise<LogEntry[]> {
-    return Array.from(this.logs.values()).sort(
-      (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
-    )
+    return Array.from(this.logs.values()).sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
   }
 
   async delete(id: string): Promise<void> {
@@ -115,7 +113,7 @@ export class MemoryStorageAdapter implements LogStorageAdapter {
     const logs = await this.getAll()
     const startTime = new Date(start).getTime()
     const endTime = new Date(end).getTime()
-    return logs.filter((log) => {
+    return logs.filter(log => {
       const logTime = new Date(log.timestamp).getTime()
       return logTime >= startTime && logTime <= endTime
     })
@@ -123,7 +121,7 @@ export class MemoryStorageAdapter implements LogStorageAdapter {
 
   async filter(filter: LogFilter): Promise<LogEntry[]> {
     const logs = await this.getAll()
-    return logs.filter((log) => matchesFilter(log, filter))
+    return logs.filter(log => matchesFilter(log, filter))
   }
 
   private async rotate(): Promise<void> {
@@ -143,7 +141,7 @@ export class MemoryStorageAdapter implements LogStorageAdapter {
     }
 
     if (this.logs.size - toDelete.length > this.config.maxLogs) {
-      const remaining = logs.filter((l) => !toDelete.includes(l.id))
+      const remaining = logs.filter(l => !toDelete.includes(l.id))
       const excess = remaining.length - this.config.maxLogs
       for (let i = 0; i < excess; i++) {
         toDelete.push(remaining[remaining.length - 1 - i].id)
@@ -166,11 +164,7 @@ export class IndexedDBStorageAdapter implements LogStorageAdapter {
   private db: IDBDatabase | null = null
   private config: LogRotationConfig
 
-  constructor(
-    dbName = 'workflow-logs',
-    storeName = 'logs',
-    config: LogRotationConfig = { maxLogs: 10000, retentionDays: 7 }
-  ) {
+  constructor(dbName = 'workflow-logs', storeName = 'logs', config: LogRotationConfig = { maxLogs: 10000, retentionDays: 7 }) {
     this.dbName = dbName
     this.storeName = storeName
     this.config = config
@@ -193,9 +187,9 @@ export class IndexedDBStorageAdapter implements LogStorageAdapter {
         resolve(this.db)
       }
 
-      request.onupgradeneeded = (event) => {
+      request.onupgradeneeded = event => {
         const db = (event.target as IDBOpenDBRequest).result
-        if (!db.objectStoreNames.contains(this.storeName)) {
+        if (!db.objectStoreNames.包含(this.storeName)) {
           const store = db.createObjectStore(this.storeName, { keyPath: 'id' })
           store.createIndex('timestamp', 'timestamp', { unique: false })
           store.createIndex('level', 'level', { unique: false })
@@ -253,7 +247,7 @@ export class IndexedDBStorageAdapter implements LogStorageAdapter {
 
       const logs: LogEntry[] = []
 
-      request.onsuccess = (event) => {
+      request.onsuccess = event => {
         const cursor = (event.target as IDBRequest<IDBCursorWithValue>).result
         if (cursor) {
           logs.push(this.deserializeLog(cursor.value))
@@ -323,7 +317,7 @@ export class IndexedDBStorageAdapter implements LogStorageAdapter {
 
       const logs: LogEntry[] = []
 
-      request.onsuccess = (event) => {
+      request.onsuccess = event => {
         const cursor = (event.target as IDBRequest<IDBCursorWithValue>).result
         if (cursor) {
           logs.push(this.deserializeLog(cursor.value))
@@ -341,14 +335,13 @@ export class IndexedDBStorageAdapter implements LogStorageAdapter {
 
   async filter(filter: LogFilter): Promise<LogEntry[]> {
     const logs = await this.getAll()
-    return logs.filter((log) => matchesFilter(log, filter))
+    return logs.filter(log => matchesFilter(log, filter))
   }
 
   private serializeLog(log: LogEntry): any {
     return {
       ...log,
-      timestamp:
-        log.timestamp instanceof Date ? log.timestamp.toISOString() : log.timestamp
+      timestamp: log.timestamp instanceof Date ? log.timestamp.toISOString() : log.timestamp
     }
   }
 
@@ -376,7 +369,7 @@ export class IndexedDBStorageAdapter implements LogStorageAdapter {
     const range = IDBKeyRange.upperBound(cutoffDate.toISOString())
     const request = index.openCursor(range)
 
-    request.onsuccess = (event) => {
+    request.onsuccess = event => {
       const cursor = (event.target as IDBRequest<IDBCursorWithValue>).result
       if (cursor) {
         cursor.delete()
@@ -413,14 +406,10 @@ export class HybridStorageAdapter implements LogStorageAdapter {
     })
 
     if (config.enablePersistence && typeof indexedDB !== 'undefined') {
-      this.indexedDBAdapter = new IndexedDBStorageAdapter(
-        'workflow-logs',
-        'logs',
-        {
-          maxLogs: config.maxPersistedLogs,
-          retentionDays: config.retentionDays
-        }
-      )
+      this.indexedDBAdapter = new IndexedDBStorageAdapter('workflow-logs', 'logs', {
+        maxLogs: config.maxPersistedLogs,
+        retentionDays: config.retentionDays
+      })
       this.startFlushTimer()
     }
   }
@@ -457,12 +446,10 @@ export class HybridStorageAdapter implements LogStorageAdapter {
     }
 
     const persistedLogs = await this.indexedDBAdapter.getAll()
-    const memoryIds = new Set(memoryLogs.map((l) => l.id))
-    const uniquePersistedLogs = persistedLogs.filter((l) => !memoryIds.has(l.id))
+    const memoryIds = new Set(memoryLogs.map(l => l.id))
+    const uniquePersistedLogs = persistedLogs.filter(l => !memoryIds.has(l.id))
 
-    return [...memoryLogs, ...uniquePersistedLogs].sort(
-      (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
-    )
+    return [...memoryLogs, ...uniquePersistedLogs].sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
   }
 
   async delete(id: string): Promise<void> {
@@ -498,17 +485,15 @@ export class HybridStorageAdapter implements LogStorageAdapter {
     }
 
     const persistedLogs = await this.indexedDBAdapter.getByRange(start, end)
-    const memoryIds = new Set(memoryLogs.map((l) => l.id))
-    const uniquePersistedLogs = persistedLogs.filter((l) => !memoryIds.has(l.id))
+    const memoryIds = new Set(memoryLogs.map(l => l.id))
+    const uniquePersistedLogs = persistedLogs.filter(l => !memoryIds.has(l.id))
 
-    return [...memoryLogs, ...uniquePersistedLogs].sort(
-      (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
-    )
+    return [...memoryLogs, ...uniquePersistedLogs].sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
   }
 
   async filter(filter: LogFilter): Promise<LogEntry[]> {
     const logs = await this.getAll()
-    return logs.filter((log) => matchesFilter(log, filter))
+    return logs.filter(log => matchesFilter(log, filter))
   }
 
   private startFlushTimer(): void {
@@ -581,5 +566,3 @@ export const createLogStorage = (config?: LogConfig): LogStorageAdapter => {
   const finalConfig = config ?? DEFAULT_LOG_CONFIG
   return new HybridStorageAdapter(finalConfig)
 }
-
-
