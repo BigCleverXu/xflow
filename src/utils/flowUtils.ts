@@ -51,7 +51,7 @@ export function createDefaultFlowData(): any {
       {
         id: 'start-node-' + Date.now(),
         type: 'start-node',
-        x: 150,
+        x: 200,
         y: 200,
         text: '开始',
         properties: {
@@ -62,7 +62,7 @@ export function createDefaultFlowData(): any {
       {
         id: 'end-node-' + Date.now(),
         type: 'end-node',
-        x: 150,
+        x: 200,
         y: 400,
         text: '结束',
         properties: {

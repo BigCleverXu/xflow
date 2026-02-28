@@ -17,8 +17,8 @@ export class BaseHtmlNodeModel extends HtmlNodeModel {
   }
 
   setAttributes() {
-    this.width = 220
-    this.height = 80
+    this.width = this.getDefaultWidth()
+    this.height = this.getDefaultHeight()
     this.text.editable = false
   }
 
@@ -108,6 +108,13 @@ export class BaseHtmlNodeModel extends HtmlNodeModel {
     ]
   }
 
+  getDefaultWidth(): number {
+    return 360
+  }
+
+  getDefaultHeight(): number {
+    return 114
+  }
   getDefaultText(): string {
     return '节点'
   }

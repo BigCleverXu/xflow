@@ -151,11 +151,11 @@ export class BaseNodeModel extends RectNodeModel {
   }
 
   getDefaultWidth(): number {
-    return 220
+    return 360
   }
 
   getDefaultHeight(): number {
-    return 80
+    return 114
   }
 
   protected getDefaultRadius(): number {
