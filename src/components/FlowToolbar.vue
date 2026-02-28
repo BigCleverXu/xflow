@@ -1,8 +1,7 @@
 <script setup lang="ts">
-  import { ref } from 'vue'
-  import { Button } from '@/components/ui/button'
   import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog'
-  import { Save, Upload, Trash2, Play, ZoomIn, ZoomOut, Maximize, Square, FileText, Scissors, Map } from 'lucide-vue-next'
+  import { Button } from '@/components/ui/button'
+  import { BrushCleaning, Eraser, FileText, Map, Maximize, Play, SquareDashedMousePointer, ZoomIn, ZoomOut } from 'lucide-vue-next'
 
   interface LogStats {
     total: number
@@ -20,8 +19,6 @@
   }>()
 
   const emit = defineEmits<{
-    save: []
-    load: []
     clear: []
     run: []
     'zoom-in': []
@@ -42,110 +39,98 @@
 </script>
 
 <template>
-  <div class="flex items-center justify-between px-4 py-2 bg-white border-b border-gray-200 flex-shrink-0">
-    <div class="flex items-center gap-1">
-      <div class="flex items-center gap-1">
-        <Button variant="outline" size="sm" @click="emit('save')" class="h-8 gap-1.5" title="保存流程">
-          <Save class="h-4 w-4" />
-          <span class="hidden sm:inline">保存</span>
-        </Button>
-        <Button variant="outline" size="sm" @click="emit('load')" class="h-8 gap-1.5" title="加载流程">
-          <Upload class="h-4 w-4" />
-          <span class="hidden sm:inline">加载</span>
-        </Button>
-      </div>
-
-      <div class="w-px h-6 bg-gray-200 mx-2"></div>
-
-      <Button variant="default" size="sm" @click="emit('run')" class="h-8 gap-1.5 bg-green-600 hover:bg-green-700" title="运行流程">
-        <Play class="h-4 w-4" />
-        <span>运行</span>
-      </Button>
-
-      <div class="w-px h-6 bg-gray-200 mx-2"></div>
-
-      <div class="flex items-center gap-1">
-        <Button variant="ghost" size="icon" @click="emit('zoom-in')" class="h-8 w-8" title="放大">
+  <div class="flex items-center justify-center px-4 py-2.5 bg-white border-b border-gray-200 flex-shrink-0">
+    <!-- Left Section: View Controls -->
+    <div class="flex items-center gap-2">
+      <div class="flex items-center gap-1 bg-gray-100 rounded-lg p-1">
+        <Button variant="ghost" size="icon" @click="emit('zoom-in')" class="h-9 w-9 rounded-md text-gray-600 hover:text-gray-900 hover:bg-white hover:shadow-sm" title="放大">
           <ZoomIn class="h-4 w-4" />
         </Button>
-        <Button variant="ghost" size="icon" @click="emit('zoom-out')" class="h-8 w-8" title="缩小">
+        <Button variant="ghost" size="icon" @click="emit('zoom-out')" class="h-9 w-9 rounded-md text-gray-600 hover:text-gray-900 hover:bg-white hover:shadow-sm" title="缩小">
           <ZoomOut class="h-4 w-4" />
         </Button>
-        <Button variant="ghost" size="icon" @click="emit('fit-view')" class="h-8 w-8" title="适应视图">
+        <Button variant="ghost" size="icon" @click="emit('fit-view')" class="h-9 w-9 rounded-md text-gray-600 hover:text-gray-900 hover:bg-white hover:shadow-sm" title="适应视图">
           <Maximize class="h-4 w-4" />
         </Button>
-      </div>
 
-      <div class="w-px h-6 bg-gray-200 mx-2"></div>
-
-      <div class="flex items-center gap-1">
+        <!-- Center Section: Edit Tools -->
         <Button
-          variant="outline"
+          variant="ghost"
           size="sm"
           @click="emit('toggle-selection-mode')"
-          class="h-8 gap-1.5"
-          :class="{ 'bg-blue-50 border-blue-500 text-blue-600': isSelectionMode }"
+          class="h-9 gap-1.5 px-3 rounded-md text-sm font-medium"
+          :class="{
+            'bg-white text-gray-900 shadow-sm': isSelectionMode,
+            'text-gray-600 hover:text-gray-900 hover:bg-white hover:shadow-sm': !isSelectionMode
+          }"
           title="框选模式"
         >
-          <Square class="h-4 w-4" />
-          <span class="hidden sm:inline">框选</span>
+          <SquareDashedMousePointer class="h-4 w-4" />
         </Button>
-        <Button variant="ghost" size="icon" @click="emit('delete-selected')" class="h-8 w-8 text-gray-500 hover:text-red-600 hover:bg-red-50" title="删除选中">
-          <Scissors class="h-4 w-4" />
+        <Button variant="ghost" size="sm" @click="emit('delete-selected')" class="h-9 gap-1.5 px-3 rounded-md text-sm font-medium text-gray-600 hover:text-red-600 hover:bg-white hover:shadow-sm" title="删除选中">
+          <Eraser class="h-4 w-4" />
+        </Button>
+
+        <!-- Right Section: Panel Controls + Run -->
+        <Button
+          variant="ghost"
+          size="sm"
+          @click="emit('toggle-log-panel')"
+          class="h-9 gap-1.5 px-3 rounded-md text-sm font-medium relative"
+          :class="{
+            'bg-white text-gray-900 shadow-sm': showLogPanel,
+            'text-gray-600 hover:text-gray-900 hover:bg-white hover:shadow-sm': !showLogPanel
+          }"
+          title="执行日志"
+        >
+          <FileText class="h-4 w-4" />
+          <span v-if="stats.error > 0" class="absolute -top-1 -right-1 min-w-[18px] h-4.5 flex items-center justify-center px-1 text-[10px] font-semibold rounded-full bg-red-500 text-white shadow-sm">
+            {{ stats.error }}
+          </span>
+          <span v-else-if="stats.warning > 0" class="absolute -top-1 -right-1 min-w-[18px] h-4.5 flex items-center justify-center px-1 text-[10px] font-semibold rounded-full bg-amber-500 text-white shadow-sm">
+            {{ stats.warning }}
+          </span>
+        </Button>
+
+        <Button
+          variant="ghost"
+          size="sm"
+          @click="emit('toggle-mini-map')"
+          class="h-9 gap-1.5 px-3 rounded-md text-sm font-medium"
+          :class="{
+            'bg-white text-gray-900 shadow-sm': miniMapVisible,
+            'text-gray-600 hover:text-gray-900 hover:bg-white hover:shadow-sm': !miniMapVisible
+          }"
+          title="小地图"
+        >
+          <Map class="h-4 w-4" />
         </Button>
       </div>
 
-      <div class="w-px h-6 bg-gray-200 mx-2"></div>
+      <div class="flex items-center gap-2">
+        <AlertDialog v-model:open="isClearDialogOpen">
+          <AlertDialogTrigger as-child>
+            <Button variant="ghost" size="icon" class="h-9 w-9 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50" title="清空画布">
+              <BrushCleaning class="h-4 w-4" />
+            </Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>清空画布</AlertDialogTitle>
+              <AlertDialogDescription> 确定要清空画布吗？此操作将删除所有节点和连线，且无法撤销。 </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>取消</AlertDialogCancel>
+              <AlertDialogAction @click="handleClear">确定</AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
 
-      <Button
-        variant="outline"
-        size="sm"
-        @click="emit('toggle-log-panel')"
-        class="h-8 gap-1.5"
-        :class="{ 'bg-blue-50 border-blue-500 text-blue-600': showLogPanel }"
-        title="执行日志"
-      >
-        <FileText class="h-4 w-4" />
-        <span class="hidden sm:inline">日志</span>
-        <span v-if="stats.error > 0" class="ml-1 px-1.5 py-0.5 text-xs rounded-full bg-red-100 text-red-600">
-          {{ stats.error }}
-        </span>
-        <span v-else-if="stats.warning > 0" class="ml-1 px-1.5 py-0.5 text-xs rounded-full bg-yellow-100 text-yellow-600">
-          {{ stats.warning }}
-        </span>
-      </Button>
-
-      <Button
-        variant="outline"
-        size="sm"
-        @click="emit('toggle-mini-map')"
-        class="h-8 gap-1.5"
-        :class="{ 'bg-blue-50 border-blue-500 text-blue-600': miniMapVisible }"
-        title="小地图"
-      >
-        <Map class="h-4 w-4" />
-        <span class="hidden sm:inline">小地图</span>
-      </Button>
-    </div>
-
-    <div class="flex items-center">
-      <AlertDialog v-model:open="isClearDialogOpen">
-        <AlertDialogTrigger as-child>
-          <Button variant="ghost" size="icon" class="h-8 w-8 text-gray-400 hover:text-red-600 hover:bg-red-50" title="清空画布">
-            <Trash2 class="h-4 w-4" />
-          </Button>
-        </AlertDialogTrigger>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>清空画布</AlertDialogTitle>
-            <AlertDialogDescription> 确定要清空画布吗？此操作将删除所有节点和连线，且无法撤销。 </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>取消</AlertDialogCancel>
-            <AlertDialogAction @click="handleClear">确定</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        <Button variant="default" size="sm" @click="emit('run')" class="h-9 px-4 gap-2 bg-green-600 hover:bg-green-700 text-white text-sm font-semibold transition-all" title="运行流程">
+          <Play class="h-4 w-4 fill-current" />
+          <span>运行</span>
+        </Button>
+      </div>
     </div>
   </div>
 </template>

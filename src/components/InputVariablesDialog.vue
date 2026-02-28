@@ -422,7 +422,7 @@
 
       <div class="flex gap-3 p-4 border-t border-gray-200 bg-white flex-shrink-0 shadow-sm">
         <Button variant="outline" size="sm" @click="handleCancel" class="flex-1 h-9 transition-all duration-200 hover:bg-gray-50"> 取消 </Button>
-        <Button size="sm" :disabled="!isValid" @click="handleConfirm" class="flex-1 h-9 transition-all duration-200 shadow-sm hover:shadow-md disabled:opacity-50 disabled:cursor-not-allowed">
+        <Button size="sm" :disabled="!isValid" @click="handleConfirm" class="flex-1 h-9 transition-all duration-200 shadow-sm hover:shadow-md disabled:opacity-50 disabled:cursor-not-allowed bg-green-600 hover:bg-green-700">
           <Play class="h-4 w-4 mr-1.5" />
           执行
         </Button>

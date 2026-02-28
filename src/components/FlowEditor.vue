@@ -1,15 +1,15 @@
 <script setup lang="ts">
   import '@/nodes'
   import { storeToRefs } from 'pinia'
-  import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
-  import { Input } from '@/components/ui/input'
   import FlowToolbar from './FlowToolbar.vue'
+  import FlowStatusBar from './FlowStatusBar.vue'
+  import FlowNodeLibrary from './FlowNodeLibrary.vue'
   import LogPanel from './LogPanel.vue'
   import LogDrawer from './LogDrawer.vue'
   import { useAppStore } from '@/stores/app'
   import { useFlowStore } from '@/stores/flow'
   import { useLogStore } from '@/stores/log'
-  import { FileText, Search } from 'lucide-vue-next'
+  import { FileText } from 'lucide-vue-next'
   import { ref, onMounted, onBeforeUnmount } from 'vue'
   import { useLogicFlow } from '@/composables/useLogicFlow'
   import { useNodeLibrary } from '@/composables/useNodeLibrary'
@@ -41,9 +41,9 @@
     }
   })
 
-  const { filteredCategories, searchKeyword, getNodeLabel, getNodeColor, getNodeIcon, createNodeConfig } = useNodeLibrary()
+  const { filteredCategories, searchKeyword, getNodeLabel, getNodeIcon, createNodeConfig } = useNodeLibrary()
 
-  const { miniMapVisible, handleSave, handleLoad, handleClear, handleRun, handleZoomIn, handleZoomOut, handleFitView, handleDeleteSelected, handleCopySelected, handleToggleSelectionMode, handleToggleMiniMap, handleResize } = useFlowActions({
+  const { miniMapVisible, handleSave, handleLoad, handleClear, handleRun, handleZoomIn, handleZoomOut, handleFitView, handleDeleteSelected, handleToggleSelectionMode, handleToggleMiniMap, handleResize } = useFlowActions({
     lfInstance,
     containerRef
   })
@@ -98,8 +98,6 @@
       :is-selection-mode="isSelectionMode"
       :mini-map-visible="miniMapVisible"
       :stats="stats"
-      @save="handleSave(onSave)"
-      @load="handleLoad(onLoad)"
       @clear="handleClear"
       @run="handleRun(onRun)"
       @zoom-in="handleZoomIn"
@@ -127,67 +125,12 @@
     </LogDrawer>
 
     <div class="flex flex-1 overflow-hidden">
-      <div class="w-64 bg-white border-r border-gray-200 flex flex-col flex-shrink-0">
-        <div class="p-4 font-semibold text-sm text-gray-800 border-b border-gray-200 bg-gray-50">节点库</div>
-
-        <div class="p-3 border-b border-gray-200">
-          <div class="relative">
-            <Search class="absolute left-2.5 top-2.5 h-4 w-4 text-gray-500" />
-            <Input v-model="searchKeyword" placeholder="搜索节点..." class="pl-9 h-8 text-xs w-full" />
-          </div>
-        </div>
-
-        <div class="flex-1 overflow-y-auto">
-          <Accordion type="multiple" collapsible class="w-full">
-            <AccordionItem v-for="category in filteredCategories" :key="category.id" :value="category.id" class="border-b border-gray-100 last:border-b-0">
-              <AccordionTrigger class="text-xs font-medium text-gray-700 hover:text-gray-900 px-4 py-2.5 transition-colors duration-150">
-                {{ category.name }}
-                <span class="ml-auto text-xs text-gray-500">{{ category.nodes.length }}</span>
-              </AccordionTrigger>
-              <AccordionContent class="px-4 py-3 space-y-2 animate-in slide-in-from-top-5 duration-300">
-                <div
-                  v-for="node in category.nodes"
-                  :key="node.type"
-                  class="flex items-center gap-3 p-2.5 bg-white border-2 rounded-md cursor-grab transition-all duration-200 hover:border-blue-500 hover:bg-blue-50 hover:-translate-y-0.5 hover:shadow-sm"
-                  :style="{ borderColor: category.color }"
-                  draggable="true"
-                  @dragstart="handleDragStart($event, node.type)"
-                >
-                  <component :is="getNodeIcon(node.type)" class="h-5 w-5 flex-shrink-0" :style="{ color: category.color }" />
-                  <span class="text-xs font-medium text-gray-800 truncate">{{ getNodeLabel(node.type) }}</span>
-                </div>
-              </AccordionContent>
-            </AccordionItem>
-          </Accordion>
-
-          <div v-if="filteredCategories.length === 0" class="flex flex-col items-center justify-center p-8 text-gray-500">
-            <Search class="h-8 w-8 mb-2 opacity-50" />
-            <p class="text-xs text-center">未找到匹配的节点</p>
-          </div>
-        </div>
-      </div>
+      <FlowNodeLibrary :categories="filteredCategories" :search-keyword="searchKeyword" :get-node-label="getNodeLabel" :get-node-icon="getNodeIcon" @update:search-keyword="val => (searchKeyword = val)" @node-dragstart="handleDragStart" />
 
       <div ref="containerRef" @drop="handleDrop" @dragover="handleDragOver" class="flex-1 relative overflow-hidden bg-gray-50"></div>
     </div>
 
-    <div class="flex items-center p-2 bg-white border-t border-gray-200 text-xs text-gray-600 flex-shrink-0 gap-6 flex-wrap">
-      <div class="flex items-center gap-1.5">
-        <span class="font-medium text-gray-400">状态:</span>
-        <span class="text-gray-800">{{ statusText }}</span>
-      </div>
-      <div class="flex items-center gap-1.5">
-        <span class="font-medium text-gray-400">节点:</span>
-        <span class="text-gray-800">{{ nodeCount }}</span>
-      </div>
-      <div class="flex items-center gap-1.5">
-        <span class="font-medium text-gray-400">连线:</span>
-        <span class="text-gray-800">{{ edgeCount }}</span>
-      </div>
-      <div class="flex items-center gap-1.5">
-        <span class="font-medium text-gray-400">提示:</span>
-        <span class="text-gray-800">拖拽节点到画布，点击节点连接点创建连线</span>
-      </div>
-    </div>
+    <FlowStatusBar :status-text="statusText" :node-count="nodeCount" :edge-count="edgeCount" />
   </div>
 </template>
 
