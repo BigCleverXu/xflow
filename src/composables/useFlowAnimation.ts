@@ -8,6 +8,7 @@ export interface LogicFlowInstance {
   closeEdgeAnimation(id: string): void
   setProperties(id: string, properties: Record<string, any>): void
   updateText(id: string, text: string): void
+  clearSelectElements(): void
 }
 
 interface FlowAnimationOptions {

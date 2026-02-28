@@ -104,6 +104,11 @@
   const handleNodeUpdate = (updatedNode: any) => {
     selectNode(updatedNode)
   }
+
+  const handleConfigClose = () => {
+    selectNode(null)
+    lf.value?.clearSelectElements()
+  }
 </script>
 
 <template>
@@ -114,7 +119,7 @@
       :open="!!selectedNode"
       :node="selectedNode"
       :lf="lf as any"
-      @close="selectNode(null)"
+      @close="handleConfigClose"
       @update="handleNodeUpdate"
     />
 
