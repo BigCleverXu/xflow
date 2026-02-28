@@ -1,6 +1,5 @@
 import { RectNodeModel, type Point } from '@logicflow/core'
-import { BaseModel, type ExtendedAnchorConfig } from './BaseModel'
-import { DataType, type OutputProperty, type FieldMapping } from '../../types/model/node'
+import { DataType, type OutputProperty, type FieldMapping, type ExtendedAnchorConfig } from '../../types/model/node'
 
 export type NodeStyleCategory = 'start' | 'end' | 'output' | 'logic' | 'custom'
 

@@ -20,7 +20,6 @@ nodeRegistry.registerNode({
   outputDataType: DataType.ANY
 })
 
-export * from './BaseModel'
 export * from './BaseNodeModel'
 export * from './BaseHtmlNodeModel'
 export * from './BaseNodeView'

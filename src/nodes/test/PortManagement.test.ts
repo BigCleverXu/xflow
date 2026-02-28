@@ -1,6 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { DataType } from '../../types/model/node'
-import type { PortConfig, ExtendedAnchorConfig, AnchorType } from '../base/BaseModel'
+import { DataType, type PortConfig, type ExtendedAnchorConfig, type AnchorType } from '../../types/model/node'
 
 vi.mock('@logicflow/core', () => {
   class MockRectNodeModel {

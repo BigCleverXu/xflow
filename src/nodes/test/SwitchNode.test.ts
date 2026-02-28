@@ -1,9 +1,8 @@
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest'
 import { executeSwitchNode, type NodeExecutionContext } from '../executors'
-import { SwitchOperator, type SwitchRule, type SwitchConditionGroup, type SwitchRuleItem, isSwitchRule, isSwitchConditionGroup } from '../../types/model/node'
+import { SwitchOperator, type SwitchRule, type SwitchConditionGroup, type SwitchRuleItem, isSwitchRule, isSwitchConditionGroup, type ExtendedAnchorConfig } from '../../types/model/node'
 import '../logic'
 import { nodeRegistry } from '../registry'
-import type { ExtendedAnchorConfig } from '../base/BaseModel'
 
 const mockLogStore = {
   info: vi.fn(),
