@@ -76,6 +76,8 @@ export class BaseNodeModel extends RectNodeModel {
   initNodeData(data: any) {
     super.initNodeData(data)
 
+    this.setIsShowAnchor(true)
+
     this._outputDataType = data.properties?.outputDataType || this.getDefaultOutputDataType()
     this._outputProperties = data.properties?.outputProperties || []
     this._inputFieldMappings = data.properties?.inputFieldMappings || []
@@ -317,6 +319,10 @@ export class BaseNodeModel extends RectNodeModel {
       strokeWidth: 2,
       strokeDasharray: '3,3'
     }
+  }
+
+  setHovered(flag: boolean = true): void {
+    this.isHovered = flag
   }
 
   onCreate(): void {

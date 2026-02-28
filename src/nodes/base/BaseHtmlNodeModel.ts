@@ -25,6 +25,8 @@ export class BaseHtmlNodeModel extends HtmlNodeModel {
   initNodeData(data: any) {
     super.initNodeData(data)
 
+    this.setIsShowAnchor(true)
+
     if (!this.text) {
       this.text = { value: '', x: 0, y: 0, editable: false }
     } else if (typeof this.text === 'string') {
@@ -246,6 +248,10 @@ export class BaseHtmlNodeModel extends HtmlNodeModel {
       strokeWidth: 2,
       strokeDasharray: '3,3'
     }
+  }
+
+  setHovered(flag: boolean = true): void {
+    this.isHovered = flag
   }
 
   onCreate(): void {
