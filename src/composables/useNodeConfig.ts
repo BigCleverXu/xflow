@@ -188,7 +188,10 @@ export function useNodeConfig(options: UseNodeConfigOptions) {
           handleSwitchNodeAnchorChanges(oldAnchors)
         } else {
           lf.value.updateText(node.value.id, nodeName.value.trim())
-          lf.value.setProperties(node.value.id, updatedProperties)
+          lf.value.setProperties(node.value.id, {
+            ...updatedProperties,
+            _forceUpdate: Date.now()
+          })
         }
 
         onSuccess?.(updatedNode)

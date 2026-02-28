@@ -1,14 +1,14 @@
-import { RectNode } from '@logicflow/core'
 import { DataType } from '../../types/model/node'
 import { nodeRegistry } from '../registry'
-import { EndNodeModel } from './EndNodeModel'
 import { StartNodeModel } from './StartNodeModel'
+import { EndNodeModel } from './EndNodeModel'
+import { StartNodeView, EndNodeView } from './BaseNodeViews'
 
 nodeRegistry.registerNode({
   type: 'start-node',
   category: 'custom',
   model: StartNodeModel,
-  view: RectNode,
+  view: StartNodeView,
   outputDataType: DataType.ANY
 })
 
@@ -16,11 +16,14 @@ nodeRegistry.registerNode({
   type: 'end-node',
   category: 'custom',
   model: EndNodeModel,
-  view: RectNode,
+  view: EndNodeView,
   outputDataType: DataType.ANY
 })
 
 export * from './BaseModel'
 export * from './BaseNodeModel'
+export * from './BaseHtmlNodeModel'
+export * from './BaseNodeView'
+export * from './BaseNodeViews'
 export * from './EndNodeModel'
 export * from './StartNodeModel'

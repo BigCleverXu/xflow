@@ -1,33 +1,31 @@
-import { RectNodeModel } from '@logicflow/core'
-import { BaseNodeModel } from './BaseNodeModel'
-import type { ExtendedAnchorConfig } from './BaseModel'
+import { BaseHtmlNodeModel } from './BaseHtmlNodeModel'
 import { DataType, type InputVariable } from '../../types/model/node'
 
-export class StartNodeModel extends BaseNodeModel {
+export class StartNodeModel extends BaseHtmlNodeModel {
   isDeletable = false
 
   constructor(data?: any, graphModel?: any) {
     super(data, graphModel)
   }
 
-  getDefaultAnchor(): ExtendedAnchorConfig[] {
+  getDefaultAnchor() {
     const { x, y, width, id } = this
 
     if (this._ports && this._ports.length > 0) {
-      return this._ports.map(port => {
+      return this._ports.map((port: any) => {
         let portX = port.x || x
         let portY = port.y || y
 
         if (!port.x || !port.y) {
           if (port.type === 'input') {
             portX = x - width / 2
-            const inputPorts = this._ports.filter(p => p.type === 'input')
-            const portIndex = inputPorts.findIndex(p => p.id === port.id)
+            const inputPorts = this._ports.filter((p: any) => p.type === 'input')
+            const portIndex = inputPorts.findIndex((p: any) => p.id === port.id)
             portY = y - 20 + portIndex * 20
           } else if (port.type === 'output') {
             portX = x + width / 2
-            const outputPorts = this._ports.filter(p => p.type === 'output')
-            const portIndex = outputPorts.findIndex(p => p.id === port.id)
+            const outputPorts = this._ports.filter((p: any) => p.type === 'output')
+            const portIndex = outputPorts.findIndex((p: any) => p.id === port.id)
             portY = y - 20 + portIndex * 20
           }
         }
@@ -71,12 +69,17 @@ export class StartNodeModel extends BaseNodeModel {
 
   initNodeData(data: any) {
     super.initNodeData(data)
+    this.setNodeCategory('start')
     if (data.text) {
       this.setProperty('text', data.text)
     }
   }
 
   updateText(text: string) {
+    this.text = {
+      ...this.text,
+      value: text
+    }
     this.setProperty('text', text)
   }
 }

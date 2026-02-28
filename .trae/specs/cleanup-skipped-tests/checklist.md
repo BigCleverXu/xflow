@@ -1,3 +1,0 @@
-- [x] logStore.test.ts 中不再有 skipped 的 exportLogs 测试
-- [x] logArchive.test.ts 文件已删除
-- [x] 所有测试通过，无 skipped 测试

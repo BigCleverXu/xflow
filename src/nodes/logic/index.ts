@@ -1,25 +1,15 @@
-/*
- * @Author: xyj
- * @Date: 2026-02-16 11:09:28
- * @LastEditors: xyj
- * @LastEditTime: 2026-02-16 13:58:10
- * @Description: 文件说明
- */
-import { RectNode, RectNodeModel, h, type Point } from '@logicflow/core'
-import { BaseNodeModel } from '../base/BaseNodeModel'
-import type { ExtendedAnchorConfig } from '../base/BaseModel'
+import { h, type Point } from '@logicflow/core'
+import { BaseHtmlNodeModel } from '../base/BaseHtmlNodeModel'
 import { nodeRegistry } from '../registry'
 import {
   DataType,
-  LogicRelation,
-  SwitchRule,
-  SwitchConditionGroup,
   SwitchRuleItem,
   isSwitchRule,
   isSwitchConditionGroup
 } from '@/types/model/node'
+import { ConditionLogicNodeView, SwitchLogicNodeView, DelayLogicNodeView } from './views'
 
-class ConditionLogicNodeModel extends BaseNodeModel {
+class ConditionLogicNodeModel extends BaseHtmlNodeModel {
   getDefaultText(): string {
     return '条件判断'
   }
@@ -34,7 +24,7 @@ class ConditionLogicNodeModel extends BaseNodeModel {
     return DataType.ANY
   }
 
-  getDefaultAnchor(): ExtendedAnchorConfig[] {
+  getDefaultAnchor() {
     const { x, y, width, height, id } = this
 
     return [
@@ -65,11 +55,11 @@ class ConditionLogicNodeModel extends BaseNodeModel {
   getAnchorStyle(anchorInfo?: Point | any): Record<string, any> {
     const anchor = anchorInfo as any
     const baseStyle = {
-      r: 6,
+      r: 4,
       fill: '#fff',
       strokeWidth: 2,
       hover: {
-        r: 8,
+        r: 6,
         fillOpacity: 0.5,
         strokeWidth: 2
       }
@@ -79,7 +69,6 @@ class ConditionLogicNodeModel extends BaseNodeModel {
       return {
         ...baseStyle,
         stroke: '#52c41a',
-        fill: '#f6ffed',
         hover: {
           ...baseStyle.hover,
           fill: '#52c41a',
@@ -92,7 +81,6 @@ class ConditionLogicNodeModel extends BaseNodeModel {
       return {
         ...baseStyle,
         stroke: '#ff4d4f',
-        fill: '#fff1f0',
         hover: {
           ...baseStyle.hover,
           fill: '#ff4d4f',
@@ -103,11 +91,11 @@ class ConditionLogicNodeModel extends BaseNodeModel {
 
     return {
       ...baseStyle,
-      stroke: '#1890ff',
+      stroke: '#fa8c16',
       hover: {
         ...baseStyle.hover,
-        fill: '#1890ff',
-        stroke: '#096dd9'
+        fill: '#fa8c16',
+        stroke: '#d46b08'
       }
     }
   }
@@ -115,62 +103,6 @@ class ConditionLogicNodeModel extends BaseNodeModel {
   initNodeData(data: any) {
     super.initNodeData(data)
     this.setNodeCategory('logic')
-  }
-}
-
-class ConditionLogicNodeView extends RectNode {
-  getAnchorShape(anchorData: any) {
-    const { x, y, id } = anchorData
-
-    if (id && id.includes('_output_true')) {
-      return h('g', {}, [
-        h('circle', {
-          cx: x,
-          cy: y,
-          r: 6,
-          fill: '#f6ffed',
-          stroke: '#52c41a',
-          strokeWidth: 2
-        }),
-        h(
-          'text',
-          {
-            x: x + 12,
-            y: y + 4,
-            fontSize: 11,
-            fill: '#52c41a',
-            fontWeight: 'bold'
-          },
-          ['T']
-        )
-      ])
-    }
-
-    if (id && id.includes('_output_false')) {
-      return h('g', {}, [
-        h('circle', {
-          cx: x,
-          cy: y,
-          r: 6,
-          fill: '#fff1f0',
-          stroke: '#ff4d4f',
-          strokeWidth: 2
-        }),
-        h(
-          'text',
-          {
-            x: x + 12,
-            y: y + 4,
-            fontSize: 11,
-            fill: '#ff4d4f',
-            fontWeight: 'bold'
-          },
-          ['F']
-        )
-      ])
-    }
-
-    return null
   }
 }
 
@@ -183,7 +115,7 @@ nodeRegistry.registerNode({
   outputDataType: DataType.ANY
 })
 
-class SwitchLogicNodeModel extends BaseNodeModel {
+class SwitchLogicNodeModel extends BaseHtmlNodeModel {
   getDefaultText(): string {
     return '开关'
   }
@@ -198,9 +130,9 @@ class SwitchLogicNodeModel extends BaseNodeModel {
     return DataType.ANY
   }
 
-  getDefaultAnchor(): ExtendedAnchorConfig[] {
+  getDefaultAnchor() {
     const { x, y, width, height, id } = this
-    const anchors: ExtendedAnchorConfig[] = [
+    const anchors: any[] = [
       {
         x: x - width / 2,
         y: y,
@@ -218,7 +150,7 @@ class SwitchLogicNodeModel extends BaseNodeModel {
       return anchors
     }
 
-    const outputAnchors: ExtendedAnchorConfig[] = []
+    const outputAnchors: any[] = []
     let outputIndex = 0
 
     for (const rule of switchRules) {
@@ -258,25 +190,25 @@ class SwitchLogicNodeModel extends BaseNodeModel {
 
   private calculateAnchorY(
     centerY: number,
-    height: number,
+    nodeHeight: number,
     index: number,
     total: number
   ): number {
     if (total === 1) {
       return centerY
     }
-    const spacing = height / (total + 1)
-    return centerY - height / 2 + spacing * (index + 1)
+    const spacing = nodeHeight / (total + 1)
+    return centerY - nodeHeight / 2 + spacing * (index + 1)
   }
 
   getAnchorStyle(anchorInfo?: Point | any): Record<string, any> {
     const anchor = anchorInfo as any
     const baseStyle = {
-      r: 6,
+      r: 4,
       fill: '#fff',
       strokeWidth: 2,
       hover: {
-        r: 8,
+        r: 6,
         fillOpacity: 0.5,
         strokeWidth: 2
       }
@@ -286,7 +218,6 @@ class SwitchLogicNodeModel extends BaseNodeModel {
       return {
         ...baseStyle,
         stroke: '#8c8c8c',
-        fill: '#fafafa',
         hover: {
           ...baseStyle.hover,
           fill: '#8c8c8c',
@@ -299,7 +230,6 @@ class SwitchLogicNodeModel extends BaseNodeModel {
       return {
         ...baseStyle,
         stroke: '#1890ff',
-        fill: '#e6f7ff',
         hover: {
           ...baseStyle.hover,
           fill: '#1890ff',
@@ -310,11 +240,11 @@ class SwitchLogicNodeModel extends BaseNodeModel {
 
     return {
       ...baseStyle,
-      stroke: '#1890ff',
+      stroke: '#fa8c16',
       hover: {
         ...baseStyle.hover,
-        fill: '#1890ff',
-        stroke: '#096dd9'
+        fill: '#fa8c16',
+        stroke: '#d46b08'
       }
     }
   }
@@ -322,68 +252,6 @@ class SwitchLogicNodeModel extends BaseNodeModel {
   initNodeData(data: any) {
     super.initNodeData(data)
     this.setNodeCategory('logic')
-  }
-}
-
-class SwitchLogicNodeView extends RectNode {
-  getAnchorShape(anchorData: any) {
-    const { x, y, id, name } = anchorData
-
-    if (id && id.includes('_output_default')) {
-      return h('g', {}, [
-        h('circle', {
-          cx: x,
-          cy: y,
-          r: 6,
-          fill: '#fafafa',
-          stroke: '#8c8c8c',
-          strokeWidth: 2
-        }),
-        h(
-          'text',
-          {
-            x: x + 12,
-            y: y + 4,
-            fontSize: 10,
-            fill: '#8c8c8c'
-          },
-          ['默认']
-        )
-      ])
-    }
-
-    if (id && id.includes('_output_')) {
-      const displayLabel = this.truncateLabel(name || '条件', 6)
-      return h('g', {}, [
-        h('circle', {
-          cx: x,
-          cy: y,
-          r: 6,
-          fill: '#e6f7ff',
-          stroke: '#1890ff',
-          strokeWidth: 2
-        }),
-        h(
-          'text',
-          {
-            x: x + 12,
-            y: y + 4,
-            fontSize: 10,
-            fill: '#1890ff'
-          },
-          [displayLabel]
-        )
-      ])
-    }
-
-    return null
-  }
-
-  private truncateLabel(label: string, maxLength: number): string {
-    if (label.length <= maxLength) {
-      return label
-    }
-    return label.substring(0, maxLength) + '...'
   }
 }
 
@@ -396,7 +264,7 @@ nodeRegistry.registerNode({
   outputDataType: DataType.ANY
 })
 
-class DelayLogicNodeModel extends BaseNodeModel {
+class DelayLogicNodeModel extends BaseHtmlNodeModel {
   getDefaultText(): string {
     return '延迟'
   }
@@ -420,11 +288,12 @@ class DelayLogicNodeModel extends BaseNodeModel {
 
 nodeRegistry.registerNode({
   type: 'delay-logic',
-  view: RectNode,
+  view: DelayLogicNodeView,
   model: DelayLogicNodeModel,
   category: 'logic',
   description: '延迟节点',
   outputDataType: DataType.ANY
 })
 
-export { ConditionLogicNodeModel, ConditionLogicNodeView, SwitchLogicNodeModel, SwitchLogicNodeView, DelayLogicNodeModel }
+export { ConditionLogicNodeModel, SwitchLogicNodeModel, DelayLogicNodeModel }
+export * from './views'

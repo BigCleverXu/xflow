@@ -56,17 +56,9 @@ export function useLogicFlow(options: UseLogicFlowOptions) {
         select: true
       },
       style: {
-        rect: {
-          rx: 5,
-          ry: 5,
-          strokeWidth: 2
-        },
-        circle: {
-          r: 20
-        },
         nodeText: {
-          fontSize: 12,
-          fill: '#333'
+          fontSize: 14,
+          fill: '#262626'
         },
         edgeText: {
           fontSize: 12,
@@ -74,8 +66,8 @@ export function useLogicFlow(options: UseLogicFlowOptions) {
           textWidth: 100
         },
         bezier: {
-          strokeWidth: 3,
-          stroke: '#999999',
+          strokeWidth: 2,
+          stroke: '#bfbfbf',
           strokeDasharray: '',
           hoverStroke: '#1890ff',
           selectedStroke: '#1890ff'
@@ -87,7 +79,9 @@ export function useLogicFlow(options: UseLogicFlowOptions) {
       },
       edgeEditable: false,
       nodeTextEdit: false,
-      edgeTextEdit: false
+      edgeTextEdit: false,
+      allowRotation: false,
+      allowResize: false
     })
 
     registerAllNodes(lf)

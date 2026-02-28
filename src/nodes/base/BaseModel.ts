@@ -361,27 +361,26 @@ export abstract class BaseModel {
   getData(): any {
     return {
       id: this.id,
+      type: (this as any).type,
       x: this.x,
       y: this.y,
       width: this.width,
       height: this.height,
+      text: (this as any).text,
       properties: this.properties,
-      // 注意：这里需要根据实际情况返回正确的节点类型
-      // 子类应该重写此方法并添加 type 属性
     }
   }
 
-  // 获取节点历史数据，用于 LogicFlow 撤销/重做功能
   getHistoryData(): any {
     return {
       id: this.id,
+      type: (this as any).type,
       x: this.x,
       y: this.y,
       width: this.width,
       height: this.height,
+      text: (this as any).text,
       properties: this.properties,
-      // 注意：这里需要根据实际情况返回正确的节点类型
-      // 子类应该重写此方法并添加 type 属性
     }
   }
 }

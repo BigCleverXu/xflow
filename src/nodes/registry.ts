@@ -1,6 +1,5 @@
 import LogicFlow from '@logicflow/core'
 import { NodeConfig, NodeCategoryInfo, RegistrationOptions } from './types'
-import { RectNode } from '@logicflow/core'
 import { BaseNodeModel } from './base/BaseNodeModel'
 
 export class NodeRegistry {
@@ -11,12 +10,28 @@ export class NodeRegistry {
   }
 
   private initializeCategories() {
+    this.categories.set('start', {
+      id: 'start',
+      name: '开始节点',
+      color: '#52c41a',
+      nodes: [],
+      order: 0
+    })
+
+    this.categories.set('end', {
+      id: 'end',
+      name: '结束节点',
+      color: '#ff4d4f',
+      nodes: [],
+      order: 1
+    })
+
     this.categories.set('custom', {
       id: 'custom',
       name: '基础节点',
       color: '#8c8c8c',
       nodes: [],
-      order: 0
+      order: 2
     })
 
     this.categories.set('logic', {
@@ -32,7 +47,7 @@ export class NodeRegistry {
       name: '输出节点',
       color: '#722ed1',
       nodes: [],
-      order: 5
+      order: 4
     })
   }
 

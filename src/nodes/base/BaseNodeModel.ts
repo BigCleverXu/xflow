@@ -2,25 +2,57 @@ import { RectNodeModel, type Point } from '@logicflow/core'
 import { BaseModel, type ExtendedAnchorConfig } from './BaseModel'
 import { DataType, type OutputProperty, type FieldMapping } from '../../types/model/node'
 
-export type NodeStyleCategory = 'output' | 'logic' | 'custom'
+export type NodeStyleCategory = 'start' | 'end' | 'output' | 'logic' | 'custom'
 
 export interface NodeStyleConfigItem {
   fill: string
   stroke: string
+  iconColor: string
+  headerBg: string
+  shadow: string
+  hoverShadow: string
 }
 
 export const NodeStyleConfig: Record<NodeStyleCategory, NodeStyleConfigItem> = {
+  start: {
+    fill: '#f6ffed',
+    stroke: '#52c41a',
+    iconColor: '#52c41a',
+    headerBg: '#d9f7be',
+    shadow: '0 2px 8px rgba(82, 196, 26, 0.15)',
+    hoverShadow: '0 4px 16px rgba(82, 196, 26, 0.25)'
+  },
+  end: {
+    fill: '#fff1f0',
+    stroke: '#ff4d4f',
+    iconColor: '#ff4d4f',
+    headerBg: '#ffccc7',
+    shadow: '0 2px 8px rgba(255, 77, 79, 0.15)',
+    hoverShadow: '0 4px 16px rgba(255, 77, 79, 0.25)'
+  },
   output: {
     fill: '#f9f0ff',
-    stroke: '#722ed1'
+    stroke: '#722ed1',
+    iconColor: '#722ed1',
+    headerBg: '#efdbff',
+    shadow: '0 2px 8px rgba(114, 46, 209, 0.15)',
+    hoverShadow: '0 4px 16px rgba(114, 46, 209, 0.25)'
   },
   logic: {
     fill: '#fff7e6',
-    stroke: '#fa8c16'
+    stroke: '#fa8c16',
+    iconColor: '#fa8c16',
+    headerBg: '#ffd591',
+    shadow: '0 2px 8px rgba(250, 140, 22, 0.15)',
+    hoverShadow: '0 4px 16px rgba(250, 140, 22, 0.25)'
   },
   custom: {
     fill: '#fafafa',
-    stroke: '#8c8c8c'
+    stroke: '#8c8c8c',
+    iconColor: '#8c8c8c',
+    headerBg: '#f0f0f0',
+    shadow: '0 2px 8px rgba(140, 140, 140, 0.15)',
+    hoverShadow: '0 4px 16px rgba(140, 140, 140, 0.25)'
   }
 }
 
@@ -115,36 +147,12 @@ export class BaseNodeModel extends RectNodeModel {
     ]
   }
 
-  getAnchorStyle(anchorInfo?: Point): Record<string, any> {
-    return {
-      r: 3,
-      fill: '#fff',
-      stroke: '#1890ff',
-      strokeWidth: 1.5,
-      hover: {
-        r: 6,
-        fill: '#1890ff',
-        fillOpacity: 0.3,
-        stroke: '#1890ff',
-        strokeWidth: 2
-      }
-    }
-  }
-
-  getAnchorLineStyle(anchorInfo?: Point): Record<string, any> {
-    return {
-      stroke: '#1890ff',
-      strokeWidth: 2,
-      strokeDasharray: '3,3'
-    }
-  }
-
   getDefaultText(): string {
     return '节点'
   }
 
   getDefaultWidth(): number {
-    return 140
+    return 220
   }
 
   getDefaultHeight(): number {
@@ -254,13 +262,18 @@ export class BaseNodeModel extends RectNodeModel {
     this._category = category
   }
 
+  getStyleConfig(): NodeStyleConfigItem {
+    return getNodeStyleByCategory(this._category)
+  }
+
   getCustomNodeStyle(): Record<string, any> {
-    const categoryStyle = getNodeStyleByCategory(this._category)
+    const categoryStyle = this.getStyleConfig()
     return {
       fill: categoryStyle.fill,
       stroke: categoryStyle.stroke,
       strokeWidth: 2,
-      fontSize: 14
+      fontSize: 14,
+      radius: 8
     }
   }
 
@@ -278,6 +291,32 @@ export class BaseNodeModel extends RectNodeModel {
       ...style,
       fontSize: 14,
       fill: '#262626'
+    }
+  }
+
+  getAnchorStyle(anchorInfo?: Point): Record<string, any> {
+    const categoryStyle = this.getStyleConfig()
+    return {
+      r: 4,
+      fill: '#fff',
+      stroke: categoryStyle.stroke,
+      strokeWidth: 2,
+      hover: {
+        r: 6,
+        fill: categoryStyle.stroke,
+        fillOpacity: 0.3,
+        stroke: categoryStyle.stroke,
+        strokeWidth: 2
+      }
+    }
+  }
+
+  getAnchorLineStyle(anchorInfo?: Point): Record<string, any> {
+    const categoryStyle = this.getStyleConfig()
+    return {
+      stroke: categoryStyle.stroke,
+      strokeWidth: 2,
+      strokeDasharray: '3,3'
     }
   }
 
