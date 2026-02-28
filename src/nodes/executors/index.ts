@@ -2,6 +2,8 @@ import { useLogStore } from '@/stores/log'
 import { DataType, ConditionOperator, type ConditionRule, type LogicRelation, type SwitchRule, type SwitchConditionGroup, type SwitchRuleItem, isSwitchRule, isSwitchConditionGroup } from '@/types/model/node'
 import { useExecutionStore } from '@/stores/execution'
 import { useFlowStore } from '@/stores/flow'
+import { formatConditionRulesToChinese } from './ruleFormatters'
+import { formatSwitchRulesToChinese } from './ruleFormatters'
 
 export interface NodeExecutionContext {
   nodeId: string
@@ -1027,11 +1029,26 @@ export const executeConditionNode: NodeExecutor = async context => {
   const inputType = typeof context.inputData
   const outputType = 'object'
 
+  const flowStore = getFlowStore()
+  const getNodeLabel = (nodeId: string): string => {
+    const node = flowStore.getNodeById(nodeId)
+    if (node) {
+      const nodeText = node.text
+      const text = typeof nodeText === 'string' ? nodeText : nodeText?.value || ''
+      return text || nodeId
+    }
+    return nodeId
+  }
+
+  const chineseRuleDescriptions = conditionRules && Array.isArray(conditionRules) && conditionRules.length > 0
+    ? formatConditionRulesToChinese(conditionRules as ConditionRule[], getNodeLabel)
+    : []
+
   const ruleInputData = conditionRules && Array.isArray(conditionRules) && conditionRules.length > 0 ? getConditionRuleInputData(conditionRules as ConditionRule[], executionStore) : context.inputData
 
   const outputPort = result ? 'true' : 'false'
   const portMessage = result ? '输出到 true 端口' : '输出到 false 端口'
-  const message = `条件判断节点 ${nodeText}: 执行成功 (${duration}ms) |   ${portMessage}`
+  const message = `条件判断节点 ${nodeText}: 执行成功 (${duration}ms) | ${portMessage}`
   const details = {
     nodeId: context.nodeId,
     nodeType: context.nodeType,
@@ -1050,6 +1067,7 @@ export const executeConditionNode: NodeExecutor = async context => {
     },
     result,
     outputPort,
+    conditionRuleDescriptions: chineseRuleDescriptions,
     traceId: context.traceId
   }
 
@@ -1146,6 +1164,21 @@ export const executeSwitchNode: NodeExecutor = async context => {
 
   const ruleInputData = switchRules && Array.isArray(switchRules) && switchRules.length > 0 ? getSwitchRuleInputData(switchRules as SwitchRuleItem[], executionStore) : context.inputData
 
+  const flowStore = getFlowStore()
+  const getNodeLabel = (nodeId: string): string => {
+    const node = flowStore.getNodeById(nodeId)
+    if (node) {
+      const nodeText = node.text
+      const text = typeof nodeText === 'string' ? nodeText : nodeText?.value || ''
+      return text || nodeId
+    }
+    return nodeId
+  }
+
+  const chineseRuleDescriptions = switchRules && Array.isArray(switchRules) && switchRules.length > 0
+    ? formatSwitchRulesToChinese(switchRules as SwitchRuleItem[], getNodeLabel)
+    : []
+
   const matchedPathDisplay = matchedLabel ? `[${matchedLabel}]` : '无'
   const message = `开关节点 ${nodeText}: 执行成功 (${duration}ms) | 逻辑: ${switchRulesLogic} | 匹配: ${matchedPathDisplay}`
   const details = {
@@ -1164,6 +1197,7 @@ export const executeSwitchNode: NodeExecutor = async context => {
     },
     matchedIndex,
     matchedLabel,
+    conditionRuleDescriptions: chineseRuleDescriptions,
     errors: allErrors.length > 0 ? allErrors : undefined,
     traceId: context.traceId
   }
