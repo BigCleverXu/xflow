@@ -105,12 +105,9 @@
         >
           <Map class="h-4 w-4" />
         </Button>
-      </div>
-
-      <div class="flex items-center gap-2">
         <AlertDialog v-model:open="isClearDialogOpen">
           <AlertDialogTrigger as-child>
-            <Button variant="ghost" size="icon" class="h-9 w-9 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50" title="清空画布">
+            <Button variant="ghost" size="icon" class="h-9 gap-1.5 px-3 rounded-md text-sm font-medium text-gray-600 hover:text-red-600 hover:bg-white hover:shadow-sm" title="清空画布">
               <BrushCleaning class="h-4 w-4" />
             </Button>
           </AlertDialogTrigger>
@@ -125,7 +122,9 @@
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
+      </div>
 
+      <div class="flex items-center gap-1">
         <Button variant="default" size="sm" @click="emit('run')" class="h-9 px-4 gap-2 bg-green-600 hover:bg-green-700 text-white text-sm font-semibold transition-all" title="运行流程">
           <Play class="h-4 w-4 fill-current" />
           <span>运行</span>
