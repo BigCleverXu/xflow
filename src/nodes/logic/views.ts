@@ -82,9 +82,9 @@ export class ConditionLogicNodeView extends BaseNodeView {
     const ruleItems = conditionRules
       .map((rule, index) => {
         const expression = this.formatConditionRule(rule)
-        const logicLabel = index < conditionRules.length - 1 ? `<span style="color: #1890ff; font-size: 10px; margin-left: 4px;">${this.getLogicRelationLabel(conditionRules[index + 1]?.logicRelation)}</span>` : ''
+        const logicLabel = index < conditionRules.length - 1 ? `<span style="color: #1890ff; font-size: 12px; margin-left: 4px;">${this.getLogicRelationLabel(conditionRules[index + 1]?.logicRelation)}</span>` : ''
         return `<div style="display: flex; align-items: center; gap: 4px;">
-        <span style="background: #f0f5ff; color: #2f54eb; padding: 2px 6px; border-radius: 4px; font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 150px;">${expression}</span>
+        <span style="background: #f0f5ff; color: #2f54eb; padding: 2px 8px; border-radius: 4px; font-size: 12px; white-space: nowrap; overflow: visible; text-overflow: ellipsis; max-width: 200px;">${expression}</span>
         ${logicLabel}
       </div>`
       })
@@ -113,9 +113,9 @@ export class SwitchLogicNodeView extends BaseNodeView {
     const ruleItems = switchRules
       .map((item, index) => {
         const expression = formatSwitchRuleItem(item, this.props.graphModel)
-        const logicLabel = index < switchRules.length - 1 ? `<span style="color: #1890ff; font-size: 10px; margin-left: 4px;">${this.getLogicRelationLabel(switchRulesLogic)}</span>` : ''
+        const logicLabel = index < switchRules.length - 1 ? `<span style="color: #1890ff; font-size: 12px; margin-left: 4px;">${this.getLogicRelationLabel(switchRulesLogic)}</span>` : ''
         return `<div style="display: flex; align-items: center; gap: 4px;">
-        <span style="background: #e6f7ff; color: #1890ff; padding: 2px 6px; border-radius: 4px; font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 200px;">${expression}</span>
+        <span style="background: #e6f7ff; color: #1890ff; padding: 2px 8px; border-radius: 4px; font-size: 12px; white-space: nowrap; overflow: visible; text-overflow: ellipsis; max-width: 220px;">${expression}</span>
         ${logicLabel}
       </div>`
       })
@@ -140,7 +140,7 @@ export class DelayLogicNodeView extends BaseNodeView {
     }
 
     return `<div style="display: flex; align-items: center; gap: 8px;">
-      <span style="color: #8c8c8c;">延迟时间:</span>
+      <span style="color: #8c8c8c; font-size: 12px;">延迟时间:</span>
       <span style="background: #fff7e6; color: #fa8c16; padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: 500;">${timeout} ${unitLabels[units] || units}</span>
     </div>`
   }

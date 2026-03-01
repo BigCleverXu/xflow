@@ -44,27 +44,26 @@ export class HttpRequestNodeView extends BaseNodeView {
     }
 
     const parsedUrl = this.parseUrlVariables(url)
-    const displayUrl = parsedUrl.length > 30 ? parsedUrl.substring(0, 30) + '...' : parsedUrl
 
     const outputPropsHtml = outputProperties
       .map((prop: any) => {
         const type = prop.type || DataType.STRING
         const color = DATA_TYPE_COLORS[type] || DATA_TYPE_COLORS.any
-        return `<span style="display: inline-flex; align-items: center; gap: 2px; background: #f5f5f5; padding: 1px 4px; border-radius: 3px; margin: 1px; font-size: 10px;">
+        return `<span style="display: inline-flex; align-items: center; gap: 2px; background: #f5f5f5; padding: 2px 4px; border-radius: 3px; margin: 2px; font-size: 12px;">
         <span style="color: #595959;">${prop.name}</span>
-        <span style="color: ${color};">${type}</span>
+        <span style="color: ${color};">[${type}]</span>
       </span>`
       })
       .join('')
 
     return `<div style="display: flex; flex-direction: column; gap: 4px;">
-      <div style="display: flex; align-items: center; gap: 6px;">
-        <span style="background: ${methodColors[method] || '#8c8c8c'}; color: #fff; padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: 600;">${method}</span>
-        <span style="color: #595959; font-size: 10px; word-break: break-all; overflow: hidden; text-overflow: ellipsis; flex: 1;">${displayUrl || '未配置URL'}</span>
+      <div style="display: flex; align-items: flex-start; gap: 6px;">
+        <span style="background: ${methodColors[method] || '#8c8c8c'}; color: #fff; padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: 600; white-space: nowrap;">${method}</span>
+        <span style="color: #595959; font-size: 12px; word-break: break-all; overflow: visible; flex: 1; line-height: 1.5;">${parsedUrl || '未配置URL'}</span>
       </div>
       <div style="display: flex; flex-wrap: wrap; gap: 2px; border-top: 1px solid #e8e8e8; padding-top: 4px; margin-top: 2px;">
-        <span style="color: #8c8c8c; font-size: 9px; margin-right: 2px;">输出:</span>
-        ${outputPropsHtml || '<span style="color: #8c8c8c; font-size: 10px;">无输出属性</span>'}
+        <span style="color: #8c8c8c; font-size: 12px; margin-right: 4px;">输出:</span>
+        ${outputPropsHtml || '<span style="color: #8c8c8c; font-size: 12px;">无输出属性</span>'}
       </div>
     </div>`
   }

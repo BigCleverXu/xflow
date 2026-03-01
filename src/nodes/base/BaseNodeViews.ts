@@ -20,7 +20,7 @@ export class StartNodeView extends BaseNodeView {
           const varName = v.name || v
           const varType = v.type || 'any'
           const typeColor = DATA_TYPE_COLORS[varType] || DATA_TYPE_COLORS.any
-          return `<span style="display: inline-block; background: #f0f0f0; padding: 2px 6px; border-radius: 4px; margin: 2px; font-size: 11px;">${varName} <span style="color: ${typeColor}; font-size: 10px;">[${varType}]</span></span>`
+          return `<span style="display: inline-block; background: #f0f0f0; padding: 2px 4px; border-radius: 4px; margin: 2px; font-size: 11px;">${varName} <span style="color: ${typeColor}; font-size: 10px;">[${varType}]</span></span>`
         })
         .join('')
       return `<div style="display: flex; flex-wrap: wrap; gap: 2px;">${varList}</div>`
@@ -49,9 +49,9 @@ export class EndNodeView extends BaseNodeView {
         .map((v: any) => {
           const type = v.type || 'any'
           const color = dataTypeColors[type] || dataTypeColors.any
-          return `<span style="display: inline-flex; align-items: center; gap: 4px; background: #f0f0f0; padding: 2px 6px; border-radius: 4px; margin: 2px; font-size: 11px;">
+          return `<span style="display: inline-flex; align-items: center; gap: 4px; background: #f0f0f0; padding: 2px 4px; border-radius: 4px; margin: 2px; font-size: 11px;">
           <span>${v.name || v}</span>
-          <span style="color: ${color}; font-size: 10px;">${type}</span>
+          <span style="color: ${color}; font-size: 10px;">[${type}]</span>
         </span>`
         })
         .join('')
