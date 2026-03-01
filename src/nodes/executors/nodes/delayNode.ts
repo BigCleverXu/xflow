@@ -1,0 +1,58 @@
+import type { NodeExecutionContext, NodeExecutionResult, NodeExecutor } from '@/types/executor'
+import { getLogStore, getNodeText, createResult } from '../utils'
+
+export const executeDelayNode: NodeExecutor = async context => {
+  const logs: NodeExecutionResult['logs'] = []
+  const logStore = getLogStore()
+  const { timeout = 1000, units = 'milliseconds' } = context.properties
+  const startTime = new Date()
+
+  let delayMs: number
+  let unitLabel: string
+
+  switch (units) {
+    case 'seconds':
+      delayMs = timeout * 1000
+      unitLabel = '秒'
+      break
+    case 'minutes':
+      delayMs = timeout * 60000
+      unitLabel = '分钟'
+      break
+    case 'milliseconds':
+    default:
+      delayMs = timeout
+      unitLabel = '毫秒'
+  }
+
+  await new Promise(resolve => setTimeout(resolve, delayMs))
+
+  const duration = new Date().getTime() - startTime.getTime()
+  const nodeText = getNodeText(context)
+  const inputType = typeof context.inputData
+  const outputType = typeof context.inputData
+
+  const message = `延迟节点 ${nodeText}: 执行成功 (${duration}ms) | 延迟时间: ${timeout}${unitLabel} (${delayMs}ms)`
+  const details = {
+    nodeId: context.nodeId,
+    nodeType: context.nodeType,
+    executionStatus: 'completed' as const,
+    startTime: startTime.toISOString(),
+    duration,
+    inputData: context.inputData,
+    outputData: context.inputData,
+    inputType,
+    outputType,
+    config: {
+      timeout,
+      units,
+      delayMs
+    },
+    traceId: context.traceId
+  }
+
+  logs.push({ level: 'info', message })
+  logStore.execution('INFO', message, details)
+
+  return createResult(true, context.inputData, logs)
+}
