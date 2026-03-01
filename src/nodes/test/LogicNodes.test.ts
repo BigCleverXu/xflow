@@ -52,6 +52,16 @@ describe('Logic Nodes', () => {
 })
 
 describe('Condition Logic Node - Dual Output Ports', () => {
+  const FIXED_WIDTH = 360
+  const ANCHOR_Y_OFFSET = 28
+
+  const createMockThis = (x: number, y: number) => ({
+    id: 'test-condition-node',
+    x,
+    y,
+    getDefaultWidth: () => FIXED_WIDTH
+  })
+
   it('should have getDefaultAnchor method that returns correct anchors', () => {
     const logicNodes = nodeRegistry.getNodesByCategory('logic')
     const conditionLogicNode = logicNodes.find(node => node.type === 'condition-logic')
@@ -59,13 +69,7 @@ describe('Condition Logic Node - Dual Output Ports', () => {
     const ModelClass = conditionLogicNode?.model
     expect(ModelClass).toBeDefined()
     
-    const mockThis = {
-      id: 'test-condition-node',
-      x: 100,
-      y: 100,
-      width: 140,
-      height: 80
-    }
+    const mockThis = createMockThis(100, 100)
     
     const proto = ModelClass!.prototype as any
     const anchors = proto.getDefaultAnchor.call(mockThis)
@@ -87,13 +91,7 @@ describe('Condition Logic Node - Dual Output Ports', () => {
     
     const ModelClass = conditionLogicNode?.model
     
-    const mockThis = {
-      id: 'test-condition-node',
-      x: 100,
-      y: 100,
-      width: 140,
-      height: 80
-    }
+    const mockThis = createMockThis(100, 100)
     
     const anchors = (ModelClass!.prototype as any).getDefaultAnchor.call(mockThis)
     const outputPorts = anchors.filter((anchor: any) => anchor.type === 'output')
@@ -109,13 +107,7 @@ describe('Condition Logic Node - Dual Output Ports', () => {
     
     const ModelClass = conditionLogicNode?.model
     
-    const mockThis = {
-      id: 'test-condition-node',
-      x: 100,
-      y: 100,
-      width: 140,
-      height: 80
-    }
+    const mockThis = createMockThis(100, 100)
     
     const anchors = (ModelClass!.prototype as any).getDefaultAnchor.call(mockThis)
     const outputPorts = anchors.filter((anchor: any) => anchor.type === 'output')
@@ -128,50 +120,53 @@ describe('Condition Logic Node - Dual Output Ports', () => {
     expect(truePort!.y).toBeLessThan(falsePort!.y)
   })
 
-  it('should position output ports on the right side of the node', () => {
+  it('should position output ports on the right side of the node with fixed width', () => {
     const logicNodes = nodeRegistry.getNodesByCategory('logic')
     const conditionLogicNode = logicNodes.find(node => node.type === 'condition-logic')
     
     const ModelClass = conditionLogicNode?.model
     const nodeX = 100
-    const nodeWidth = 140
     
-    const mockThis = {
-      id: 'test-condition-node',
-      x: nodeX,
-      y: 100,
-      width: nodeWidth,
-      height: 80
-    }
+    const mockThis = createMockThis(nodeX, 100)
     
     const anchors = (ModelClass!.prototype as any).getDefaultAnchor.call(mockThis)
     const outputPorts = anchors.filter((anchor: any) => anchor.type === 'output')
     
     outputPorts.forEach((port: any) => {
-      expect(port.x).toBe(nodeX + nodeWidth / 2)
+      expect(port.x).toBe(nodeX + FIXED_WIDTH / 2)
     })
   })
 
-  it('should position input port on the left side of the node', () => {
+  it('should position input port on the left side of the node with fixed width', () => {
     const logicNodes = nodeRegistry.getNodesByCategory('logic')
     const conditionLogicNode = logicNodes.find(node => node.type === 'condition-logic')
     
     const ModelClass = conditionLogicNode?.model
     const nodeX = 100
-    const nodeWidth = 140
     
-    const mockThis = {
-      id: 'test-condition-node',
-      x: nodeX,
-      y: 100,
-      width: nodeWidth,
-      height: 80
-    }
+    const mockThis = createMockThis(nodeX, 100)
     
     const anchors = (ModelClass!.prototype as any).getDefaultAnchor.call(mockThis)
     const inputPorts = anchors.filter((anchor: any) => anchor.type === 'input')
     
     expect(inputPorts.length).toBe(1)
-    expect(inputPorts[0].x).toBe(nodeX - nodeWidth / 2)
+    expect(inputPorts[0].x).toBe(nodeX - FIXED_WIDTH / 2)
+  })
+
+  it('should use fixed Y offset for output ports regardless of node height', () => {
+    const logicNodes = nodeRegistry.getNodesByCategory('logic')
+    const conditionLogicNode = logicNodes.find(node => node.type === 'condition-logic')
+    
+    const ModelClass = conditionLogicNode?.model
+    const nodeY = 100
+    
+    const mockThis = createMockThis(100, nodeY)
+    
+    const anchors = (ModelClass!.prototype as any).getDefaultAnchor.call(mockThis)
+    const truePort = anchors.find((anchor: any) => anchor.name === 'true')
+    const falsePort = anchors.find((anchor: any) => anchor.name === 'false')
+    
+    expect(truePort!.y).toBe(nodeY - ANCHOR_Y_OFFSET)
+    expect(falsePort!.y).toBe(nodeY + ANCHOR_Y_OFFSET)
   })
 })

@@ -79,13 +79,10 @@ export class ConditionLogicNodeView extends BaseNodeView {
       return '<span style="color: #8c8c8c;">点击配置条件规则</span>'
     }
 
-    const displayRules = conditionRules.slice(0, 3)
-    const remaining = conditionRules.length - 3
-
-    const ruleItems = displayRules
+    const ruleItems = conditionRules
       .map((rule, index) => {
         const expression = this.formatConditionRule(rule)
-        const logicLabel = index < displayRules.length - 1 ? `<span style="color: #1890ff; font-size: 10px; margin-left: 4px;">${this.getLogicRelationLabel(conditionRules[index + 1]?.logicRelation)}</span>` : ''
+        const logicLabel = index < conditionRules.length - 1 ? `<span style="color: #1890ff; font-size: 10px; margin-left: 4px;">${this.getLogicRelationLabel(conditionRules[index + 1]?.logicRelation)}</span>` : ''
         return `<div style="display: flex; align-items: center; gap: 4px;">
         <span style="background: #f0f5ff; color: #2f54eb; padding: 2px 6px; border-radius: 4px; font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 150px;">${expression}</span>
         ${logicLabel}
@@ -93,11 +90,8 @@ export class ConditionLogicNodeView extends BaseNodeView {
       })
       .join('')
 
-    const moreHtml = remaining > 0 ? `<span style="color: #8c8c8c; font-size: 10px;">+${remaining}</span>` : ''
-
-    return `<div style="display: flex; flex-direction: column; gap: 2px;">
+    return `<div style="display: flex; flex-direction: column; gap: 2px; padding-bottom: 8px;">
       ${ruleItems}
-      ${moreHtml}
     </div>`
   }
 }
@@ -116,13 +110,10 @@ export class SwitchLogicNodeView extends BaseNodeView {
       return '<span style="color: #8c8c8c;">点击配置分支规则</span>'
     }
 
-    const displayRules = switchRules.slice(0, 3)
-    const remaining = switchRules.length - 3
-
-    const ruleItems = displayRules
+    const ruleItems = switchRules
       .map((item, index) => {
         const expression = formatSwitchRuleItem(item, this.props.graphModel)
-        const logicLabel = index < displayRules.length - 1 ? `<span style="color: #1890ff; font-size: 10px; margin-left: 4px;">${this.getLogicRelationLabel(switchRulesLogic)}</span>` : ''
+        const logicLabel = index < switchRules.length - 1 ? `<span style="color: #1890ff; font-size: 10px; margin-left: 4px;">${this.getLogicRelationLabel(switchRulesLogic)}</span>` : ''
         return `<div style="display: flex; align-items: center; gap: 4px;">
         <span style="background: #e6f7ff; color: #1890ff; padding: 2px 6px; border-radius: 4px; font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 200px;">${expression}</span>
         ${logicLabel}
@@ -130,11 +121,8 @@ export class SwitchLogicNodeView extends BaseNodeView {
       })
       .join('')
 
-    const moreHtml = remaining > 0 ? `<span style="color: #8c8c8c; font-size: 10px;">+${remaining}</span>` : ''
-
-    return `<div style="display: flex; flex-direction: column; gap: 2px;">
+    return `<div style="display: flex; flex-direction: column; gap: 2px; padding-bottom: 12px;">
       ${ruleItems}
-      ${moreHtml}
     </div>`
   }
 }

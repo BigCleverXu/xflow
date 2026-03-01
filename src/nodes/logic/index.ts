@@ -1,12 +1,7 @@
 import { h, type Point } from '@logicflow/core'
 import { BaseHtmlNodeModel } from '../base/BaseHtmlNodeModel'
 import { nodeRegistry } from '../registry'
-import {
-  DataType,
-  SwitchRuleItem,
-  isSwitchRule,
-  isSwitchConditionGroup
-} from '@/types/model/node'
+import { DataType, SwitchRuleItem, isSwitchRule, isSwitchConditionGroup } from '@/types/model/node'
 import { ConditionLogicNodeView, SwitchLogicNodeView, DelayLogicNodeView } from './views'
 
 class ConditionLogicNodeModel extends BaseHtmlNodeModel {
@@ -25,26 +20,28 @@ class ConditionLogicNodeModel extends BaseHtmlNodeModel {
   }
 
   getDefaultAnchor() {
-    const { x, y, width, height, id } = this
+    const { x, y, id } = this
+    const fixedWidth = this.getDefaultWidth()
+    const anchorYOffset = 28
 
     return [
       {
-        x: x - width / 2,
+        x: x - fixedWidth / 2,
         y: y,
         id: `${id}_input`,
         type: 'input' as const,
         name: '输入'
       },
       {
-        x: x + width / 2,
-        y: y - height / 4,
+        x: x + fixedWidth / 2,
+        y: y - anchorYOffset,
         id: `${id}_output_true`,
         type: 'output' as const,
         name: 'true'
       },
       {
-        x: x + width / 2,
-        y: y + height / 4,
+        x: x + fixedWidth / 2,
+        y: y + anchorYOffset,
         id: `${id}_output_false`,
         type: 'output' as const,
         name: 'false'
@@ -116,6 +113,14 @@ nodeRegistry.registerNode({
 })
 
 class SwitchLogicNodeModel extends BaseHtmlNodeModel {
+  private static readonly HEADER_HEIGHT = 36
+  private static readonly RULE_ITEM_HEIGHT = 20
+  private static readonly RULE_ITEM_GAP = 2
+  private static readonly CONTENT_PADDING_TOP = 8
+  private static readonly BOTTOM_MARGIN_FOR_DEFAULT = 12
+
+  private _preSwitchRulesLength: number = 0
+
   getDefaultText(): string {
     return '开关'
   }
@@ -130,11 +135,54 @@ class SwitchLogicNodeModel extends BaseHtmlNodeModel {
     return DataType.ANY
   }
 
+  setAttributes() {
+    super.setAttributes()
+    this._preSwitchRulesLength = (this.properties.switchRules as SwitchRuleItem[]).length
+  }
+
+  onHeightChange(newHeight: number): void {
+    this.height = newHeight
+    this.updateConnectedEdges()
+  }
+
+  private updateConnectedEdges(): void {
+    const allEdges = this.graphModel.edges
+    const nodeId = this.id
+
+    allEdges.forEach((edge: any) => {
+      if (edge.sourceNodeId === nodeId) {
+        const anchorId = edge.sourceAnchorId
+        const newAnchor = this.anchors.find(a => a.id === anchorId)
+        if (newAnchor) {
+          edge.updateStartPoint({ x: newAnchor.x, y: newAnchor.y })
+        }
+      }
+      if (edge.targetNodeId === nodeId) {
+        const anchorId = edge.targetAnchorId
+        const newAnchor = this.anchors.find(a => a.id === anchorId)
+        if (newAnchor) {
+          edge.updateEndPoint({ x: newAnchor.x, y: newAnchor.y })
+        }
+      }
+    })
+  }
+
+  get anchors() {
+    return this.getDefaultAnchor()
+  }
+
   getDefaultAnchor() {
-    const { x, y, width, height, id } = this
+    const { x, y, id } = this
+    const fixedWidth = this.getDefaultWidth()
+    const HEADER_HEIGHT = SwitchLogicNodeModel.HEADER_HEIGHT
+    const RULE_ITEM_HEIGHT = SwitchLogicNodeModel.RULE_ITEM_HEIGHT
+    const RULE_ITEM_GAP = SwitchLogicNodeModel.RULE_ITEM_GAP
+    const CONTENT_PADDING_TOP = SwitchLogicNodeModel.CONTENT_PADDING_TOP
+    const BOTTOM_MARGIN_FOR_DEFAULT = SwitchLogicNodeModel.BOTTOM_MARGIN_FOR_DEFAULT
+
     const anchors: any[] = [
       {
-        x: x - width / 2,
+        x: x - fixedWidth / 2,
         y: y,
         id: `${id}_input`,
         type: 'input' as const,
@@ -143,33 +191,28 @@ class SwitchLogicNodeModel extends BaseHtmlNodeModel {
     ]
 
     const switchRules = this.properties.switchRules as SwitchRuleItem[]
-    const outputCount = switchRules.length
-    const totalOutputs = outputCount + 1
-
-    if (totalOutputs === 0) {
-      return anchors
-    }
 
     const outputAnchors: any[] = []
-    let outputIndex = 0
 
-    for (const rule of switchRules) {
+    const contentStartY = -this.height / 2 + HEADER_HEIGHT + CONTENT_PADDING_TOP
+
+    for (let i = 0; i < switchRules.length; i++) {
+      const rule = switchRules[i]
       const label = this.getRuleLabel(rule)
-      const yPos = this.calculateAnchorY(y, height, outputIndex, totalOutputs)
+      const yPos = y + contentStartY + i * (RULE_ITEM_HEIGHT + RULE_ITEM_GAP) + RULE_ITEM_HEIGHT / 2 + 5
       outputAnchors.push({
-        x: x + width / 2,
+        x: x + fixedWidth / 2,
         y: yPos,
-        id: `${id}_output_${outputIndex}`,
+        id: `${id}_output_${i}`,
         type: 'output' as const,
         name: label
       })
-      outputIndex++
     }
 
-    const yPos = this.calculateAnchorY(y, height, outputIndex, totalOutputs)
+    const defaultYPos = y + contentStartY + switchRules.length * (RULE_ITEM_HEIGHT + RULE_ITEM_GAP) + RULE_ITEM_HEIGHT / 2 + BOTTOM_MARGIN_FOR_DEFAULT
     outputAnchors.push({
-      x: x + width / 2,
-      y: yPos,
+      x: x + fixedWidth / 2,
+      y: defaultYPos,
       id: `${id}_output_default`,
       type: 'output' as const,
       name: '默认'
@@ -186,19 +229,6 @@ class SwitchLogicNodeModel extends BaseHtmlNodeModel {
       return rule.label || `组(${rule.rules.length})`
     }
     return '条件'
-  }
-
-  private calculateAnchorY(
-    centerY: number,
-    nodeHeight: number,
-    index: number,
-    total: number
-  ): number {
-    if (total === 1) {
-      return centerY
-    }
-    const spacing = nodeHeight / (total + 1)
-    return centerY - nodeHeight / 2 + spacing * (index + 1)
   }
 
   getAnchorStyle(anchorInfo?: Point | any): Record<string, any> {

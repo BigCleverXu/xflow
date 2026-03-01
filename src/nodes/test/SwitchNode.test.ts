@@ -86,6 +86,13 @@ describe('SwitchRule Types', () => {
 })
 
 describe('Switch Logic Node - Dynamic Output Ports', () => {
+  const FIXED_WIDTH = 360
+  const HEADER_HEIGHT = 36
+  const RULE_ITEM_HEIGHT = 20
+  const RULE_ITEM_GAP = 2
+  const CONTENT_PADDING_TOP = 8
+  const BOTTOM_MARGIN_FOR_DEFAULT = 12
+
   const getRuleLabel = (rule: SwitchRuleItem): string => {
     if (isSwitchRule(rule)) {
       return rule.label || '条件'
@@ -96,19 +103,11 @@ describe('Switch Logic Node - Dynamic Output Ports', () => {
     return '条件'
   }
 
-  const calculateAnchorY = (centerY: number, height: number, index: number, total: number): number => {
-    if (total === 1) {
-      return centerY
-    }
-    const spacing = height / (total + 1)
-    return centerY - height / 2 + spacing * (index + 1)
-  }
-
   const getDefaultAnchor = (mockThis: any): ExtendedAnchorConfig[] => {
-    const { x, y, width, height, id } = mockThis
+    const { x, y, id, height, properties } = mockThis
     const anchors: ExtendedAnchorConfig[] = [
       {
-        x: x - width / 2,
+        x: x - FIXED_WIDTH / 2,
         y: y,
         id: `${id}_input`,
         type: 'input' as const,
@@ -116,34 +115,32 @@ describe('Switch Logic Node - Dynamic Output Ports', () => {
       }
     ]
 
-    const switchRules = mockThis.properties.switchRules as SwitchRuleItem[]
-    const outputCount = switchRules.length
-    const totalOutputs = outputCount + 1
-
-    if (totalOutputs === 0) {
-      return anchors
-    }
+    const switchRules = properties.switchRules as SwitchRuleItem[]
 
     const outputAnchors: ExtendedAnchorConfig[] = []
-    let outputIndex = 0
 
-    for (const rule of switchRules) {
+    const contentStartY = -height / 2 + HEADER_HEIGHT + CONTENT_PADDING_TOP
+
+    for (let i = 0; i < switchRules.length; i++) {
+      const rule = switchRules[i]
       const label = getRuleLabel(rule)
-      const yPos = calculateAnchorY(y, height, outputIndex, totalOutputs)
+      const yPos = y + contentStartY + i * (RULE_ITEM_HEIGHT + RULE_ITEM_GAP) + RULE_ITEM_HEIGHT / 2
       outputAnchors.push({
-        x: x + width / 2,
+        x: x + FIXED_WIDTH / 2,
         y: yPos,
-        id: `${id}_output_${outputIndex}`,
+        id: `${id}_output_${i}`,
         type: 'output' as const,
         name: label
       })
-      outputIndex++
     }
 
-    const yPos = calculateAnchorY(y, height, outputIndex, totalOutputs)
+    const defaultYPos = y + contentStartY 
+      + switchRules.length * (RULE_ITEM_HEIGHT + RULE_ITEM_GAP) 
+      + RULE_ITEM_HEIGHT / 2 
+      + BOTTOM_MARGIN_FOR_DEFAULT
     outputAnchors.push({
-      x: x + width / 2,
-      y: yPos,
+      x: x + FIXED_WIDTH / 2,
+      y: defaultYPos,
       id: `${id}_output_default`,
       type: 'output' as const,
       name: '默认'
@@ -168,8 +165,7 @@ describe('Switch Logic Node - Dynamic Output Ports', () => {
       id: 'test-switch-node',
       x: 100,
       y: 100,
-      width: 140,
-      height: 80,
+      height: 114,
       properties: {
         switchRules: [
           { id: 'rule-1', label: 'Rule 1', operator: ConditionOperator.EQ, targetType: 'fixed' },
@@ -194,8 +190,7 @@ describe('Switch Logic Node - Dynamic Output Ports', () => {
       id: 'test-switch-node',
       x: 100,
       y: 100,
-      width: 140,
-      height: 80,
+      height: 114,
       properties: {
         switchRules: [{ id: 'rule-1', label: 'Rule 1', operator: ConditionOperator.EQ, targetType: 'fixed' }]
       }
@@ -207,6 +202,77 @@ describe('Switch Logic Node - Dynamic Output Ports', () => {
 
     expect(outputPorts.length).toBe(2)
     expect(defaultPort).toBeDefined()
+  })
+
+  it('should position anchors aligned with rule items including gap', () => {
+    const mockThis = {
+      id: 'test-switch-node',
+      x: 100,
+      y: 100,
+      height: 114,
+      properties: {
+        switchRules: [
+          { id: 'rule-1', label: 'Rule 1', operator: ConditionOperator.EQ, targetType: 'fixed' },
+          { id: 'rule-2', label: 'Rule 2', operator: ConditionOperator.GT, targetType: 'fixed' }
+        ]
+      }
+    }
+
+    const anchors = getDefaultAnchor(mockThis)
+    const outputPorts = anchors.filter((a: any) => a.type === 'output')
+
+    const contentStartY = -mockThis.height / 2 + HEADER_HEIGHT + CONTENT_PADDING_TOP
+
+    expect(outputPorts[0].y).toBe(mockThis.y + contentStartY + 0 * (RULE_ITEM_HEIGHT + RULE_ITEM_GAP) + RULE_ITEM_HEIGHT / 2)
+    expect(outputPorts[1].y).toBe(mockThis.y + contentStartY + 1 * (RULE_ITEM_HEIGHT + RULE_ITEM_GAP) + RULE_ITEM_HEIGHT / 2)
+  })
+
+  it('should position default anchor with bottom margin', () => {
+    const mockThis = {
+      id: 'test-switch-node',
+      x: 100,
+      y: 100,
+      height: 114,
+      properties: {
+        switchRules: [
+          { id: 'rule-1', label: 'Rule 1', operator: ConditionOperator.EQ, targetType: 'fixed' }
+        ]
+      }
+    }
+
+    const anchors = getDefaultAnchor(mockThis)
+    const defaultPort = anchors.find((a: any) => a.id.includes('_output_default'))
+
+    const contentStartY = -mockThis.height / 2 + HEADER_HEIGHT + CONTENT_PADDING_TOP
+    const expectedDefaultY = mockThis.y + contentStartY 
+      + 1 * (RULE_ITEM_HEIGHT + RULE_ITEM_GAP) 
+      + RULE_ITEM_HEIGHT / 2 
+      + BOTTOM_MARGIN_FOR_DEFAULT
+
+    expect(defaultPort!.y).toBe(expectedDefaultY)
+  })
+
+  it('should use fixed width for anchor X position', () => {
+    const mockThis = {
+      id: 'test-switch-node',
+      x: 100,
+      y: 100,
+      height: 114,
+      properties: {
+        switchRules: [
+          { id: 'rule-1', label: 'Rule 1', operator: ConditionOperator.EQ, targetType: 'fixed' }
+        ]
+      }
+    }
+
+    const anchors = getDefaultAnchor(mockThis)
+    const inputPort = anchors.find((a: any) => a.type === 'input')
+    const outputPorts = anchors.filter((a: any) => a.type === 'output')
+
+    expect(inputPort!.x).toBe(mockThis.x - FIXED_WIDTH / 2)
+    outputPorts.forEach((port: any) => {
+      expect(port.x).toBe(mockThis.x + FIXED_WIDTH / 2)
+    })
   })
 })
 

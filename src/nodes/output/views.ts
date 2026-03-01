@@ -47,7 +47,6 @@ export class HttpRequestNodeView extends BaseNodeView {
     const displayUrl = parsedUrl.length > 30 ? parsedUrl.substring(0, 30) + '...' : parsedUrl
 
     const outputPropsHtml = outputProperties
-      .slice(0, 3)
       .map((prop: any) => {
         const type = prop.type || DataType.STRING
         const color = DATA_TYPE_COLORS[type] || DATA_TYPE_COLORS.any

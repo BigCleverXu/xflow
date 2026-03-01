@@ -1,0 +1,4 @@
+- [x] SwitchLogicNodeModel.setAttributes 方法正确实现，监听 switchRules 变化
+- [x] 锚点位置在规则数量变化后能够正确更新
+- [x] 代码风格检查通过
+- [x] 现有测试全部通过

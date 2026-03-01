@@ -2,7 +2,12 @@ import { HtmlNode } from '@logicflow/core'
 import type { NodeStyleConfigItem } from './BaseNodeModel'
 import { getNodeIcon } from '../config/iconConfig'
 
+const MIN_HEIGHT = 100
+const MAX_HEIGHT = 500
+
 export abstract class BaseNodeView extends HtmlNode {
+  private resizeObserver: ResizeObserver | null = null
+
   getText() {
     return null
   }
@@ -106,14 +111,13 @@ export abstract class BaseNodeView extends HtmlNode {
     el.className = 'custom-node-wrapper'
     el.style.cssText = `
       width: 100%;
-      height: 100%;
       position: relative;
     `
 
     const cardHtml = `
       <div class="node-card ${isSelected ? 'selected' : ''} ${isRunning ? 'running' : ''}" style="
         width: 100%;
-        height: 100%;
+        min-height: ${MIN_HEIGHT}px;
         background: ${style.fill};
         border: 2px solid ${isSelected ? '#1890ff' : style.stroke};
         border-radius: 8px;
@@ -130,6 +134,7 @@ export abstract class BaseNodeView extends HtmlNode {
           padding: 8px 12px;
           background: ${style.headerBg};
           border-bottom: 1px solid ${style.stroke}20;
+          flex-shrink: 0;
         ">
           ${this.getIconHtml()}
           <span class="node-title" style="
@@ -143,11 +148,10 @@ export abstract class BaseNodeView extends HtmlNode {
           ${this.getStatusBadge()}
         </div>
         <div class="node-content" style="
-          flex: 1;
           padding: 8px 12px;
           font-size: 12px;
           color: #595959;
-          overflow: hidden;
+          overflow: visible;
         ">
           ${this.getContentHtml()}
         </div>
@@ -157,5 +161,34 @@ export abstract class BaseNodeView extends HtmlNode {
     el.innerHTML = cardHtml
     rootEl.innerHTML = ''
     rootEl.appendChild(el)
+
+    if (this.resizeObserver) {
+      this.resizeObserver.disconnect()
+    }
+
+    this.resizeObserver = new ResizeObserver(entries => {
+      const newHeight = entries[0].contentRect.height + 40
+      const model = this.props.model as any
+      const clampedHeight = Math.max(MIN_HEIGHT, Math.min(MAX_HEIGHT, newHeight))
+
+      if (model.height !== clampedHeight) {
+        model.height = clampedHeight
+        if (model.onHeightChange) {
+          model.onHeightChange(clampedHeight)
+        }
+      }
+    })
+
+    const nodeCard = el.querySelector('.node-card')
+    if (nodeCard) {
+      this.resizeObserver.observe(nodeCard)
+    }
+  }
+
+  onDestroy() {
+    if (this.resizeObserver) {
+      this.resizeObserver.disconnect()
+      this.resizeObserver = null
+    }
   }
 }
