@@ -1,0 +1,11 @@
+- [x] DataType枚举中不再包含FILE类型
+- [x] DATA_TYPE_OPTIONS配置中不再包含file选项
+- [x] typeUtils.ts中不再包含FILE相关的标签映射
+- [x] dataTypeHelpers.ts中不再包含FILE相关的任何映射
+- [x] ValueSourceSelector.vue中不再包含FILE相关的类型标签和样式映射
+- [x] InputVariablesDialog.vue中不再包含FILE相关的占位符、图标映射和模板处理逻辑
+- [x] output/views.ts中不再包含file相关的颜色映射
+- [x] BaseNodeViews.ts中不再包含file相关的颜色映射
+- [x] 代码lint检查通过
+- [x] 所有单元测试通过
+- [x] 项目构建成功

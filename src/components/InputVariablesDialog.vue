@@ -166,7 +166,6 @@
     [DataType.BOOLEAN]: '请输入 true 或 false',
     [DataType.OBJECT]: '请输入 JSON 对象，如 {"key": "value"}',
     [DataType.ARRAY]: '请输入 JSON 数组，如 [1, 2, 3]',
-    [DataType.FILE]: '请输入文件路径',
     [DataType.NULL]: '请输入 null',
     [DataType.UNDEFINED]: '请输入 undefined',
     [DataType.ANY]: '请输入值'
@@ -183,7 +182,6 @@
       [DataType.BOOLEAN]: ToggleLeft,
       [DataType.OBJECT]: Braces,
       [DataType.ARRAY]: Braces,
-      [DataType.FILE]: FileCode,
       [DataType.NULL]: CircleAlert,
       [DataType.UNDEFINED]: CircleAlert,
       [DataType.ANY]: Variable
@@ -324,16 +322,6 @@
                   <CircleAlert class="h-3 w-3" />
                   {{ jsonErrors[variable.id] }}
                 </p>
-              </div>
-
-              <div v-else-if="variable.type === DataType.FILE" class="relative">
-                <Input
-                  :model-value="variable.value"
-                  :placeholder="getPlaceholder(variable.type)"
-                  class="text-sm transition-all duration-200 focus:ring-2 focus:ring-blue-100"
-                  :class="{ 'border-red-300 focus:border-red-400': variable.required && !variable.value }"
-                  @update:model-value="handleValueChange(variable, $event)"
-                />
               </div>
 
               <div v-else class="relative">

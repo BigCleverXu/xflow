@@ -53,6 +53,10 @@ vi.mock('@logicflow/core', () => {
     getTextStyle() {
       return {}
     }
+
+    setIsShowAnchor(_show: boolean) {
+      // mock implementation
+    }
   }
 
   return {

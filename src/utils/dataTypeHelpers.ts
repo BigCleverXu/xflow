@@ -6,7 +6,6 @@ const TYPE_LABELS: Record<DataType, string> = {
   [DataType.BOOLEAN]: 'Boolean',
   [DataType.OBJECT]: 'Object',
   [DataType.ARRAY]: 'Array',
-  [DataType.FILE]: 'File',
   [DataType.NULL]: 'Null',
   [DataType.UNDEFINED]: 'Undefined',
   [DataType.ANY]: 'Any'
@@ -18,7 +17,6 @@ const TYPE_LABELS_CN: Record<DataType, string> = {
   [DataType.BOOLEAN]: '布尔值',
   [DataType.OBJECT]: '对象',
   [DataType.ARRAY]: '数组',
-  [DataType.FILE]: '文件',
   [DataType.NULL]: '空值',
   [DataType.UNDEFINED]: '未定义',
   [DataType.ANY]: '任意'
@@ -30,7 +28,6 @@ const TYPE_COLORS: Record<DataType, string> = {
   [DataType.BOOLEAN]: 'bg-purple-100 text-purple-700',
   [DataType.OBJECT]: 'bg-orange-100 text-orange-700',
   [DataType.ARRAY]: 'bg-cyan-100 text-cyan-700',
-  [DataType.FILE]: 'bg-pink-100 text-pink-700',
   [DataType.NULL]: 'bg-gray-100 text-gray-700',
   [DataType.UNDEFINED]: 'bg-gray-100 text-gray-700',
   [DataType.ANY]: 'bg-gray-100 text-gray-700'
@@ -42,7 +39,6 @@ const TYPE_STYLES: Record<DataType, string> = {
   [DataType.BOOLEAN]: 'bg-purple-100 text-purple-700',
   [DataType.OBJECT]: 'bg-orange-100 text-orange-700',
   [DataType.ARRAY]: 'bg-cyan-100 text-cyan-700',
-  [DataType.FILE]: 'bg-pink-100 text-pink-700',
   [DataType.NULL]: 'bg-gray-100 text-gray-700',
   [DataType.UNDEFINED]: 'bg-gray-100 text-gray-700',
   [DataType.ANY]: 'bg-gray-100 text-gray-700'
@@ -74,6 +70,5 @@ export const TYPE_SELECT_OPTIONS = [
   { value: DataType.BOOLEAN, label: 'Boolean' },
   { value: DataType.ARRAY, label: 'Array' },
   { value: DataType.OBJECT, label: 'Object' },
-  { value: DataType.FILE, label: 'File' },
   { value: DataType.ANY, label: 'Any' }
 ]

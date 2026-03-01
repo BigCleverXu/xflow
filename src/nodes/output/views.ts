@@ -7,8 +7,7 @@ const DATA_TYPE_COLORS: Record<string, string> = {
   boolean: '#fa8c16',
   object: '#722ed1',
   array: '#eb2f96',
-  any: '#8c8c8c',
-  file: '#13c2c2'
+  any: '#8c8c8c'
 }
 
 export class HttpRequestNodeView extends BaseNodeView {
@@ -37,24 +36,27 @@ export class HttpRequestNodeView extends BaseNodeView {
     const outputProperties = properties.outputProperties || []
 
     const methodColors: Record<string, string> = {
-      'GET': '#52c41a',
-      'POST': '#1890ff',
-      'PUT': '#fa8c16',
-      'DELETE': '#ff4d4f',
-      'PATCH': '#722ed1'
+      GET: '#52c41a',
+      POST: '#1890ff',
+      PUT: '#fa8c16',
+      DELETE: '#ff4d4f',
+      PATCH: '#722ed1'
     }
 
     const parsedUrl = this.parseUrlVariables(url)
     const displayUrl = parsedUrl.length > 30 ? parsedUrl.substring(0, 30) + '...' : parsedUrl
 
-    const outputPropsHtml = outputProperties.slice(0, 3).map((prop: any) => {
-      const type = prop.type || DataType.STRING
-      const color = DATA_TYPE_COLORS[type] || DATA_TYPE_COLORS.any
-      return `<span style="display: inline-flex; align-items: center; gap: 2px; background: #f5f5f5; padding: 1px 4px; border-radius: 3px; margin: 1px; font-size: 10px;">
+    const outputPropsHtml = outputProperties
+      .slice(0, 3)
+      .map((prop: any) => {
+        const type = prop.type || DataType.STRING
+        const color = DATA_TYPE_COLORS[type] || DATA_TYPE_COLORS.any
+        return `<span style="display: inline-flex; align-items: center; gap: 2px; background: #f5f5f5; padding: 1px 4px; border-radius: 3px; margin: 1px; font-size: 10px;">
         <span style="color: #595959;">${prop.name}</span>
         <span style="color: ${color};">${type}</span>
       </span>`
-    }).join('')
+      })
+      .join('')
 
     return `<div style="display: flex; flex-direction: column; gap: 4px;">
       <div style="display: flex; align-items: center; gap: 6px;">

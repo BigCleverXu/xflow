@@ -9,7 +9,6 @@ const TYPE_LABELS: Record<DataType, string> = {
   [DataType.BOOLEAN]: '布尔值',
   [DataType.OBJECT]: '对象',
   [DataType.ARRAY]: '数组',
-  [DataType.FILE]: '文件',
   [DataType.NULL]: '空值',
   [DataType.UNDEFINED]: '未定义',
   [DataType.ANY]: '任意类型'

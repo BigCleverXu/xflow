@@ -207,8 +207,7 @@
       [DataType.ARRAY]: 'array',
       [DataType.ANY]: 'any',
       [DataType.NULL]: 'null',
-      [DataType.UNDEFINED]: 'undefined',
-      [DataType.FILE]: 'file'
+      [DataType.UNDEFINED]: 'undefined'
     }
     return labels[dataType] || 'any'
   }
@@ -222,8 +221,7 @@
       [DataType.ARRAY]: 'bg-yellow-100 text-yellow-700',
       [DataType.ANY]: 'bg-gray-100 text-gray-700',
       [DataType.NULL]: 'bg-gray-100 text-gray-700',
-      [DataType.UNDEFINED]: 'bg-gray-100 text-gray-700',
-      [DataType.FILE]: 'bg-pink-100 text-pink-700'
+      [DataType.UNDEFINED]: 'bg-gray-100 text-gray-700'
     }
     return classes[dataType] || 'bg-gray-100 text-gray-700'
   }
@@ -242,12 +240,7 @@
       <Link v-else class="w-3.5 h-3.5" />
     </button>
 
-    <Select
-      v-if="shouldShowBooleanSelect"
-      :model-value="modelValue.fixedValue !== undefined ? String(modelValue.fixedValue) : ''"
-      :disabled="disabled"
-      @update:model-value="updateBooleanValue"
-    >
+    <Select v-if="shouldShowBooleanSelect" :model-value="modelValue.fixedValue !== undefined ? String(modelValue.fixedValue) : ''" :disabled="disabled" @update:model-value="updateBooleanValue">
       <SelectTrigger class="h-8 text-sm flex-1">
         <SelectValue placeholder="请选择布尔值" />
       </SelectTrigger>
@@ -257,24 +250,9 @@
       </SelectContent>
     </Select>
 
-    <Input
-      v-else-if="shouldShowNumberInput"
-      type="number"
-      :model-value="modelValue.fixedValue !== undefined ? String(modelValue.fixedValue) : ''"
-      placeholder="输入数值"
-      :disabled="disabled"
-      class="h-8 text-sm flex-1"
-      @input="(e: Event) => updateNumberValue((e.target as HTMLInputElement).value)"
-    />
+    <Input v-else-if="shouldShowNumberInput" type="number" :model-value="modelValue.fixedValue !== undefined ? String(modelValue.fixedValue) : ''" placeholder="输入数值" :disabled="disabled" class="h-8 text-sm flex-1" @input="(e: Event) => updateNumberValue((e.target as HTMLInputElement).value)" />
 
-    <Input
-      v-else-if="modelValue.valueType === 'fixed'"
-      :model-value="modelValue.fixedValue !== undefined ? String(modelValue.fixedValue) : ''"
-      placeholder="输入固定值"
-      :disabled="disabled"
-      class="h-8 text-sm flex-1"
-      @input="(e: Event) => updateFixedValue((e.target as HTMLInputElement).value)"
-    />
+    <Input v-else-if="modelValue.valueType === 'fixed'" :model-value="modelValue.fixedValue !== undefined ? String(modelValue.fixedValue) : ''" placeholder="输入固定值" :disabled="disabled" class="h-8 text-sm flex-1" @input="(e: Event) => updateFixedValue((e.target as HTMLInputElement).value)" />
 
     <Popover v-else :open="openPopover" @update:open="handlePopoverOpen">
       <PopoverTrigger as-child>

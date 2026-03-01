@@ -6,8 +6,7 @@ export enum DataType {
   OBJECT = 'object',
   ARRAY = 'array',
   NULL = 'null',
-  UNDEFINED = 'undefined',
-  FILE = 'file'
+  UNDEFINED = 'undefined'
 }
 
 export type AnchorType = 'input' | 'output'

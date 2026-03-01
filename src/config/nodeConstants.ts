@@ -31,7 +31,6 @@ export const DATA_TYPE_OPTIONS = [
   { value: 'boolean', label: '布尔值 (Boolean)' },
   { value: 'object', label: '对象 (Object)' },
   { value: 'array', label: '数组 (Array)' },
-  { value: 'file', label: '文件 (File)' },
   { value: 'any', label: '任意类型 (Any)' }
 ]
 
