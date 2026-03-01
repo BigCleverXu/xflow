@@ -1,12 +1,13 @@
 import { HtmlNode } from '@logicflow/core'
 import type { NodeStyleConfigItem } from './BaseNodeModel'
-import { getNodeIcon } from '../config/iconConfig'
+import { PROTECTED_NODE_TYPES } from '@/config/nodeConstants'
 
 const MIN_HEIGHT = 100
 const MAX_HEIGHT = 500
 
 export abstract class BaseNodeView extends HtmlNode {
   private resizeObserver: ResizeObserver | null = null
+  private menuElement: HTMLElement | null = null
 
   getText() {
     return null
@@ -37,6 +38,11 @@ export abstract class BaseNodeView extends HtmlNode {
   protected getNodeType(): string {
     const model = this.props.model as any
     return model.type || 'custom'
+  }
+
+  protected isProtectedNode(): boolean {
+    const nodeType = this.getNodeType()
+    return PROTECTED_NODE_TYPES.includes(nodeType)
   }
 
   protected getNodeProperties(): Record<string, any> {
@@ -101,11 +107,35 @@ export abstract class BaseNodeView extends HtmlNode {
     return ''
   }
 
+  protected getDropdownMenuIcon(): string {
+    return `<div class="node-dropdown-menu" style="
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 32px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      border-radius: 6px;
+      color: #64748b;
+      transition: all 0.15s ease;
+    " onmouseover="this.style.backgroundColor='#f1f5f9'; this.style.color='#334155'" onmouseout="this.style.backgroundColor='transparent'; this.style.color='#64748b'">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+        <circle cx="12" cy="5" r="2"></circle>
+        <circle cx="12" cy="12" r="2"></circle>
+        <circle cx="12" cy="19" r="2"></circle>
+      </svg>
+    </div>`
+  }
+
   setHtml(rootEl: SVGForeignObjectElement) {
     const style = this.getNodeStyle()
     const text = this.getNodeText()
     const isSelected = this.isNodeSelected()
     const isRunning = this.isNodeRunning()
+    const isProtected = this.isProtectedNode()
 
     const el = document.createElement('div')
     el.className = 'custom-node-wrapper'
@@ -126,6 +156,7 @@ export abstract class BaseNodeView extends HtmlNode {
         transition: all 0.2s ease;
         display: flex;
         flex-direction: column;
+        position: relative;
       ">
         <div class="node-header" style="
           display: flex;
@@ -147,6 +178,7 @@ export abstract class BaseNodeView extends HtmlNode {
           ">${text}</span>
           ${this.getStatusBadge()}
         </div>
+        ${!isProtected ? this.getDropdownMenuIcon() : ''}
         <div class="node-content" style="
           padding: 8px 12px;
           font-size: 12px;
@@ -161,6 +193,10 @@ export abstract class BaseNodeView extends HtmlNode {
     el.innerHTML = cardHtml
     rootEl.innerHTML = ''
     rootEl.appendChild(el)
+
+    if (!isProtected) {
+      this.initDropdownMenu(el)
+    }
 
     if (this.resizeObserver) {
       this.resizeObserver.disconnect()
@@ -185,10 +221,123 @@ export abstract class BaseNodeView extends HtmlNode {
     }
   }
 
+  private initDropdownMenu(el: HTMLElement): void {
+    const dropdownMenu = el.querySelector('.node-dropdown-menu') as HTMLElement
+    if (!dropdownMenu) return
+
+    let menuVisible = false
+
+    const toggleMenu = (e: Event) => {
+      e.stopPropagation()
+      menuVisible = !menuVisible
+      this.renderDropdownMenu(el, dropdownMenu, menuVisible)
+    }
+
+    dropdownMenu.addEventListener('click', toggleMenu)
+
+    const closeMenu = (e: Event) => {
+      if (menuVisible && this.menuElement) {
+        const target = e.target as HTMLElement
+        if (!this.menuElement.contains(target) && !dropdownMenu.contains(target)) {
+          menuVisible = false
+          this.renderDropdownMenu(el, dropdownMenu, false)
+        }
+      }
+    }
+
+    document.addEventListener('click', closeMenu)
+  }
+
+  private renderDropdownMenu(el: HTMLElement, dropdownMenu: HTMLElement, visible: boolean): void {
+    if (visible) {
+      if (!this.menuElement) {
+        const dropdownMenuRect = dropdownMenu.getBoundingClientRect()
+        const menuWidth = 200
+        const menuHeight = 180
+
+        let left = dropdownMenuRect.right - menuWidth
+        let top = dropdownMenuRect.bottom + 4
+
+        if (left < 8) {
+          left = 8
+        }
+        if (top + menuHeight > window.innerHeight) {
+          top = dropdownMenuRect.top - menuHeight - 4
+        }
+
+        this.menuElement = document.createElement('div')
+        this.menuElement.className = 'node-menu'
+        this.menuElement.style.cssText = `
+          position: fixed;
+          left: ${left}px;
+          top: ${top}px;
+          background: #fff;
+          border: 1px solid #e2e8f0;
+          border-radius: 8px;
+          box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+          z-index: 9999;
+          min-width: 200px;
+          overflow: hidden;
+          animation: fadeIn 0.15s ease-out;
+        `
+
+        const createMenuItem = (text: string, isDelete: boolean = false) => {
+          const item = document.createElement('div')
+          item.className = 'node-menu-item'
+          item.style.cssText = `
+            padding: 10px 16px;
+            font-size: 14px;
+            color: ${isDelete ? '#ef4444' : '#334155'};
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.15s ease;
+          `
+          item.textContent = text
+          item.addEventListener('mouseenter', () => {
+            item.style.background = '#f1f5f9'
+          })
+          item.addEventListener('mouseleave', () => {
+            item.style.background = 'transparent'
+          })
+          return item
+        }
+
+        const deleteItem = createMenuItem('删除', true)
+        deleteItem.addEventListener('click', (e: Event) => {
+          e.stopPropagation()
+          this.deleteNode()
+        })
+
+        this.menuElement.appendChild(deleteItem)
+        document.body.appendChild(this.menuElement)
+      }
+      this.menuElement.style.display = 'block'
+    } else if (this.menuElement) {
+      this.menuElement.style.display = 'none'
+    }
+  }
+
+  private deleteNode(): void {
+    if (this.menuElement) {
+      this.menuElement.remove()
+      this.menuElement = null
+    }
+    const model = this.props.model as any
+    if (model.graphModel) {
+      model.graphModel.deleteNode(model.id)
+    }
+  }
+
   onDestroy() {
     if (this.resizeObserver) {
       this.resizeObserver.disconnect()
       this.resizeObserver = null
+    }
+    if (this.menuElement) {
+      this.menuElement.remove()
+      this.menuElement = null
     }
   }
 }
