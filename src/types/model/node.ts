@@ -131,3 +131,13 @@ export interface BodyParamMapping {
   sourceFieldPath?: string
   fixedValue?: string
 }
+
+export interface AuthParamMapping {
+  id: string
+  key: string
+  location: 'header' | 'query'
+  valueType: 'node' | 'fixed'
+  sourceNodeId?: string
+  sourceFieldPath?: string
+  fixedValue?: string
+}

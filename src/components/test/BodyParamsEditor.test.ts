@@ -405,7 +405,7 @@ describe('BodyParamsEditor', () => {
           modelValue: params
         }
       })
-      expect(wrapper.find('input[placeholder="输入固定值"]').exists()).toBe(true)
+      expect(wrapper.find('input[placeholder="选择值来源..."]').exists()).toBe(true)
     })
   })
 
@@ -418,7 +418,7 @@ describe('BodyParamsEditor', () => {
           modelValue: params
         }
       })
-      const input = wrapper.find('input[placeholder="输入固定值"]')
+      const input = wrapper.find('input[placeholder="选择值来源..."]')
       await input.setValue('my-fixed-value')
       expect(wrapper.emitted('update:modelValue')).toBeTruthy()
       const emittedParams = wrapper.emitted('update:modelValue')![0][0] as BodyParamMapping[]

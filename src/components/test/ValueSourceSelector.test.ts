@@ -131,7 +131,7 @@ describe('ValueSourceSelector', () => {
       })
 
       const input = wrapper.find('input')
-      expect(input.attributes('placeholder')).toBe('输入固定值')
+      expect(input.attributes('placeholder')).toBe('选择值来源...')
     })
   })
 

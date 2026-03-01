@@ -1,5 +1,7 @@
 import type { NodeExecutionContext, NodeExecutionResult, NodeExecutor } from '@/types/executor'
 import { getLogStore, getExecutionStore, getFlowStore, getNodeText, createResult, getNestedValue } from '../utils'
+import { ReplayProtection } from '../../auth'
+import type { AuthParamMapping } from '@/types/model/node'
 
 export const executeHttpRequestNode: NodeExecutor = async context => {
   const logs: NodeExecutionResult['logs'] = []
@@ -153,6 +155,60 @@ export const executeHttpRequestNode: NodeExecutor = async context => {
     return inputData
   }
 
+  const authParams = context.properties.authParams as AuthParamMapping[] | undefined
+  const getAuthParamsInputData = (): Array<Record<string, any>> => {
+    const inputData: Array<Record<string, any>> = []
+
+    if (authParams && Array.isArray(authParams)) {
+      for (const param of authParams) {
+        if (param.key) {
+          const locationLabel = param.location === 'query' ? 'Query' : 'Header'
+          const outerKey = `鉴权-${locationLabel}-${param.key}`
+
+          if (param.valueType === 'fixed') {
+            const regex = /\{\{([^}]+)\}\}/g
+            const matches = [...(param.fixedValue?.matchAll(regex) || [])]
+
+            if (matches.length > 0) {
+              for (const match of matches) {
+                const ref = match[1].trim()
+                const [nodeId, ...propertyParts] = ref.split('.')
+                const propertyPath = propertyParts.join('.')
+                const nodeLabel = getNodeLabel(nodeId)
+                const fieldPath = propertyPath || '全部输出'
+
+                const nodeOutput = executionStore.getNodeOutput(nodeId)
+                let actualValue: any = undefined
+                if (nodeOutput !== undefined) {
+                  actualValue = propertyPath ? getNestedValue(nodeOutput, propertyPath) : nodeOutput
+                }
+
+                const innerKey = `${nodeLabel}的${fieldPath}属性`
+                inputData.push({ [outerKey]: { [innerKey]: actualValue } })
+              }
+            } else {
+              inputData.push({ [outerKey]: { 固定值: param.fixedValue || '' } })
+            }
+          } else if (param.sourceNodeId) {
+            const nodeLabel = getNodeLabel(param.sourceNodeId)
+            const fieldPath = param.sourceFieldPath || '全部输出'
+
+            const nodeOutput = executionStore.getNodeOutput(param.sourceNodeId)
+            let actualValue: any = undefined
+            if (nodeOutput !== undefined) {
+              actualValue = param.sourceFieldPath ? getNestedValue(nodeOutput, param.sourceFieldPath) : nodeOutput
+            }
+
+            const innerKey = `${nodeLabel}的${fieldPath}属性`
+            inputData.push({ [outerKey]: { [innerKey]: actualValue } })
+          }
+        }
+      }
+    }
+
+    return inputData
+  }
+
   const resolveVariableReferences = (template: string): string => {
     const regex = /\{\{([^}]+)\}\}/g
     return template.replace(regex, (match, ref) => {
@@ -178,11 +234,16 @@ export const executeHttpRequestNode: NodeExecutor = async context => {
     })
   }
 
-  const url = resolveVariableReferences(rawUrl)
+  let url = resolveVariableReferences(rawUrl)
   const urlInputData = getUrlInputData()
   const headersInputData = getHeadersInputData()
   const bodyParamsInputData = getBodyParamsInputData()
-  const allInputData = [...urlInputData, ...headersInputData, ...bodyParamsInputData]
+  const authParamsInputData = getAuthParamsInputData()
+  const allInputData = [...urlInputData, ...headersInputData, ...bodyParamsInputData, ...authParamsInputData]
+
+  const sanitizeHeaders = (headers: Record<string, string>): Record<string, string> => {
+    return { ...headers }
+  }
 
   let parsedHeaders: Record<string, string> = {}
   let resolvedHeaders: Record<string, string> = {}
@@ -211,6 +272,47 @@ export const executeHttpRequestNode: NodeExecutor = async context => {
           }
         }
       }
+    }
+
+    const authQueryParams: Record<string, string> = {}
+    if (authParams && Array.isArray(authParams) && authParams.length > 0) {
+      for (const param of authParams) {
+        if (param.key) {
+          let value = ''
+          if (param.valueType === 'fixed') {
+            value = resolveVariableReferences(param.fixedValue || '')
+          } else if (param.sourceNodeId) {
+            const nodeOutput = executionStore.getNodeOutput(param.sourceNodeId)
+            if (nodeOutput !== undefined) {
+              value = param.sourceFieldPath ? getNestedValue(nodeOutput, param.sourceFieldPath) : nodeOutput
+            }
+          }
+          if (param.location === 'query') {
+            authQueryParams[param.key] = String(value)
+          } else {
+            resolvedHeaders[param.key] = String(value)
+          }
+        }
+      }
+    }
+
+    if (Object.keys(authQueryParams).length > 0) {
+      const queryString = new URLSearchParams(authQueryParams).toString()
+      url = url.includes('?') ? `${url}&${queryString}` : `${url}?${queryString}`
+    }
+
+    const replayProtectionEnabled = context.properties.replayProtectionEnabled === true
+    let replayProtection: ReplayProtection | undefined
+
+    if (replayProtectionEnabled) {
+      replayProtection = new ReplayProtection({
+        enableTimestamp: context.properties.replayProtectionTimestamp ?? true,
+        enableNonce: context.properties.replayProtectionNonce ?? true,
+        timestampWindow: context.properties.replayProtectionWindow,
+        nonceCacheSize: context.properties.replayProtectionNonceCacheSize,
+      })
+      const protectedHeaders = replayProtection.generateProtectedHeaders()
+      resolvedHeaders = { ...resolvedHeaders, ...protectedHeaders }
     }
 
     const controller = new AbortController()
@@ -254,7 +356,8 @@ export const executeHttpRequestNode: NodeExecutor = async context => {
     clearTimeout(timeoutId)
 
     const nodeText = getNodeText(context)
-    const inputType = typeof context.inputData
+    const actualInputData = allInputData.length > 0 ? allInputData : context.inputData
+    const inputType = typeof actualInputData
     const outputType = typeof result
     const executionStatus: 'completed' | 'error' = response.ok ? 'completed' : 'error'
 
@@ -265,14 +368,14 @@ export const executeHttpRequestNode: NodeExecutor = async context => {
       executionStatus,
       startTime: startTime.toISOString(),
       duration,
-      inputData: allInputData.length > 0 ? allInputData : context.inputData,
+      inputData: actualInputData,
       outputData: result,
       inputType,
       outputType,
       request: {
         method,
         url,
-        headers: resolvedHeaders,
+        headers: sanitizeHeaders(resolvedHeaders),
         body: requestBody || undefined,
         bodyParams: bodyParams && Array.isArray(bodyParams) && bodyParams.length > 0 ? bodyParams : undefined
       },
@@ -297,7 +400,8 @@ export const executeHttpRequestNode: NodeExecutor = async context => {
   } catch (error) {
     const duration = new Date().getTime() - startTime.getTime()
     const nodeText = getNodeText(context)
-    const inputType = typeof context.inputData
+    const actualInputData = allInputData.length > 0 ? allInputData : context.inputData
+    const inputType = typeof actualInputData
     const errorMessage = String(error instanceof Error ? error.message : error)
 
     const message = `HTTP请求节点 ${nodeText}: 请求失败 (${duration}ms) | ${method} ${url} | 错误: ${errorMessage}`
@@ -307,14 +411,14 @@ export const executeHttpRequestNode: NodeExecutor = async context => {
       executionStatus: 'error' as const,
       startTime: startTime.toISOString(),
       duration,
-      inputData: allInputData.length > 0 ? allInputData : context.inputData,
+      inputData: actualInputData,
       outputData: { error: errorMessage },
       inputType,
       outputType: 'object',
       request: {
         method,
         url,
-        headers: resolvedHeaders,
+        headers: sanitizeHeaders(resolvedHeaders),
         body: requestBody || undefined,
         bodyParams: bodyParams && Array.isArray(bodyParams) && bodyParams.length > 0 ? bodyParams : undefined
       },

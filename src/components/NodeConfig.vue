@@ -18,6 +18,7 @@
   import SwitchRuleEditor from '@/components/SwitchRuleEditor.vue'
   import HeadersEditor from '@/components/HeadersEditor.vue'
   import BodyParamsEditor from '@/components/BodyParamsEditor.vue'
+  import AuthParamsEditor from '@/components/AuthParamsEditor.vue'
   import UrlFieldSelector from '@/components/UrlFieldSelector.vue'
   import { DATA_TYPE_OPTIONS } from '@/config/nodeConstants'
   import { getNodeUsageGuide } from '@/config/nodeUsageGuides'
@@ -289,8 +290,8 @@
                     <SelectValue :placeholder="field.label" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem v-for="option in field.options" :key="option" :value="option">
-                      {{ option }}
+                    <SelectItem v-for="option in field.options" :key="typeof option === 'object' ? option.value : option" :value="typeof option === 'object' ? option.value : option">
+                      {{ typeof option === 'object' ? option.label : option }}
                     </SelectItem>
                   </SelectContent>
                 </Select>
@@ -302,6 +303,8 @@
                     <span v-if="field.required" class="text-red-500 ml-1">*</span>
                   </Label>
                 </div>
+
+                <AuthParamsEditor v-else-if="field.type === 'auth-params-editor'" v-model="nodeProperties[field.key]" :lf="lf" :node-id="node?.id" />
 
                 <!-- 验证错误信息 -->
                 <div v-if="validationErrors[field.key]" class="text-xs text-red-500">

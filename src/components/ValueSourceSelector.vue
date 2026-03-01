@@ -2,7 +2,7 @@
   import type { CascaderOption, UpstreamNode } from '@/composables/useUpstreamNodes'
   import { buildCascaderOptions, useUpstreamNodes } from '@/composables/useUpstreamNodes'
   import { DataType } from '@/types/model/node'
-  import { ChevronDown, ChevronRight, Edit, Link, Unlink } from 'lucide-vue-next'
+  import { ChevronDown, ChevronRight, Edit, Link, Unlink, Link2, Eye } from 'lucide-vue-next'
   import { computed, ref, toRef } from 'vue'
   import { cn } from '@/lib/utils'
   import Input from './ui/input/Input.vue'
@@ -12,6 +12,7 @@
   import SelectTrigger from './ui/select/SelectTrigger.vue'
   import SelectValue from './ui/select/SelectValue.vue'
   import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+  import Button from './ui/button/Button.vue'
 
   export interface ValueSource {
     valueType: 'node' | 'fixed'
@@ -27,11 +28,13 @@
     nodeId: string
     placeholder?: string
     disabled?: boolean
+    enableTemplate?: boolean
   }
 
   const props = withDefaults(defineProps<Props>(), {
     placeholder: '选择值来源...',
-    disabled: false
+    disabled: false,
+    enableTemplate: false
   })
 
   const emit = defineEmits<{
@@ -44,7 +47,9 @@
   const { upstreamNodes } = useUpstreamNodes(lfRef, nodeIdRef)
 
   const openPopover = ref(false)
+  const openVariablePopover = ref(false)
   const activePath = ref<string[]>([])
+  const variableActivePath = ref<string[]>([])
 
   const cascaderOptions = computed<CascaderOption[]>(() => {
     return buildCascaderOptions(upstreamNodes.value)
@@ -57,6 +62,24 @@
 
     let currentOptions = cascaderOptions.value
     for (const pathValue of activePath.value) {
+      const found = currentOptions.find(opt => opt.value === pathValue)
+      if (found && found.children) {
+        currentOptions = found.children
+      } else {
+        return []
+      }
+    }
+
+    return currentOptions
+  })
+
+  const variableCurrentLevelOptions = computed<CascaderOption[]>(() => {
+    if (variableActivePath.value.length === 0) {
+      return cascaderOptions.value
+    }
+
+    let currentOptions = cascaderOptions.value
+    for (const pathValue of variableActivePath.value) {
       const found = currentOptions.find(opt => opt.value === pathValue)
       if (found && found.children) {
         currentOptions = found.children
@@ -110,6 +133,25 @@
     return props.modelValue.valueType === 'fixed' && isNumberType.value
   })
 
+  const hasVariableRef = computed((): boolean => {
+    const regex = /\{\{([^}]+)\}\}/g
+    return regex.test(props.modelValue.fixedValue || '')
+  })
+
+  const previewText = computed((): string => {
+    const value = props.modelValue.fixedValue || ''
+    const regex = /\{\{([^}]+)\}\}/g
+    return value.replace(regex, (match: string, ref: string) => {
+      const [nodeId, ...propertyParts] = ref.trim().split('.')
+      const propertyPath = propertyParts.join('.')
+      const node = upstreamNodes.value.find(n => n.id === nodeId)
+      if (node) {
+        return `{{${node.label}.${propertyPath}}}`
+      }
+      return match
+    })
+  })
+
   const toggleValueType = () => {
     const newType = props.modelValue.valueType === 'node' ? 'fixed' : 'node'
     const defaultFixedValue = newType === 'fixed' && isBooleanType.value ? true : ''
@@ -127,6 +169,14 @@
       ...props.modelValue,
       fixedValue: value
     })
+    checkForTriggerChar(value)
+  }
+
+  const checkForTriggerChar = (value: string) => {
+    if (value.endsWith('{') || value.endsWith('{{')) {
+      openVariablePopover.value = true
+      variableActivePath.value = []
+    }
   }
 
   const updateBooleanValue = (value: unknown) => {
@@ -198,6 +248,47 @@
     }
   }
 
+  const handleVariablePopoverOpen = (isOpen: boolean) => {
+    openVariablePopover.value = isOpen
+    if (!isOpen) {
+      variableActivePath.value = []
+    }
+  }
+
+  const goBackVariable = () => {
+    variableActivePath.value = variableActivePath.value.slice(0, -1)
+  }
+
+  const handleVariableOptionClick = (option: CascaderOption) => {
+    if (option.children && option.children.length > 0) {
+      variableActivePath.value = [...variableActivePath.value, option.value]
+    } else {
+      insertVariable(option)
+    }
+  }
+
+  const insertVariable = (option: CascaderOption) => {
+    const nodeId = variableActivePath.value[0] || option.value
+    const fieldPath = variableActivePath.value.length > 1 ? variableActivePath.value[1] : option.value
+
+    const variableRef = `{{${nodeId}.${fieldPath}}}`
+
+    let currentValue = props.modelValue.fixedValue || ''
+    if (currentValue.endsWith('{{')) {
+      currentValue = currentValue.slice(0, -2)
+    } else if (currentValue.endsWith('{')) {
+      currentValue = currentValue.slice(0, -1)
+    }
+
+    emit('update:modelValue', {
+      ...props.modelValue,
+      fixedValue: currentValue + variableRef
+    })
+
+    openVariablePopover.value = false
+    variableActivePath.value = []
+  }
+
   const getTypeLabel = (dataType: DataType): string => {
     const labels: Record<DataType, string> = {
       [DataType.STRING]: 'string',
@@ -252,7 +343,47 @@
 
     <Input v-else-if="shouldShowNumberInput" type="number" :model-value="modelValue.fixedValue !== undefined ? String(modelValue.fixedValue) : ''" placeholder="输入数值" :disabled="disabled" class="h-8 text-sm flex-1" @input="(e: Event) => updateNumberValue((e.target as HTMLInputElement).value)" />
 
-    <Input v-else-if="modelValue.valueType === 'fixed'" :model-value="modelValue.fixedValue !== undefined ? String(modelValue.fixedValue) : ''" placeholder="输入固定值" :disabled="disabled" class="h-8 text-sm flex-1" @input="(e: Event) => updateFixedValue((e.target as HTMLInputElement).value)" />
+    <div v-else-if="modelValue.valueType === 'fixed'" class="flex items-center gap-1 flex-1">
+      <Input :model-value="modelValue.fixedValue !== undefined ? String(modelValue.fixedValue) : ''" :placeholder="placeholder || '输入固定值'" :disabled="disabled" class="h-8 text-sm flex-1" @input="(e: Event) => updateFixedValue((e.target as HTMLInputElement).value)" />
+      <Popover v-if="hasVariableRef && enableTemplate">
+        <PopoverTrigger as-child>
+          <Button type="button" variant="outline" size="icon-sm" class="h-8 w-8 shrink-0" title="预览变量引用">
+            <Eye class="w-3.5 h-3.5" />
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent class="w-72 p-2" align="start">
+          <div class="text-sm text-muted-foreground mb-1">变量引用预览</div>
+          <div class="text-sm font-mono bg-muted p-2 rounded break-all">{{ previewText }}</div>
+        </PopoverContent>
+      </Popover>
+      <Popover v-if="enableTemplate" :open="openVariablePopover" @update:open="handleVariablePopoverOpen">
+        <PopoverTrigger as-child>
+          <Button type="button" variant="outline" size="icon-sm" class="h-8 w-8 shrink-0" title="插入变量">
+            <Link2 class="w-3.5 h-3.5" />
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent class="w-72 p-0" align="start">
+          <div class="p-2">
+            <div v-if="variableActivePath.length > 0" class="flex items-center gap-1 px-2 py-1.5 text-sm text-muted-foreground border-b mb-2 cursor-pointer hover:bg-accent rounded" @click="goBackVariable">
+              <ChevronRight class="w-4 h-4 rotate-180" />
+              <span>返回上一级</span>
+            </div>
+
+            <div class="max-h-48 overflow-y-auto">
+              <div v-for="option in variableCurrentLevelOptions" :key="option.value" :class="cn('flex items-center justify-between px-2 py-1.5 text-sm rounded cursor-pointer', 'hover:bg-accent hover:text-accent-foreground')" @click="handleVariableOptionClick(option)">
+                <div class="flex items-center gap-2 flex-1 min-w-0">
+                  <span class="truncate">{{ option.label }}</span>
+                  <span v-if="option.dataType" :class="cn('px-1.5 py-0.5 text-xs rounded shrink-0', getTypeLabelClass(option.dataType))">
+                    {{ getTypeLabel(option.dataType) }}
+                  </span>
+                </div>
+                <ChevronRight v-if="option.children && option.children.length > 0" class="w-4 h-4 opacity-50 shrink-0" />
+              </div>
+            </div>
+          </div>
+        </PopoverContent>
+      </Popover>
+    </div>
 
     <Popover v-else :open="openPopover" @update:open="handlePopoverOpen">
       <PopoverTrigger as-child>

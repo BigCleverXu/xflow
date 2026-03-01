@@ -1,7 +1,7 @@
 export interface ConfigField {
   key: string
   label: string
-  type: 'text' | 'number' | 'textarea' | 'select' | 'boolean' | 'url-with-selector' | 'body-params-editor' | 'header-params-editor'
+  type: 'text' | 'number' | 'textarea' | 'select' | 'boolean' | 'url-with-selector' | 'body-params-editor' | 'header-params-editor' | 'auth-params-editor'
   options?: any[]
   required?: boolean
 }
@@ -15,7 +15,8 @@ const nodeConfigSchemas: Record<string, NodeConfigSchema> = {
     { key: 'method', label: '请求方法', type: 'select', options: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'], required: false },
     { key: 'url', label: 'URL', type: 'url-with-selector', required: false },
     { key: 'bodyParams', label: '请求体参数', type: 'body-params-editor', required: false },
-    { key: 'timeout', label: '超时(ms)', type: 'number', required: false }
+    { key: 'timeout', label: '超时(ms)', type: 'number', required: false },
+    { key: 'authParams', label: '鉴权参数', type: 'auth-params-editor', required: false }
   ],
   'condition-logic': [
     { key: 'condition', label: '条件表达式', type: 'text', required: false },
