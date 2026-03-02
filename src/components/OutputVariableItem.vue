@@ -13,6 +13,7 @@
   import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
   import { getTypeLabel, getTypeColor, TYPE_SELECT_OPTIONS } from '@/utils/dataTypeHelpers'
   import { generateId } from '@/utils/typeUtils'
+  import { getPropertyNameError, isInvalidPropertyName } from '@/utils/validationUtils'
   import type { UpstreamNode, CascaderOption } from '@/composables/useUpstreamNodes'
   import { buildCascaderOptions } from '@/composables/useUpstreamNodes'
 
@@ -37,6 +38,8 @@
   const isObjectType = computed(() => props.variable.type === DataType.OBJECT)
   const hasChildren = computed(() => props.variable.children && props.variable.children.length > 0)
   const isDuplicate = computed(() => props.duplicateVariableIds.has(props.variable.id))
+  const isInvalidName = computed(() => isInvalidPropertyName(props.variable.name || ''))
+  const getNameError = () => getPropertyNameError(props.variable.name || '')
 
   const isOpen = ref(false)
   const activePath = ref<string[]>([])
@@ -244,10 +247,11 @@
 
       <div class="flex flex-col gap-0.5 shrink-0">
         <div class="flex items-center gap-1">
-          <Input :model-value="variable.name" placeholder="变量名称" maxlength="20" :class="cn('h-7 text-xs w-28', isDuplicate && 'ring-1 ring-red-300 border-red-300')" @input="updateName" />
+          <Input :model-value="variable.name" placeholder="变量名称" maxlength="20" :class="cn('h-7 text-xs w-28', (isDuplicate || isInvalidName) && 'ring-1 ring-red-300 border-red-300')" @input="updateName" />
           <span class="text-xs text-gray-400 w-8">{{ variable.name?.length || 0 }}/20</span>
         </div>
         <span v-if="isDuplicate" class="text-xs text-red-500">变量名已存在</span>
+        <span v-if="isInvalidName" class="text-xs text-red-500">{{ getNameError() }}</span>
       </div>
 
       <Select :model-value="variable.type" @update:model-value="updateType">
@@ -272,13 +276,7 @@
           <Link v-else class="w-3.5 h-3.5" />
         </button>
 
-        <Input
-          v-if="variable.isFixedValue"
-          :model-value="variable.fixedValue || ''"
-          placeholder="输入固定值"
-          class="h-7 text-xs w-32"
-          @input="updateFixedValue"
-        />
+        <Input v-if="variable.isFixedValue" :model-value="variable.fixedValue || ''" placeholder="输入固定值" class="h-7 text-xs w-32" @input="updateFixedValue" />
 
         <Popover v-else v-model:open="isOpen">
           <PopoverTrigger as-child>

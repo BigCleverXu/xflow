@@ -11,6 +11,7 @@
   import SelectValue from './ui/select/SelectValue.vue'
   import { TYPE_SELECT_OPTIONS } from '@/utils/dataTypeHelpers'
   import { generateId } from '@/utils/typeUtils'
+  import { getPropertyNameError, isInvalidPropertyName } from '@/utils/validationUtils'
 
   interface Props {
     variable: InputVariable
@@ -33,6 +34,10 @@
   const hasChildren = computed(() => props.variable.children && props.variable.children.length > 0)
   const isExpanded = ref(true)
   const isDuplicate = computed(() => props.duplicateVariableIds.has(props.variable.id))
+  const isInvalidName = computed(() => isInvalidPropertyName(props.variable.name))
+  const hasError = computed(() => isDuplicate.value || isInvalidName.value)
+
+  const getNameError = () => getPropertyNameError(props.variable.name)
 
   const toggleExpanded = () => {
     isExpanded.value = !isExpanded.value
@@ -131,10 +136,11 @@
 
       <div class="flex flex-col gap-0.5 shrink-0">
         <div class="flex items-center gap-1">
-          <Input :model-value="variable.name" placeholder="变量名称" maxlength="20" :class="['h-7 text-xs w-28', isDuplicate && 'ring-1 ring-red-300 border-red-300']" @input="updateName" />
+          <Input :model-value="variable.name" placeholder="变量名称" maxlength="20" :class="['h-7 text-xs w-28', hasError && 'ring-1 ring-red-300 border-red-300']" @input="updateName" />
           <span class="text-xs text-gray-400 w-8">{{ variable.name?.length || 0 }}/20</span>
         </div>
         <span v-if="isDuplicate" class="text-xs text-red-500">变量名已存在</span>
+        <span v-if="getNameError()" class="text-xs text-red-500">{{ getNameError() }}</span>
       </div>
 
       <Select :model-value="variable.type" @update:model-value="updateType">

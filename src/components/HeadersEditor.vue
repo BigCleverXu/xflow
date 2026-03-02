@@ -10,6 +10,7 @@
   import SelectValue from './ui/select/SelectValue.vue'
   import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from './ui/table'
   import { generateId } from '@/utils/typeUtils'
+  import { getPropertyNameError, isInvalidPropertyName } from '@/utils/validationUtils'
   import ValueSourceSelector from './ValueSourceSelector.vue'
 
   export interface ValueSource {
@@ -250,6 +251,14 @@
     if (!key) return false
     return headers.value.filter(h => h.key === key && h.id !== id).length > 0
   }
+
+  const isInvalidKey = (key: string) => {
+    return isInvalidPropertyName(key)
+  }
+
+  const getKeyError = (key: string) => {
+    return getPropertyNameError(key)
+  }
 </script>
 
 <template>
@@ -296,10 +305,11 @@
                 :model-value="header.key"
                 placeholder="请求头名称"
                 class="h-7 text-xs"
-                :class="{ 'ring-red-200 ring-1': isDuplicateKey(header.id, header.key) }"
+                :class="{ 'ring-1 ring-red-300 border-red-300': isDuplicateKey(header.id, header.key) || isInvalidKey(header.key) }"
                 @input="(e: Event) => updateHeaderKey(header.id, (e.target as HTMLInputElement).value)"
               />
               <div v-if="isDuplicateKey(header.id, header.key)" class="text-xs text-red-500">键名重复</div>
+              <div v-if="getKeyError(header.key)" class="text-xs text-red-500">{{ getKeyError(header.key) }}</div>
             </div>
           </TableCell>
           <TableCell>

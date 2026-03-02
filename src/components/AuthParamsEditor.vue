@@ -7,6 +7,7 @@
   import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
   import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
   import { generateId } from '@/utils/typeUtils'
+  import { getPropertyNameError, isInvalidPropertyName } from '@/utils/validationUtils'
   import ValueSourceSelector from './ValueSourceSelector.vue'
 
   interface ValueSource {
@@ -36,6 +37,14 @@
   const isDuplicateKey = (id: string, key: string): boolean => {
     if (!key) return false
     return params.value.filter(p => p.key === key && p.id !== id).length > 0
+  }
+
+  const isInvalidKey = (key: string): boolean => {
+    return isInvalidPropertyName(key)
+  }
+
+  const getKeyError = (key: string): string | undefined => {
+    return getPropertyNameError(key)
   }
 
   const validate = () => {
@@ -132,7 +141,7 @@
       <TableBody>
         <TableRow v-for="param in params" :key="param.id">
           <TableCell>
-            <Select :model-value="param.location || 'header'" @update:model-value="(v) => updateLocation(param.id, v as 'header' | 'query')">
+            <Select :model-value="param.location || 'header'" @update:model-value="v => updateLocation(param.id, v as 'header' | 'query')">
               <SelectTrigger class="h-8 text-sm">
                 <SelectValue placeholder="选择位置" />
               </SelectTrigger>
@@ -148,10 +157,11 @@
                 :model-value="param.key"
                 :placeholder="param.location === 'query' ? '如 access_token' : '如 Authorization'"
                 class="h-8 text-sm"
-                :class="{ 'ring-red-200 ring-1': isDuplicateKey(param.id, param.key) }"
+                :class="{ 'ring-1 ring-red-300 border-red-300': isDuplicateKey(param.id, param.key) || isInvalidKey(param.key) }"
                 @input="(e: Event) => updateKey(param.id, (e.target as HTMLInputElement).value)"
               />
-              <div v-if="isDuplicateKey(param.id, param.key)" class="text-xs text-orange-500">键名重复</div>
+              <div v-if="isDuplicateKey(param.id, param.key)" class="text-xs text-red-500">键名重复</div>
+              <div v-if="isInvalidKey(param.key)" class="text-xs text-red-500">{{ getKeyError(param.key) }}</div>
             </div>
           </TableCell>
           <TableCell>
