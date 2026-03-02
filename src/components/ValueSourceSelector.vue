@@ -20,6 +20,7 @@
     sourceFieldPath?: string
     fixedValue?: any
     sourceDataType?: DataType
+    upstreamDataType?: DataType
   }
 
   interface Props {
@@ -234,7 +235,8 @@
       sourceNodeId: nodeId,
       sourceFieldPath: fieldPath,
       fixedValue: undefined,
-      sourceDataType: props.modelValue.sourceDataType
+      sourceDataType: props.modelValue.sourceDataType,
+      upstreamDataType: option.dataType
     })
 
     openPopover.value = false

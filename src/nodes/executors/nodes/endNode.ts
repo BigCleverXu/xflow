@@ -1,6 +1,6 @@
 import type { NodeExecutionContext, NodeExecutionResult, NodeExecutor } from '@/types/executor'
 import { DataType } from '@/types/model/node'
-import { getLogStore, getExecutionStore, getNodeText, createResult, getNestedValue } from '../utils'
+import { getLogStore, getExecutionStore, getNodeText, createResult, getNestedValue, convertValueToType } from '../utils'
 
 export const executeEndNode: NodeExecutor = async context => {
   const logs: NodeExecutionResult['logs'] = []
@@ -10,6 +10,7 @@ export const executeEndNode: NodeExecutor = async context => {
   const startTime = new Date()
 
   let outputData: any = context.inputData
+  const conversionLogs: Array<{ varName: string; result: any }> = []
 
   if (outputVariables && Array.isArray(outputVariables) && outputVariables.length > 0) {
     outputData = {}
@@ -38,6 +39,41 @@ export const executeEndNode: NodeExecutor = async context => {
         }
       } else {
         value = variable.sourceFieldPath ? getNestedValue(context.inputData, variable.sourceFieldPath) : context.inputData
+      }
+
+      if (variable.type && value !== undefined && value !== null) {
+        const conversionResult = convertValueToType(value, variable.type, varName)
+        value = conversionResult.value
+
+        if (conversionResult.wasConverted) {
+          conversionLogs.push({
+            varName,
+            result: conversionResult
+          })
+
+          if (conversionResult.success) {
+            const convMessage = `变量 "${varName}" 类型转换成功: ${conversionResult.originalType} -> ${conversionResult.convertedType}`
+            logs.push({ level: 'info', message: convMessage })
+            logStore.execution('INFO', convMessage, {
+              nodeId: context.nodeId,
+              varName,
+              originalType: conversionResult.originalType,
+              convertedType: conversionResult.convertedType,
+              originalValue: value,
+              convertedValue: conversionResult.value
+            })
+          } else {
+            const convMessage = `变量 "${varName}" 类型转换失败: 无法将 ${conversionResult.originalType} 转换为 ${variable.type}`
+            logs.push({ level: 'warning', message: convMessage })
+            logStore.execution('WARNING', convMessage, {
+              nodeId: context.nodeId,
+              varName,
+              originalType: conversionResult.originalType,
+              targetType: variable.type,
+              value
+            })
+          }
+        }
       }
 
       outputData[varName] = value
@@ -75,7 +111,8 @@ export const executeEndNode: NodeExecutor = async context => {
     outputType,
     outputFormat,
     outputVariables: outputVariables ? outputVariables.length : 0,
-    traceId: context.traceId
+    traceId: context.traceId,
+    typeConversions: conversionLogs.length > 0 ? conversionLogs : undefined
   }
 
   logs.push({ level: 'info', message })

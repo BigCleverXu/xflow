@@ -14,6 +14,7 @@
   import { getTypeLabel, getTypeColor, TYPE_SELECT_OPTIONS } from '@/utils/dataTypeHelpers'
   import { generateId } from '@/utils/typeUtils'
   import { getPropertyNameError, isInvalidPropertyName } from '@/utils/validationUtils'
+  import { shouldConvertType } from '@/utils/typeConversion'
   import type { UpstreamNode, CascaderOption } from '@/composables/useUpstreamNodes'
   import { buildCascaderOptions } from '@/composables/useUpstreamNodes'
 
@@ -154,13 +155,27 @@
     const nodeId = activePath.value[0] || option.value
     const fieldPath = activePath.value.length > 1 ? activePath.value[1] : option.value
 
-    emit('update', {
+    const sourceDataType = option.dataType || DataType.ANY
+    const currentType = props.variable.type
+    const newType = shouldConvertType(currentType, sourceDataType) ? sourceDataType : currentType
+
+    const updatedVariable: InputVariable = {
       ...props.variable,
       sourceNodeId: nodeId,
       sourceFieldPath: fieldPath,
       isFixedValue: false,
-      fixedValue: undefined
-    })
+      fixedValue: undefined,
+      type: newType
+    }
+
+    if (newType === DataType.OBJECT && !props.variable.children) {
+      updatedVariable.children = []
+    }
+    if (newType !== DataType.OBJECT) {
+      delete updatedVariable.children
+    }
+
+    emit('update', updatedVariable)
 
     isOpen.value = false
     resetState()

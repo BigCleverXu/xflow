@@ -2,6 +2,15 @@ import { useLogStore } from '@/stores/log'
 import { useExecutionStore } from '@/stores/execution'
 import { useFlowStore } from '@/stores/flow'
 import type { NodeExecutionContext, NodeExecutionResult, LogLevel } from '@/types/executor'
+import { DataType } from '@/types/model/node'
+
+export interface TypeConversionResult {
+  value: any
+  success: boolean
+  originalType: string
+  convertedType: string
+  wasConverted: boolean
+}
 
 export const getNodeText = (context: NodeExecutionContext): string => {
   return context.nodeText || context.nodeId
@@ -64,6 +73,143 @@ export const convertToType = (value: any, targetType: 'boolean' | 'number' | 'st
       return String(value)
     default:
       return value
+  }
+}
+
+export const convertValueToType = (value: any, targetType: DataType, varName?: string): TypeConversionResult => {
+  const originalType = value === null ? 'null' : value === undefined ? 'undefined' : Array.isArray(value) ? 'array' : typeof value
+
+  if (value === undefined || value === null) {
+    return {
+      value,
+      success: true,
+      originalType,
+      convertedType: originalType,
+      wasConverted: false
+    }
+  }
+
+  if (targetType === DataType.ANY) {
+    return {
+      value,
+      success: true,
+      originalType,
+      convertedType: originalType,
+      wasConverted: false
+    }
+  }
+
+  if (targetType === DataType.STRING) {
+    const convertedValue = String(value)
+    return {
+      value: convertedValue,
+      success: true,
+      originalType,
+      convertedType: 'string',
+      wasConverted: originalType !== 'string'
+    }
+  }
+
+  if (targetType === DataType.NUMBER) {
+    if (typeof value === 'number') {
+      return {
+        value,
+        success: true,
+        originalType,
+        convertedType: 'number',
+        wasConverted: false
+      }
+    }
+    const num = Number(value)
+    const success = !isNaN(num)
+    return {
+      value: success ? num : 0,
+      success,
+      originalType,
+      convertedType: 'number',
+      wasConverted: true
+    }
+  }
+
+  if (targetType === DataType.BOOLEAN) {
+    if (typeof value === 'boolean') {
+      return {
+        value,
+        success: true,
+        originalType,
+        convertedType: 'boolean',
+        wasConverted: false
+      }
+    }
+    let convertedValue: boolean
+    if (typeof value === 'string') {
+      convertedValue = value === 'true'
+    } else {
+      convertedValue = Boolean(value)
+    }
+    return {
+      value: convertedValue,
+      success: true,
+      originalType,
+      convertedType: 'boolean',
+      wasConverted: true
+    }
+  }
+
+  if (targetType === DataType.OBJECT || targetType === DataType.ARRAY) {
+    if (targetType === DataType.ARRAY && Array.isArray(value)) {
+      return {
+        value,
+        success: true,
+        originalType,
+        convertedType: 'array',
+        wasConverted: false
+      }
+    }
+    if (targetType === DataType.OBJECT && typeof value === 'object' && !Array.isArray(value)) {
+      return {
+        value,
+        success: true,
+        originalType,
+        convertedType: 'object',
+        wasConverted: false
+      }
+    }
+    if (typeof value === 'string') {
+      try {
+        const parsed = JSON.parse(value)
+        return {
+          value: parsed,
+          success: true,
+          originalType,
+          convertedType: Array.isArray(parsed) ? 'array' : 'object',
+          wasConverted: true
+        }
+      } catch {
+        return {
+          value,
+          success: false,
+          originalType,
+          convertedType: targetType,
+          wasConverted: false
+        }
+      }
+    }
+    return {
+      value,
+      success: false,
+      originalType,
+      convertedType: targetType,
+      wasConverted: false
+    }
+  }
+
+  return {
+    value,
+    success: true,
+    originalType,
+    convertedType: originalType,
+    wasConverted: false
   }
 }
 
