@@ -1,6 +1,6 @@
 import LogicFlow from '@logicflow/core'
 import { NodeConfig, NodeCategoryInfo, RegistrationOptions } from './types'
-import { BaseNodeModel } from './base/BaseNodeModel'
+import { BaseHtmlNodeModel } from './base/BaseHtmlNodeModel'
 
 export class NodeRegistry {
   private categories: Map<string, NodeCategoryInfo> = new Map()

@@ -1,11 +1,11 @@
 import LogicFlow from '@logicflow/core'
-import { BaseNodeModel } from './base/BaseNodeModel'
+import { BaseHtmlNodeModel } from './base/BaseHtmlNodeModel'
 import { DataType } from '@/types/model/node'
 
 export interface NodeConfig {
   type: string
   view: any
-  model: BaseNodeModel & any
+  model: BaseHtmlNodeModel & any
   category: string
   description?: string
   outputDataType?: DataType

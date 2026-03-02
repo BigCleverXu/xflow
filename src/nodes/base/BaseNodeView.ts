@@ -1,5 +1,5 @@
 import { HtmlNode } from '@logicflow/core'
-import type { NodeStyleConfigItem } from './BaseNodeModel'
+import type { NodeStyleConfigItem } from './BaseHtmlNodeModel'
 import { PROTECTED_NODE_TYPES } from '@/config/nodeConstants'
 
 const MIN_HEIGHT = 100

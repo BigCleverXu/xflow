@@ -2,26 +2,26 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { DataType, type PortConfig, type ExtendedAnchorConfig, type AnchorType } from '../../types/model/node'
 
 vi.mock('@logicflow/core', () => {
-  class MockRectNodeModel {
+  class MockHtmlNodeModel {
     id: string = ''
     x: number = 0
     y: number = 0
     width: number = 0
     height: number = 0
     properties: Record<string, any> = {}
-    text: any = { value: '', editable: true }
+    text: any = { value: '', editable: false }
 
     constructor(data?: any, _graphModel?: any) {
       if (data) {
         this.id = data.id || ''
         this.x = data.x || 0
         this.y = data.y || 0
-        this.width = data.width || 140
-        this.height = data.height || 80
+        this.width = data.width || 360
+        this.height = data.height || 114
         this.properties = data.properties || {}
         if (data.text) {
           if (typeof data.text === 'string') {
-            this.text = { value: data.text, editable: true }
+            this.text = { value: data.text, editable: false }
           } else {
             this.text = data.text
           }
@@ -33,17 +33,23 @@ vi.mock('@logicflow/core', () => {
       this.id = data.id || this.id
       this.x = data.x || 0
       this.y = data.y || 0
-      this.width = data.width || 140
-      this.height = data.height || 80
+      this.width = data.width || 360
+      this.height = data.height || 114
       this.properties = data.properties || {}
     }
 
+    setAttributes() {
+      this.width = this.getDefaultWidth()
+      this.height = this.getDefaultHeight()
+      this.text.editable = false
+    }
+
     getDefaultWidth() {
-      return 140
+      return 360
     }
 
     getDefaultHeight() {
-      return 80
+      return 114
     }
 
     getNodeStyle() {
@@ -55,18 +61,17 @@ vi.mock('@logicflow/core', () => {
     }
 
     setIsShowAnchor(_show: boolean) {
-      // mock implementation
     }
   }
 
   return {
-    RectNodeModel: MockRectNodeModel
+    HtmlNodeModel: MockHtmlNodeModel
   }
 })
 
-import { BaseNodeModel } from '../base/BaseNodeModel'
+import { BaseHtmlNodeModel } from '../base/BaseHtmlNodeModel'
 
-class TestNodeModel extends BaseNodeModel {
+class TestNodeModel extends BaseHtmlNodeModel {
   protected _ports: PortConfig[] = []
 
   getDefaultText(): string {
@@ -79,13 +84,6 @@ class TestNodeModel extends BaseNodeModel {
 
   getDefaultOutputDataType(): DataType {
     return DataType.ANY
-  }
-
-  getCustomNodeStyle(): Record<string, any> {
-    return {
-      fill: '#fafafa',
-      stroke: '#8c8c8c'
-    }
   }
 
   initNodeData(data: any): void {
@@ -162,7 +160,7 @@ class TestNodeModel extends BaseNodeModel {
     return true
   }
 
-  getDefaultAnchor(): ExtendedAnchorConfig[] {
+  getDefaultAnchor() {
     const { x, y, width, id } = this
 
     if (this._ports && this._ports.length > 0) {
@@ -219,8 +217,8 @@ function createTestNodeModel(ports: PortConfig[] = []): TestNodeModel {
     id: 'test-node',
     x: 100,
     y: 100,
-    width: 140,
-    height: 80,
+    width: 360,
+    height: 114,
     properties: {
       ports
     }

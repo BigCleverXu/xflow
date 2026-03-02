@@ -1,0 +1,12 @@
+- [x] Style types (NodeStyleCategory, NodeStyleConfigItem, NodeStyleConfig, getNodeStyleByCategory) moved to BaseHtmlNodeModel.ts
+- [x] BaseHtmlNodeModel.ts no longer imports from BaseNodeModel.ts
+- [x] types.ts references BaseHtmlNodeModel in NodeConfig interface
+- [x] registry.ts imports from BaseHtmlNodeModel
+- [x] BaseNodeView.ts imports style types from BaseHtmlNodeModel
+- [x] base/index.ts does not export BaseNodeModel
+- [x] nodes/index.ts does not export BaseNodeModel
+- [x] BaseNodeModel.ts file deleted
+- [x] BaseNodeModel.test.ts tests BaseHtmlNodeModel
+- [x] PortManagement.test.ts uses BaseHtmlNodeModel mock and implementation
+- [x] Build completes without errors
+- [x] All tests pass

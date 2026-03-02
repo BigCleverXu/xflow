@@ -38,8 +38,7 @@ const localModelValue = computed({
 const createOutputVariable = (): InputVariable => ({
   id: generateId('var'),
   name: '',
-  type: DataType.STRING,
-  required: false,
+  type: DataType.STRING
 });
 
 const addVariable = () => {
