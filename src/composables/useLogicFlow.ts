@@ -126,7 +126,20 @@ export function useLogicFlow(options: UseLogicFlowOptions) {
       const targetNode = getNodeById(lf, data.targetNodeId)
 
       if (sourceNode && targetNode) {
-        const validation = validateEdgeConnection(sourceNode, targetNode)
+        const validation = validateEdgeConnection(
+          sourceNode,
+          targetNode,
+          data.sourceAnchorId,
+          data.targetAnchorId
+        )
+
+        if (validation.error) {
+          toast.error('连接错误', { description: validation.error })
+          setStatusText(`错误: ${validation.error}`)
+          lf.deleteEdge(data.id)
+          return
+        }
+
         if (validation.warning) {
           toast.warning('数据类型警告', { description: validation.warning })
           warning(validation.warning, { sourceNodeId: sourceNode.id, targetNodeId: targetNode.id })

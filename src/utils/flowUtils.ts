@@ -6,7 +6,131 @@ export function isProtectedNode(nodeType: string): boolean {
   return PROTECTED_NODE_TYPES.includes(nodeType)
 }
 
-export function validateEdgeConnection(sourceNode: any, targetNode: any): { valid: boolean; warning?: string } {
+export function getNodeAnchorType(anchorId: string): 'input' | 'output' | null {
+  if (!anchorId) return null
+  if (anchorId.includes('_input')) return 'input'
+  if (anchorId.includes('_output')) return 'output'
+  return null
+}
+
+export function isStartNode(nodeType: string): boolean {
+  return nodeType === 'start-node' || nodeType === 'StartNode'
+}
+
+export function isEndNode(nodeType: string): boolean {
+  return nodeType === 'end-node' || nodeType === 'EndNode'
+}
+
+export function validateAnchorType(
+  sourceAnchorId: string | undefined,
+  targetAnchorId: string | undefined,
+  sourceNodeType: string,
+  targetNodeType: string
+): { valid: boolean; error?: string } {
+  const sourceAnchorType = getNodeAnchorType(sourceAnchorId || '')
+  const targetAnchorType = getNodeAnchorType(targetAnchorId || '')
+
+  if (isStartNode(sourceNodeType)) {
+    if (isStartNode(targetNodeType)) {
+      return {
+        valid: false,
+        error: '开始节点不能连接到开始节点'
+      }
+    }
+    if (targetAnchorType === 'output') {
+      return {
+        valid: false,
+        error: '连接方向错误：入站锚点不能连接到出站锚点'
+      }
+    }
+    return { valid: true }
+  }
+
+  if (isEndNode(targetNodeType)) {
+    if (isEndNode(sourceNodeType)) {
+      return {
+        valid: false,
+        error: '结束节点不能连接到结束节点'
+      }
+    }
+    if (sourceAnchorType === 'input') {
+      return {
+        valid: false,
+        error: '连接方向错误：入站锚点不能连接到出站锚点'
+      }
+    }
+    return { valid: true }
+  }
+
+  if (isEndNode(sourceNodeType)) {
+    return {
+      valid: false,
+      error: '结束节点不能创建出站连接'
+    }
+  }
+
+  if (isStartNode(targetNodeType)) {
+    return {
+      valid: false,
+      error: '开始节点不能接受入站连接'
+    }
+  }
+
+  if (!sourceAnchorType || !targetAnchorType) {
+    return { valid: true }
+  }
+
+  if (sourceAnchorType === 'output' && targetAnchorType === 'input') {
+    return { valid: true }
+  }
+
+  if (sourceAnchorType === 'output' && targetAnchorType === 'output') {
+    return {
+      valid: false,
+      error: '连接方向错误：出站锚点不能连接到出站锚点'
+    }
+  }
+
+  if (sourceAnchorType === 'input' && targetAnchorType === 'input') {
+    return {
+      valid: false,
+      error: '连接方向错误：入站锚点不能连接到入站锚点'
+    }
+  }
+
+  if (sourceAnchorType === 'input' && targetAnchorType === 'output') {
+    return {
+      valid: false,
+      error: '连接方向错误：入站锚点不能连接到出站锚点'
+    }
+  }
+
+  return { valid: true }
+}
+
+export function validateEdgeConnection(
+  sourceNode: any,
+  targetNode: any,
+  sourceAnchorId?: string,
+  targetAnchorId?: string
+): { valid: boolean; error?: string; warning?: string } {
+  const sourceNodeType = sourceNode?.type
+  const targetNodeType = targetNode?.type
+
+  const anchorValidation = validateAnchorType(
+    sourceAnchorId,
+    targetAnchorId,
+    sourceNodeType,
+    targetNodeType
+  )
+
+  if (!anchorValidation.valid) {
+    return {
+      valid: false,
+      error: anchorValidation.error
+    }
+  }
+
   const sourceType = sourceNode?.properties?.outputDataType || DataType.ANY
   const targetType = targetNode?.properties?.outputDataType || DataType.ANY
 
