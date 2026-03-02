@@ -1,0 +1,19 @@
+# Tasks
+- [x] Task 1: 添加连接线右键事件监听
+  - [x] SubTask 1.1: 在 useLogicFlow.ts 中添加 edge:contextmenu 事件监听
+  - [x] SubTask 1.2: 创建上下文菜单组件 EdgeContextMenu.vue
+- [x] Task 2: 实现上下文菜单 UI
+  - [x] SubTask 2.1: 创建菜单样式和布局
+  - [x] SubTask 2.2: 实现菜单位置计算（确保不超出视窗）
+- [x] Task 3: 实现删除功能
+  - [x] SubTask 3.1: 实现 deleteEdge 方法调用 LogicFlow 删除 API
+  - [x] SubTask 3.2: 添加删除前的视觉闪烁反馈效果
+- [x] Task 4: 集成撤销/重做功能
+  - [x] SubTask 4.1: 检查现有撤销/重做系统
+  - [x] SubTask 4.2: 确保删除操作被正确记录到历史（LogicFlow 内置支持）
+- [x] Task 5: 浏览器兼容性处理
+  - [x] SubTask 5.1: 阻止默认右键菜单
+  - [x] SubTask 5.2: 确保不同浏览器的事件兼容性
+- [x] Task 6: 测试验证
+  - [x] SubTask 6.1: 运行 lint 检查
+  - [x] SubTask 6.2: 代码审查

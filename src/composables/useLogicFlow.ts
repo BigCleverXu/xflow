@@ -27,6 +27,10 @@ export function useLogicFlow(options: UseLogicFlowOptions) {
   const isProcessingNodeClick = ref(false)
   let nodeClickTimer: ReturnType<typeof setTimeout> | null = null
 
+  const contextMenuVisible = ref(false)
+  const contextMenuPosition = ref({ x: 0, y: 0 })
+  const contextMenuEdgeId = ref<string>('')
+
   const { setStatusText } = appStore
   const { selectNode, updateGraphData } = flowStore
   const { warning } = logStore
@@ -121,6 +125,22 @@ export function useLogicFlow(options: UseLogicFlowOptions) {
       setStatusText('选中连线')
     })
 
+    lf.on('edge:contextmenu', ({ data, e }: { data: any; e: MouseEvent }) => {
+      e.preventDefault()
+      contextMenuEdgeId.value = data.id
+      contextMenuPosition.value = { x: e.clientX, y: e.clientY }
+      contextMenuVisible.value = true
+      setStatusText('右键点击连线')
+    })
+
+    const closeContextMenu = () => {
+      contextMenuVisible.value = false
+    }
+
+    lf.on('blank:click', closeContextMenu)
+    lf.on('edge:click', closeContextMenu)
+    lf.on('node:click', closeContextMenu)
+
     lf.on('edge:add', ({ data }: any) => {
       const sourceNode = getNodeById(lf, data.sourceNodeId)
       const targetNode = getNodeById(lf, data.targetNodeId)
@@ -195,6 +215,31 @@ export function useLogicFlow(options: UseLogicFlowOptions) {
     })
   }
 
+  const deleteEdgeWithFeedback = async (edgeId: string): Promise<void> => {
+    if (!lfInstance.value) return
+
+    const edgeModel = lfInstance.value.getEdgeModelById(edgeId)
+    if (!edgeModel) return
+
+    try {
+      edgeModel.setStyles({
+        stroke: '#ef4444',
+        strokeWidth: 3
+      })
+
+      await new Promise(resolve => setTimeout(resolve, 300))
+
+      lfInstance.value.deleteEdge(edgeId)
+    } catch (error) {
+      console.error('Failed to delete edge:', error)
+      lfInstance.value.deleteEdge(edgeId)
+    }
+  }
+
+  const closeContextMenu = () => {
+    contextMenuVisible.value = false
+  }
+
   const destroyLogicFlow = () => {
     if (nodeClickTimer) {
       clearTimeout(nodeClickTimer)
@@ -216,6 +261,11 @@ export function useLogicFlow(options: UseLogicFlowOptions) {
   return {
     lfInstance,
     initLogicFlow,
-    destroyLogicFlow
+    destroyLogicFlow,
+    contextMenuVisible,
+    contextMenuPosition,
+    contextMenuEdgeId,
+    deleteEdgeWithFeedback,
+    closeContextMenu
   }
 }

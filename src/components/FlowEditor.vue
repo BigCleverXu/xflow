@@ -6,6 +6,7 @@
   import FlowNodeLibrary from './FlowNodeLibrary.vue'
   import LogPanel from './LogPanel.vue'
   import LogDrawer from './LogDrawer.vue'
+  import EdgeContextMenu from './EdgeContextMenu.vue'
   import { useAppStore } from '@/stores/app'
   import { useFlowStore } from '@/stores/flow'
   import { useLogStore } from '@/stores/log'
@@ -34,12 +35,16 @@
   const { nodeCount, edgeCount } = storeToRefs(flowStore)
   const { stats } = storeToRefs(logStore)
 
-  const { lfInstance } = useLogicFlow({
+  const { lfInstance, contextMenuVisible, contextMenuPosition, contextMenuEdgeId, deleteEdgeWithFeedback, closeContextMenu } = useLogicFlow({
     containerRef,
     onLfReady: lf => {
       emit('lf-ready', lf)
     }
   })
+
+  const handleDeleteEdge = async (edgeId: string) => {
+    await deleteEdgeWithFeedback(edgeId)
+  }
 
   const { filteredCategories, searchKeyword, getNodeLabel, getNodeIcon, createNodeConfig } = useNodeLibrary()
 
@@ -128,6 +133,15 @@
       <FlowNodeLibrary :categories="filteredCategories" :search-keyword="searchKeyword" :get-node-label="getNodeLabel" :get-node-icon="getNodeIcon" @update:search-keyword="val => (searchKeyword = val)" @node-dragstart="handleDragStart" />
 
       <div ref="containerRef" @drop="handleDrop" @dragover="handleDragOver" class="flex-1 relative overflow-hidden bg-gray-50"></div>
+
+      <EdgeContextMenu
+        :visible="contextMenuVisible"
+        :x="contextMenuPosition.x"
+        :y="contextMenuPosition.y"
+        :edge-id="contextMenuEdgeId"
+        @delete="handleDeleteEdge"
+        @close="closeContextMenu"
+      />
     </div>
 
     <FlowStatusBar :status-text="statusText" :node-count="nodeCount" :edge-count="edgeCount" />
