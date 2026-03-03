@@ -10,6 +10,7 @@
   import SelectItem from './ui/select/SelectItem.vue'
   import SelectTrigger from './ui/select/SelectTrigger.vue'
   import SelectValue from './ui/select/SelectValue.vue'
+  import { Collapsible, CollapsibleTrigger, CollapsibleContent } from '@/components/ui/collapsible'
   import { TYPE_SELECT_OPTIONS } from '@/utils/dataTypeHelpers'
   import { generateId } from '@/utils/typeUtils'
 
@@ -31,11 +32,7 @@
   const isObjectType = computed(() => props.property.type === DataType.OBJECT)
   const hasChildren = computed(() => props.property.children && props.property.children.length > 0)
   const isRootLevel = computed(() => props.depth === 0)
-  const isExpanded = ref(true)
-
-  const toggleExpanded = () => {
-    isExpanded.value = !isExpanded.value
-  }
+  const isOpen = ref(true)
 
   const updateName = (event: Event) => {
     const target = event.target as HTMLInputElement
@@ -92,7 +89,7 @@
 </script>
 
 <template>
-  <div class="property-item">
+  <Collapsible v-if="isObjectType" v-model:open="isOpen" class="property-item">
     <div 
       :class="[
         'bg-white border rounded-lg p-3 shadow-sm transition-all duration-200 hover:shadow-md', 
@@ -100,15 +97,10 @@
       ]"
     >
       <div class="flex items-center gap-2 mb-2">
-        <button 
-          v-if="isObjectType && hasChildren" 
-          type="button" 
-          class="p-1 rounded-md hover:bg-gray-100 transition-colors shrink-0"
-          @click="toggleExpanded"
-        >
-          <ChevronDown v-if="isExpanded" class="w-4 h-4 text-gray-500" />
+        <CollapsibleTrigger v-if="hasChildren" class="p-1 rounded-md hover:bg-gray-100 transition-colors shrink-0">
+          <ChevronDown v-if="isOpen" class="w-4 h-4 text-gray-500" />
           <ChevronRight v-else class="w-4 h-4 text-gray-500" />
-        </button>
+        </CollapsibleTrigger>
         <div v-else class="w-5"></div>
         
         <Input 
@@ -155,45 +147,96 @@
         </button>
       </div>
 
-      <template v-if="isObjectType">
-        <div class="mt-3">
-          <Button 
-            variant="ghost" 
-            size="sm" 
-            class="h-7 text-xs text-muted-foreground hover:text-primary transition-colors duration-200"
-            @click="addChild"
-          >
-            <Plus class="w-3 h-3 mr-1" />
-            添加子属性
-          </Button>
-        </div>
-
-        <div 
-          v-if="hasChildren && isExpanded" 
-          class="space-y-2 mt-2 animate-fade-in"
+      <div class="mt-3">
+        <Button 
+          variant="ghost" 
+          size="sm" 
+          class="h-7 text-xs text-muted-foreground hover:text-primary transition-colors duration-200"
+          @click="addChild"
         >
-          <OutputPropertyItem
-            v-for="(child, index) in property.children"
-            :key="child.id"
-            :property="child"
-            :depth="depth + 1"
-            @update="updatedChild => updateChild(index, updatedChild)"
-            @delete="deleteChild(index)"
-            @add-child="
-              () => {
-                const newChild: OutputProperty = {
-                  id: generateId('prop'),
-                  name: '',
-                  type: DataType.STRING,
-                  required: false
-                }
-                const newChildren = [...(property.children || []), newChild]
-                emit('update', { ...property, children: newChildren })
+          <Plus class="w-3 h-3 mr-1" />
+          添加子属性
+        </Button>
+      </div>
+
+      <CollapsibleContent v-if="hasChildren" class="space-y-2 mt-2">
+        <OutputPropertyItem
+          v-for="(child, index) in property.children"
+          :key="child.id"
+          :property="child"
+          :depth="depth + 1"
+          @update="updatedChild => updateChild(index, updatedChild)"
+          @delete="deleteChild(index)"
+          @add-child="
+            () => {
+              const newChild: OutputProperty = {
+                id: generateId('prop'),
+                name: '',
+                type: DataType.STRING,
+                required: false
               }
-            "
-          />
-        </div>
-      </template>
+              const newChildren = [...(property.children || []), newChild]
+              emit('update', { ...property, children: newChildren })
+            }
+          "
+        />
+      </CollapsibleContent>
+    </div>
+  </Collapsible>
+
+  <div v-else class="property-item">
+    <div 
+      :class="[
+        'bg-white border rounded-lg p-3 shadow-sm transition-all duration-200 hover:shadow-md', 
+        isRootLevel ? '' : 'ml-4 pl-3 border-l-2 border-green-200 bg-gray-50/50'
+      ]"
+    >
+      <div class="flex items-center gap-2 mb-2">
+        <div class="w-5"></div>
+        
+        <Input 
+          :model-value="property.name" 
+          placeholder="属性名称" 
+          class="h-8 text-sm flex-1 transition-all duration-200"
+          :class="{ 'ring-green-200 ring-offset-2 ring-1': property.required }"
+          @input="updateName" 
+        />
+        
+        <Button 
+          variant="ghost" 
+          size="icon-sm" 
+          class="shrink-0 text-muted-foreground hover:text-destructive transition-colors duration-200"
+          @click="emit('delete')"
+        >
+          <X class="w-4 h-4" />
+        </Button>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <Select :model-value="property.type" @update:model-value="updateType">
+          <SelectTrigger class="flex-1 h-8 text-sm">
+            <SelectValue placeholder="类型" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem v-for="option in TYPE_SELECT_OPTIONS" :key="option.value" :value="option.value">
+              {{ option.label }}
+            </SelectItem>
+          </SelectContent>
+        </Select>
+
+        <button 
+          type="button" 
+          :class="[
+            'px-2 py-0.5 text-xs rounded-full transition-colors cursor-pointer shrink-0 font-medium', 
+            property.required 
+              ? 'bg-green-100 text-green-600 hover:bg-green-200' 
+              : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
+          ]"
+          @click="toggleRequired"
+        >
+          {{ property.required ? '必填' : '可选' }}
+        </button>
+      </div>
     </div>
   </div>
 </template>

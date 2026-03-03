@@ -466,14 +466,16 @@
                       <span>返回上一级</span>
                     </div>
                     <div class="max-h-48 overflow-y-auto">
-                      <div v-for="option in getSourceCurrentOptions(item.id)" :key="option.value" class="flex items-center justify-between px-2 py-1.5 text-sm rounded cursor-pointer hover:bg-accent hover:text-accent-foreground" @click="handleSourceOptionClick(index, item, option)">
-                        <div class="flex items-center gap-2 flex-1 min-w-0">
+                      <div v-for="option in getSourceCurrentOptions(item.id)" :key="option.value" class="flex items-center justify-between px-2 py-1.5 text-sm rounded cursor-pointer hover:bg-accent hover:text-accent-foreground">
+                        <div class="flex items-center gap-2 flex-1 min-w-0" @click="handleSourceOptionClick(index, item, option)">
                           <span class="truncate">{{ option.label }}</span>
                           <span v-if="option.dataType" :class="cn('text-xs px-1.5 py-0.5 rounded shrink-0', getTypeColor(option.dataType))">
                             {{ getTypeLabel(option.dataType) }}
                           </span>
                         </div>
-                        <ChevronRight v-if="option.children && option.children.length > 0" class="w-4 h-4 opacity-50 shrink-0" />
+                        <button v-if="option.children && option.children.length > 0" type="button" class="p-0.5 hover:bg-accent rounded shrink-0" title="展开子属性" @click.stop="handleSourceOptionClick(index, item, option)">
+                          <ChevronRight class="w-4 h-4 opacity-50" />
+                        </button>
                       </div>
                     </div>
                   </div>
@@ -583,14 +585,16 @@
                           <span>返回上一级</span>
                         </div>
                         <div class="max-h-48 overflow-y-auto">
-                          <div v-for="option in getSourceCurrentOptions(rule.id)" :key="option.value" class="flex items-center justify-between px-2 py-1.5 text-sm rounded cursor-pointer hover:bg-accent hover:text-accent-foreground" @click="handleSourceOptionClickInGroup(item, rule, option)">
-                            <div class="flex items-center gap-2 flex-1 min-w-0">
+                          <div v-for="option in getSourceCurrentOptions(rule.id)" :key="option.value" class="flex items-center justify-between px-2 py-1.5 text-sm rounded cursor-pointer hover:bg-accent hover:text-accent-foreground">
+                            <div class="flex items-center gap-2 flex-1 min-w-0" @click="handleSourceOptionClickInGroup(item, rule, option)">
                               <span class="truncate">{{ option.label }}</span>
                               <span v-if="option.dataType" :class="cn('text-xs px-1.5 py-0.5 rounded shrink-0', getTypeColor(option.dataType))">
                                 {{ getTypeLabel(option.dataType) }}
                               </span>
                             </div>
-                            <ChevronRight v-if="option.children && option.children.length > 0" class="w-4 h-4 opacity-50 shrink-0" />
+                            <button v-if="option.children && option.children.length > 0" type="button" class="p-0.5 hover:bg-accent rounded shrink-0" title="展开子属性" @click.stop="handleSourceOptionClickInGroup(item, rule, option)">
+                              <ChevronRight class="w-4 h-4 opacity-50" />
+                            </button>
                           </div>
                         </div>
                       </div>

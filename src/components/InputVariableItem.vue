@@ -9,6 +9,7 @@
   import SelectItem from './ui/select/SelectItem.vue'
   import SelectTrigger from './ui/select/SelectTrigger.vue'
   import SelectValue from './ui/select/SelectValue.vue'
+  import { Collapsible, CollapsibleTrigger, CollapsibleContent } from '@/components/ui/collapsible'
   import { TYPE_SELECT_OPTIONS } from '@/utils/dataTypeHelpers'
   import { generateId } from '@/utils/typeUtils'
   import { getPropertyNameError, isInvalidPropertyName } from '@/utils/validationUtils'
@@ -32,16 +33,12 @@
 
   const isObjectType = computed(() => props.variable.type === DataType.OBJECT)
   const hasChildren = computed(() => props.variable.children && props.variable.children.length > 0)
-  const isExpanded = ref(true)
+  const isOpen = ref(true)
   const isDuplicate = computed(() => props.duplicateVariableIds.has(props.variable.id))
   const isInvalidName = computed(() => isInvalidPropertyName(props.variable.name))
   const hasError = computed(() => isDuplicate.value || isInvalidName.value)
 
   const getNameError = () => getPropertyNameError(props.variable.name)
-
-  const toggleExpanded = () => {
-    isExpanded.value = !isExpanded.value
-  }
 
   const updateName = (event: Event) => {
     const target = event.target as HTMLInputElement
@@ -120,7 +117,7 @@
 </script>
 
 <template>
-  <div class="variable-item">
+  <Collapsible v-model:open="isOpen" class="variable-item">
     <div :style="indentStyle" class="flex items-center gap-1.5 py-1.5 border-b border-gray-100 hover:bg-gray-50/50 transition-colors group">
       <div v-if="depth > 0" class="flex items-center">
         <div class="w-4 h-4 flex items-center justify-center text-gray-300">
@@ -128,10 +125,10 @@
         </div>
       </div>
 
-      <button v-if="isObjectType" type="button" class="p-0.5 rounded hover:bg-gray-200 transition-colors shrink-0" @click="toggleExpanded">
-        <ChevronDown v-if="isExpanded && hasChildren" class="w-3.5 h-3.5 text-gray-500" />
+      <CollapsibleTrigger v-if="isObjectType" class="p-0.5 rounded hover:bg-gray-200 transition-colors shrink-0">
+        <ChevronDown v-if="isOpen && hasChildren" class="w-3.5 h-3.5 text-gray-500" />
         <ChevronRight v-else class="w-3.5 h-3.5 text-gray-500" />
-      </button>
+      </CollapsibleTrigger>
       <div v-else class="w-4"></div>
 
       <div class="flex flex-col gap-0.5 shrink-0">
@@ -167,8 +164,8 @@
       </button>
     </div>
 
-    <template v-if="isObjectType && hasChildren && isExpanded">
+    <CollapsibleContent v-if="isObjectType && hasChildren">
       <InputVariableItem v-for="(child, index) in variable.children" :key="child.id" :variable="child" :depth="depth + 1" :duplicate-variable-ids="duplicateVariableIds" @update="updatedChild => updateChild(index, updatedChild)" @delete="deleteChild(index)" />
-    </template>
-  </div>
+    </CollapsibleContent>
+  </Collapsible>
 </template>

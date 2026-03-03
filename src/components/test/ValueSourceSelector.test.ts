@@ -524,8 +524,9 @@ describe('ValueSourceSelector', () => {
 
       const optionWithoutChildren = { value: 'data', label: 'data', dataType: 'string' }
       vm.activePath = ['node-1']
-      vm.handleOptionClick(optionWithoutChildren)
+      vm.selectOption(optionWithoutChildren)
       expect(vm.openPopover).toBe(false)
+      expect(vm.activePath).toEqual([])
     })
   })
 })

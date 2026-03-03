@@ -127,6 +127,14 @@
         event.preventDefault()
         return
       }
+
+      const isPortalContent = target.closest(
+        '[data-radix-popper-content-wrapper], [role="listbox"], [role="dialog"], [data-state="open"]'
+      )
+      if (isPortalContent) {
+        event.preventDefault()
+        return
+      }
     }
   }
 

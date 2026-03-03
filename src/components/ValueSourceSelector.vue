@@ -219,11 +219,7 @@
   }
 
   const handleOptionClick = (option: CascaderOption) => {
-    if (option.children && option.children.length > 0) {
-      activePath.value = [...activePath.value, option.value]
-    } else {
-      selectOption(option)
-    }
+    activePath.value = [...activePath.value, option.value]
   }
 
   const selectOption = (option: CascaderOption) => {

@@ -11,6 +11,7 @@
   import SelectTrigger from './ui/select/SelectTrigger.vue'
   import SelectValue from './ui/select/SelectValue.vue'
   import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+  import { Collapsible, CollapsibleTrigger, CollapsibleContent } from '@/components/ui/collapsible'
   import { getTypeLabel, getTypeColor, TYPE_SELECT_OPTIONS } from '@/utils/dataTypeHelpers'
   import { generateId } from '@/utils/typeUtils'
   import { getPropertyNameError, isInvalidPropertyName } from '@/utils/validationUtils'
@@ -108,10 +109,6 @@
       delete updatedVariable.children
     }
     emit('update', updatedVariable)
-  }
-
-  const toggleExpanded = () => {
-    isExpanded.value = !isExpanded.value
   }
 
   const toggleValueType = () => {
@@ -250,7 +247,7 @@
 </script>
 
 <template>
-  <div class="variable-item">
+  <Collapsible v-if="isObjectType" v-model:open="isExpanded" class="variable-item">
     <div :style="indentStyle" class="flex items-center gap-1.5 py-1.5 border-b border-gray-100 hover:bg-gray-50/50 transition-colors group">
       <div v-if="depth > 0" class="flex items-center">
         <div class="w-4 h-4 flex items-center justify-center text-gray-300">
@@ -258,11 +255,10 @@
         </div>
       </div>
 
-      <button v-if="isObjectType" type="button" class="p-0.5 rounded hover:bg-gray-200 transition-colors shrink-0" @click="toggleExpanded">
+      <CollapsibleTrigger class="p-0.5 rounded hover:bg-gray-200 transition-colors shrink-0">
         <ChevronDown v-if="isExpanded && hasChildren" class="w-3.5 h-3.5 text-gray-500" />
         <ChevronRight v-else class="w-3.5 h-3.5 text-gray-500" />
-      </button>
-      <div v-else class="w-4"></div>
+      </CollapsibleTrigger>
 
       <div class="flex flex-col gap-0.5 shrink-0">
         <div class="flex items-center gap-1">
@@ -345,7 +341,7 @@
         </Popover>
       </div>
 
-      <button v-if="isObjectType" type="button" class="p-1 rounded hover:bg-blue-100 text-gray-400 hover:text-blue-500 transition-colors shrink-0" title="添加子属性" @click="addChild">
+      <button type="button" class="p-1 rounded hover:bg-blue-100 text-gray-400 hover:text-blue-500 transition-colors shrink-0" title="添加子属性" @click="addChild">
         <Plus class="w-3.5 h-3.5" />
       </button>
 
@@ -354,8 +350,105 @@
       </button>
     </div>
 
-    <template v-if="isObjectType && hasChildren && isExpanded">
+    <CollapsibleContent>
       <OutputVariableItem v-for="(child, index) in variable.children" :key="child.id" :variable="child" :depth="depth + 1" :upstream-nodes="upstreamNodes" :duplicate-variable-ids="duplicateVariableIds" @update="updatedChild => updateChild(index, updatedChild)" @delete="deleteChild(index)" />
-    </template>
+    </CollapsibleContent>
+  </Collapsible>
+
+  <div v-else class="variable-item">
+    <div :style="indentStyle" class="flex items-center gap-1.5 py-1.5 border-b border-gray-100 hover:bg-gray-50/50 transition-colors group">
+      <div v-if="depth > 0" class="flex items-center">
+        <div class="w-4 h-4 flex items-center justify-center text-gray-300">
+          <span class="text-xs">└</span>
+        </div>
+      </div>
+
+      <div class="w-4"></div>
+
+      <div class="flex flex-col gap-0.5 shrink-0">
+        <div class="flex items-center gap-1">
+          <Input :model-value="variable.name" placeholder="变量名称" maxlength="20" :class="cn('h-7 text-xs w-28', (isDuplicate || isInvalidName) && 'ring-1 ring-red-300 border-red-300')" @input="updateName" />
+          <span class="text-xs text-gray-400 w-8">{{ variable.name?.length || 0 }}/20</span>
+        </div>
+        <span v-if="isDuplicate" class="text-xs text-red-500">变量名已存在</span>
+        <span v-if="isInvalidName" class="text-xs text-red-500">{{ getNameError() }}</span>
+      </div>
+
+      <Select :model-value="variable.type" @update:model-value="updateType">
+        <SelectTrigger class="w-24 h-7 text-xs shrink-0">
+          <SelectValue placeholder="类型" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem v-for="option in TYPE_SELECT_OPTIONS" :key="option.value" :value="option.value">
+            {{ option.label }}
+          </SelectItem>
+        </SelectContent>
+      </Select>
+
+      <div class="flex items-center gap-1 shrink-0">
+        <button
+          type="button"
+          :class="cn('flex h-7 w-7 items-center justify-center rounded-md border shrink-0', variable.isFixedValue ? 'bg-blue-50 border-blue-300 text-blue-600' : 'bg-transparent border-input text-muted-foreground')"
+          :title="variable.isFixedValue ? '切换到节点属性' : '切换到固定值'"
+          @click="toggleValueType"
+        >
+          <Edit v-if="variable.isFixedValue" class="w-3.5 h-3.5" />
+          <Link v-else class="w-3.5 h-3.5" />
+        </button>
+
+        <Input v-if="variable.isFixedValue" :model-value="variable.fixedValue || ''" placeholder="输入固定值" class="h-7 text-xs w-32" @input="updateFixedValue" />
+
+        <Popover v-else v-model:open="isOpen">
+          <PopoverTrigger as-child>
+            <button
+              type="button"
+              :class="
+                cn(
+                  'flex h-7 items-center gap-1 whitespace-nowrap rounded-md border px-2 text-xs shrink-0',
+                  'hover:bg-accent hover:text-accent-foreground',
+                  'focus:outline-none focus:ring-1 focus:ring-ring',
+                  hasValueSource ? 'border-blue-300 bg-blue-50/50 text-blue-700' : 'border-input bg-transparent text-muted-foreground'
+                )
+              "
+            >
+              <Link v-if="hasValueSource" class="w-3 h-3" />
+              <span class="truncate max-w-20">{{ valueSourceDisplay }}</span>
+              <div class="flex items-center gap-1 shrink-0">
+                <button v-if="hasValueSource" type="button" class="hover:bg-blue-100 rounded p-0.5" title="取消链接" @click.stop="clearValueSource">
+                  <Unlink class="w-3 h-3" />
+                </button>
+                <ChevronDown class="w-3 h-3 opacity-50" />
+              </div>
+            </button>
+          </PopoverTrigger>
+          <PopoverContent class="w-64 p-0" align="start">
+            <div class="p-2">
+              <div v-if="activePath.length > 0" class="flex items-center gap-1 px-2 py-1.5 text-sm text-muted-foreground border-b mb-2 cursor-pointer hover:bg-accent rounded" @click="goBack">
+                <ChevronRight class="w-4 h-4 rotate-180" />
+                <span>返回上一级</span>
+              </div>
+
+              <div class="max-h-48 overflow-y-auto">
+                <div v-for="option in currentLevelOptions" :key="option.value" :class="cn('flex items-center justify-between px-2 py-1.5 text-sm rounded cursor-pointer', 'hover:bg-accent hover:text-accent-foreground')">
+                  <div class="flex items-center gap-2 flex-1 min-w-0" @click="selectOption(option)">
+                    <span class="truncate">{{ option.label }}</span>
+                    <span v-if="option.dataType" :class="cn('text-xs px-1.5 py-0.5 rounded shrink-0', getTypeColor(option.dataType))">
+                      {{ getTypeLabel(option.dataType) }}
+                    </span>
+                  </div>
+                  <button v-if="option.children && option.children.length > 0" type="button" class="p-0.5 hover:bg-accent rounded shrink-0" title="展开子属性" @click.stop="handleOptionClick(option)">
+                    <ChevronRight class="w-4 h-4 opacity-50" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          </PopoverContent>
+        </Popover>
+      </div>
+
+      <button type="button" class="p-1 rounded hover:bg-red-100 text-gray-400 hover:text-red-500 transition-colors shrink-0 opacity-0 group-hover:opacity-100 mr-1" @click="emit('delete')">
+        <X class="w-3.5 h-3.5" />
+      </button>
+    </div>
   </div>
 </template>
