@@ -1,19 +1,9 @@
 import { defineStore } from 'pinia'
 import { ref, shallowRef, computed } from 'vue'
+import type { ExecutionPath as StoreExecutionPath, ExecutionBreakpoint as StoreExecutionBreakpoint } from '@/types/model/execution'
 
-export interface ExecutionPath {
-  nodeId: string
-  edgeId?: string
-  timestamp: Date
-  status: 'started' | 'completed' | 'error'
-}
-
-export interface ExecutionBreakpoint {
-  nodeId: string
-  executionPath: ExecutionPath[]
-  outputCache: Map<string, any>
-  timestamp: Date
-}
+export type ExecutionPath = StoreExecutionPath
+export type ExecutionBreakpoint = StoreExecutionBreakpoint
 
 export const useExecutionStore = defineStore('execution', () => {
   const isRunning = ref(false)

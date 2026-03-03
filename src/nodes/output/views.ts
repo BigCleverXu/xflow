@@ -1,4 +1,4 @@
-import { BaseNodeView } from '../base/BaseNodeView'
+import { BaseNodeView } from '@/nodes/base/BaseNodeView'
 import { DataType } from '@/types/model/node'
 
 const DATA_TYPE_COLORS: Record<string, string> = {

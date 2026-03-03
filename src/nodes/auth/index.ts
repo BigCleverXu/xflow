@@ -17,4 +17,4 @@ export {
 
 export type { ReplayProtectionConfig, ValidationResult } from './ReplayProtection'
 
-export type { AuthProvider, AuthConfig, AuthResult, AuthType, AuthSource, TokenSource } from '../types'
+export type { AuthProvider, AuthConfig, AuthResult, AuthType, AuthSource, TokenSource } from '@/types/node/auth'

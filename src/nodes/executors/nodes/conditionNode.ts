@@ -1,8 +1,8 @@
 import type { NodeExecutionContext, NodeExecutionResult, NodeExecutor } from '@/types/executor'
 import { LogicRelation, ConditionRule } from '@/types/model/node'
-import { getLogStore, getExecutionStore, getFlowStore, getNodeText, createResult } from '../utils'
-import { formatConditionRulesToChinese } from '../ruleFormatters'
-import { evaluateConditionRule, getConditionRuleInputData } from '../utils/evaluation'
+import { getLogStore, getExecutionStore, getFlowStore, getNodeText, createResult } from '@/nodes/executors/utils'
+import { formatConditionRulesToChinese } from '@/nodes/executors/ruleFormatters'
+import { evaluateConditionRule, getConditionRuleInputData } from '@/nodes/executors/utils/evaluation'
 
 export const executeConditionNode: NodeExecutor = async context => {
   const logs: NodeExecutionResult['logs'] = []

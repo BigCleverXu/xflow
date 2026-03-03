@@ -2,22 +2,9 @@ import { ref, watch, type Ref } from 'vue'
 import type { InputVariable, OutputProperty } from '@/types/model/node'
 import { DataType } from '@/types/model/node'
 import { useFlowStore } from '@/stores/flow'
+import type { UpstreamNode, CascaderOption } from '@/types/composables/upstream'
 
-export interface UpstreamNode {
-  id: string
-  label: string
-  type: string
-  outputType: DataType
-  outputProperties?: OutputProperty[]
-  distance?: number
-}
-
-export interface CascaderOption {
-  value: string
-  label: string
-  dataType?: DataType
-  children?: CascaderOption[]
-}
+export type { UpstreamNode, CascaderOption }
 
 function convertInputVariablesToOutputProperties(inputVariables: InputVariable[]): OutputProperty[] {
   return inputVariables.map(variable => ({

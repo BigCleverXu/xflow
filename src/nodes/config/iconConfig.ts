@@ -10,22 +10,8 @@ import {
   Cog,
   Zap
 } from 'lucide-vue-next'
-
-export type NodeIconName = 
-  | 'play'
-  | 'square'
-  | 'globe'
-  | 'git-branch'
-  | 'git-fork'
-  | 'clock'
-  | 'circle-dot'
-  | 'cog'
-  | 'zap'
-
-export interface NodeIconConfig {
-  icon: Component
-  name: string
-}
+import { NodeIconName, NodeIconConfig } from '@/types/node/style'
+export type { NodeIconName, NodeIconConfig }
 
 export const NodeIconMap: Record<NodeIconName, NodeIconConfig> = {
   'play': { icon: Play, name: '开始' },

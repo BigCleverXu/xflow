@@ -1,4 +1,4 @@
-import type { AuthResult, AuthSource } from '../types'
+import type { AuthResult, AuthSource } from '@/types/node/auth'
 
 export const PriorityStrategy = {
   HEADER: 1,

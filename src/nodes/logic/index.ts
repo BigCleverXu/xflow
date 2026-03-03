@@ -1,6 +1,6 @@
 import { h, type Point } from '@logicflow/core'
-import { BaseHtmlNodeModel } from '../base/BaseHtmlNodeModel'
-import { nodeRegistry } from '../registry'
+import { BaseHtmlNodeModel } from '@/nodes/base/BaseHtmlNodeModel'
+import { nodeRegistry } from '@/nodes/registry'
 import { DataType, SwitchRuleItem, isSwitchRule, isSwitchConditionGroup } from '@/types/model/node'
 import { ConditionLogicNodeView, SwitchLogicNodeView, DelayLogicNodeView } from './views'
 

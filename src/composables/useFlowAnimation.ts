@@ -1,15 +1,8 @@
 import { ref, type Ref } from 'vue'
 import { useAppStore } from '@/stores/app'
+import type { LogicFlowInstance } from '@/types/composables/flow'
 
-export interface LogicFlowInstance {
-  getGraphData(): any
-  getEdgeModelById(id: string): any
-  openEdgeAnimation(id: string): void
-  closeEdgeAnimation(id: string): void
-  setProperties(id: string, properties: Record<string, any>): void
-  updateText(id: string, text: string): void
-  clearSelectElements(): void
-}
+export type { LogicFlowInstance }
 
 interface FlowAnimationOptions {
   lf: Ref<LogicFlowInstance | null>

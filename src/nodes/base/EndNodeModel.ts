@@ -1,5 +1,5 @@
 import { BaseHtmlNodeModel } from './BaseHtmlNodeModel'
-import { DataType } from '../../types/model/node'
+import { DataType } from '@/types/model/node'
 
 export class EndNodeModel extends BaseHtmlNodeModel {
   isDeletable = false

@@ -1,5 +1,5 @@
 import { BaseHtmlNodeModel } from './BaseHtmlNodeModel'
-import { DataType, type InputVariable } from '../../types/model/node'
+import { DataType, type InputVariable } from '@/types/model/node'
 
 export class StartNodeModel extends BaseHtmlNodeModel {
   isDeletable = false

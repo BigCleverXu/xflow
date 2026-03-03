@@ -1,5 +1,5 @@
 import type { NodeExecutionContext, NodeExecutionResult, NodeExecutor } from '@/types/executor'
-import { getLogStore, getNodeText, createResult } from '../utils'
+import { getLogStore, getNodeText, createResult } from '@/nodes/executors/utils'
 
 export const executeDelayNode: NodeExecutor = async context => {
   const logs: NodeExecutionResult['logs'] = []

@@ -1,5 +1,5 @@
 import LogicFlow from '@logicflow/core'
-import { NodeConfig, NodeCategoryInfo, RegistrationOptions } from './types'
+import { NodeConfig, NodeCategoryInfo, RegistrationOptions } from '@/types/node/config'
 import { BaseHtmlNodeModel } from './base/BaseHtmlNodeModel'
 
 export class NodeRegistry {

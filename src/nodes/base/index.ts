@@ -5,8 +5,8 @@
  * @LastEditTime: 2026-03-02 08:33:58
  * @Description: 文件说明
  */
-import { DataType } from '../../types/model/node'
-import { nodeRegistry } from '../registry'
+import { DataType } from '@/types/model/node'
+import { nodeRegistry } from '@/nodes/registry'
 import { StartNodeModel } from './StartNodeModel'
 import { EndNodeModel } from './EndNodeModel'
 import { StartNodeView, EndNodeView } from './BaseNodeViews'

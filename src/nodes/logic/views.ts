@@ -1,4 +1,4 @@
-import { BaseNodeView } from '../base/BaseNodeView'
+import { BaseNodeView } from '@/nodes/base/BaseNodeView'
 import type { ConditionRule, SwitchRule, SwitchRuleItem } from '@/types/model/node'
 import { isSwitchRule, isSwitchConditionGroup } from '@/types/model/node'
 

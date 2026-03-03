@@ -3,14 +3,9 @@ import { toast } from 'vue-sonner'
 import { getNodeConfigSchema } from '@/config/nodeConfigSchemas'
 import { DataType, type InputVariable, type OutputProperty, type ConditionRule, type SwitchRuleItem, type LogicRelation, type BodyParamMapping } from '@/types/model/node'
 import { getNodeText } from '@/utils/nodeUtils'
+import type { PreviousNode } from '@/types/composables/node'
 
-export interface PreviousNode {
-  id: string
-  text: string
-  type: string
-  outputDataType: DataType
-  outputProperties?: OutputProperty[]
-}
+export type { PreviousNode }
 
 interface UseNodeConfigOptions {
   node: Ref<any>

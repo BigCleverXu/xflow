@@ -1,4 +1,4 @@
-export type LogLevel = 'info' | 'warning' | 'error' | 'debug'
+export type ExecutorLogLevel = 'info' | 'warning' | 'error' | 'debug'
 
 export interface NodeExecutionContext {
   nodeId: string
@@ -10,7 +10,7 @@ export interface NodeExecutionContext {
 }
 
 export interface NodeExecutionLog {
-  level: LogLevel
+  level: ExecutorLogLevel
   message: string
 }
 

@@ -1,5 +1,5 @@
-import { BaseHtmlNodeModel } from '../base/BaseHtmlNodeModel'
-import { nodeRegistry } from '../registry'
+import { BaseHtmlNodeModel } from '@/nodes/base/BaseHtmlNodeModel'
+import { nodeRegistry } from '@/nodes/registry'
 import { DataType, type OutputProperty } from '@/types/model/node'
 import { HttpRequestNodeView } from './views'
 

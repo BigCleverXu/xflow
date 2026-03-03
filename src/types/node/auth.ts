@@ -1,29 +1,3 @@
-import LogicFlow from '@logicflow/core'
-import { BaseHtmlNodeModel } from './base/BaseHtmlNodeModel'
-import { DataType } from '@/types/model/node'
-
-export interface NodeConfig {
-  type: string
-  view: any
-  model: BaseHtmlNodeModel & any
-  category: string
-  description?: string
-  outputDataType?: DataType
-}
-
-export interface NodeCategoryInfo {
-  id: string
-  name: string
-  color: string
-  nodes: NodeConfig[]
-  order?: number
-}
-
-export interface RegistrationOptions {
-  lf: LogicFlow
-  categories?: string[]
-}
-
 export type AuthType = 'none' | 'bearer' | 'apiKey' | 'basic' | 'custom'
 export type AuthSource = 'header' | 'query'
 export type TokenSource = 'fixed' | 'variable'

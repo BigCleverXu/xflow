@@ -1,4 +1,4 @@
-import type { AuthProvider, AuthConfig, AuthResult, AuthType } from '../types'
+import type { AuthProvider, AuthConfig, AuthResult, AuthType } from '@/types/node/auth'
 
 function btoaEncode(str: string): string {
   return btoa(str)

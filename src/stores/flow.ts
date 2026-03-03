@@ -1,27 +1,9 @@
 import { defineStore } from 'pinia'
 import { ref, shallowRef, computed, watch } from 'vue'
 import type LogicFlow from '@logicflow/core'
+import type { FlowNode, FlowEdge, GraphData } from '@/types/model/flow'
 
-export interface FlowNode {
-  id: string
-  type: string
-  x: number
-  y: number
-  text?: string | { value: string }
-  properties?: Record<string, any>
-}
-
-export interface FlowEdge {
-  id: string
-  sourceNodeId: string
-  targetNodeId: string
-  text?: string
-}
-
-export interface GraphData {
-  nodes: FlowNode[]
-  edges: FlowEdge[]
-}
+export type { FlowNode, FlowEdge, GraphData }
 
 export const useFlowStore = defineStore('flow', () => {
   const lfInstance = shallowRef<LogicFlow | null>(null)

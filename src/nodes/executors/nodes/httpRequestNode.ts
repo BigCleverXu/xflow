@@ -1,6 +1,6 @@
 import type { NodeExecutionContext, NodeExecutionResult, NodeExecutor } from '@/types/executor'
-import { getLogStore, getExecutionStore, getFlowStore, getNodeText, createResult, getNestedValue } from '../utils'
-import { ReplayProtection } from '../../auth'
+import { getLogStore, getExecutionStore, getFlowStore, getNodeText, createResult, getNestedValue } from '@/nodes/executors/utils'
+import { ReplayProtection } from '@/nodes/auth'
 import type { AuthParamMapping } from '@/types/model/node'
 
 export const executeHttpRequestNode: NodeExecutor = async context => {
@@ -309,7 +309,7 @@ export const executeHttpRequestNode: NodeExecutor = async context => {
         enableTimestamp: context.properties.replayProtectionTimestamp ?? true,
         enableNonce: context.properties.replayProtectionNonce ?? true,
         timestampWindow: context.properties.replayProtectionWindow,
-        nonceCacheSize: context.properties.replayProtectionNonceCacheSize,
+        nonceCacheSize: context.properties.replayProtectionNonceCacheSize
       })
       const protectedHeaders = replayProtection.generateProtectedHeaders()
       resolvedHeaders = { ...resolvedHeaders, ...protectedHeaders }

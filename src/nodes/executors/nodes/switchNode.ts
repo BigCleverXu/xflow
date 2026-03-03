@@ -1,8 +1,8 @@
 import type { NodeExecutionContext, NodeExecutionResult, NodeExecutor } from '@/types/executor'
 import { SwitchRuleItem, isSwitchRule, isSwitchConditionGroup } from '@/types/model/node'
-import { getLogStore, getExecutionStore, getFlowStore, getNodeText, createResult } from '../utils'
-import { formatSwitchRulesToChinese } from '../ruleFormatters'
-import { evaluateSwitchRule, evaluateConditionGroup, getSwitchRuleInputData } from '../utils/evaluation'
+import { getLogStore, getExecutionStore, getFlowStore, getNodeText, createResult } from '@/nodes/executors/utils'
+import { formatSwitchRulesToChinese } from '@/nodes/executors/ruleFormatters'
+import { evaluateSwitchRule, evaluateConditionGroup, getSwitchRuleInputData } from '@/nodes/executors/utils/evaluation'
 
 export const executeSwitchNode: NodeExecutor = async context => {
   const logs: NodeExecutionResult['logs'] = []

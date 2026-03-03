@@ -1,6 +1,6 @@
 import type { NodeExecutionContext, NodeExecutor, NodeExecutionResult } from '@/types/executor'
 import { DataType } from '@/types/model/node'
-import { getLogStore, getNodeText, createResult } from '../utils'
+import { getLogStore, getNodeText, createResult } from '@/nodes/executors/utils'
 
 export const executeStartNode: NodeExecutor = async context => {
   const logs: NodeExecutionResult['logs'] = []

@@ -1,7 +1,7 @@
 import { useLogStore } from '@/stores/log'
 import { useExecutionStore } from '@/stores/execution'
 import { useFlowStore } from '@/stores/flow'
-import type { NodeExecutionContext, NodeExecutionResult, LogLevel } from '@/types/executor'
+import type { NodeExecutionContext, NodeExecutionResult, ExecutorLogLevel } from '@/types/executor'
 import { DataType } from '@/types/model/node'
 
 export interface TypeConversionResult {
@@ -19,7 +19,7 @@ export const getNodeText = (context: NodeExecutionContext): string => {
 export const createResult = (
   success: boolean,
   outputData: any,
-  logs: Array<{ level: LogLevel; message: string }> = [],
+  logs: Array<{ level: ExecutorLogLevel; message: string }> = [],
   error?: string
 ): NodeExecutionResult => ({
   success,
