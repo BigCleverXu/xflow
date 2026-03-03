@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { DataType } from '@/types/model/node'
-import type { OutputProperty, UpstreamNode } from '@/composables/useUpstreamNodes'
+import type { OutputProperty } from '@/types/model/node'
+import type { UpstreamNode } from '@/composables/useUpstreamNodes'
 import { buildCascaderOptions, buildNestedOptions } from '@/composables/useUpstreamNodes'
 
 describe('useUpstreamNodes', () => {

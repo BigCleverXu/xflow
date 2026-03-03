@@ -2,7 +2,7 @@
   import type { InputVariable } from '@/types/model/node'
   import { DataType } from '@/types/model/node'
   import { ChevronDown, ChevronRight, Plus, X, Link, Unlink, Edit } from 'lucide-vue-next'
-  import { computed, ref } from 'vue'
+  import { computed, ref, watch } from 'vue'
   import { cn } from '@/lib/utils'
   import Input from './ui/input/Input.vue'
   import Select from './ui/select/Select.vue'
@@ -12,6 +12,7 @@
   import SelectValue from './ui/select/SelectValue.vue'
   import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
   import { Collapsible, CollapsibleTrigger, CollapsibleContent } from '@/components/ui/collapsible'
+  import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
   import { getTypeLabel, getTypeColor, TYPE_SELECT_OPTIONS } from '@/utils/dataTypeHelpers'
   import { generateId } from '@/utils/typeUtils'
   import { getPropertyNameError, isInvalidPropertyName } from '@/utils/validationUtils'
@@ -43,9 +44,19 @@
   const isInvalidName = computed(() => isInvalidPropertyName(props.variable.name || ''))
   const getNameError = () => getPropertyNameError(props.variable.name || '')
 
+  const shouldDisableValueSource = computed(() => {
+    return isObjectType.value && hasChildren.value
+  })
+
   const isOpen = ref(false)
   const activePath = ref<string[]>([])
   const isExpanded = ref(true)
+
+  watch(hasChildren, (newVal) => {
+    if (newVal && (props.variable.sourceNodeId || props.variable.sourceFieldPath)) {
+      clearValueSource()
+    }
+  })
 
   const cascaderOptions = computed<CascaderOption[]>(() => {
     return buildCascaderOptions(props.upstreamNodes)
@@ -293,52 +304,70 @@
 
         <Input v-if="variable.isFixedValue" :model-value="variable.fixedValue || ''" placeholder="输入固定值" class="h-7 text-xs w-32" @input="updateFixedValue" />
 
-        <Popover v-else v-model:open="isOpen">
-          <PopoverTrigger as-child>
-            <button
-              type="button"
-              :class="
-                cn(
-                  'flex h-7 items-center gap-1 whitespace-nowrap rounded-md border px-2 text-xs shrink-0',
-                  'hover:bg-accent hover:text-accent-foreground',
-                  'focus:outline-none focus:ring-1 focus:ring-ring',
-                  hasValueSource ? 'border-blue-300 bg-blue-50/50 text-blue-700' : 'border-input bg-transparent text-muted-foreground'
-                )
-              "
-            >
-              <Link v-if="hasValueSource" class="w-3 h-3" />
-              <span class="truncate max-w-20">{{ valueSourceDisplay }}</span>
-              <div class="flex items-center gap-1 shrink-0">
-                <button v-if="hasValueSource" type="button" class="hover:bg-blue-100 rounded p-0.5" title="取消链接" @click.stop="clearValueSource">
-                  <Unlink class="w-3 h-3" />
+        <template v-else>
+          <TooltipProvider v-if="shouldDisableValueSource">
+            <Tooltip>
+              <TooltipTrigger as-child>
+                <button
+                  type="button"
+                  disabled
+                  class="flex h-7 items-center gap-1 whitespace-nowrap rounded-md border px-2 text-xs shrink-0 cursor-not-allowed opacity-50 border-input bg-transparent text-muted-foreground"
+                >
+                  <span class="truncate max-w-20">已添加子节点</span>
                 </button>
-                <ChevronDown class="w-3 h-3 opacity-50" />
-              </div>
-            </button>
-          </PopoverTrigger>
-          <PopoverContent class="w-64 p-0" align="start">
-            <div class="p-2">
-              <div v-if="activePath.length > 0" class="flex items-center gap-1 px-2 py-1.5 text-sm text-muted-foreground border-b mb-2 cursor-pointer hover:bg-accent rounded" @click="goBack">
-                <ChevronRight class="w-4 h-4 rotate-180" />
-                <span>返回上一级</span>
-              </div>
-
-              <div class="max-h-48 overflow-y-auto">
-                <div v-for="option in currentLevelOptions" :key="option.value" :class="cn('flex items-center justify-between px-2 py-1.5 text-sm rounded cursor-pointer', 'hover:bg-accent hover:text-accent-foreground')">
-                  <div class="flex items-center gap-2 flex-1 min-w-0" @click="selectOption(option)">
-                    <span class="truncate">{{ option.label }}</span>
-                    <span v-if="option.dataType" :class="cn('text-xs px-1.5 py-0.5 rounded shrink-0', getTypeColor(option.dataType))">
-                      {{ getTypeLabel(option.dataType) }}
-                    </span>
-                  </div>
-                  <button v-if="option.children && option.children.length > 0" type="button" class="p-0.5 hover:bg-accent rounded shrink-0" title="展开子属性" @click.stop="handleOptionClick(option)">
-                    <ChevronRight class="w-4 h-4 opacity-50" />
+              </TooltipTrigger>
+              <TooltipContent side="top" align="center">
+                <p>已添加子节点，不再支持输入</p>
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+          <Popover v-else v-model:open="isOpen">
+            <PopoverTrigger as-child>
+              <button
+                type="button"
+                :class="
+                  cn(
+                    'flex h-7 items-center gap-1 whitespace-nowrap rounded-md border px-2 text-xs shrink-0',
+                    'hover:bg-accent hover:text-accent-foreground',
+                    'focus:outline-none focus:ring-1 focus:ring-ring',
+                    hasValueSource ? 'border-blue-300 bg-blue-50/50 text-blue-700' : 'border-input bg-transparent text-muted-foreground'
+                  )
+                "
+              >
+                <Link v-if="hasValueSource" class="w-3 h-3" />
+                <span class="truncate max-w-20">{{ valueSourceDisplay }}</span>
+                <div class="flex items-center gap-1 shrink-0">
+                  <button v-if="hasValueSource" type="button" class="hover:bg-blue-100 rounded p-0.5" title="取消链接" @click.stop="clearValueSource">
+                    <Unlink class="w-3 h-3" />
                   </button>
+                  <ChevronDown class="w-3 h-3 opacity-50" />
+                </div>
+              </button>
+            </PopoverTrigger>
+            <PopoverContent class="w-64 p-0" align="start">
+              <div class="p-2">
+                <div v-if="activePath.length > 0" class="flex items-center gap-1 px-2 py-1.5 text-sm text-muted-foreground border-b mb-2 cursor-pointer hover:bg-accent rounded" @click="goBack">
+                  <ChevronRight class="w-4 h-4 rotate-180" />
+                  <span>返回上一级</span>
+                </div>
+
+                <div class="max-h-48 overflow-y-auto">
+                  <div v-for="option in currentLevelOptions" :key="option.value" :class="cn('flex items-center justify-between px-2 py-1.5 text-sm rounded cursor-pointer', 'hover:bg-accent hover:text-accent-foreground')">
+                    <div class="flex items-center gap-2 flex-1 min-w-0" @click="selectOption(option)">
+                      <span class="truncate">{{ option.label }}</span>
+                      <span v-if="option.dataType" :class="cn('text-xs px-1.5 py-0.5 rounded shrink-0', getTypeColor(option.dataType))">
+                        {{ getTypeLabel(option.dataType) }}
+                      </span>
+                    </div>
+                    <button v-if="option.children && option.children.length > 0" type="button" class="p-0.5 hover:bg-accent rounded shrink-0" title="展开子属性" @click.stop="handleOptionClick(option)">
+                      <ChevronRight class="w-4 h-4 opacity-50" />
+                    </button>
+                  </div>
                 </div>
               </div>
-            </div>
-          </PopoverContent>
-        </Popover>
+            </PopoverContent>
+          </Popover>
+        </template>
       </div>
 
       <button type="button" class="p-1 rounded hover:bg-blue-100 text-gray-400 hover:text-blue-500 transition-colors shrink-0" title="添加子属性" @click="addChild">

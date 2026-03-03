@@ -1,6 +1,7 @@
 import { ref, watch, type Ref } from 'vue'
 import type { InputVariable, OutputProperty } from '@/types/model/node'
 import { DataType } from '@/types/model/node'
+import { useFlowStore } from '@/stores/flow'
 
 export interface UpstreamNode {
   id: string
@@ -81,6 +82,7 @@ export function buildCascaderOptions(nodes: UpstreamNode[]): CascaderOption[] {
 }
 
 export function useUpstreamNodes(lf: Ref<any>, nodeId: Ref<string | undefined> | string) {
+  const flowStore = useFlowStore()
   const upstreamNodes = ref<UpstreamNode[]>([])
 
   const nodeIdValue = typeof nodeId === 'string' ? ref(nodeId) : nodeId
@@ -146,7 +148,7 @@ export function useUpstreamNodes(lf: Ref<any>, nodeId: Ref<string | undefined> |
   }
 
   watch(
-    [lf, nodeIdValue],
+    [lf, nodeIdValue, () => flowStore.graphData],
     () => {
       refreshUpstreamNodes()
     },
