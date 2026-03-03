@@ -25,6 +25,7 @@ export function useLogicFlow(options: UseLogicFlowOptions) {
 
   const lfInstance = shallowRef<LogicFlow | null>(null)
   const isProcessingNodeClick = ref(false)
+  const isDragging = ref(false)
   let nodeClickTimer: ReturnType<typeof setTimeout> | null = null
 
   const contextMenuVisible = ref(false)
@@ -102,6 +103,7 @@ export function useLogicFlow(options: UseLogicFlowOptions) {
 
   const setupEventListeners = (lf: LogicFlow) => {
     lf.on('node:click', ({ data }) => {
+      if (isDragging.value) return
       isProcessingNodeClick.value = true
       if (nodeClickTimer) {
         clearTimeout(nodeClickTimer)
@@ -113,10 +115,12 @@ export function useLogicFlow(options: UseLogicFlowOptions) {
     })
 
     lf.on('node:drag', () => {
+      isDragging.value = true
       setStatusText('正在拖拽节点')
     })
 
     lf.on('node:drop', () => {
+      isDragging.value = false
       setStatusText('节点已放置')
       updateGraphData()
     })
