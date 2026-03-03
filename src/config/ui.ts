@@ -1,0 +1,41 @@
+/**
+ * UI configuration for the workflow application.
+ * Contains size constants, animation durations, and other UI-related values.
+ */
+
+/**
+ * Node size configuration.
+ */
+export const NODE_SIZE = {
+  MIN_HEIGHT: 100,
+  MAX_HEIGHT: 500,
+  DEFAULT_WIDTH: 240,
+  MIN_WIDTH: 180,
+  MAX_WIDTH: 400
+} as const
+
+/**
+ * Animation durations in milliseconds.
+ */
+export const ANIMATION = {
+  DURATION_FAST: 150,
+  DURATION_NORMAL: 200,
+  DURATION_SLOW: 300,
+  PULSE_DURATION: 1500
+} as const
+
+/**
+ * Node running status indicator configuration.
+ */
+export const RUNNING_INDICATOR = {
+  SIZE: 8,
+  COLOR: '#52c41a'
+} as const
+
+/**
+ * Dropdown menu configuration.
+ */
+export const DROPDOWN_MENU = {
+  WIDTH: 200,
+  HEIGHT: 180
+} as const

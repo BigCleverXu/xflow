@@ -1,13 +1,5 @@
 import { BaseNodeView } from './BaseNodeView'
-
-const DATA_TYPE_COLORS: Record<string, string> = {
-  string: '#52c41a',
-  number: '#1890ff',
-  boolean: '#fa8c16',
-  object: '#722ed1',
-  array: '#eb2f96',
-  any: '#8c8c8c'
-}
+import { DATA_TYPE_COLORS } from '@/config/colors'
 
 export class StartNodeView extends BaseNodeView {
   protected getContentHtml(): string {
@@ -30,15 +22,6 @@ export class StartNodeView extends BaseNodeView {
   }
 }
 
-const dataTypeColors: Record<string, string> = {
-  string: '#52c41a',
-  number: '#1890ff',
-  boolean: '#fa8c16',
-  object: '#722ed1',
-  array: '#eb2f96',
-  any: '#8c8c8c'
-}
-
 export class EndNodeView extends BaseNodeView {
   protected getContentHtml(): string {
     const properties = this.getNodeProperties()
@@ -48,7 +31,7 @@ export class EndNodeView extends BaseNodeView {
       const varList = outputVariables
         .map((v: any) => {
           const type = v.type || 'any'
-          const color = dataTypeColors[type] || dataTypeColors.any
+          const color = DATA_TYPE_COLORS[type] || DATA_TYPE_COLORS.any
           return `<span style="display: inline-flex; align-items: center; gap: 4px; background: #f0f0f0; padding: 2px 4px; border-radius: 4px; margin: 2px; font-size: 11px;">
           <span>${v.name || v}</span>
           <span style="color: ${color}; font-size: 10px;">[${type}]</span>

@@ -1,63 +1,55 @@
-import LogicFlow from '@logicflow/core'
 import { NodeConfig, NodeCategoryInfo, RegistrationOptions } from '@/types/node/config'
-import { BaseHtmlNodeModel } from './base/BaseHtmlNodeModel'
+import { NODE_CATEGORIES } from '@/config/nodeCategories'
 
 export class NodeRegistry {
   private categories: Map<string, NodeCategoryInfo> = new Map()
+  private registeredNodeTypes: Set<string> = new Set()
 
   constructor() {
     this.initializeCategories()
   }
 
   private initializeCategories() {
-    this.categories.set('start', {
-      id: 'start',
-      name: '开始节点',
-      color: '#52c41a',
-      nodes: [],
-      order: 0
-    })
-
-    this.categories.set('end', {
-      id: 'end',
-      name: '结束节点',
-      color: '#ff4d4f',
-      nodes: [],
-      order: 1
-    })
-
-    this.categories.set('custom', {
-      id: 'custom',
-      name: '基础节点',
-      color: '#8c8c8c',
-      nodes: [],
-      order: 2
-    })
-
-    this.categories.set('logic', {
-      id: 'logic',
-      name: '逻辑节点',
-      color: '#fa8c16',
-      nodes: [],
-      order: 3
-    })
-
-    this.categories.set('output', {
-      id: 'output',
-      name: '输出节点',
-      color: '#722ed1',
-      nodes: [],
-      order: 4
+    NODE_CATEGORIES.forEach(category => {
+      this.categories.set(category.id, {
+        id: category.id,
+        name: category.name,
+        color: category.color,
+        nodes: [],
+        order: category.order
+      })
     })
   }
 
+  registerCategory(category: { id: string; name: string; color: string; order: number }) {
+    if (!this.categories.has(category.id)) {
+      this.categories.set(category.id, {
+        id: category.id,
+        name: category.name,
+        color: category.color,
+        nodes: [],
+        order: category.order
+      })
+    }
+  }
+
   registerNode(config: NodeConfig) {
+    if (this.registeredNodeTypes.has(config.type)) {
+      console.warn(`Node type ${config.type} is already registered. Skipping duplicate registration.`)
+      return
+    }
+
     const category = this.categories.get(config.category)
     if (category) {
       category.nodes.push(config)
+      this.registeredNodeTypes.add(config.type)
     } else {
       console.warn(`Category ${config.category} not found for node ${config.type}`)
     }
+  }
+
+  isNodeRegistered(type: string): boolean {
+    return this.registeredNodeTypes.has(type)
   }
 
   registerToLogicFlow(options: RegistrationOptions) {
@@ -79,8 +71,7 @@ export class NodeRegistry {
   }
 
   getCategories() {
-    return Array.from(this.categories.values())
-      .sort((a, b) => (a.order || 0) - (b.order || 0))
+    return Array.from(this.categories.values()).sort((a, b) => (a.order || 0) - (b.order || 0))
   }
 
   getNodesByCategory(categoryId: string) {

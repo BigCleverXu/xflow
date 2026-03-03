@@ -1,6 +1,7 @@
 import { BaseNodeView } from '@/nodes/base/BaseNodeView'
 import type { ConditionRule, SwitchRule, SwitchRuleItem } from '@/types/model/node'
 import { isSwitchRule, isSwitchConditionGroup } from '@/types/model/node'
+import { DELAY_UNIT_LABELS } from '@/config/colors'
 
 function getNodeName(graphModel: any, nodeId: string | undefined): string {
   if (!nodeId) return '未知节点'
@@ -133,15 +134,9 @@ export class DelayLogicNodeView extends BaseNodeView {
     const timeout = properties.timeout || 1000
     const units = properties.units || 'milliseconds'
 
-    const unitLabels: Record<string, string> = {
-      milliseconds: '毫秒',
-      seconds: '秒',
-      minutes: '分钟'
-    }
-
     return `<div style="display: flex; align-items: center; gap: 8px;">
       <span style="color: #8c8c8c; font-size: 12px;">延迟时间:</span>
-      <span style="background: #fff7e6; color: #fa8c16; padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: 500;">${timeout} ${unitLabels[units] || units}</span>
+      <span style="background: #fff7e6; color: #fa8c16; padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: 500;">${timeout} ${DELAY_UNIT_LABELS[units] || units}</span>
     </div>`
   }
 }

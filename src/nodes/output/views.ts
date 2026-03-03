@@ -1,14 +1,6 @@
 import { BaseNodeView } from '@/nodes/base/BaseNodeView'
 import { DataType } from '@/types/model/node'
-
-const DATA_TYPE_COLORS: Record<string, string> = {
-  string: '#52c41a',
-  number: '#1890ff',
-  boolean: '#fa8c16',
-  object: '#722ed1',
-  array: '#eb2f96',
-  any: '#8c8c8c'
-}
+import { DATA_TYPE_COLORS, HTTP_METHOD_COLORS } from '@/config/colors'
 
 export class HttpRequestNodeView extends BaseNodeView {
   private parseUrlVariables(url: string): string {
@@ -35,14 +27,6 @@ export class HttpRequestNodeView extends BaseNodeView {
     const url = properties.url || ''
     const outputProperties = properties.outputProperties || []
 
-    const methodColors: Record<string, string> = {
-      GET: '#52c41a',
-      POST: '#1890ff',
-      PUT: '#fa8c16',
-      DELETE: '#ff4d4f',
-      PATCH: '#722ed1'
-    }
-
     const parsedUrl = this.parseUrlVariables(url)
 
     const outputPropsHtml = outputProperties
@@ -58,7 +42,7 @@ export class HttpRequestNodeView extends BaseNodeView {
 
     return `<div style="display: flex; flex-direction: column; gap: 4px;">
       <div style="display: flex; align-items: flex-start; gap: 6px;">
-        <span style="background: ${methodColors[method] || '#8c8c8c'}; color: #fff; padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: 600; white-space: nowrap;">${method}</span>
+        <span style="background: ${HTTP_METHOD_COLORS[method] || '#8c8c8c'}; color: #fff; padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: 600; white-space: nowrap;">${method}</span>
         <span style="color: #595959; font-size: 12px; word-break: break-all; overflow: visible; flex: 1; line-height: 1.5;">${parsedUrl || '未配置URL'}</span>
       </div>
       <div style="display: flex; flex-wrap: wrap; gap: 2px; border-top: 1px solid #e8e8e8; padding-top: 4px; margin-top: 2px;">

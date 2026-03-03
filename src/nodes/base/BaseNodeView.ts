@@ -1,9 +1,7 @@
 import { HtmlNode } from '@logicflow/core'
 import type { NodeStyleConfigItem } from './BaseHtmlNodeModel'
-import { PROTECTED_NODE_TYPES } from '@/config/nodeConstants'
-
-const MIN_HEIGHT = 100
-const MAX_HEIGHT = 500
+import { PROTECTED_NODE_TYPES } from '@/config/nodeTypes'
+import { NODE_SIZE, ANIMATION, RUNNING_INDICATOR, DROPDOWN_MENU } from '@/config/ui'
 
 export abstract class BaseNodeView extends HtmlNode {
   private resizeObserver: ResizeObserver | null = null
@@ -97,11 +95,11 @@ export abstract class BaseNodeView extends HtmlNode {
         position: absolute;
         top: -4px;
         right: -4px;
-        width: 8px;
-        height: 8px;
-        background: #52c41a;
+        width: ${RUNNING_INDICATOR.SIZE}px;
+        height: ${RUNNING_INDICATOR.SIZE}px;
+        background: ${RUNNING_INDICATOR.COLOR};
         border-radius: 50%;
-        animation: pulse 1.5s ease-in-out infinite;
+        animation: pulse ${ANIMATION.PULSE_DURATION / 1000}s ease-in-out infinite;
       "></div>`
     }
     return ''
@@ -147,7 +145,7 @@ export abstract class BaseNodeView extends HtmlNode {
     const cardHtml = `
       <div class="node-card ${isSelected ? 'selected' : ''} ${isRunning ? 'running' : ''}" style="
         width: 100%;
-        min-height: ${MIN_HEIGHT}px;
+        min-height: ${NODE_SIZE.MIN_HEIGHT}px;
         background: ${style.fill};
         border: 2px solid ${isSelected ? '#1890ff' : style.stroke};
         border-radius: 8px;
@@ -205,7 +203,7 @@ export abstract class BaseNodeView extends HtmlNode {
     this.resizeObserver = new ResizeObserver(entries => {
       const newHeight = entries[0].contentRect.height + 40
       const model = this.props.model as any
-      const clampedHeight = Math.max(MIN_HEIGHT, Math.min(MAX_HEIGHT, newHeight))
+      const clampedHeight = Math.max(NODE_SIZE.MIN_HEIGHT, Math.min(NODE_SIZE.MAX_HEIGHT, newHeight))
 
       if (model.height !== clampedHeight) {
         model.height = clampedHeight
@@ -252,8 +250,8 @@ export abstract class BaseNodeView extends HtmlNode {
     if (visible) {
       if (!this.menuElement) {
         const dropdownMenuRect = dropdownMenu.getBoundingClientRect()
-        const menuWidth = 200
-        const menuHeight = 180
+        const menuWidth = DROPDOWN_MENU.WIDTH
+        const menuHeight = DROPDOWN_MENU.HEIGHT
 
         let left = dropdownMenuRect.right - menuWidth
         let top = dropdownMenuRect.bottom + 4
@@ -276,7 +274,7 @@ export abstract class BaseNodeView extends HtmlNode {
           border-radius: 8px;
           box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
           z-index: 9999;
-          min-width: 200px;
+          min-width: ${DROPDOWN_MENU.WIDTH}px;
           overflow: hidden;
           animation: fadeIn 0.15s ease-out;
         `
