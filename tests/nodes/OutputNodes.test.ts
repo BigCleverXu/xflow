@@ -1,8 +1,8 @@
 import { describe, it, expect, vi } from 'vitest'
-import { nodeRegistry } from '../registry'
+import { nodeRegistry } from '@/nodes/registry'
 
 // Import output nodes to register them with the registry
-import '../output'
+import '@/nodes/output'
 
 describe('Output Nodes', () => {
   it('should have output nodes registered in the registry', () => {

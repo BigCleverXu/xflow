@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { DataType, type PortConfig, type ExtendedAnchorConfig, type AnchorType } from '../../types/model/node'
+import { DataType, type PortConfig, type ExtendedAnchorConfig, type AnchorType } from '@/types/model/node'
 
 vi.mock('@logicflow/core', () => {
   class MockHtmlNodeModel {
@@ -69,7 +69,7 @@ vi.mock('@logicflow/core', () => {
   }
 })
 
-import { BaseHtmlNodeModel } from '../base/BaseHtmlNodeModel'
+import { BaseHtmlNodeModel } from '@/nodes/base/BaseHtmlNodeModel'
 
 class TestNodeModel extends BaseHtmlNodeModel {
   protected _ports: PortConfig[] = []

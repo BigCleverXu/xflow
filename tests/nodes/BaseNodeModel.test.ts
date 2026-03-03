@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { BaseHtmlNodeModel } from '../base/BaseHtmlNodeModel'
+import { BaseHtmlNodeModel } from '@/nodes/base/BaseHtmlNodeModel'
 
 describe('BaseHtmlNodeModel', () => {
   it('should be defined', () => {

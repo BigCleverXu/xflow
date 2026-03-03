@@ -1,9 +1,9 @@
 import { describe, it, expect, vi } from 'vitest'
-import { nodeRegistry } from '../registry'
-import { DataType } from '../../types/model/node'
+import { nodeRegistry } from '@/nodes/registry'
+import { DataType } from '@/types/model/node'
 
 // Import logic nodes to register them with the registry
-import '../logic'
+import '@/nodes/logic'
 
 describe('Logic Nodes', () => {
   it('should have logic nodes registered in the registry', () => {

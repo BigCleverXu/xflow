@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { executeEndNode, type NodeExecutionContext } from '../executors'
+import { executeEndNode, type NodeExecutionContext } from '@/nodes/executors'
 import { DataType, type InputVariable } from '@/types/model/node'
 
 const mockLogStore = {

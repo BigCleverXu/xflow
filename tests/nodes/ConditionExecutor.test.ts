@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest'
-import { executeConditionNode, type NodeExecutionContext } from '../executors'
+import { executeConditionNode, type NodeExecutionContext } from '@/nodes/executors'
 import { ConditionOperator, type LogicRelation } from '@/types/model/node'
 
 const mockLogStore = {

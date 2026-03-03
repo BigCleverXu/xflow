@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { authProviderRegistry, BearerAuthProvider, BasicAuthProvider } from './AuthProvider'
-import { AuthPriorityManager, PriorityStrategy } from './AuthPriorityManager'
-import { ReplayProtection } from './ReplayProtection'
+import { authProviderRegistry, BearerAuthProvider, BasicAuthProvider } from '@/nodes/auth/AuthProvider'
+import { AuthPriorityManager, PriorityStrategy } from '@/nodes/auth/AuthPriorityManager'
+import { ReplayProtection } from '@/nodes/auth/ReplayProtection'
 
 describe('BearerAuthProvider', () => {
   let provider: BearerAuthProvider
