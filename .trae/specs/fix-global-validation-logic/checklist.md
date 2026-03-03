@@ -1,0 +1,5 @@
+- [x] useNodeConfig.ts 中的 `findDuplicateVariableIds` 函数只在同一层级内检测重复属性名
+- [x] OutputVariablesEditor.vue 中的 `duplicateVariableIds` 计算属性只在同一层级内检测重复属性名
+- [x] 不同层级的同名属性（如 a.c 和同层级的 c）不再被错误判定为重复
+- [x] 同一层级的同名属性仍然被正确识别为重复
+- [x] 现有测试全部通过，无回归问题

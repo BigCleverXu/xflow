@@ -19,30 +19,39 @@ interface UseNodeConfigOptions {
 
 function findDuplicateVariableIds(variables: InputVariable[]): string[] {
   const duplicateIds: string[] = []
-  const nameMap = new Map<string, string[]>()
 
-  function collectNames(vars: InputVariable[], parentPath: string = '') {
+  function findDuplicatesInLevel(vars: InputVariable[]): string[] {
+    const nameMap = new Map<string, string[]>()
+
     for (const variable of vars) {
       if (!variable.name || variable.name.trim() === '') continue
 
-      const fullName = parentPath ? `${parentPath}.${variable.name}` : variable.name
-      if (!nameMap.has(variable.name)) {
-        nameMap.set(variable.name, [])
+      const existingIds = nameMap.get(variable.name) || []
+      existingIds.push(variable.id)
+      nameMap.set(variable.name, existingIds)
+    }
+
+    const levelDuplicates: string[] = []
+    for (const [, ids] of nameMap) {
+      if (ids.length > 1) {
+        levelDuplicates.push(...ids)
       }
-      nameMap.get(variable.name)!.push(variable.id)
+    }
+
+    return levelDuplicates
+  }
+
+  function findAllDuplicates(vars: InputVariable[]): void {
+    duplicateIds.push(...findDuplicatesInLevel(vars))
+
+    for (const variable of vars) {
       if (variable.children && variable.children.length > 0) {
-        collectNames(variable.children, fullName)
+        findAllDuplicates(variable.children)
       }
     }
   }
 
-  collectNames(variables)
-
-  for (const [, ids] of nameMap) {
-    if (ids.length > 1) {
-      duplicateIds.push(...ids)
-    }
-  }
+  findAllDuplicates(variables)
 
   return duplicateIds
 }
