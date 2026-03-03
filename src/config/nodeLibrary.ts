@@ -1,6 +1,7 @@
 import { DataType } from '@/types/model/node'
 import { nodeRegistry } from '@/nodes/registry'
-import { NODE_CATEGORIES } from './nodeCategories'
+import { NODE_CATEGORIES, getCategoryById, type NodeCategoryConfig } from './nodeCategories'
+import { NODE_TYPE_CATEGORIES } from './nodeTypes'
 
 import { StartNodeModel } from '@/nodes/base/StartNodeModel'
 import { EndNodeModel } from '@/nodes/base/EndNodeModel'
@@ -21,7 +22,6 @@ export interface NodeLibraryCategory {
 
 export interface NodeLibraryItem {
   type: string
-  category: string
   description: string
   outputDataType: DataType
 }
@@ -29,41 +29,39 @@ export interface NodeLibraryItem {
 export const NODE_LIBRARY_ITEMS: NodeLibraryItem[] = [
   {
     type: 'start-node',
-    category: 'custom',
     description: '开始节点',
     outputDataType: DataType.ANY
   },
   {
     type: 'end-node',
-    category: 'custom',
     description: '结束节点',
     outputDataType: DataType.ANY
   },
   {
     type: 'http-request',
-    category: 'output',
     description: 'HTTP请求节点',
     outputDataType: DataType.OBJECT
   },
   {
     type: 'condition-logic',
-    category: 'logic',
     description: '条件判断节点',
     outputDataType: DataType.ANY
   },
   {
     type: 'switch-logic',
-    category: 'logic',
     description: '开关节点',
     outputDataType: DataType.ANY
   },
   {
     type: 'delay-logic',
-    category: 'logic',
     description: '延迟节点',
     outputDataType: DataType.ANY
   }
 ]
+
+function getNodeCategory(nodeType: string): string {
+  return NODE_TYPE_CATEGORIES[nodeType] || 'custom'
+}
 
 const nodeViewMap: Record<string, any> = {
   'start-node': StartNodeView,
@@ -92,11 +90,13 @@ function registerNodeFromConfig(item: NodeLibraryItem): void {
     return
   }
 
+  const category = getNodeCategory(item.type)
+
   nodeRegistry.registerNode({
     type: item.type,
     view,
     model,
-    category: item.category,
+    category,
     description: item.description,
     outputDataType: item.outputDataType
   })
@@ -117,11 +117,7 @@ export function getNodeByType(type: string): NodeLibraryItem | undefined {
 }
 
 export function getNodesByCategory(categoryId: string): NodeLibraryItem[] {
-  return NODE_LIBRARY_ITEMS.filter(item => item.category === categoryId)
-}
-
-export function getCategoryById(categoryId: string): NodeLibraryCategory | undefined {
-  return NODE_CATEGORIES.find(cat => cat.id === categoryId)
+  return NODE_LIBRARY_ITEMS.filter(item => getNodeCategory(item.type) === categoryId)
 }
 
 initializeNodeLibrary()

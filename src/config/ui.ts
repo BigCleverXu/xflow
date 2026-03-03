@@ -3,6 +3,8 @@
  * Contains size constants, animation durations, and other UI-related values.
  */
 
+import { COLORS } from './colors'
+
 /**
  * Node size configuration.
  */
@@ -29,7 +31,7 @@ export const ANIMATION = {
  */
 export const RUNNING_INDICATOR = {
   SIZE: 8,
-  COLOR: '#52c41a'
+  COLOR: COLORS.success
 } as const
 
 /**

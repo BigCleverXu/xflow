@@ -2,6 +2,7 @@ import { BaseHtmlNodeModel } from '@/nodes/base/BaseHtmlNodeModel'
 import { nodeRegistry } from '@/nodes/registry'
 import { DataType, type OutputProperty } from '@/types/model/node'
 import { HttpRequestNodeView } from './views'
+import { NODE_TYPE_CATEGORIES } from '@/config/nodeTypes'
 
 class HttpRequestNodeModel extends BaseHtmlNodeModel {
   getDefaultText(): string {
@@ -60,7 +61,7 @@ nodeRegistry.registerNode({
   type: 'http-request',
   view: HttpRequestNodeView,
   model: HttpRequestNodeModel,
-  category: 'output',
+  category: NODE_TYPE_CATEGORIES['http-request'],
   description: 'HTTP请求节点',
   outputDataType: DataType.OBJECT
 })

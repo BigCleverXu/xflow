@@ -3,6 +3,8 @@ import { BaseHtmlNodeModel } from '@/nodes/base/BaseHtmlNodeModel'
 import { nodeRegistry } from '@/nodes/registry'
 import { DataType, SwitchRuleItem, isSwitchRule, isSwitchConditionGroup } from '@/types/model/node'
 import { ConditionLogicNodeView, SwitchLogicNodeView, DelayLogicNodeView } from './views'
+import { NODE_COLORS } from '@/config/colors'
+import { NODE_TYPE_CATEGORIES } from '@/config/nodeTypes'
 
 class ConditionLogicNodeModel extends BaseHtmlNodeModel {
   getDefaultText(): string {
@@ -65,11 +67,11 @@ class ConditionLogicNodeModel extends BaseHtmlNodeModel {
     if (anchor && anchor.id && anchor.id.includes('_output_true')) {
       return {
         ...baseStyle,
-        stroke: '#52c41a',
+        stroke: NODE_COLORS.logic.stroke,
         hover: {
           ...baseStyle.hover,
-          fill: '#52c41a',
-          stroke: '#389e0d'
+          fill: NODE_COLORS.logic.fill,
+          stroke: NODE_COLORS.logic.stroke
         }
       }
     }
@@ -77,22 +79,22 @@ class ConditionLogicNodeModel extends BaseHtmlNodeModel {
     if (anchor && anchor.id && anchor.id.includes('_output_false')) {
       return {
         ...baseStyle,
-        stroke: '#ff4d4f',
+        stroke: NODE_COLORS.end.stroke,
         hover: {
           ...baseStyle.hover,
-          fill: '#ff4d4f',
-          stroke: '#cf1322'
+          fill: NODE_COLORS.end.fill,
+          stroke: NODE_COLORS.end.stroke
         }
       }
     }
 
     return {
       ...baseStyle,
-      stroke: '#fa8c16',
+      stroke: NODE_COLORS.logic.stroke,
       hover: {
         ...baseStyle.hover,
-        fill: '#fa8c16',
-        stroke: '#d46b08'
+        fill: NODE_COLORS.logic.fill,
+        stroke: NODE_COLORS.logic.stroke
       }
     }
   }
@@ -107,7 +109,7 @@ nodeRegistry.registerNode({
   type: 'condition-logic',
   view: ConditionLogicNodeView,
   model: ConditionLogicNodeModel,
-  category: 'logic',
+  category: NODE_TYPE_CATEGORIES['condition-logic'],
   description: '条件判断节点',
   outputDataType: DataType.ANY
 })
@@ -247,11 +249,11 @@ class SwitchLogicNodeModel extends BaseHtmlNodeModel {
     if (anchor && anchor.id && anchor.id.includes('_output_default')) {
       return {
         ...baseStyle,
-        stroke: '#8c8c8c',
+        stroke: NODE_COLORS.custom.stroke,
         hover: {
           ...baseStyle.hover,
-          fill: '#8c8c8c',
-          stroke: '#595959'
+          fill: NODE_COLORS.custom.fill,
+          stroke: NODE_COLORS.custom.stroke
         }
       }
     }
@@ -259,22 +261,22 @@ class SwitchLogicNodeModel extends BaseHtmlNodeModel {
     if (anchor && anchor.id && anchor.id.includes('_output_')) {
       return {
         ...baseStyle,
-        stroke: '#1890ff',
+        stroke: NODE_COLORS.output.stroke,
         hover: {
           ...baseStyle.hover,
-          fill: '#1890ff',
-          stroke: '#096dd9'
+          fill: NODE_COLORS.output.fill,
+          stroke: NODE_COLORS.output.stroke
         }
       }
     }
 
     return {
       ...baseStyle,
-      stroke: '#fa8c16',
+      stroke: NODE_COLORS.logic.stroke,
       hover: {
         ...baseStyle.hover,
-        fill: '#fa8c16',
-        stroke: '#d46b08'
+        fill: NODE_COLORS.logic.fill,
+        stroke: NODE_COLORS.logic.stroke
       }
     }
   }
@@ -289,7 +291,7 @@ nodeRegistry.registerNode({
   type: 'switch-logic',
   view: SwitchLogicNodeView,
   model: SwitchLogicNodeModel,
-  category: 'logic',
+  category: NODE_TYPE_CATEGORIES['switch-logic'],
   description: '开关节点',
   outputDataType: DataType.ANY
 })
@@ -320,7 +322,7 @@ nodeRegistry.registerNode({
   type: 'delay-logic',
   view: DelayLogicNodeView,
   model: DelayLogicNodeModel,
-  category: 'logic',
+  category: NODE_TYPE_CATEGORIES['delay-logic'],
   description: '延迟节点',
   outputDataType: DataType.ANY
 })

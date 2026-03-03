@@ -1,6 +1,7 @@
 import { ref, type Ref } from 'vue'
 import { useAppStore } from '@/stores/app'
 import type { LogicFlowInstance } from '@/types/composables/flow'
+import { COLORS } from '@/config/colors'
 
 export type { LogicFlowInstance }
 
@@ -11,7 +12,7 @@ interface FlowAnimationOptions {
 }
 
 export function useFlowAnimation(options: FlowAnimationOptions) {
-  const { lf, animationDuration = 500, animationColor = '#1890ff' } = options
+  const { lf, animationDuration = 500, animationColor = COLORS.primary } = options
   const appStore = useAppStore()
 
   const activeEdges = ref<Set<string>>(new Set())

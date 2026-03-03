@@ -1,7 +1,9 @@
-import { Inbox, Cog, ArrowUpFromLine, HelpCircle } from 'lucide-vue-next'
+import { Cog, ArrowUpFromLine, HelpCircle } from 'lucide-vue-next'
 import type { Component } from 'vue'
 
-export const PROTECTED_NODE_TYPES = ['start-node', 'end-node']
+export { PROTECTED_NODE_TYPES, HIDDEN_NODE_TYPES, NODE_TYPE_LABELS, getNodeTypeLabel } from './nodeTypes'
+
+import { NODE_TYPE_LABELS } from './nodeTypes'
 
 const NODE_ICON_MAP: Record<string, Component> = {
   'http-request': ArrowUpFromLine,
@@ -9,15 +11,6 @@ const NODE_ICON_MAP: Record<string, Component> = {
   'switch-logic': HelpCircle,
   'delay-logic': HelpCircle
 }
-
-const NODE_LABEL_MAP: Record<string, string> = {
-  'http-request': 'HTTP请求',
-  'condition-logic': '条件判断',
-  'switch-logic': '开关',
-  'delay-logic': '延迟'
-}
-
-export const HIDDEN_NODE_TYPES = ['start-node', 'end-node']
 
 export const DEFAULT_NODE_PROPERTIES = {
   data: '',
@@ -42,7 +35,7 @@ export function getNodeLabel(nodeType: string, description?: string): string {
   if (description) {
     return description
   }
-  return NODE_LABEL_MAP[nodeType] || nodeType
+  return NODE_TYPE_LABELS[nodeType] || nodeType
 }
 
 export function getProtectedNodeName(nodeType: string): string {

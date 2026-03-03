@@ -3,6 +3,8 @@
  * Centralized category definitions for node types.
  */
 
+import { COLORS } from './colors'
+
 export interface NodeCategoryConfig {
   id: string
   name: string
@@ -14,31 +16,31 @@ export const NODE_CATEGORIES: NodeCategoryConfig[] = [
   {
     id: 'start',
     name: '开始节点',
-    color: '#52c41a',
+    color: COLORS.success,
     order: 0
   },
   {
     id: 'end',
     name: '结束节点',
-    color: '#ff4d4f',
+    color: COLORS.danger,
     order: 1
   },
   {
     id: 'custom',
     name: '基础节点',
-    color: '#8c8c8c',
+    color: COLORS.gray,
     order: 2
   },
   {
     id: 'logic',
     name: '逻辑节点',
-    color: '#fa8c16',
+    color: COLORS.warning,
     order: 3
   },
   {
     id: 'output',
     name: '输出节点',
-    color: '#722ed1',
+    color: COLORS.primary,
     order: 4
   }
 ]

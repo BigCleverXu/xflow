@@ -2,6 +2,7 @@ import { ref, shallowRef, computed, watchEffect } from 'vue'
 import { useDebounceFn } from '@vueuse/core'
 import { nodeRegistry } from '@/nodes'
 import { getNodeIcon, getNodeLabel, HIDDEN_NODE_TYPES, DEFAULT_NODE_PROPERTIES } from '@/config/nodeConstants'
+import { COLORS } from '@/config/colors'
 
 interface NodeCategory {
   id: string
@@ -64,7 +65,7 @@ export function useNodeLibrary() {
 
   const getNodeColor = (categoryId: string): string => {
     const category = allCategories.value.find(c => c.id === categoryId)
-    return category ? category.color : '#8c8c8c'
+    return category ? category.color : COLORS.gray
   }
 
   const getNodeIconByType = (nodeType: string) => {

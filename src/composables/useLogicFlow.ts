@@ -10,6 +10,7 @@ import { useLogStore } from '@/stores/log'
 import { toast } from 'vue-sonner'
 import { validateEdgeConnection, getNodeById, createDefaultFlowData, isProtectedNode } from '@/utils/flowUtils'
 import { getProtectedNodeName } from '@/config/nodeConstants'
+import { COLORS } from '@/config/colors'
 
 interface UseLogicFlowOptions {
   containerRef: Ref<HTMLElement | null>
@@ -74,8 +75,8 @@ export function useLogicFlow(options: UseLogicFlowOptions) {
           strokeWidth: 2,
           stroke: '#bfbfbf',
           strokeDasharray: '',
-          hoverStroke: '#1890ff',
-          selectedStroke: '#1890ff'
+          hoverStroke: COLORS.primary,
+          selectedStroke: COLORS.primary
         },
         outline: {
           stroke: 'transparent',

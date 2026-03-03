@@ -1,3 +1,5 @@
+import { NODE_COLORS } from '@/config/colors'
+
 export function getNodeText(node: any): string {
   if (!node) return '节点'
   const text = node.text
@@ -24,7 +26,7 @@ export function getEditorLanguage(fieldKey: string): string {
 }
 
 export function getNodeColorByType(nodeType: string): string {
-  if (nodeType.includes('logic')) return '#fa8c16'
-  if (nodeType.includes('output')) return '#722ed1'
-  return '#8c8c8c'
+  if (nodeType.includes('logic')) return NODE_COLORS.logic.stroke
+  if (nodeType.includes('output')) return NODE_COLORS.output.stroke
+  return NODE_COLORS.custom.stroke
 }
