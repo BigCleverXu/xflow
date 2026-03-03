@@ -1,12 +1,11 @@
 <script setup lang="ts">
   import { DataType } from '@/types/model/node'
-  import { ChevronDown, ChevronRight, X, Link2, FileInput } from 'lucide-vue-next'
+  import { X, Link2, FileInput } from 'lucide-vue-next'
   import { computed, ref, toRef } from 'vue'
   import { cn } from '@/lib/utils'
   import Input from './ui/input/Input.vue'
-  import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-  import { getTypeLabel, getTypeColor } from '@/utils/dataTypeHelpers'
-  import { useUpstreamNodes, type UpstreamNode, type CascaderOption, buildCascaderOptions } from '@/composables/useUpstreamNodes'
+  import { useUpstreamNodes, type UpstreamNode } from '@/composables/useUpstreamNodes'
+  import UpstreamNodeSelector from './UpstreamNodeSelector.vue'
 
   interface Props {
     modelValue: string
@@ -26,7 +25,6 @@
   const { upstreamNodes } = useUpstreamNodes(lfRef, nodeIdRef)
 
   const isOpen = ref(false)
-  const activePath = ref<string[]>([])
 
   interface ParsedSegment {
     type: 'text' | 'reference'
@@ -35,28 +33,6 @@
     nodeLabel?: string
     propertyPath?: string
   }
-
-  const cascaderOptions = computed<CascaderOption[]>(() => {
-    return buildCascaderOptions(upstreamNodes.value)
-  })
-
-  const currentLevelOptions = computed<CascaderOption[]>(() => {
-    if (activePath.value.length === 0) {
-      return cascaderOptions.value
-    }
-
-    let currentOptions = cascaderOptions.value
-    for (const pathValue of activePath.value) {
-      const found = currentOptions.find(opt => opt.value === pathValue)
-      if (found && found.children) {
-        currentOptions = found.children
-      } else {
-        return []
-      }
-    }
-
-    return currentOptions
-  })
 
   const parsedSegments = computed<ParsedSegment[]>(() => {
     if (!props.modelValue) return []
@@ -104,19 +80,9 @@
     return props.modelValue || ''
   })
 
-  const handleOptionClick = (option: CascaderOption) => {
-    if (option.children && option.children.length > 0) {
-      activePath.value = [...activePath.value, option.value]
-    } else {
-      selectOption(option)
-    }
-  }
-
-  const selectOption = (option: CascaderOption) => {
-    const nodeId = activePath.value[0] || option.value
-    const propertyPath = activePath.value.length > 1 ? activePath.value[1] : option.value
-
-    const reference = `{{${nodeId}.${propertyPath}}}`
+  const handleSelect = (selection: { nodeId: string; fieldPath?: string; dataType?: DataType }) => {
+    const { nodeId, fieldPath } = selection
+    const reference = fieldPath ? `{{${nodeId}.${fieldPath}}}` : `{{${nodeId}}}`
 
     let baseValue = props.modelValue
     if (baseValue?.endsWith('{{')) {
@@ -129,7 +95,6 @@
 
     emit('update:modelValue', newValue)
     isOpen.value = false
-    resetState()
   }
 
   const removeReference = (index: number) => {
@@ -141,35 +106,17 @@
     emit('update:modelValue', newValue)
   }
 
-  const handleInputChange = (event: Event) => {
-    const target = event.target as HTMLInputElement
-    emit('update:modelValue', target.value)
-  }
-
-  const resetState = () => {
-    activePath.value = []
-  }
-
-  const goBack = () => {
-    if (activePath.value.length > 0) {
-      activePath.value = activePath.value.slice(0, -1)
-    }
-  }
-
   const hasUpstreamNodes = computed(() => upstreamNodes.value.length > 0)
-
-  const checkForTriggerChar = (value: string) => {
-    if (value.endsWith('{') || value.endsWith('{{')) {
-      isOpen.value = true
-      activePath.value = []
-    }
-  }
 
   const handleInput = (event: Event) => {
     const target = event.target as HTMLInputElement
     const value = target.value
     emit('update:modelValue', value)
-    checkForTriggerChar(value)
+
+    // 检测触发字符
+    if (value.endsWith('{') || value.endsWith('{{')) {
+      isOpen.value = true
+    }
   }
 </script>
 
@@ -180,46 +127,21 @@
         <div class="flex-1 relative">
           <Input :model-value="displayValue" placeholder="输入URL或选择上游节点属性..." class="text-sm pr-10" @input="handleInput" />
         </div>
-        <Popover v-model:open="isOpen">
-          <PopoverTrigger as-child>
-            <button
-              type="button"
-              :class="cn('flex h-9 w-9 items-center justify-center rounded-md border border-input bg-background', 'hover:bg-accent hover:text-accent-foreground', 'focus:outline-none focus:ring-1 focus:ring-ring', 'transition-colors')"
-              :disabled="!hasUpstreamNodes"
-              :title="hasUpstreamNodes ? '选择节点属性' : '无上游节点'"
-            >
-              <Link2 class="w-4 h-4" :class="hasUpstreamNodes ? 'text-muted-foreground' : 'text-muted-foreground/50'" />
-            </button>
-          </PopoverTrigger>
-          <PopoverContent class="w-72 p-0" align="end">
-            <div class="p-2">
-              <div v-if="activePath.length > 0" class="flex items-center gap-1 px-2 py-1.5 text-sm text-muted-foreground border-b mb-2 cursor-pointer hover:bg-accent rounded" @click="goBack">
-                <ChevronRight class="w-4 h-4 rotate-180" />
-                <span>返回上一级</span>
-              </div>
-
-              <div v-if="!hasUpstreamNodes" class="flex flex-col items-center justify-center py-6">
-                <FileInput class="w-8 h-8 text-muted-foreground/50 mb-2" />
-                <p class="text-sm text-muted-foreground">暂无上游节点</p>
-                <p class="text-xs text-muted-foreground/70">请先连接上游节点</p>
-              </div>
-
-              <div v-else class="max-h-48 overflow-y-auto">
-                <div v-for="option in currentLevelOptions" :key="option.value" :class="cn('flex items-center justify-between px-2 py-1.5 text-sm rounded cursor-pointer', 'hover:bg-accent hover:text-accent-foreground')">
-                  <div class="flex items-center gap-2 flex-1 min-w-0" @click="selectOption(option)">
-                    <span class="truncate">{{ option.label }}</span>
-                    <span v-if="option.dataType" :class="cn('text-xs px-1.5 py-0.5 rounded shrink-0', getTypeColor(option.dataType))">
-                      {{ getTypeLabel(option.dataType) }}
-                    </span>
-                  </div>
-                  <button v-if="option.children && option.children.length > 0" type="button" class="p-0.5 hover:bg-accent rounded shrink-0" title="展开子属性" @click.stop="handleOptionClick(option)">
-                    <ChevronRight class="w-4 h-4 opacity-50" />
-                  </button>
-                </div>
-              </div>
-            </div>
-          </PopoverContent>
-        </Popover>
+        <UpstreamNodeSelector
+          :open="isOpen"
+          :upstream-nodes="upstreamNodes"
+          @update:open="isOpen = $event"
+          @select="handleSelect"
+        >
+          <button
+            type="button"
+            :class="cn('flex h-9 w-9 items-center justify-center rounded-md border border-input bg-background', 'hover:bg-accent hover:text-accent-foreground', 'focus:outline-none focus:ring-1 focus:ring-ring', 'transition-colors')"
+            :disabled="!hasUpstreamNodes"
+            :title="hasUpstreamNodes ? '选择节点属性' : '无上游节点'"
+          >
+            <Link2 class="w-4 h-4" :class="hasUpstreamNodes ? 'text-muted-foreground' : 'text-muted-foreground/50'" />
+          </button>
+        </UpstreamNodeSelector>
       </div>
 
       <div v-if="parsedSegments.length > 0" class="flex flex-wrap gap-1.5 p-2 bg-gray-50 rounded-md border break-all">

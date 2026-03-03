@@ -252,7 +252,7 @@ describe('useUpstreamNodes - 动态更新', () => {
     expect(options[0].value).toBe('start-node')
     expect(options[0].label).toBe('开始')
     expect(options[0].children).toBeDefined()
-    expect(options[0].children!.length).toBeGreaterThan(1)
+    expect(options[0].children!.length).toBeGreaterThanOrEqual(1)
     
     const userOption = options[0].children!.find(opt => opt.value === 'user')
     expect(userOption).toBeDefined()

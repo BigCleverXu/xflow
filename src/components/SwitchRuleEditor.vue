@@ -11,12 +11,12 @@
   import SelectItem from './ui/select/SelectItem.vue'
   import SelectTrigger from './ui/select/SelectTrigger.vue'
   import SelectValue from './ui/select/SelectValue.vue'
-  import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
   import { getTypeLabel, getTypeColor } from '@/utils/dataTypeHelpers'
   import { generateId } from '@/utils/typeUtils'
-  import { useUpstreamNodes, buildCascaderOptions, type CascaderOption } from '@/composables/useUpstreamNodes'
+  import { useUpstreamNodes } from '@/composables/useUpstreamNodes'
   import type { SwitchRule } from '@/types/model/node'
   import ValueSourceSelector from './ValueSourceSelector.vue'
+  import UpstreamNodeSelector from './UpstreamNodeSelector.vue'
 
   type ValueSource = {
     valueType: 'node' | 'fixed'
@@ -101,8 +101,6 @@
     return operatorOptions
   }
 
-  const cascaderOptions = computed<CascaderOption[]>(() => buildCascaderOptions(upstreamNodes.value))
-
   const hasUpstreamNodes = computed(() => upstreamNodes.value.length > 0)
 
   const getSourceDisplay = (rule: SwitchRule): string => {
@@ -150,62 +148,22 @@
   })
 
   const sourcePopoverOpen = ref<Record<string, boolean>>({})
-  const sourceActivePath = ref<Record<string, string[]>>({})
 
-  const getSourceCurrentOptions = (ruleId: string): CascaderOption[] => {
-    const path = sourceActivePath.value[ruleId] || []
-    if (path.length === 0) {
-      return cascaderOptions.value
-    }
+  const handleSourceSelect = (ruleIndex: number, rule: SwitchRule, selection: { nodeId: string; fieldPath?: string; dataType?: DataType }) => {
+    const newDataType = selection.dataType
+    const filteredOptions = getFilteredOperatorOptions(newDataType)
+    const currentOperator = rule.operator
+    const newOperator = filteredOptions.some(opt => opt.value === currentOperator)
+      ? currentOperator
+      : ConditionOperator.EQ
 
-    let currentOptions = cascaderOptions.value
-    for (const pathValue of path) {
-      const found = currentOptions.find(opt => opt.value === pathValue)
-      if (found && found.children) {
-        currentOptions = found.children
-      } else {
-        return []
-      }
-    }
-
-    return currentOptions
-  }
-
-  const handleSourceOptionClick = (ruleIndex: number, rule: SwitchRule, option: CascaderOption) => {
-    const ruleId = rule.id
-    const path = sourceActivePath.value[ruleId] || []
-
-    if (option.children && option.children.length > 0) {
-      sourceActivePath.value[ruleId] = [...path, option.value]
-    } else {
-      const nodeId = path[0] || option.value
-      const fieldPath = path.length > 1 ? path.slice(1).join('.') : option.value
-
-      const newDataType = option.dataType
-      const filteredOptions = getFilteredOperatorOptions(newDataType)
-      const currentOperator = rule.operator
-      const newOperator = filteredOptions.some(opt => opt.value === currentOperator)
-        ? currentOperator
-        : ConditionOperator.EQ
-
-      updateRule(ruleIndex, {
-        ...rule,
-        sourceNodeId: nodeId,
-        sourceFieldPath: fieldPath || undefined,
-        sourceDataType: newDataType,
-        operator: newOperator
-      })
-
-      sourcePopoverOpen.value[ruleId] = false
-      sourceActivePath.value[ruleId] = []
-    }
-  }
-
-  const handleSourceGoBack = (ruleId: string) => {
-    const path = sourceActivePath.value[ruleId] || []
-    if (path.length > 0) {
-      sourceActivePath.value[ruleId] = path.slice(0, -1)
-    }
+    updateRule(ruleIndex, {
+      ...rule,
+      sourceNodeId: selection.nodeId,
+      sourceFieldPath: selection.fieldPath,
+      sourceDataType: newDataType,
+      operator: newOperator
+    })
   }
 
   const addRule = () => {
@@ -340,34 +298,21 @@
     }
   }
 
-  const handleSourceOptionClickInGroup = (group: SwitchConditionGroup, rule: SwitchRule, option: CascaderOption) => {
-    const ruleId = rule.id
-    const path = sourceActivePath.value[ruleId] || []
+  const handleSourceSelectInGroup = (group: SwitchConditionGroup, rule: SwitchRule, selection: { nodeId: string; fieldPath?: string; dataType?: DataType }) => {
+    const newDataType = selection.dataType
+    const filteredOptions = getFilteredOperatorOptions(newDataType)
+    const currentOperator = rule.operator
+    const newOperator = filteredOptions.some(opt => opt.value === currentOperator)
+      ? currentOperator
+      : ConditionOperator.EQ
 
-    if (option.children && option.children.length > 0) {
-      sourceActivePath.value[ruleId] = [...path, option.value]
-    } else {
-      const nodeId = path[0] || option.value
-      const fieldPath = path.length > 1 ? path.slice(1).join('.') : option.value
-
-      const newDataType = option.dataType
-      const filteredOptions = getFilteredOperatorOptions(newDataType)
-      const currentOperator = rule.operator
-      const newOperator = filteredOptions.some(opt => opt.value === currentOperator)
-        ? currentOperator
-        : ConditionOperator.EQ
-
-      updateRuleInGroup(group, ruleId, {
-        ...rule,
-        sourceNodeId: nodeId,
-        sourceFieldPath: fieldPath || undefined,
-        sourceDataType: newDataType,
-        operator: newOperator
-      })
-
-      sourcePopoverOpen.value[ruleId] = false
-      sourceActivePath.value[ruleId] = []
-    }
+    updateRuleInGroup(group, rule.id, {
+      ...rule,
+      sourceNodeId: selection.nodeId,
+      sourceFieldPath: selection.fieldPath,
+      sourceDataType: newDataType,
+      operator: newOperator
+    })
   }
 </script>
 
@@ -429,58 +374,32 @@
 
           <div class="space-y-3">
             <div class="grid grid-cols-[1fr,auto,1fr] gap-2 items-center">
-              <Popover
-                :open="sourcePopoverOpen[item.id]"
-                @update:open="
-                  (v: boolean) => {
-                    sourcePopoverOpen[item.id] = v
-                    if (!v) sourceActivePath[item.id] = []
-                  }
-                "
+              <UpstreamNodeSelector
+                :open="sourcePopoverOpen[item.id] || false"
+                :upstream-nodes="upstreamNodes"
+                @update:open="(v: boolean) => (sourcePopoverOpen[item.id] = v)"
+                @select="(selection) => handleSourceSelect(index, item, selection)"
               >
-                <PopoverTrigger as-child>
-                  <button
-                    type="button"
-                    :disabled="!hasUpstreamNodes"
-                    :class="
-                      cn(
-                        'flex h-8 w-full items-center justify-between whitespace-nowrap rounded-md border px-3 py-1.5 text-xs shadow-sm',
-                        'hover:bg-accent hover:text-accent-foreground',
-                        'focus:outline-none focus:ring-1 focus:ring-ring',
-                        !hasUpstreamNodes ? 'opacity-50 cursor-not-allowed' : '',
-                        item.sourceNodeId ? 'border-blue-300 bg-blue-50/50 text-blue-700' : 'border-input bg-transparent text-muted-foreground'
-                      )
-                    "
-                  >
-                    <span class="truncate flex items-center gap-1">
-                      <Link v-if="item.sourceNodeId" class="w-3 h-3" />
-                      <span>{{ getSourceDisplay(item) }}</span>
-                    </span>
-                    <ChevronDown class="w-3 h-3 opacity-50 shrink-0" />
-                  </button>
-                </PopoverTrigger>
-                <PopoverContent class="w-64 p-0" align="start">
-                  <div class="p-2">
-                    <div v-if="(sourceActivePath[item.id] || []).length > 0" class="flex items-center gap-1 px-2 py-1.5 text-sm text-muted-foreground border-b mb-2 cursor-pointer hover:bg-accent rounded" @click="handleSourceGoBack(item.id)">
-                      <ChevronRight class="w-4 h-4 rotate-180" />
-                      <span>返回上一级</span>
-                    </div>
-                    <div class="max-h-48 overflow-y-auto">
-                      <div v-for="option in getSourceCurrentOptions(item.id)" :key="option.value" class="flex items-center justify-between px-2 py-1.5 text-sm rounded cursor-pointer hover:bg-accent hover:text-accent-foreground">
-                        <div class="flex items-center gap-2 flex-1 min-w-0" @click="handleSourceOptionClick(index, item, option)">
-                          <span class="truncate">{{ option.label }}</span>
-                          <span v-if="option.dataType" :class="cn('text-xs px-1.5 py-0.5 rounded shrink-0', getTypeColor(option.dataType))">
-                            {{ getTypeLabel(option.dataType) }}
-                          </span>
-                        </div>
-                        <button v-if="option.children && option.children.length > 0" type="button" class="p-0.5 hover:bg-accent rounded shrink-0" title="展开子属性" @click.stop="handleSourceOptionClick(index, item, option)">
-                          <ChevronRight class="w-4 h-4 opacity-50" />
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                </PopoverContent>
-              </Popover>
+                <button
+                  type="button"
+                  :disabled="!hasUpstreamNodes"
+                  :class="
+                    cn(
+                      'flex h-8 w-full items-center justify-between whitespace-nowrap rounded-md border px-3 py-1.5 text-xs shadow-sm',
+                      'hover:bg-accent hover:text-accent-foreground',
+                      'focus:outline-none focus:ring-1 focus:ring-ring',
+                      !hasUpstreamNodes ? 'opacity-50 cursor-not-allowed' : '',
+                      item.sourceNodeId ? 'border-blue-300 bg-blue-50/50 text-blue-700' : 'border-input bg-transparent text-muted-foreground'
+                    )
+                  "
+                >
+                  <span class="truncate flex items-center gap-1">
+                    <Link v-if="item.sourceNodeId" class="w-3 h-3" />
+                    <span>{{ getSourceDisplay(item) }}</span>
+                  </span>
+                  <ChevronDown class="w-3 h-3 opacity-50 shrink-0" />
+                </button>
+              </UpstreamNodeSelector>
 
               <Select :model-value="item.operator" @update:model-value="value => updateRule(index, { ...item, operator: value as ConditionOperator, targetNodeId: undefined, targetFieldPath: undefined, fixedValue: undefined })">
                 <SelectTrigger class="w-32 h-8 text-xs">
@@ -548,58 +467,32 @@
                 </div>
 
                 <div class="grid grid-cols-[1fr,auto,1fr] gap-2 items-center">
-                  <Popover
-                    :open="sourcePopoverOpen[rule.id]"
-                    @update:open="
-                      (v: boolean) => {
-                        sourcePopoverOpen[rule.id] = v
-                        if (!v) sourceActivePath[rule.id] = []
-                      }
-                    "
+                  <UpstreamNodeSelector
+                    :open="sourcePopoverOpen[rule.id] || false"
+                    :upstream-nodes="upstreamNodes"
+                    @update:open="(v: boolean) => (sourcePopoverOpen[rule.id] = v)"
+                    @select="(selection) => handleSourceSelectInGroup(item, rule, selection)"
                   >
-                    <PopoverTrigger as-child>
-                      <button
-                        type="button"
-                        :disabled="!hasUpstreamNodes"
-                        :class="
-                          cn(
-                            'flex h-6 w-full items-center justify-between whitespace-nowrap rounded-md border px-2 py-1 text-xs shadow-sm',
-                            'hover:bg-accent hover:text-accent-foreground',
-                            'focus:outline-none focus:ring-1 focus:ring-ring',
-                            !hasUpstreamNodes ? 'opacity-50 cursor-not-allowed' : '',
-                            rule.sourceNodeId ? 'border-blue-300 bg-blue-50/50 text-blue-700' : 'border-input bg-transparent text-muted-foreground'
-                          )
-                        "
-                      >
-                        <span class="truncate flex items-center gap-1">
-                          <Link v-if="rule.sourceNodeId" class="w-2.5 h-2.5" />
-                          <span>{{ getSourceDisplay(rule) }}</span>
-                        </span>
-                        <ChevronDown class="w-2.5 h-2.5 opacity-50 shrink-0" />
-                      </button>
-                    </PopoverTrigger>
-                    <PopoverContent class="w-64 p-0" align="start">
-                      <div class="p-2">
-                        <div v-if="(sourceActivePath[rule.id] || []).length > 0" class="flex items-center gap-1 px-2 py-1.5 text-sm text-muted-foreground border-b mb-2 cursor-pointer hover:bg-accent rounded" @click="handleSourceGoBack(rule.id)">
-                          <ChevronRight class="w-4 h-4 rotate-180" />
-                          <span>返回上一级</span>
-                        </div>
-                        <div class="max-h-48 overflow-y-auto">
-                          <div v-for="option in getSourceCurrentOptions(rule.id)" :key="option.value" class="flex items-center justify-between px-2 py-1.5 text-sm rounded cursor-pointer hover:bg-accent hover:text-accent-foreground">
-                            <div class="flex items-center gap-2 flex-1 min-w-0" @click="handleSourceOptionClickInGroup(item, rule, option)">
-                              <span class="truncate">{{ option.label }}</span>
-                              <span v-if="option.dataType" :class="cn('text-xs px-1.5 py-0.5 rounded shrink-0', getTypeColor(option.dataType))">
-                                {{ getTypeLabel(option.dataType) }}
-                              </span>
-                            </div>
-                            <button v-if="option.children && option.children.length > 0" type="button" class="p-0.5 hover:bg-accent rounded shrink-0" title="展开子属性" @click.stop="handleSourceOptionClickInGroup(item, rule, option)">
-                              <ChevronRight class="w-4 h-4 opacity-50" />
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    </PopoverContent>
-                  </Popover>
+                    <button
+                      type="button"
+                      :disabled="!hasUpstreamNodes"
+                      :class="
+                        cn(
+                          'flex h-6 w-full items-center justify-between whitespace-nowrap rounded-md border px-2 py-1 text-xs shadow-sm',
+                          'hover:bg-accent hover:text-accent-foreground',
+                          'focus:outline-none focus:ring-1 focus:ring-ring',
+                          !hasUpstreamNodes ? 'opacity-50 cursor-not-allowed' : '',
+                          rule.sourceNodeId ? 'border-blue-300 bg-blue-50/50 text-blue-700' : 'border-input bg-transparent text-muted-foreground'
+                        )
+                      "
+                    >
+                      <span class="truncate flex items-center gap-1">
+                        <Link v-if="rule.sourceNodeId" class="w-2.5 h-2.5" />
+                        <span>{{ getSourceDisplay(rule) }}</span>
+                      </span>
+                      <ChevronDown class="w-2.5 h-2.5 opacity-50 shrink-0" />
+                    </button>
+                  </UpstreamNodeSelector>
 
                   <Select :model-value="rule.operator" @update:model-value="value => updateRuleInGroup(item, rule.id, { ...rule, operator: value as ConditionOperator, targetNodeId: undefined, targetFieldPath: undefined, fixedValue: undefined })">
                     <SelectTrigger class="w-28 h-6 text-xs">

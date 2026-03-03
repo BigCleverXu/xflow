@@ -1,6 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
-import { ref } from 'vue'
 import { DataType } from '@/types/model/node'
 import OutputVariableItem from '@/components/OutputVariableItem.vue'
 import type { InputVariable } from '@/types/model/node'
@@ -39,7 +38,7 @@ describe('OutputVariableItem - 类型自动转换', () => {
     })
   }
 
-  describe('selectOption - 类型转换逻辑', () => {
+  describe('handleSelect - 类型转换逻辑', () => {
     it('选择 string 属性时，number 类型应自动转换为 string', async () => {
       const variable: InputVariable = {
         id: 'var-1',
@@ -48,15 +47,12 @@ describe('OutputVariableItem - 类型自动转换', () => {
       }
       const wrapper = createWrapper(variable)
 
-      const option = {
-        value: 'name',
-        label: 'name',
-        dataType: DataType.STRING
-      }
-
       const vm = wrapper.vm as any
-      vm.activePath = ['node-1']
-      vm.selectOption(option)
+      vm.handleSelect({
+        nodeId: 'node-1',
+        fieldPath: 'name',
+        dataType: DataType.STRING
+      })
 
       const emitted = wrapper.emitted('update') as any
       expect(emitted).toBeTruthy()
@@ -73,15 +69,12 @@ describe('OutputVariableItem - 类型自动转换', () => {
       }
       const wrapper = createWrapper(variable)
 
-      const option = {
-        value: 'count',
-        label: 'count',
-        dataType: DataType.NUMBER
-      }
-
       const vm = wrapper.vm as any
-      vm.activePath = ['node-1']
-      vm.selectOption(option)
+      vm.handleSelect({
+        nodeId: 'node-1',
+        fieldPath: 'count',
+        dataType: DataType.NUMBER
+      })
 
       const emitted = wrapper.emitted('update') as any
       expect(emitted).toBeTruthy()
@@ -98,15 +91,12 @@ describe('OutputVariableItem - 类型自动转换', () => {
       }
       const wrapper = createWrapper(variable)
 
-      const option = {
-        value: 'active',
-        label: 'active',
-        dataType: DataType.BOOLEAN
-      }
-
       const vm = wrapper.vm as any
-      vm.activePath = ['node-1']
-      vm.selectOption(option)
+      vm.handleSelect({
+        nodeId: 'node-1',
+        fieldPath: 'active',
+        dataType: DataType.BOOLEAN
+      })
 
       const emitted = wrapper.emitted('update') as any
       expect(emitted).toBeTruthy()
@@ -121,15 +111,12 @@ describe('OutputVariableItem - 类型自动转换', () => {
       }
       const wrapper = createWrapper(variable)
 
-      const option = {
-        value: 'name',
-        label: 'name',
-        dataType: DataType.STRING
-      }
-
       const vm = wrapper.vm as any
-      vm.activePath = ['node-1']
-      vm.selectOption(option)
+      vm.handleSelect({
+        nodeId: 'node-1',
+        fieldPath: 'name',
+        dataType: DataType.STRING
+      })
 
       const emitted = wrapper.emitted('update') as any
       expect(emitted).toBeTruthy()
@@ -144,15 +131,12 @@ describe('OutputVariableItem - 类型自动转换', () => {
       }
       const wrapper = createWrapper(variable)
 
-      const option = {
-        value: 'anyField',
-        label: 'anyField',
-        dataType: DataType.ANY
-      }
-
       const vm = wrapper.vm as any
-      vm.activePath = ['node-1']
-      vm.selectOption(option)
+      vm.handleSelect({
+        nodeId: 'node-1',
+        fieldPath: 'anyField',
+        dataType: DataType.ANY
+      })
 
       const emitted = wrapper.emitted('update') as any
       expect(emitted).toBeTruthy()
@@ -167,15 +151,12 @@ describe('OutputVariableItem - 类型自动转换', () => {
       }
       const wrapper = createWrapper(variable)
 
-      const option = {
-        value: 'objField',
-        label: 'objField',
-        dataType: DataType.OBJECT
-      }
-
       const vm = wrapper.vm as any
-      vm.activePath = ['node-1']
-      vm.selectOption(option)
+      vm.handleSelect({
+        nodeId: 'node-1',
+        fieldPath: 'objField',
+        dataType: DataType.OBJECT
+      })
 
       const emitted = wrapper.emitted('update') as any
       expect(emitted).toBeTruthy()
@@ -190,15 +171,12 @@ describe('OutputVariableItem - 类型自动转换', () => {
       }
       const wrapper = createWrapper(variable)
 
-      const option = {
-        value: 'arrField',
-        label: 'arrField',
-        dataType: DataType.ARRAY
-      }
-
       const vm = wrapper.vm as any
-      vm.activePath = ['node-1']
-      vm.selectOption(option)
+      vm.handleSelect({
+        nodeId: 'node-1',
+        fieldPath: 'arrField',
+        dataType: DataType.ARRAY
+      })
 
       const emitted = wrapper.emitted('update') as any
       expect(emitted).toBeTruthy()
@@ -213,15 +191,12 @@ describe('OutputVariableItem - 类型自动转换', () => {
       }
       const wrapper = createWrapper(variable)
 
-      const option = {
-        value: 'name',
-        label: 'name',
-        dataType: DataType.STRING
-      }
-
       const vm = wrapper.vm as any
-      vm.activePath = ['node-1']
-      vm.selectOption(option)
+      vm.handleSelect({
+        nodeId: 'node-1',
+        fieldPath: 'name',
+        dataType: DataType.STRING
+      })
 
       const emitted = wrapper.emitted('update') as any
       expect(emitted[0][0].sourceNodeId).toBe('node-1')
@@ -240,15 +215,12 @@ describe('OutputVariableItem - 类型自动转换', () => {
       }
       const wrapper = createWrapper(variable)
 
-      const option = {
-        value: '',
-        label: '(对象本身)',
-        dataType: DataType.OBJECT
-      }
-
       const vm = wrapper.vm as any
-      vm.activePath = ['node-1', 'objField']
-      vm.selectOption(option)
+      vm.handleSelect({
+        nodeId: 'node-1',
+        fieldPath: 'objField',
+        dataType: DataType.OBJECT
+      })
 
       const emitted = wrapper.emitted('update') as any
       expect(emitted).toBeTruthy()
@@ -265,19 +237,12 @@ describe('OutputVariableItem - 类型自动转换', () => {
       }
       const wrapper = createWrapper(variable)
 
-      const option = {
-        value: 'objField.nested',
-        label: 'nested',
-        dataType: DataType.OBJECT,
-        children: [
-          { value: '', label: '(对象本身)', dataType: DataType.OBJECT },
-          { value: 'subField', label: 'subField', dataType: DataType.STRING }
-        ]
-      }
-
       const vm = wrapper.vm as any
-      vm.activePath = ['node-1']
-      vm.selectOption(option)
+      vm.handleSelect({
+        nodeId: 'node-1',
+        fieldPath: 'objField.nested',
+        dataType: DataType.OBJECT
+      })
 
       const emitted = wrapper.emitted('update') as any
       expect(emitted).toBeTruthy()
@@ -294,22 +259,19 @@ describe('OutputVariableItem - 类型自动转换', () => {
       }
       const wrapper = createWrapper(variable)
 
-      const option = {
-        value: '',
-        label: '(对象本身)',
-        dataType: DataType.OBJECT
-      }
-
       const vm = wrapper.vm as any
-      vm.activePath = ['node-1', 'objField']
-      vm.selectOption(option)
+      vm.handleSelect({
+        nodeId: 'node-1',
+        fieldPath: 'objField',
+        dataType: DataType.OBJECT
+      })
 
       const emitted = wrapper.emitted('update') as any
       expect(emitted).toBeTruthy()
       expect(emitted[0][0].type).toBe(DataType.OBJECT)
     })
 
-    it('应该区分展开和选择操作', async () => {
+    it('选择节点完整输出时 fieldPath 应为 undefined', async () => {
       const variable: InputVariable = {
         id: 'var-1',
         name: 'testVar',
@@ -318,27 +280,17 @@ describe('OutputVariableItem - 类型自动转换', () => {
       const wrapper = createWrapper(variable)
 
       const vm = wrapper.vm as any
-      vm.isOpen = true
-      await wrapper.vm.$nextTick()
+      vm.handleSelect({
+        nodeId: 'node-1',
+        fieldPath: undefined,
+        dataType: DataType.OBJECT
+      })
 
-      const optionWithChildren = {
-        value: 'objField',
-        label: 'objField',
-        dataType: DataType.OBJECT,
-        children: [
-          { value: '', label: '(对象本身)', dataType: DataType.OBJECT },
-          { value: 'subField', label: 'subField', dataType: DataType.STRING }
-        ]
-      }
-
-      vm.activePath = ['node-1']
-      vm.handleOptionClick(optionWithChildren)
-      expect(vm.activePath).toEqual(['node-1', 'objField'])
-
-      const optionWithoutChildren = { value: 'name', label: 'name', dataType: DataType.STRING }
-      vm.activePath = ['node-1']
-      vm.handleOptionClick(optionWithoutChildren)
-      expect(vm.isOpen).toBe(false)
+      const emitted = wrapper.emitted('update') as any
+      expect(emitted).toBeTruthy()
+      expect(emitted[0][0].sourceNodeId).toBe('node-1')
+      expect(emitted[0][0].sourceFieldPath).toBeUndefined()
+      expect(emitted[0][0].type).toBe(DataType.OBJECT)
     })
   })
 })

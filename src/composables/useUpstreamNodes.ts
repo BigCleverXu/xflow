@@ -55,16 +55,15 @@ export function buildNestedOptions(properties: OutputProperty[], parentPath: str
   return options
 }
 
+export const LOGIC_NODE_TYPES = ['condition-logic', 'switch-logic']
+
 function buildPropertyOptions(node: UpstreamNode): CascaderOption[] {
-  const options: CascaderOption[] = [
-    {
-      value: '',
-      label: '整个节点输出',
-      dataType: node.outputType
-    }
-  ]
+  const options: CascaderOption[] = []
 
   if (node.outputType === DataType.OBJECT && node.outputProperties && node.outputProperties.length > 0) {
+    const propertyOptions = buildNestedOptions(node.outputProperties)
+    options.push(...propertyOptions)
+  } else if (node.outputProperties && node.outputProperties.length > 0) {
     const propertyOptions = buildNestedOptions(node.outputProperties)
     options.push(...propertyOptions)
   }
@@ -122,6 +121,11 @@ export function useUpstreamNodes(lf: Ref<any>, nodeId: Ref<string | undefined> |
               outputType = DataType.OBJECT
               outputProperties = convertInputVariablesToOutputProperties(inputVars)
             }
+          }
+
+          if (LOGIC_NODE_TYPES.includes(nodeType)) {
+            findUpstreamNodes(sourceId, distance + 1)
+            continue
           }
 
           result.push({

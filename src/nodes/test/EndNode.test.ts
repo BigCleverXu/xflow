@@ -60,6 +60,7 @@ describe('EndNode Executor - inputData Recording', () => {
   const createMockContext = (properties: any): NodeExecutionContext => ({
     nodeId: 'end-node-1',
     nodeType: 'end-node',
+    nodeText: '结束节点',
     properties,
     inputData: { defaultInput: 'value' },
     traceId: 'trace-123'
@@ -88,7 +89,7 @@ describe('EndNode Executor - inputData Recording', () => {
       )
       expect(logCall).toBeDefined()
 
-      const details = logCall[2]
+      const details = logCall![2]
       expect(Array.isArray(details.inputData)).toBe(true)
       expect(details.inputData).toHaveLength(1)
       expect(details.inputData[0]).toEqual({
@@ -121,7 +122,7 @@ describe('EndNode Executor - inputData Recording', () => {
       const logCall = mockLogStore.execution.mock.calls.find(
         call => call[0] === 'INFO' && call[1].includes('结束节点')
       )
-      const details = logCall[2]
+      const details = logCall![2]
 
       expect(Array.isArray(details.inputData)).toBe(true)
       expect(details.inputData).toHaveLength(2)
@@ -149,7 +150,7 @@ describe('EndNode Executor - inputData Recording', () => {
       const logCall = mockLogStore.execution.mock.calls.find(
         call => call[0] === 'INFO' && call[1].includes('结束节点')
       )
-      const details = logCall[2]
+      const details = logCall![2]
 
       expect(Array.isArray(details.inputData)).toBe(true)
       expect(details.inputData).toHaveLength(1)
@@ -179,7 +180,7 @@ describe('EndNode Executor - inputData Recording', () => {
       const logCall = mockLogStore.execution.mock.calls.find(
         call => call[0] === 'INFO' && call[1].includes('结束节点')
       )
-      const details = logCall[2]
+      const details = logCall![2]
 
       expect(Array.isArray(details.inputData)).toBe(true)
       expect(details.inputData).toHaveLength(1)
@@ -225,7 +226,7 @@ describe('EndNode Executor - inputData Recording', () => {
       const logCall = mockLogStore.execution.mock.calls.find(
         call => call[0] === 'INFO' && call[1].includes('结束节点')
       )
-      const details = logCall[2]
+      const details = logCall![2]
 
       expect(Array.isArray(details.inputData)).toBe(true)
       expect(details.inputData).toHaveLength(3)
@@ -251,7 +252,7 @@ describe('EndNode Executor - inputData Recording', () => {
       const logCall = mockLogStore.execution.mock.calls.find(
         call => call[0] === 'INFO' && call[1].includes('结束节点')
       )
-      const details = logCall[2]
+      const details = logCall![2]
 
       expect(details.inputData).toEqual({ defaultInput: 'value' })
     })
@@ -264,7 +265,7 @@ describe('EndNode Executor - inputData Recording', () => {
       const logCall = mockLogStore.execution.mock.calls.find(
         call => call[0] === 'INFO' && call[1].includes('结束节点')
       )
-      const details = logCall[2]
+      const details = logCall![2]
 
       expect(details.inputData).toEqual({ defaultInput: 'value' })
     })
