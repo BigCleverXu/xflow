@@ -1,8 +1,0 @@
-- [x] edge:contextmenu 事件监听已添加到 useLogicFlow.ts
-- [x] EdgeContextMenu.vue 组件已创建并正确渲染
-- [x] 右键点击连接线时显示包含"删除"选项的菜单
-- [x] 点击删除选项后连接线被正确移除
-- [x] 删除前有视觉闪烁反馈效果
-- [x] 删除操作支持撤销/重做（LogicFlow 内置支持）
-- [x] 点击菜单外部可关闭菜单
-- [x] 在不同浏览器环境下功能正常（Chrome, Firefox, Safari, Edge）

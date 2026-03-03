@@ -440,4 +440,92 @@ describe('ValueSourceSelector', () => {
       expect(vm.cascaderOptions[1].dataType).toBe('any')
     })
   })
+
+  describe('对象类型属性选择', () => {
+    it('应该能够选择对象类型属性本身', async () => {
+      const wrapper = mount(ValueSourceSelector, {
+        props: defaultProps
+      })
+
+      const vm = wrapper.vm as any
+      vm.openPopover = true
+      await wrapper.vm.$nextTick()
+
+      const option = { value: '', label: '(对象本身)', dataType: 'object' }
+      vm.activePath = ['node-1', 'headers']
+      vm.selectOption(option)
+
+      const emitted = wrapper.emitted('update:modelValue') as any
+      expect(emitted).toBeTruthy()
+      expect(emitted[0][0].sourceNodeId).toBe('node-1')
+      expect(emitted[0][0].sourceFieldPath).toBe('headers')
+    })
+
+    it('应该能够选择嵌套对象的中间层级', async () => {
+      const wrapper = mount(ValueSourceSelector, {
+        props: defaultProps
+      })
+
+      const vm = wrapper.vm as any
+      vm.openPopover = true
+      await wrapper.vm.$nextTick()
+
+      const option = { value: 'headers.nested', label: 'nested', dataType: 'object', children: [{ value: 'subField', label: 'subField', dataType: 'string' }] }
+      vm.activePath = ['node-1']
+      vm.selectOption(option)
+
+      const emitted = wrapper.emitted('update:modelValue') as any
+      expect(emitted).toBeTruthy()
+      expect(emitted[0][0].sourceNodeId).toBe('node-1')
+      expect(emitted[0][0].sourceFieldPath).toBe('headers.nested')
+    })
+
+    it('应该能够选择嵌套对象的叶子节点', async () => {
+      const wrapper = mount(ValueSourceSelector, {
+        props: defaultProps
+      })
+
+      const vm = wrapper.vm as any
+      vm.openPopover = true
+      await wrapper.vm.$nextTick()
+
+      const option = { value: 'content-type', label: 'content-type', dataType: 'string' }
+      vm.activePath = ['node-1', 'headers']
+      vm.selectOption(option)
+
+      const emitted = wrapper.emitted('update:modelValue') as any
+      expect(emitted).toBeTruthy()
+      expect(emitted[0][0].sourceNodeId).toBe('node-1')
+      expect(emitted[0][0].sourceFieldPath).toBe('headers.content-type')
+    })
+
+    it('应该区分展开和选择操作', async () => {
+      const wrapper = mount(ValueSourceSelector, {
+        props: defaultProps
+      })
+
+      const vm = wrapper.vm as any
+      vm.openPopover = true
+      await wrapper.vm.$nextTick()
+
+      const optionWithChildren = { 
+        value: 'headers', 
+        label: 'headers', 
+        dataType: 'object', 
+        children: [
+          { value: '', label: '(对象本身)', dataType: 'object' },
+          { value: 'content-type', label: 'content-type', dataType: 'string' }
+        ] 
+      }
+
+      vm.activePath = ['node-1']
+      vm.handleOptionClick(optionWithChildren)
+      expect(vm.activePath).toEqual(['node-1', 'headers'])
+
+      const optionWithoutChildren = { value: 'data', label: 'data', dataType: 'string' }
+      vm.activePath = ['node-1']
+      vm.handleOptionClick(optionWithoutChildren)
+      expect(vm.openPopover).toBe(false)
+    })
+  })
 })

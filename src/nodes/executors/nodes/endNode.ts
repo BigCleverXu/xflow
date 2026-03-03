@@ -1,13 +1,59 @@
 import type { NodeExecutionContext, NodeExecutionResult, NodeExecutor } from '@/types/executor'
 import { DataType } from '@/types/model/node'
-import { getLogStore, getExecutionStore, getNodeText, createResult, getNestedValue, convertValueToType } from '../utils'
+import { getLogStore, getExecutionStore, getFlowStore, getNodeText, createResult, getNestedValue, convertValueToType } from '../utils'
 
 export const executeEndNode: NodeExecutor = async context => {
   const logs: NodeExecutionResult['logs'] = []
   const logStore = getLogStore()
   const executionStore = getExecutionStore()
+  const flowStore = getFlowStore()
   const { outputFormat = 'json', outputVariables } = context.properties
   const startTime = new Date()
+
+  const getNodeLabel = (nodeId: string): string => {
+    const node = flowStore.getNodeById(nodeId)
+    if (node) {
+      const nodeText = node.text
+      const text = typeof nodeText === 'string' ? nodeText : nodeText?.value || ''
+      return text ? `${text}(${nodeId})` : nodeId
+    }
+    return nodeId
+  }
+
+  const getOutputVariablesInputData = (): Array<Record<string, any>> => {
+    const inputData: Array<Record<string, any>> = []
+
+    if (outputVariables && Array.isArray(outputVariables)) {
+      for (const variable of outputVariables) {
+        const varName = variable.name || variable.id
+
+        if (variable.isFixedValue) {
+          inputData.push({ [varName]: { 固定值: variable.fixedValue } })
+        } else if (variable.sourceNodeId) {
+          const nodeLabel = getNodeLabel(variable.sourceNodeId)
+          const fieldPath = variable.sourceFieldPath || '全部输出'
+
+          const nodeOutput = executionStore.getNodeOutput(variable.sourceNodeId)
+          let value: any = undefined
+          if (nodeOutput !== undefined) {
+            value = variable.sourceFieldPath ? getNestedValue(nodeOutput, variable.sourceFieldPath) : nodeOutput
+          }
+
+          const innerKey = `${nodeLabel}的${fieldPath}属性`
+          inputData.push({ [varName]: { [innerKey]: value } })
+        } else {
+          const fieldPath = variable.sourceFieldPath || '全部输入'
+          let value: any = undefined
+          if (context.inputData !== undefined) {
+            value = variable.sourceFieldPath ? getNestedValue(context.inputData, variable.sourceFieldPath) : context.inputData
+          }
+          inputData.push({ [varName]: { [fieldPath]: value } })
+        }
+      }
+    }
+
+    return inputData
+  }
 
   let outputData: any = context.inputData
   const conversionLogs: Array<{ varName: string; result: any }> = []
@@ -95,7 +141,9 @@ export const executeEndNode: NodeExecutor = async context => {
 
   const duration = new Date().getTime() - startTime.getTime()
   const nodeText = getNodeText(context)
-  const inputType = typeof context.inputData
+  const variablesInputData = getOutputVariablesInputData()
+  const actualInputData = variablesInputData.length > 0 ? variablesInputData : context.inputData
+  const inputType = typeof actualInputData
   const outputType = typeof outputData
 
   const message = `结束节点 ${nodeText}: 执行成功 (${duration}ms)`
@@ -105,7 +153,7 @@ export const executeEndNode: NodeExecutor = async context => {
     executionStatus: 'completed' as const,
     startTime: startTime.toISOString(),
     duration,
-    inputData: context.inputData,
+    inputData: actualInputData,
     outputData: outputData,
     inputType,
     outputType,

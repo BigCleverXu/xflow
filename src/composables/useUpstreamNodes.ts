@@ -28,7 +28,7 @@ function convertInputVariablesToOutputProperties(inputVariables: InputVariable[]
   }))
 }
 
-function buildNestedOptions(properties: OutputProperty[], parentPath: string = ''): CascaderOption[] {
+export function buildNestedOptions(properties: OutputProperty[], parentPath: string = ''): CascaderOption[] {
   const options: CascaderOption[] = []
 
   for (const property of properties) {
@@ -40,7 +40,12 @@ function buildNestedOptions(properties: OutputProperty[], parentPath: string = '
     }
 
     if (property.type === DataType.OBJECT && property.children && property.children.length > 0) {
-      option.children = buildNestedOptions(property.children, fullPath)
+      const selfOption: CascaderOption = {
+        value: '',
+        label: '(对象本身)',
+        dataType: property.type
+      }
+      option.children = [selfOption, ...buildNestedOptions(property.children, fullPath)]
     }
 
     options.push(option)

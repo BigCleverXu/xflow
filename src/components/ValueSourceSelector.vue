@@ -228,7 +228,11 @@
 
   const selectOption = (option: CascaderOption) => {
     const nodeId = activePath.value[0] || option.value
-    const fieldPath = activePath.value.length > 1 ? activePath.value[1] : option.value
+    const pathParts = activePath.value.slice(1)
+    if (option.value) {
+      pathParts.push(option.value)
+    }
+    const fieldPath = pathParts.length > 0 ? pathParts.join('.') : undefined
 
     emit('update:modelValue', {
       valueType: 'node',
@@ -422,14 +426,16 @@
           </div>
 
           <div class="max-h-48 overflow-y-auto">
-            <div v-for="option in currentLevelOptions" :key="option.value" :class="cn('flex items-center justify-between px-2 py-1.5 text-sm rounded cursor-pointer', 'hover:bg-accent hover:text-accent-foreground')" @click="handleOptionClick(option)">
-              <div class="flex items-center gap-2 flex-1 min-w-0">
+            <div v-for="option in currentLevelOptions" :key="option.value" :class="cn('flex items-center justify-between px-2 py-1.5 text-sm rounded cursor-pointer', 'hover:bg-accent hover:text-accent-foreground')">
+              <div class="flex items-center gap-2 flex-1 min-w-0" @click="selectOption(option)">
                 <span class="truncate">{{ option.label }}</span>
                 <span v-if="option.dataType" :class="cn('px-1.5 py-0.5 text-xs rounded shrink-0', getTypeLabelClass(option.dataType))">
                   {{ getTypeLabel(option.dataType) }}
                 </span>
               </div>
-              <ChevronRight v-if="option.children && option.children.length > 0" class="w-4 h-4 opacity-50 shrink-0" />
+              <button v-if="option.children && option.children.length > 0" type="button" class="p-0.5 hover:bg-accent rounded shrink-0" title="展开子属性" @click.stop="handleOptionClick(option)">
+                <ChevronRight class="w-4 h-4 opacity-50" />
+              </button>
             </div>
           </div>
         </div>
