@@ -99,6 +99,11 @@ export function useLogicFlow(options: UseLogicFlowOptions) {
 
     lfInstance.value = lf
     flowStore.setLfInstance(lf)
+
+    if (appStore.isSelectionMode) {
+      lf.openSelectionSelect()
+    }
+
     onLfReady?.(lf)
   }
 
