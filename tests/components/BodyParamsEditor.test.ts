@@ -246,23 +246,6 @@ describe('BodyParamsEditor', () => {
   })
 
   describe('验证功能', () => {
-    it('空Key应该验证失败', () => {
-      const params: BodyParamMapping[] = [{ id: 'param-1', key: '', valueType: 'node', sourceNodeId: 'node-1' }]
-
-      const wrapper = mount(BodyParamsEditor, {
-        props: {
-          ...defaultProps,
-          modelValue: params
-        }
-      })
-
-      const vm = wrapper.vm as any
-      const result = vm.validate()
-
-      expect(result.valid).toBe(false)
-      expect(result.errors.some((e: string) => e.includes('参数名不能为空'))).toBe(true)
-    })
-
     it('未选择Value来源应该验证失败', () => {
       const params: BodyParamMapping[] = [{ id: 'param-1', key: 'username', valueType: 'node', sourceNodeId: '' }]
 
@@ -299,8 +282,8 @@ describe('BodyParamsEditor', () => {
 
     it('多个错误应该全部返回', () => {
       const params: BodyParamMapping[] = [
-        { id: 'param-1', key: '', valueType: 'node', sourceNodeId: '' },
-        { id: 'param-2', key: 'test', valueType: 'node', sourceNodeId: '' }
+        { id: 'param-1', key: 'test1', valueType: 'node', sourceNodeId: '' },
+        { id: 'param-2', key: 'test2', valueType: 'node', sourceNodeId: '' }
       ]
 
       const wrapper = mount(BodyParamsEditor, {
@@ -314,7 +297,7 @@ describe('BodyParamsEditor', () => {
       const result = vm.validate()
 
       expect(result.valid).toBe(false)
-      expect(result.errors.length).toBeGreaterThanOrEqual(2)
+      expect(result.errors.length).toBe(2)
     })
 
     it('空参数列表应该验证通过', () => {

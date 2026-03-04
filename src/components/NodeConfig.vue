@@ -87,49 +87,6 @@
     return false
   })
 
-  const hasEmptyHttpParamKeys = computed(() => {
-    if (isHttpRequestNode.value) {
-      const headers = nodeProperties.value.headerParams || []
-      const bodyParams = nodeProperties.value.bodyParams || []
-      const authParams = nodeProperties.value.authParams || []
-
-      const hasEmptyHeaderKey = headers.some((h: any) => !h.key || h.key.trim() === '')
-      const hasEmptyBodyKey = bodyParams.some((b: any) => !b.key || b.key.trim() === '')
-      const hasEmptyAuthKey = authParams.some((a: any) => !a.key || a.key.trim() === '')
-
-      return hasEmptyHeaderKey || hasEmptyBodyKey || hasEmptyAuthKey
-    }
-    return false
-  })
-
-  const hasEmptyBodyParamsKey = computed(() => {
-    if (isHttpRequestNode.value) {
-      const bodyParams = nodeProperties.value.bodyParams || []
-      return bodyParams.some((b: any) => !b.key || b.key.trim() === '')
-    }
-    return false
-  })
-
-  const hasEmptyInputVariableKeys = computed(() => {
-    if (isStartNode.value) {
-      const inputVars = nodeProperties.value.inputVariables || []
-      return inputVars.some((v: any) => !v.name || v.name.trim() === '')
-    }
-    return false
-  })
-
-  const hasEmptyOutputVariableKeys = computed(() => {
-    if (isEndNode.value) {
-      const outputVars = nodeProperties.value.outputVariables || []
-      return outputVars.some((v: any) => !v.name || v.name.trim() === '')
-    }
-    return false
-  })
-
-  const hasEmptyKeys = computed(() => {
-    return hasEmptyHttpParamKeys.value || hasEmptyInputVariableKeys.value || hasEmptyOutputVariableKeys.value
-  })
-
   const hasDuplicateHttpParams = computed(() => {
     if (isHttpRequestNode.value) {
       return hasDuplicateHeaders.value || hasDuplicateHeaderParams.value || hasDuplicateBodyParams.value
@@ -290,11 +247,7 @@
           <!-- 输入变量编辑器 -->
           <div v-if="isStartNode" class="bg-white p-4 rounded-lg shadow-sm border border-gray-100 transition-all duration-200 hover:shadow-md">
             <InputVariablesEditor v-model="inputVariables" />
-            <div v-if="hasEmptyInputVariableKeys" class="mt-2 p-2 bg-red-50 border border-red-200 rounded-lg flex items-center gap-2">
-              <AlertTriangle class="h-4 w-4 text-red-600 flex-shrink-0" />
-              <span class="text-sm text-red-800">变量名不能为空，请补充后再保存</span>
-            </div>
-            <div v-else-if="hasDuplicateVariables" class="mt-2 p-2 bg-red-50 border border-red-200 rounded-lg flex items-center gap-2">
+            <div v-if="hasDuplicateVariables" class="mt-2 p-2 bg-red-50 border border-red-200 rounded-lg flex items-center gap-2">
               <AlertTriangle class="h-4 w-4 text-red-600 flex-shrink-0" />
               <span class="text-sm text-red-800">存在重复的变量名，请修正后再保存</span>
             </div>
@@ -303,11 +256,7 @@
           <!-- 输出变量编辑器（结束节点） -->
           <div v-if="isEndNode" class="bg-white p-4 rounded-lg shadow-sm border border-gray-100 transition-all duration-200 hover:shadow-md">
             <OutputVariablesEditor v-model="outputVariables" :lf="lf" :node-id="node?.id" />
-            <div v-if="hasEmptyOutputVariableKeys" class="mt-2 p-2 bg-red-50 border border-red-200 rounded-lg flex items-center gap-2">
-              <AlertTriangle class="h-4 w-4 text-red-600 flex-shrink-0" />
-              <span class="text-sm text-red-800">变量名不能为空，请补充后再保存</span>
-            </div>
-            <div v-else-if="hasDuplicateVariables" class="mt-2 p-2 bg-red-50 border border-red-200 rounded-lg flex items-center gap-2">
+            <div v-if="hasDuplicateVariables" class="mt-2 p-2 bg-red-50 border border-red-200 rounded-lg flex items-center gap-2">
               <AlertTriangle class="h-4 w-4 text-red-600 flex-shrink-0" />
               <span class="text-sm text-red-800">存在重复的变量名，请修正后再保存</span>
             </div>
@@ -375,11 +324,7 @@
             <!-- HTTP请求头编辑器 -->
             <div v-if="isHttpRequestNode" class="mt-4 pt-4 border-t border-gray-100">
               <HeadersEditor v-model="nodeProperties.headerParams" :lf="lf" :node-id="node?.id" />
-              <div v-if="hasEmptyHttpParamKeys" class="mt-2 p-2 bg-red-50 border border-red-200 rounded-lg flex items-center gap-2">
-                <AlertTriangle class="h-4 w-4 text-red-600 flex-shrink-0" />
-                <span class="text-sm text-red-800">请求头键名不能为空，请补充后再保存</span>
-              </div>
-              <div v-else-if="hasDuplicateHeaderParams" class="mt-2 p-2 bg-red-50 border border-red-200 rounded-lg flex items-center gap-2">
+              <div v-if="hasDuplicateHeaderParams" class="mt-2 p-2 bg-red-50 border border-red-200 rounded-lg flex items-center gap-2">
                 <AlertTriangle class="h-4 w-4 text-red-600 flex-shrink-0" />
                 <span class="text-sm text-red-800">存在重复的请求头键名，请修正后再保存</span>
               </div>
@@ -392,11 +337,7 @@
                 :lf="lf" 
                 :node-id="node?.id" 
               />
-              <div v-if="hasEmptyBodyParamsKey" class="mt-2 p-2 bg-red-50 border border-red-200 rounded-lg flex items-center gap-2">
-                <AlertTriangle class="h-4 w-4 text-red-600 flex-shrink-0" />
-                <span class="text-sm text-red-800">参数键名不能为空，请补充后再保存</span>
-              </div>
-              <div v-else-if="hasDuplicateBodyParams" class="mt-2 p-2 bg-red-50 border border-red-200 rounded-lg flex items-center gap-2">
+              <div v-if="hasDuplicateBodyParams" class="mt-2 p-2 bg-red-50 border border-red-200 rounded-lg flex items-center gap-2">
                 <AlertTriangle class="h-4 w-4 text-red-600 flex-shrink-0" />
                 <span class="text-sm text-red-800">存在重复的参数键名，请修正后再保存</span>
               </div>
@@ -407,7 +348,7 @@
 
       <!-- 底部操作区域 -->
       <div class="flex gap-2 p-4 border-t border-gray-200 bg-white flex-shrink-0 shadow-sm">
-        <Button variant="default" size="sm" @click="handleSaveConfig" :disabled="isLoading || Object.keys(validationErrors).length > 0 || hasDuplicateVariables || hasDuplicateHttpParams || hasEmptyKeys" :loading="isLoading" class="text-sm flex-1 transition-all duration-200 hover:shadow-md">
+        <Button variant="default" size="sm" @click="handleSaveConfig" :disabled="isLoading || Object.keys(validationErrors).length > 0 || hasDuplicateVariables || hasDuplicateHttpParams" :loading="isLoading" class="text-sm flex-1 transition-all duration-200 hover:shadow-md">
           {{ isLoading ? '保存中...' : '保存' }}
         </Button>
         <Button variant="outline" size="sm" @click="cancelConfig" :disabled="isLoading" class="text-sm flex-1 transition-all duration-200 hover:shadow-md"> 取消 </Button>

@@ -66,28 +66,28 @@ describe('validationUtils', () => {
     })
 
     describe('边界情况', () => {
-      it('应返回无效当键名为空', () => {
+      it('应返回有效当键名为空', () => {
         const result = validateKeyValue('')
-        expect(result.valid).toBe(false)
-        expect(result.error).toBe('键名不能为空')
+        expect(result.valid).toBe(true)
+        expect(result.error).toBeUndefined()
       })
 
-      it('应返回无效当键名只有空格', () => {
+      it('应返回有效当键名只有空格', () => {
         const result = validateKeyValue('   ')
-        expect(result.valid).toBe(false)
-        expect(result.error).toBe('键名不能为空')
+        expect(result.valid).toBe(true)
+        expect(result.error).toBeUndefined()
       })
 
-      it('应返回无效当键名为 null', () => {
+      it('应返回有效当键名为 null', () => {
         const result = validateKeyValue(null as any)
-        expect(result.valid).toBe(false)
-        expect(result.error).toBe('键名不能为空')
+        expect(result.valid).toBe(true)
+        expect(result.error).toBeUndefined()
       })
 
-      it('应返回无效当键名为 undefined', () => {
+      it('应返回有效当键名为 undefined', () => {
         const result = validateKeyValue(undefined as any)
-        expect(result.valid).toBe(false)
-        expect(result.error).toBe('键名不能为空')
+        expect(result.valid).toBe(true)
+        expect(result.error).toBeUndefined()
       })
 
       it('应返回无效当键名以数字开头', () => {
@@ -141,12 +141,12 @@ describe('validationUtils', () => {
     })
 
     describe('边界情况', () => {
-      it('应返回 true 当属性名为空', () => {
-        expect(isInvalidPropertyName('')).toBe(true)
+      it('应返回 false 当属性名为空', () => {
+        expect(isInvalidPropertyName('')).toBe(false)
       })
 
-      it('应返回 true 当属性名只有空格', () => {
-        expect(isInvalidPropertyName('  ')).toBe(true)
+      it('应返回 false 当属性名只有空格', () => {
+        expect(isInvalidPropertyName('  ')).toBe(false)
       })
 
       it('应返回 true 当属性名以数字开头', () => {
@@ -159,12 +159,12 @@ describe('validationUtils', () => {
         expect(isInvalidPropertyName('my.prop')).toBe(true)
       })
 
-      it('应返回 true 当属性名为 null', () => {
-        expect(isInvalidPropertyName(null as any)).toBe(true)
+      it('应返回 false 当属性名为 null', () => {
+        expect(isInvalidPropertyName(null as any)).toBe(false)
       })
 
-      it('应返回 true 当属性名为 undefined', () => {
-        expect(isInvalidPropertyName(undefined as any)).toBe(true)
+      it('应返回 false 当属性名为 undefined', () => {
+        expect(isInvalidPropertyName(undefined as any)).toBe(false)
       })
     })
   })
@@ -179,12 +179,12 @@ describe('validationUtils', () => {
     })
 
     describe('边界情况', () => {
-      it('应返回错误信息当属性名为空', () => {
-        expect(getPropertyNameError('')).toBe('键名不能为空')
+      it('应返回 undefined 当属性名为空', () => {
+        expect(getPropertyNameError('')).toBeUndefined()
       })
 
-      it('应返回错误信息当属性名只有空格', () => {
-        expect(getPropertyNameError('   ')).toBe('键名不能为空')
+      it('应返回 undefined 当属性名只有空格', () => {
+        expect(getPropertyNameError('   ')).toBeUndefined()
       })
 
       it('应返回错误信息当属性名以数字开头', () => {
@@ -197,24 +197,21 @@ describe('validationUtils', () => {
         expect(getPropertyNameError('my.key')).toBe('只能包含字母、数字或下划线')
       })
 
-      it('应返回错误信息当属性名为 null', () => {
-        expect(getPropertyNameError(null as any)).toBe('键名不能为空')
+      it('应返回 undefined 当属性名为 null', () => {
+        expect(getPropertyNameError(null as any)).toBeUndefined()
       })
 
-      it('应返回错误信息当属性名为 undefined', () => {
-        expect(getPropertyNameError(undefined as any)).toBe('键名不能为空')
+      it('应返回 undefined 当属性名为 undefined', () => {
+        expect(getPropertyNameError(undefined as any)).toBeUndefined()
       })
     })
 
     describe('错误处理', () => {
       it('应返回正确的错误类型', () => {
-        const error1 = getPropertyNameError('')
-        const error2 = getPropertyNameError('123')
-        const error3 = getPropertyNameError('my-key')
-
-        expect(typeof error1).toBe('string')
-        expect(typeof error2).toBe('string')
-        expect(typeof error3).toBe('string')
+        expect(getPropertyNameError('123')).toBeDefined()
+        expect(getPropertyNameError('my-key')).toBeDefined()
+        expect(typeof getPropertyNameError('123')).toBe('string')
+        expect(typeof getPropertyNameError('my-key')).toBe('string')
       })
 
       it('应区分不同类型的错误', () => {

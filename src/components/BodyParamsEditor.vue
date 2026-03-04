@@ -49,9 +49,6 @@
   const validate = () => {
     const errors: string[] = []
     params.value.forEach((param, index) => {
-      if (!param.key.trim()) {
-        errors.push(`第${index + 1}行: 参数名不能为空`)
-      }
       if (param.valueType === 'fixed') {
         if (!param.fixedValue?.trim()) {
           errors.push(`第${index + 1}行: 请输入固定值`)
