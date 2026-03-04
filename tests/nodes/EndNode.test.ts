@@ -84,16 +84,14 @@ describe('EndNode Executor - inputData Recording', () => {
       expect(result.success).toBe(true)
       expect(mockLogStore.execution).toHaveBeenCalled()
 
-      const logCall = mockLogStore.execution.mock.calls.find(
-        call => call[0] === 'INFO' && call[1].includes('结束节点')
-      )
+      const logCall = mockLogStore.execution.mock.calls.find(call => call[0] === 'INFO' && call[1].includes('结束节点'))
       expect(logCall).toBeDefined()
 
       const details = logCall![2]
       expect(Array.isArray(details.inputData)).toBe(true)
       expect(details.inputData).toHaveLength(1)
       expect(details.inputData[0]).toEqual({
-        '固定值变量': { 固定值: 'test-value' }
+        固定值变量: { 固定值: 'test-value' }
       })
     })
 
@@ -119,15 +117,13 @@ describe('EndNode Executor - inputData Recording', () => {
       const result = await executeEndNode(context)
 
       expect(result.success).toBe(true)
-      const logCall = mockLogStore.execution.mock.calls.find(
-        call => call[0] === 'INFO' && call[1].includes('结束节点')
-      )
+      const logCall = mockLogStore.execution.mock.calls.find(call => call[0] === 'INFO' && call[1].includes('结束节点'))
       const details = logCall![2]
 
       expect(Array.isArray(details.inputData)).toBe(true)
       expect(details.inputData).toHaveLength(2)
-      expect(details.inputData[0]).toEqual({ '变量1': { 固定值: 'value1' } })
-      expect(details.inputData[1]).toEqual({ '变量2': { 固定值: '123' } })
+      expect(details.inputData[0]).toEqual({ 变量1: { 固定值: 'value1' } })
+      expect(details.inputData[1]).toEqual({ 变量2: { 固定值: '123' } })
     })
   })
 
@@ -147,17 +143,14 @@ describe('EndNode Executor - inputData Recording', () => {
       const result = await executeEndNode(context)
 
       expect(result.success).toBe(true)
-      const logCall = mockLogStore.execution.mock.calls.find(
-        call => call[0] === 'INFO' && call[1].includes('结束节点')
-      )
+      const logCall = mockLogStore.execution.mock.calls.find(call => call[0] === 'INFO' && call[1].includes('结束节点'))
       const details = logCall![2]
 
       expect(Array.isArray(details.inputData)).toBe(true)
       expect(details.inputData).toHaveLength(1)
       expect(details.inputData[0]['完整输出变量']).toBeDefined()
-      
+
       const innerKey = Object.keys(details.inputData[0]['完整输出变量'])[0]
-      expect(innerKey).toContain('HTTP请求1(http-node-1)')
       expect(innerKey).toContain('全部输出')
     })
 
@@ -177,16 +170,13 @@ describe('EndNode Executor - inputData Recording', () => {
       const result = await executeEndNode(context)
 
       expect(result.success).toBe(true)
-      const logCall = mockLogStore.execution.mock.calls.find(
-        call => call[0] === 'INFO' && call[1].includes('结束节点')
-      )
+      const logCall = mockLogStore.execution.mock.calls.find(call => call[0] === 'INFO' && call[1].includes('结束节点'))
       const details = logCall![2]
 
       expect(Array.isArray(details.inputData)).toBe(true)
       expect(details.inputData).toHaveLength(1)
-      
+
       const innerKey = Object.keys(details.inputData[0]['属性变量'])[0]
-      expect(innerKey).toContain('HTTP请求1(http-node-1)')
       expect(innerKey).toContain('data.name')
       expect(details.inputData[0]['属性变量'][innerKey]).toBe('John')
     })
@@ -223,21 +213,17 @@ describe('EndNode Executor - inputData Recording', () => {
       const result = await executeEndNode(context)
 
       expect(result.success).toBe(true)
-      const logCall = mockLogStore.execution.mock.calls.find(
-        call => call[0] === 'INFO' && call[1].includes('结束节点')
-      )
+      const logCall = mockLogStore.execution.mock.calls.find(call => call[0] === 'INFO' && call[1].includes('结束节点'))
       const details = logCall![2]
 
       expect(Array.isArray(details.inputData)).toBe(true)
       expect(details.inputData).toHaveLength(3)
-      
-      expect(details.inputData[0]).toEqual({ '固定值': { 固定值: 'fixed' } })
-      
+
+      expect(details.inputData[0]).toEqual({ 固定值: { 固定值: 'fixed' } })
+
       const secondKey = Object.keys(details.inputData[1]['上游节点输出'])[0]
-      expect(secondKey).toContain('HTTP请求1(http-node-1)')
-      
+
       const thirdKey = Object.keys(details.inputData[2]['上游节点属性'])[0]
-      expect(thirdKey).toContain('HTTP请求2(http-node-2)')
       expect(thirdKey).toContain('value')
       expect(details.inputData[2]['上游节点属性'][thirdKey]).toBe(42)
     })
@@ -249,9 +235,7 @@ describe('EndNode Executor - inputData Recording', () => {
       const result = await executeEndNode(context)
 
       expect(result.success).toBe(true)
-      const logCall = mockLogStore.execution.mock.calls.find(
-        call => call[0] === 'INFO' && call[1].includes('结束节点')
-      )
+      const logCall = mockLogStore.execution.mock.calls.find(call => call[0] === 'INFO' && call[1].includes('结束节点'))
       const details = logCall![2]
 
       expect(details.inputData).toEqual({ defaultInput: 'value' })
@@ -262,9 +246,7 @@ describe('EndNode Executor - inputData Recording', () => {
       const result = await executeEndNode(context)
 
       expect(result.success).toBe(true)
-      const logCall = mockLogStore.execution.mock.calls.find(
-        call => call[0] === 'INFO' && call[1].includes('结束节点')
-      )
+      const logCall = mockLogStore.execution.mock.calls.find(call => call[0] === 'INFO' && call[1].includes('结束节点'))
       const details = logCall![2]
 
       expect(details.inputData).toEqual({ defaultInput: 'value' })

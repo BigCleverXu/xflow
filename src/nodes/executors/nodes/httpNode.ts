@@ -2,6 +2,7 @@ import type { NodeExecutionContext, NodeExecutionResult, NodeExecutor } from '@/
 import { getLogStore, getExecutionStore, getFlowStore, getNodeText, createResult, getNestedValue } from '@/nodes/executors/utils'
 import { ReplayProtection } from '@/nodes/auth'
 import type { AuthParamMapping } from '@/types/model/node'
+import { filterNodeIdFromInputData } from '@/utils/logFilterUtils'
 
 export const executeHttpNode: NodeExecutor = async context => {
   const logs: NodeExecutionResult['logs'] = []
@@ -356,7 +357,7 @@ export const executeHttpNode: NodeExecutor = async context => {
     clearTimeout(timeoutId)
 
     const nodeText = getNodeText(context)
-    const actualInputData = allInputData.length > 0 ? allInputData : context.inputData
+    const actualInputData = filterNodeIdFromInputData(allInputData.length > 0 ? allInputData : context.inputData)
     const inputType = typeof actualInputData
     const outputType = typeof result
     const executionStatus: 'completed' | 'error' = response.ok ? 'completed' : 'error'
@@ -400,7 +401,7 @@ export const executeHttpNode: NodeExecutor = async context => {
   } catch (error) {
     const duration = new Date().getTime() - startTime.getTime()
     const nodeText = getNodeText(context)
-    const actualInputData = allInputData.length > 0 ? allInputData : context.inputData
+    const actualInputData = filterNodeIdFromInputData(allInputData.length > 0 ? allInputData : context.inputData)
     const inputType = typeof actualInputData
     const errorMessage = String(error instanceof Error ? error.message : error)
 

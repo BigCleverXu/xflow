@@ -3,6 +3,7 @@ import { SwitchRuleItem, isSwitchRule, isSwitchConditionGroup } from '@/types/mo
 import { getLogStore, getExecutionStore, getFlowStore, getNodeText, createResult } from '@/nodes/executors/utils'
 import { formatSwitchRulesToChinese } from '@/nodes/executors/ruleFormatters'
 import { evaluateSwitchRule, evaluateConditionGroup, getSwitchRuleInputData } from '@/nodes/executors/utils/evaluation'
+import { filterNodeIdFromInputData } from '@/utils/logFilterUtils'
 
 export const executeSwitchNode: NodeExecutor = async context => {
   const logs: NodeExecutionResult['logs'] = []
@@ -89,7 +90,8 @@ export const executeSwitchNode: NodeExecutor = async context => {
     payload: context.inputData
   }
 
-  const ruleInputData = switchRules && Array.isArray(switchRules) && switchRules.length > 0 ? getSwitchRuleInputData(switchRules as SwitchRuleItem[], executionStore) : context.inputData
+  const rawRuleInputData = switchRules && Array.isArray(switchRules) && switchRules.length > 0 ? getSwitchRuleInputData(switchRules as SwitchRuleItem[], executionStore) : context.inputData
+  const ruleInputData = filterNodeIdFromInputData(rawRuleInputData)
 
   const flowStore = getFlowStore()
   const getNodeLabel = (nodeId: string): string => {

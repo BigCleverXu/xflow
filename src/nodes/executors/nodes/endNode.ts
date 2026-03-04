@@ -1,6 +1,7 @@
 import type { NodeExecutionContext, NodeExecutionResult, NodeExecutor } from '@/types/executor'
 import { DataType } from '@/types/model/node'
 import { getLogStore, getExecutionStore, getFlowStore, getNodeText, createResult, getNestedValue, convertValueToType } from '@/nodes/executors/utils'
+import { filterNodeIdFromInputData } from '@/utils/logFilterUtils'
 
 export const executeEndNode: NodeExecutor = async context => {
   const logs: NodeExecutionResult['logs'] = []
@@ -142,7 +143,8 @@ export const executeEndNode: NodeExecutor = async context => {
   const duration = new Date().getTime() - startTime.getTime()
   const nodeText = getNodeText(context)
   const variablesInputData = getOutputVariablesInputData()
-  const actualInputData = variablesInputData.length > 0 ? variablesInputData : context.inputData
+  const rawActualInputData = variablesInputData.length > 0 ? variablesInputData : context.inputData
+  const actualInputData = filterNodeIdFromInputData(rawActualInputData)
   const inputType = typeof actualInputData
   const outputType = typeof outputData
 

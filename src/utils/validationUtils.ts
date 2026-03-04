@@ -2,7 +2,7 @@ const PROPERTY_NAME_REGEX = /^[a-zA-Z_][a-zA-Z0-9_]*$/
 
 function validatePropertyName(name: string): { valid: boolean; error?: string } {
   if (!name || name.trim() === '') {
-    return { valid: true }
+    return { valid: false, error: '键名不能为空' }
   }
 
   if (/^[0-9]/.test(name)) {
@@ -29,4 +29,15 @@ export function isInvalidPropertyName(name: string): boolean {
 export function getPropertyNameError(name: string): string | undefined {
   const result = validatePropertyName(name)
   return result.error
+}
+
+export function isEmptyKeyValue(key: string): boolean {
+  return !key || key.trim() === ''
+}
+
+export function validateKeyValue(key: string): { valid: boolean; error?: string } {
+  if (isEmptyKeyValue(key)) {
+    return { valid: false, error: '键名不能为空' }
+  }
+  return validatePropertyName(key)
 }

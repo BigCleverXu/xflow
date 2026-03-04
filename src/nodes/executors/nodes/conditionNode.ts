@@ -3,6 +3,7 @@ import { LogicRelation, ConditionRule } from '@/types/model/node'
 import { getLogStore, getExecutionStore, getFlowStore, getNodeText, createResult } from '@/nodes/executors/utils'
 import { formatConditionRulesToChinese } from '@/nodes/executors/ruleFormatters'
 import { evaluateConditionRule, getConditionRuleInputData } from '@/nodes/executors/utils/evaluation'
+import { filterNodeIdFromInputData } from '@/utils/logFilterUtils'
 
 export const executeConditionNode: NodeExecutor = async context => {
   const logs: NodeExecutionResult['logs'] = []
@@ -103,6 +104,7 @@ export const executeConditionNode: NodeExecutor = async context => {
     const duration = new Date().getTime() - startTime.getTime()
     const nodeText = getNodeText(context)
     const inputType = typeof context.inputData
+    const filteredInputData = filterNodeIdFromInputData(context.inputData)
 
     const message = `条件判断节点 ${nodeText}: 执行错误 (${duration}ms) | 条件: "${conditionDescription || condition}" | 错误: ${errorMessage} | 入参类型: ${inputType}`
     const details = {
@@ -111,8 +113,8 @@ export const executeConditionNode: NodeExecutor = async context => {
       executionStatus,
       startTime: startTime.toISOString(),
       duration,
-      inputData: context.inputData,
-      outputData: context.inputData,
+      inputData: filteredInputData,
+      outputData: filteredInputData,
       inputType,
       outputType: typeof context.inputData,
       config: {
@@ -149,7 +151,8 @@ export const executeConditionNode: NodeExecutor = async context => {
 
   const chineseRuleDescriptions = conditionRules && Array.isArray(conditionRules) && conditionRules.length > 0 ? formatConditionRulesToChinese(conditionRules as ConditionRule[], getNodeLabel) : []
 
-  const ruleInputData = conditionRules && Array.isArray(conditionRules) && conditionRules.length > 0 ? getConditionRuleInputData(conditionRules as ConditionRule[], executionStore) : context.inputData
+  const rawRuleInputData = conditionRules && Array.isArray(conditionRules) && conditionRules.length > 0 ? getConditionRuleInputData(conditionRules as ConditionRule[], executionStore) : context.inputData
+  const ruleInputData = filterNodeIdFromInputData(rawRuleInputData)
 
   const outputPort = result ? 'true' : 'false'
   const portMessage = result ? '输出到 true 端口' : '输出到 false 端口'

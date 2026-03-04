@@ -1,5 +1,6 @@
 import type { NodeExecutionContext, NodeExecutionResult, NodeExecutor } from '@/types/executor'
 import { getLogStore, getNodeText, createResult } from '@/nodes/executors/utils'
+import { filterNodeIdFromInputData } from '@/utils/logFilterUtils'
 
 export const executeDelayNode: NodeExecutor = async context => {
   const logs: NodeExecutionResult['logs'] = []
@@ -31,6 +32,7 @@ export const executeDelayNode: NodeExecutor = async context => {
   const nodeText = getNodeText(context)
   const inputType = typeof context.inputData
   const outputType = typeof context.inputData
+  const filteredInputData = filterNodeIdFromInputData(context.inputData)
 
   const message = `延迟节点 ${nodeText}: 执行成功 (${duration}ms) | 延迟时间: ${timeout}${unitLabel} (${delayMs}ms)`
   const details = {
@@ -39,8 +41,8 @@ export const executeDelayNode: NodeExecutor = async context => {
     executionStatus: 'completed' as const,
     startTime: startTime.toISOString(),
     duration,
-    inputData: context.inputData,
-    outputData: context.inputData,
+    inputData: filteredInputData,
+    outputData: filteredInputData,
     inputType,
     outputType,
     config: {
