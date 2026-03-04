@@ -293,7 +293,7 @@
       </TableHeader>
       <TableBody>
         <TableRow v-for="header in headers" :key="header.id">
-          <TableCell>
+          <TableCell class="align-top">
             <div class="space-y-1">
               <Select :model-value="header.isPreset ? header.key : '__custom__'" @update:model-value="v => (v === '__custom__' ? ((header.key = ''), (header.isPreset = false)) : selectPresetKey(header.id, v as string))">
                 <SelectTrigger class="h-8 text-sm">

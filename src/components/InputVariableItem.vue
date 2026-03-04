@@ -131,7 +131,7 @@
 
 <template>
   <Collapsible v-model:open="isOpen" class="variable-item">
-    <div :style="indentStyle" class="flex items-center gap-1.5 py-1.5 border-b border-gray-100 hover:bg-gray-50/50 transition-colors group">
+    <div :style="indentStyle" class="flex items-start gap-1.5 py-1.5 border-b border-gray-100 hover:bg-gray-50/50 transition-colors group">
       <div v-if="depth > 0" class="flex items-center">
         <div class="w-4 h-4 flex items-center justify-center text-gray-300">
           <span class="text-xs">└</span>

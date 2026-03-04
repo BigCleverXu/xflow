@@ -147,7 +147,7 @@
       </TableHeader>
       <TableBody>
         <TableRow v-for="param in params" :key="param.id">
-          <TableCell>
+          <TableCell class="align-top">
             <Select :model-value="param.location || 'header'" @update:model-value="v => updateLocation(param.id, v as 'header' | 'query')">
               <SelectTrigger class="h-8 text-sm">
                 <SelectValue placeholder="选择位置" />
@@ -158,7 +158,7 @@
               </SelectContent>
             </Select>
           </TableCell>
-          <TableCell>
+          <TableCell class="align-top">
             <div class="space-y-1">
               <Input
                 :model-value="param.key"
@@ -170,10 +170,10 @@
               <p v-if="getParamError(param)" class="text-xs font-medium text-red-500">{{ getParamError(param) }}</p>
             </div>
           </TableCell>
-          <TableCell>
+          <TableCell class="align-top">
             <ValueSourceSelector :model-value="getValueSource(param)" :lf="lf" :node-id="nodeId" :enable-template="true" placeholder="输入值或选择变量..." @update:model-value="(valueSource: ValueSource) => updateValueSource(param.id, valueSource)" />
           </TableCell>
-          <TableCell>
+          <TableCell class="align-top">
             <div class="flex items-center justify-center">
               <Button variant="ghost" size="icon-sm" class="h-6 w-6 text-muted-foreground hover:text-destructive" @click="deleteParam(param.id)">
                 <Trash2 class="w-3 h-3" />

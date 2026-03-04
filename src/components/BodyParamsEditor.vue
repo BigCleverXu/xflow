@@ -140,16 +140,16 @@
       </TableHeader>
       <TableBody>
         <TableRow v-for="param in params" :key="param.id">
-          <TableCell>
+          <TableCell class="align-top">
             <div class="space-y-1">
               <Input :model-value="param.key" placeholder="输入参数名称" class="h-8 text-sm" :class="{ 'ring-1 ring-red-300 border-red-300': getParamError(param) }" @input="(e: Event) => updateKey(param.id, (e.target as HTMLInputElement).value)" />
               <p v-if="getParamError(param)" class="text-xs font-medium text-red-500">{{ getParamError(param) }}</p>
             </div>
           </TableCell>
-          <TableCell>
+          <TableCell class="align-top">
             <ValueSourceSelector :model-value="getValueSource(param)" :lf="lf" :node-id="nodeId" placeholder="选择值来源..." @update:model-value="(valueSource: ValueSource) => updateValueSource(param.id, valueSource)" />
           </TableCell>
-          <TableCell>
+          <TableCell class="align-top">
             <div class="flex items-center justify-center">
               <Button variant="ghost" size="icon-sm" class="h-6 w-6 text-muted-foreground hover:text-destructive" @click="deleteParam(param.id)">
                 <Trash2 class="w-3 h-3" />

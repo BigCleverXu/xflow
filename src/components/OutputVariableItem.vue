@@ -41,14 +41,14 @@
   const hasChildren = computed(() => props.variable.children && props.variable.children.length > 0)
   const isDuplicate = computed(() => props.duplicateVariableIds.has(props.variable.id))
   const isInvalidName = computed(() => isInvalidPropertyName(props.variable.name || ''))
-  
+
   const getNameError = computed(() => {
     if (isDuplicate.value) return '变量名已存在'
-    
+
     if (!props.variable.name || props.variable.name.trim() === '') {
       return '变量key名称为必填属性，请补充完整'
     }
-    
+
     return getPropertyNameError(props.variable.name) || ''
   })
 
@@ -59,7 +59,7 @@
   const isOpen = ref(false)
   const isExpanded = ref(true)
 
-  watch(hasChildren, (newVal) => {
+  watch(hasChildren, newVal => {
     if (newVal && (props.variable.sourceNodeId || props.variable.sourceFieldPath)) {
       clearValueSource()
     }
@@ -216,7 +216,7 @@
 
 <template>
   <Collapsible v-if="isObjectType" v-model:open="isExpanded" class="variable-item">
-    <div :style="indentStyle" class="flex items-center gap-1.5 py-1.5 border-b border-gray-100 hover:bg-gray-50/50 transition-colors group">
+    <div :style="indentStyle" class="flex items-start gap-1.5 py-1.5 border-b border-gray-100 hover:bg-gray-50/50 transition-colors group">
       <div v-if="depth > 0" class="flex items-center">
         <div class="w-4 h-4 flex items-center justify-center text-gray-300">
           <span class="text-xs">└</span>
@@ -265,11 +265,7 @@
           <TooltipProvider v-if="shouldDisableValueSource">
             <Tooltip>
               <TooltipTrigger as-child>
-                <button
-                  type="button"
-                  disabled
-                  class="flex h-7 items-center gap-1 whitespace-nowrap rounded-md border px-2 text-xs shrink-0 cursor-not-allowed opacity-50 border-input bg-transparent text-muted-foreground"
-                >
+                <button type="button" disabled class="flex h-7 items-center gap-1 whitespace-nowrap rounded-md border px-2 text-xs shrink-0 cursor-not-allowed opacity-50 border-input bg-transparent text-muted-foreground">
                   <span class="truncate max-w-20">已添加子节点</span>
                 </button>
               </TooltipTrigger>
@@ -278,13 +274,7 @@
               </TooltipContent>
             </Tooltip>
           </TooltipProvider>
-          <UpstreamNodeSelector
-            v-else
-            :open="isOpen"
-            :upstream-nodes="upstreamNodes"
-            @update:open="isOpen = $event"
-            @select="handleSelect"
-          >
+          <UpstreamNodeSelector v-else :open="isOpen" :upstream-nodes="upstreamNodes" @update:open="isOpen = $event" @select="handleSelect">
             <button
               type="button"
               :class="
@@ -324,7 +314,7 @@
   </Collapsible>
 
   <div v-else class="variable-item">
-    <div :style="indentStyle" class="flex items-center gap-1.5 py-1.5 border-b border-gray-100 hover:bg-gray-50/50 transition-colors group">
+    <div :style="indentStyle" class="flex items-start gap-1.5 py-1.5 border-b border-gray-100 hover:bg-gray-50/50 transition-colors group">
       <div v-if="depth > 0" class="flex items-center">
         <div class="w-4 h-4 flex items-center justify-center text-gray-300">
           <span class="text-xs">└</span>
@@ -366,13 +356,7 @@
 
         <Input v-if="variable.isFixedValue" :model-value="variable.fixedValue || ''" placeholder="输入固定值" class="h-7 text-xs w-32" @input="updateFixedValue" />
 
-        <UpstreamNodeSelector
-          v-else
-          :open="isOpen"
-          :upstream-nodes="upstreamNodes"
-          @update:open="isOpen = $event"
-          @select="handleSelect"
-        >
+        <UpstreamNodeSelector v-else :open="isOpen" :upstream-nodes="upstreamNodes" @update:open="isOpen = $event" @select="handleSelect">
           <button
             type="button"
             :class="
