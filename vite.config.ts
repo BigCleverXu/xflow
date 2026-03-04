@@ -16,7 +16,7 @@ const rollupOptions: Rollup.RollupOptions = {
       if (id.includes('reka-ui') || id.includes('lucide-vue-next')) {
         return 'vendor-ui'
       }
-      if (id.includes('@vueuse/core') || id.includes('vuedraggable')) {
+      if (id.includes('@vueuse/core')) {
         return 'vendor-utils'
       }
       if (id.includes('node_modules/vue/') || id.includes('node_modules/@vue/') || id.includes('node_modules/pinia/') || id.includes('node_modules/vue-router/')) {

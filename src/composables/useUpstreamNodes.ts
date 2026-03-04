@@ -42,7 +42,7 @@ export function buildNestedOptions(properties: OutputProperty[], parentPath: str
   return options
 }
 
-export const LOGIC_NODE_TYPES = ['condition-node', 'switch-node']
+export const LOGIC_NODE_TYPES = ['condition-node', 'switch-node', 'delay-node']
 
 function buildPropertyOptions(node: UpstreamNode): CascaderOption[] {
   const options: CascaderOption[] = []

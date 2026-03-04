@@ -5,7 +5,6 @@
   import { FileOutput, Plus, GripVertical } from 'lucide-vue-next'
   import Button from './ui/button/Button.vue'
   import OutputPropertyItem from './OutputPropertyItem.vue'
-  import draggable from 'vuedraggable'
   import { generateId } from '@/utils/typeUtils'
 
   interface Props {
@@ -126,16 +125,14 @@
     </div>
 
     <div v-if="localModelValue.length > 0">
-      <draggable v-model="localModelValue" item-key="id" class="space-y-3" ghost-class="bg-gray-100" drag-handle-class="cursor-move">
-        <template #item="{ element, index }">
-          <div class="flex items-start gap-2">
-            <div class="mt-1 drag-handle-class">
-              <GripVertical class="w-4 h-4 text-gray-400" />
-            </div>
-            <OutputPropertyItem :key="element.id" :property="element" :depth="0" :duplicate-property-ids="duplicatePropertyIds" @update="updated => updateProperty(index, updated)" @delete="deleteProperty(index)" @add-child="addChildToProperty(index)" />
+      <div class="space-y-3">
+        <div v-for="(element, index) in localModelValue" :key="element.id" class="flex items-start gap-2">
+          <div class="mt-1">
+            <GripVertical class="w-4 h-4 text-gray-400" />
           </div>
-        </template>
-      </draggable>
+          <OutputPropertyItem :property="element" :depth="0" :duplicate-property-ids="duplicatePropertyIds" @update="updated => updateProperty(index, updated)" @delete="deleteProperty(index)" @add-child="addChildToProperty(index)" />
+        </div>
+      </div>
     </div>
 
     <div v-else class="flex flex-col items-center justify-center py-10 border rounded-lg border-dashed bg-gray-50/50">

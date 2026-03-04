@@ -94,9 +94,7 @@
 
   const getFilteredOperatorOptions = (sourceDataType?: DataType) => {
     if (sourceDataType === DataType.BOOLEAN) {
-      return operatorOptions.filter(option =>
-        [ConditionOperator.EQ, ConditionOperator.NE, ConditionOperator.IS_EMPTY, ConditionOperator.IS_NOT_EMPTY].includes(option.value)
-      )
+      return operatorOptions.filter(option => [ConditionOperator.EQ, ConditionOperator.NE, ConditionOperator.IS_EMPTY, ConditionOperator.IS_NOT_EMPTY].includes(option.value))
     }
     return operatorOptions
   }
@@ -153,9 +151,7 @@
     const newDataType = selection.dataType
     const filteredOptions = getFilteredOperatorOptions(newDataType)
     const currentOperator = rule.operator
-    const newOperator = filteredOptions.some(opt => opt.value === currentOperator)
-      ? currentOperator
-      : ConditionOperator.EQ
+    const newOperator = filteredOptions.some(opt => opt.value === currentOperator) ? currentOperator : ConditionOperator.EQ
 
     updateRule(ruleIndex, {
       ...rule,
@@ -302,9 +298,7 @@
     const newDataType = selection.dataType
     const filteredOptions = getFilteredOperatorOptions(newDataType)
     const currentOperator = rule.operator
-    const newOperator = filteredOptions.some(opt => opt.value === currentOperator)
-      ? currentOperator
-      : ConditionOperator.EQ
+    const newOperator = filteredOptions.some(opt => opt.value === currentOperator) ? currentOperator : ConditionOperator.EQ
 
     updateRuleInGroup(group, rule.id, {
       ...rule,
@@ -356,7 +350,6 @@
         <div v-if="isSwitchRule(item)" class="bg-white border rounded-lg p-3 shadow-sm transition-opacity">
           <div class="flex items-center justify-between mb-3">
             <div class="flex items-center gap-2">
-              <GripVertical class="w-4 h-4 text-muted-foreground cursor-grab" />
               <Input :model-value="item.label" class="w-24 h-6 text-xs" @update:model-value="value => updateRule(index, { ...item, label: String(value) })" />
             </div>
             <div class="flex items-center gap-1">
@@ -374,12 +367,7 @@
 
           <div class="space-y-3">
             <div class="grid grid-cols-[1fr,auto,1fr] gap-2 items-center">
-              <UpstreamNodeSelector
-                :open="sourcePopoverOpen[item.id] || false"
-                :upstream-nodes="upstreamNodes"
-                @update:open="(v: boolean) => (sourcePopoverOpen[item.id] = v)"
-                @select="(selection) => handleSourceSelect(index, item, selection)"
-              >
+              <UpstreamNodeSelector :open="sourcePopoverOpen[item.id] || false" :upstream-nodes="upstreamNodes" @update:open="(v: boolean) => (sourcePopoverOpen[item.id] = v)" @select="selection => handleSourceSelect(index, item, selection)">
                 <button
                   type="button"
                   :disabled="!hasUpstreamNodes"
@@ -467,12 +455,7 @@
                 </div>
 
                 <div class="grid grid-cols-[1fr,auto,1fr] gap-2 items-center">
-                  <UpstreamNodeSelector
-                    :open="sourcePopoverOpen[rule.id] || false"
-                    :upstream-nodes="upstreamNodes"
-                    @update:open="(v: boolean) => (sourcePopoverOpen[rule.id] = v)"
-                    @select="(selection) => handleSourceSelectInGroup(item, rule, selection)"
-                  >
+                  <UpstreamNodeSelector :open="sourcePopoverOpen[rule.id] || false" :upstream-nodes="upstreamNodes" @update:open="(v: boolean) => (sourcePopoverOpen[rule.id] = v)" @select="selection => handleSourceSelectInGroup(item, rule, selection)">
                     <button
                       type="button"
                       :disabled="!hasUpstreamNodes"
