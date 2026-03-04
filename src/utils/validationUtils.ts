@@ -1,11 +1,6 @@
-export interface PropertyNameValidationResult {
-  valid: boolean
-  error?: string
-}
-
 const PROPERTY_NAME_REGEX = /^[a-zA-Z_][a-zA-Z0-9_]*$/
 
-export function validatePropertyName(name: string): PropertyNameValidationResult {
+function validatePropertyName(name: string): { valid: boolean; error?: string } {
   if (!name || name.trim() === '') {
     return { valid: true }
   }

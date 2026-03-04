@@ -42,39 +42,6 @@ export const PROTECTED_NODE_TYPES: string[] = ['start-node', 'end-node']
  */
 export const HIDDEN_NODE_TYPES: string[] = ['start-node', 'end-node']
 
-/**
- * Get the category for a given node type.
- * @param nodeType - The node type string
- * @returns The node category or 'custom' as default
- */
-export function getNodeCategory(nodeType: string): NodeCategory {
-  return NODE_TYPE_CATEGORIES[nodeType] || 'custom'
-}
-
-/**
- * Check if a node type is protected (cannot be deleted).
- * @param nodeType - The node type string
- * @returns True if the node type is protected
- */
-export function isProtectedNodeType(nodeType: string): boolean {
-  return PROTECTED_NODE_TYPES.includes(nodeType)
-}
-
-/**
- * Check if a node type is hidden from the node library.
- * @param nodeType - The node type string
- * @returns True if the node type is hidden
- */
-export function isHiddenNodeType(nodeType: string): boolean {
-  return HIDDEN_NODE_TYPES.includes(nodeType)
-}
-
-/**
- * Get display label for a node type.
- * @param nodeType - The node type string
- * @param customLabel - Optional custom label to override default
- * @returns The display label
- */
 export function getNodeTypeLabel(nodeType: string, customLabel?: string): string {
   if (customLabel) {
     return customLabel

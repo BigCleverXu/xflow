@@ -1,6 +1,6 @@
 import { DataType } from '@/types/model/node'
 import { nodeRegistry } from '@/nodes/registry'
-import { NODE_CATEGORIES, getCategoryById, type NodeCategoryConfig } from './nodeCategories'
+import { NODE_CATEGORIES, type NodeCategoryConfig } from './nodeCategories'
 import { NODE_TYPE_CATEGORIES } from './nodeTypes'
 
 import { StartNodeModel } from '@/nodes/base/StartNodeModel'
@@ -13,20 +13,13 @@ import { HttpRequestNodeView } from '@/nodes/output/views'
 import { ConditionLogicNodeModel, SwitchLogicNodeModel, DelayLogicNodeModel } from '@/nodes/logic'
 import { ConditionLogicNodeView, SwitchLogicNodeView, DelayLogicNodeView } from '@/nodes/logic/views'
 
-export interface NodeLibraryCategory {
-  id: string
-  name: string
-  color: string
-  order: number
-}
-
-export interface NodeLibraryItem {
+interface NodeLibraryItem {
   type: string
   description: string
   outputDataType: DataType
 }
 
-export const NODE_LIBRARY_ITEMS: NodeLibraryItem[] = [
+const NODE_LIBRARY_ITEMS: NodeLibraryItem[] = [
   {
     type: 'start-node',
     description: '开始节点',
@@ -102,7 +95,7 @@ function registerNodeFromConfig(item: NodeLibraryItem): void {
   })
 }
 
-export function initializeNodeLibrary(): void {
+function initializeNodeLibrary(): void {
   NODE_CATEGORIES.forEach(category => {
     nodeRegistry.registerCategory(category)
   })
@@ -110,14 +103,6 @@ export function initializeNodeLibrary(): void {
   NODE_LIBRARY_ITEMS.forEach(item => {
     registerNodeFromConfig(item)
   })
-}
-
-export function getNodeByType(type: string): NodeLibraryItem | undefined {
-  return NODE_LIBRARY_ITEMS.find(item => item.type === type)
-}
-
-export function getNodesByCategory(categoryId: string): NodeLibraryItem[] {
-  return NODE_LIBRARY_ITEMS.filter(item => getNodeCategory(item.type) === categoryId)
 }
 
 initializeNodeLibrary()

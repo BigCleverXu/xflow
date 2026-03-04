@@ -90,35 +90,6 @@ export const NODE_COLORS = {
 } as const
 
 /**
- * UI component colors for menus, badges, and other UI elements.
- */
-export const UI_COLORS = {
-  background: {
-    light: '#fafafa',
-    lighter: '#f5f5f5',
-    lightest: '#f0f0f0'
-  },
-  text: {
-    primary: '#262626',
-    secondary: '#595959',
-    muted: '#8c8c8c'
-  },
-  border: {
-    default: '#e8e8e8',
-    light: '#e2e8f0'
-  },
-  icon: {
-    default: '#64748b',
-    hover: '#334155'
-  },
-  status: {
-    true: '#52c41a',
-    false: '#ff4d4f',
-    default: '#fa8c16'
-  }
-} as const
-
-/**
  * Shadow configurations for UI elements.
  */
 export const SHADOWS = {

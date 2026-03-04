@@ -6,7 +6,7 @@ export function isProtectedNode(nodeType: string): boolean {
   return PROTECTED_NODE_TYPES.includes(nodeType)
 }
 
-export function getNodeAnchorType(anchorId: string): 'input' | 'output' | null {
+function getNodeAnchorType(anchorId: string): 'input' | 'output' | null {
   if (!anchorId) return null
   if (anchorId.includes('_input')) return 'input'
   if (anchorId.includes('_output')) return 'output'
@@ -21,7 +21,7 @@ export function isEndNode(nodeType: string): boolean {
   return nodeType === 'end-node' || nodeType === 'EndNode'
 }
 
-export function validateAnchorType(
+function validateAnchorType(
   sourceAnchorId: string | undefined,
   targetAnchorId: string | undefined,
   sourceNodeType: string,

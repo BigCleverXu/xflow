@@ -306,8 +306,6 @@ export function useLogicFlow(options: UseLogicFlowOptions) {
 
   return {
     lfInstance,
-    initLogicFlow,
-    destroyLogicFlow,
     contextMenuVisible,
     contextMenuPosition,
     contextMenuEdgeId,

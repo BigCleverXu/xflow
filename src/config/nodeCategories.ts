@@ -48,8 +48,3 @@ export const NODE_CATEGORIES: NodeCategoryConfig[] = [
 export function getCategoryById(categoryId: string): NodeCategoryConfig | undefined {
   return NODE_CATEGORIES.find(cat => cat.id === categoryId)
 }
-
-export function getCategoryColor(categoryId: string): string {
-  const category = getCategoryById(categoryId)
-  return category?.color || '#8c8c8c'
-}

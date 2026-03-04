@@ -83,9 +83,7 @@ export function useNodeLibrary() {
   }
 
   return {
-    allCategories,
     filteredCategories,
-    nodeTypes,
     searchKeyword,
     getNodeLabel: getNodeLabelByType,
     getNodeColor,
