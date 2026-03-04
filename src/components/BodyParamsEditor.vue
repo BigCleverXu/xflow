@@ -6,7 +6,7 @@
   import Input from './ui/input/Input.vue'
   import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
   import { generateId } from '@/utils/typeUtils'
-  import { getPropertyNameError, isInvalidPropertyName } from '@/utils/validationUtils'
+  import { paramKeySchema } from '@/schemas/httpParamsSchema'
   import ValueSourceSelector from './ValueSourceSelector.vue'
 
   interface ValueSource {
@@ -38,12 +38,20 @@
     return params.value.filter(p => p.key === key && p.id !== id).length > 0
   }
 
-  const isInvalidKey = (key: string): boolean => {
-    return isInvalidPropertyName(key)
+  const getKeyError = (key: string): string | undefined => {
+    if (!key) return undefined
+    const result = paramKeySchema.safeParse(key)
+    if (!result.success) {
+      return result.error.errors[0]?.message
+    }
+    return undefined
   }
 
-  const getKeyError = (key: string): string | undefined => {
-    return getPropertyNameError(key)
+  const getParamError = (param: BodyParamMapping): string | undefined => {
+    if (isDuplicateKey(param.id, param.key)) {
+      return '参数名重复'
+    }
+    return getKeyError(param.key)
   }
 
   const validate = () => {
@@ -132,15 +140,8 @@
         <TableRow v-for="param in params" :key="param.id">
           <TableCell>
             <div class="space-y-1">
-              <Input
-                :model-value="param.key"
-                placeholder="输入参数名称"
-                class="h-8 text-sm"
-                :class="{ 'ring-1 ring-red-300 border-red-300': isDuplicateKey(param.id, param.key) || isInvalidKey(param.key) }"
-                @input="(e: Event) => updateKey(param.id, (e.target as HTMLInputElement).value)"
-              />
-              <div v-if="isDuplicateKey(param.id, param.key)" class="text-xs text-red-500">参数名重复</div>
-              <div v-if="getKeyError(param.key)" class="text-xs text-red-500">{{ getKeyError(param.key) }}</div>
+              <Input :model-value="param.key" placeholder="输入参数名称" class="h-8 text-sm" :class="{ 'ring-1 ring-red-300 border-red-300': getParamError(param) }" @input="(e: Event) => updateKey(param.id, (e.target as HTMLInputElement).value)" />
+              <p v-if="getParamError(param)" class="text-xs font-medium text-red-500">{{ getParamError(param) }}</p>
             </div>
           </TableCell>
           <TableCell>

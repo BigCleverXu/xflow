@@ -1,8 +1,10 @@
-import { ref, computed, watch, type Ref } from 'vue'
+import { ref, computed, watch, type Ref, type ComputedRef } from 'vue'
 import { toast } from 'vue-sonner'
+import { z } from 'zod'
 import { isTypeCompatible, getDataTypeLabel } from '@/utils/typeUtils'
-import { getNodeConfigSchema, type ConfigField } from '@/config/nodeConfigSchemas'
-import { DataType, type InputVariable, type OutputProperty, type ConditionRule, type SwitchRuleItem } from '@/types/model/node'
+import { type ConfigField } from '@/config/nodeConfigSchemas'
+import { DataType, type OutputProperty } from '@/types/model/node'
+import { nodeNameSchema, requiredStringSchema } from '@/schemas/nodeSchema'
 
 export interface PreviousNode {
   id: string
@@ -19,8 +21,6 @@ interface UseNodeValidationOptions {
   selectedSourceNode: ComputedRef<PreviousNode | undefined>
   outputDataType: Ref<DataType>
 }
-
-import type { ComputedRef } from 'vue'
 
 export function useNodeValidation(options: UseNodeValidationOptions) {
   const { nodeName, nodeProperties, configSchema, selectedSourceNode, outputDataType } = options
@@ -47,6 +47,20 @@ export function useNodeValidation(options: UseNodeValidationOptions) {
     }
   }
 
+  const createNodeSchema = () => {
+    const shape: Record<string, z.ZodTypeAny> = {
+      nodeName: nodeNameSchema
+    }
+
+    for (const field of configSchema.value) {
+      if (field.required) {
+        shape[field.key] = requiredStringSchema
+      }
+    }
+
+    return z.object(shape)
+  }
+
   const validateField = (fieldName: string, value: any, isRequired: boolean = false): string => {
     if (isRequired && (value === undefined || value === null || value === '')) {
       return '此字段为必填项'
@@ -55,8 +69,9 @@ export function useNodeValidation(options: UseNodeValidationOptions) {
   }
 
   const validateNodeName = () => {
-    if (!nodeName.value || nodeName.value.trim() === '') {
-      validationErrors.value.nodeName = '请填写节点名称'
+    const result = nodeNameSchema.safeParse(nodeName.value)
+    if (!result.success) {
+      validationErrors.value.nodeName = result.error.errors[0]?.message || '请填写节点名称'
     } else {
       delete validationErrors.value.nodeName
     }
@@ -65,9 +80,9 @@ export function useNodeValidation(options: UseNodeValidationOptions) {
   const validateNodeProperties = () => {
     configSchema.value.forEach(field => {
       if (field.required) {
-        const error = validateField(field.key, nodeProperties.value[field.key], true)
-        if (error) {
-          validationErrors.value[field.key] = error
+        const result = requiredStringSchema.safeParse(nodeProperties.value[field.key])
+        if (!result.success) {
+          validationErrors.value[field.key] = result.error.errors[0]?.message || '此字段为必填项'
         } else {
           delete validationErrors.value[field.key]
         }
@@ -79,24 +94,50 @@ export function useNodeValidation(options: UseNodeValidationOptions) {
     configError.value = null
     validationErrors.value = {}
 
-    if (!nodeName.value || nodeName.value.trim() === '') {
-      configError.value = '请填写节点名称'
-      toast.error('配置验证失败', { description: '请填写节点名称' })
-      return false
+    const schema = createNodeSchema()
+    const values: Record<string, any> = {
+      nodeName: nodeName.value
     }
 
     for (const field of configSchema.value) {
-      if (field.required === true) {
-        const value = nodeProperties.value[field.key]
-        if (value === undefined || value === null || value === '') {
-          configError.value = `请填写必填字段: ${field.label}`
-          toast.error('配置验证失败', { description: `请填写必填字段: ${field.label}` })
-          return false
-        }
+      values[field.key] = nodeProperties.value[field.key]
+    }
+
+    const result = schema.safeParse(values)
+
+    if (!result.success) {
+      const firstError = result.error.errors[0]
+      configError.value = firstError?.message || '配置验证失败'
+      toast.error('配置验证失败', { description: configError.value })
+
+      for (const error of result.error.errors) {
+        const fieldPath = error.path.join('.')
+        validationErrors.value[fieldPath] = error.message
       }
+
+      return false
     }
 
     return true
+  }
+
+  const validateSingleField = (fieldName: string, value: any): string | null => {
+    if (fieldName === 'nodeName') {
+      const result = nodeNameSchema.safeParse(value)
+      if (!result.success) {
+        return result.error.errors[0]?.message || '请填写节点名称'
+      }
+    }
+
+    const field = configSchema.value.find(f => f.key === fieldName)
+    if (field?.required) {
+      const result = requiredStringSchema.safeParse(value)
+      if (!result.success) {
+        return result.error.errors[0]?.message || '此字段为必填项'
+      }
+    }
+
+    return null
   }
 
   watch(nodeName, validateNodeName)
@@ -114,6 +155,8 @@ export function useNodeValidation(options: UseNodeValidationOptions) {
     validateField,
     validateNodeName,
     validateNodeProperties,
-    updateTypeWarning
+    validateSingleField,
+    updateTypeWarning,
+    createNodeSchema
   }
 }

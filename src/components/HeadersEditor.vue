@@ -1,5 +1,5 @@
 <script setup lang="ts">
-  import { ref, watch, toRef } from 'vue'
+  import { ref, watch, toRef, computed } from 'vue'
   import { Plus, Trash2 } from 'lucide-vue-next'
   import Button from './ui/button/Button.vue'
   import Input from './ui/input/Input.vue'
@@ -10,7 +10,7 @@
   import SelectValue from './ui/select/SelectValue.vue'
   import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from './ui/table'
   import { generateId } from '@/utils/typeUtils'
-  import { getPropertyNameError, isInvalidPropertyName } from '@/utils/validationUtils'
+  import { headerKeySchema, createUniqueKeysSchema } from '@/schemas/httpParamsSchema'
   import ValueSourceSelector from './ValueSourceSelector.vue'
 
   export interface ValueSource {
@@ -252,12 +252,20 @@
     return headers.value.filter(h => h.key === key && h.id !== id).length > 0
   }
 
-  const isInvalidKey = (key: string) => {
-    return isInvalidPropertyName(key)
+  const getKeyError = (key: string): string | undefined => {
+    if (!key) return undefined
+    const result = headerKeySchema.safeParse(key)
+    if (!result.success) {
+      return result.error.errors[0]?.message
+    }
+    return undefined
   }
 
-  const getKeyError = (key: string) => {
-    return getPropertyNameError(key)
+  const getHeaderError = (header: HttpHeader): string | undefined => {
+    if (isDuplicateKey(header.id, header.key)) {
+      return '键名重复'
+    }
+    return getKeyError(header.key)
   }
 </script>
 
@@ -305,11 +313,10 @@
                 :model-value="header.key"
                 placeholder="请求头名称"
                 class="h-7 text-xs"
-                :class="{ 'ring-1 ring-red-300 border-red-300': isDuplicateKey(header.id, header.key) || isInvalidKey(header.key) }"
+                :class="{ 'ring-1 ring-red-300 border-red-300': getHeaderError(header) }"
                 @input="(e: Event) => updateHeaderKey(header.id, (e.target as HTMLInputElement).value)"
               />
-              <div v-if="isDuplicateKey(header.id, header.key)" class="text-xs text-red-500">键名重复</div>
-              <div v-if="getKeyError(header.key)" class="text-xs text-red-500">{{ getKeyError(header.key) }}</div>
+              <p v-if="getHeaderError(header)" class="text-xs font-medium text-red-500">{{ getHeaderError(header) }}</p>
             </div>
           </TableCell>
           <TableCell>

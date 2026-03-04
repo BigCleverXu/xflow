@@ -13,14 +13,17 @@
   import { Collapsible, CollapsibleTrigger, CollapsibleContent } from '@/components/ui/collapsible'
   import { TYPE_SELECT_OPTIONS } from '@/utils/dataTypeHelpers'
   import { generateId } from '@/utils/typeUtils'
+  import { variableNameSchema } from '@/schemas/variableSchema'
 
   interface Props {
     property: OutputProperty
     depth?: number
+    duplicatePropertyIds?: Set<string>
   }
 
   const props = withDefaults(defineProps<Props>(), {
-    depth: 0
+    depth: 0,
+    duplicatePropertyIds: () => new Set<string>()
   })
 
   const emit = defineEmits<{
@@ -33,6 +36,19 @@
   const hasChildren = computed(() => props.property.children && props.property.children.length > 0)
   const isRootLevel = computed(() => props.depth === 0)
   const isOpen = ref(true)
+  const isDuplicate = computed(() => props.duplicatePropertyIds.has(props.property.id))
+
+  const getNameError = computed(() => {
+    if (isDuplicate.value) return '属性名已存在'
+    if (!props.property.name) return ''
+    const result = variableNameSchema.safeParse(props.property.name)
+    if (!result.success) {
+      return result.error.errors[0]?.message || ''
+    }
+    return ''
+  })
+
+  const hasError = computed(() => !!getNameError.value)
 
   const updateName = (event: Event) => {
     const target = event.target as HTMLInputElement
@@ -90,33 +106,20 @@
 
 <template>
   <Collapsible v-if="isObjectType" v-model:open="isOpen" class="property-item">
-    <div 
-      :class="[
-        'bg-white border rounded-lg p-3 shadow-sm transition-all duration-200 hover:shadow-md', 
-        isRootLevel ? '' : 'ml-4 pl-3 border-l-2 border-green-200 bg-gray-50/50'
-      ]"
-    >
+    <div :class="['bg-white border rounded-lg p-3 shadow-sm transition-all duration-200 hover:shadow-md', isRootLevel ? '' : 'ml-4 pl-3 border-l-2 border-green-200 bg-gray-50/50']">
       <div class="flex items-center gap-2 mb-2">
         <CollapsibleTrigger v-if="hasChildren" class="p-1 rounded-md hover:bg-gray-100 transition-colors shrink-0">
           <ChevronDown v-if="isOpen" class="w-4 h-4 text-gray-500" />
           <ChevronRight v-else class="w-4 h-4 text-gray-500" />
         </CollapsibleTrigger>
         <div v-else class="w-5"></div>
-        
-        <Input 
-          :model-value="property.name" 
-          placeholder="属性名称" 
-          class="h-8 text-sm flex-1 transition-all duration-200"
-          :class="{ 'ring-green-200 ring-offset-2 ring-1': property.required }"
-          @input="updateName" 
-        />
-        
-        <Button 
-          variant="ghost" 
-          size="icon-sm" 
-          class="shrink-0 text-muted-foreground hover:text-destructive transition-colors duration-200"
-          @click="emit('delete')"
-        >
+
+        <div class="flex flex-col gap-0.5 flex-1">
+          <Input :model-value="property.name" placeholder="属性名称" class="h-8 text-sm transition-all duration-200" :class="{ 'ring-green-200 ring-offset-2 ring-1': property.required, 'ring-1 ring-red-300 border-red-300': hasError }" @input="updateName" />
+          <p v-if="getNameError" class="text-xs font-medium text-red-500">{{ getNameError }}</p>
+        </div>
+
+        <Button variant="ghost" size="icon-sm" class="shrink-0 text-muted-foreground hover:text-destructive transition-colors duration-200" @click="emit('delete')">
           <X class="w-4 h-4" />
         </Button>
       </div>
@@ -133,27 +136,13 @@
           </SelectContent>
         </Select>
 
-        <button 
-          type="button" 
-          :class="[
-            'px-2 py-0.5 text-xs rounded-full transition-colors cursor-pointer shrink-0 font-medium', 
-            property.required 
-              ? 'bg-green-100 text-green-600 hover:bg-green-200' 
-              : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
-          ]"
-          @click="toggleRequired"
-        >
+        <button type="button" :class="['px-2 py-0.5 text-xs rounded-full transition-colors cursor-pointer shrink-0 font-medium', property.required ? 'bg-green-100 text-green-600 hover:bg-green-200' : 'bg-gray-100 text-gray-500 hover:bg-gray-200']" @click="toggleRequired">
           {{ property.required ? '必填' : '可选' }}
         </button>
       </div>
 
       <div class="mt-3">
-        <Button 
-          variant="ghost" 
-          size="sm" 
-          class="h-7 text-xs text-muted-foreground hover:text-primary transition-colors duration-200"
-          @click="addChild"
-        >
+        <Button variant="ghost" size="sm" class="h-7 text-xs text-muted-foreground hover:text-primary transition-colors duration-200" @click="addChild">
           <Plus class="w-3 h-3 mr-1" />
           添加子属性
         </Button>
@@ -165,6 +154,7 @@
           :key="child.id"
           :property="child"
           :depth="depth + 1"
+          :duplicate-property-ids="duplicatePropertyIds"
           @update="updatedChild => updateChild(index, updatedChild)"
           @delete="deleteChild(index)"
           @add-child="
@@ -185,29 +175,16 @@
   </Collapsible>
 
   <div v-else class="property-item">
-    <div 
-      :class="[
-        'bg-white border rounded-lg p-3 shadow-sm transition-all duration-200 hover:shadow-md', 
-        isRootLevel ? '' : 'ml-4 pl-3 border-l-2 border-green-200 bg-gray-50/50'
-      ]"
-    >
+    <div :class="['bg-white border rounded-lg p-3 shadow-sm transition-all duration-200 hover:shadow-md', isRootLevel ? '' : 'ml-4 pl-3 border-l-2 border-green-200 bg-gray-50/50']">
       <div class="flex items-center gap-2 mb-2">
         <div class="w-5"></div>
-        
-        <Input 
-          :model-value="property.name" 
-          placeholder="属性名称" 
-          class="h-8 text-sm flex-1 transition-all duration-200"
-          :class="{ 'ring-green-200 ring-offset-2 ring-1': property.required }"
-          @input="updateName" 
-        />
-        
-        <Button 
-          variant="ghost" 
-          size="icon-sm" 
-          class="shrink-0 text-muted-foreground hover:text-destructive transition-colors duration-200"
-          @click="emit('delete')"
-        >
+
+        <div class="flex flex-col gap-0.5 flex-1">
+          <Input :model-value="property.name" placeholder="属性名称" class="h-8 text-sm transition-all duration-200" :class="{ 'ring-green-200 ring-offset-2 ring-1': property.required, 'ring-1 ring-red-300 border-red-300': hasError }" @input="updateName" />
+          <FormMessage v-if="getNameError" class="text-xs">{{ getNameError }}</FormMessage>
+        </div>
+
+        <Button variant="ghost" size="icon-sm" class="shrink-0 text-muted-foreground hover:text-destructive transition-colors duration-200" @click="emit('delete')">
           <X class="w-4 h-4" />
         </Button>
       </div>
@@ -224,16 +201,7 @@
           </SelectContent>
         </Select>
 
-        <button 
-          type="button" 
-          :class="[
-            'px-2 py-0.5 text-xs rounded-full transition-colors cursor-pointer shrink-0 font-medium', 
-            property.required 
-              ? 'bg-green-100 text-green-600 hover:bg-green-200' 
-              : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
-          ]"
-          @click="toggleRequired"
-        >
+        <button type="button" :class="['px-2 py-0.5 text-xs rounded-full transition-colors cursor-pointer shrink-0 font-medium', property.required ? 'bg-green-100 text-green-600 hover:bg-green-200' : 'bg-gray-100 text-gray-500 hover:bg-gray-200']" @click="toggleRequired">
           {{ property.required ? '必填' : '可选' }}
         </button>
       </div>
