@@ -26,22 +26,16 @@ export const NODE_CATEGORIES: NodeCategoryConfig[] = [
     order: 1
   },
   {
-    id: 'custom',
-    name: '基础节点',
-    color: COLORS.gray,
+    id: 'http',
+    name: 'HTTP服务',
+    color: COLORS.primary,
     order: 2
   },
   {
-    id: 'logic',
-    name: '逻辑节点',
+    id: 'flow',
+    name: '流程控制',
     color: COLORS.warning,
     order: 3
-  },
-  {
-    id: 'output',
-    name: '输出节点',
-    color: COLORS.primary,
-    order: 4
   }
 ]
 

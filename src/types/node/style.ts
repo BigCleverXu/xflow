@@ -1,7 +1,7 @@
 import type { Component } from 'vue'
 import { NODE_COLORS, SHADOWS } from '@/config/colors'
 
-export type NodeStyleCategory = 'start' | 'end' | 'output' | 'logic' | 'custom'
+export type NodeStyleCategory = 'start' | 'end' | 'http' | 'flow'
 
 export interface NodeStyleConfigItem {
   fill: string
@@ -23,18 +23,13 @@ export const NodeStyleConfig: Record<NodeStyleCategory, NodeStyleConfigItem> = {
     shadow: SHADOWS.small,
     hoverShadow: SHADOWS.medium
   },
-  output: {
+  http: {
     ...NODE_COLORS.output,
     shadow: SHADOWS.small,
     hoverShadow: SHADOWS.medium
   },
-  logic: {
+  flow: {
     ...NODE_COLORS.logic,
-    shadow: SHADOWS.small,
-    hoverShadow: SHADOWS.medium
-  },
-  custom: {
-    ...NODE_COLORS.custom,
     shadow: SHADOWS.small,
     hoverShadow: SHADOWS.medium
   }

@@ -1,31 +1,30 @@
 import { describe, it, expect, vi } from 'vitest'
 import { nodeRegistry } from '@/nodes/registry'
 
-// Import output nodes to register them with the registry
-import '@/nodes/output'
+import '@/nodes/http'
 
-describe('Output Nodes', () => {
-  it('should have output nodes registered in the registry', () => {
-    const outputNodes = nodeRegistry.getNodesByCategory('output')
-    expect(outputNodes).toHaveLength(1)
+describe('HTTP Nodes', () => {
+  it('should have http nodes registered in the registry', () => {
+    const httpNodes = nodeRegistry.getNodesByCategory('http')
+    expect(httpNodes).toHaveLength(1)
   })
 
-  it('should register HTTP request node with correct configuration', () => {
-    const outputNodes = nodeRegistry.getNodesByCategory('output')
-    const httpRequestNode = outputNodes.find(node => node.type === 'http-request')
-    expect(httpRequestNode).toBeDefined()
-    expect(httpRequestNode?.type).toBe('http-request')
+  it('should register HTTP node with correct configuration', () => {
+    const httpNodes = nodeRegistry.getNodesByCategory('http')
+    const httpNode = httpNodes.find(node => node.type === 'http-node')
+    expect(httpNode).toBeDefined()
+    expect(httpNode?.type).toBe('http-node')
   })
 
-  it('should register output nodes to LogicFlow correctly', () => {
+  it('should register http nodes to LogicFlow correctly', () => {
     const mockLf = {
       register: vi.fn()
     }
 
     nodeRegistry.registerToLogicFlow({ lf: mockLf as any })
 
-    const outputNodes = nodeRegistry.getNodesByCategory('output')
-    outputNodes.forEach(node => {
+    const httpNodes = nodeRegistry.getNodesByCategory('http')
+    httpNodes.forEach(node => {
       expect(mockLf.register).toHaveBeenCalledWith({
         type: node.type,
         view: node.view,

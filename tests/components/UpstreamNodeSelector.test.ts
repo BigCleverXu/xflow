@@ -29,7 +29,7 @@ const mockUpstreamNodes: UpstreamNode[] = [
   {
     id: 'node-1',
     label: 'HTTP请求',
-    type: 'http-request',
+    type: 'http-node',
     outputType: DataType.OBJECT,
     outputProperties: [
       { id: 'prop-1', name: 'data', type: DataType.STRING },

@@ -24,7 +24,7 @@ vi.mock('@/composables/useUpstreamNodes', () => ({
 }))
 
 const mockUpstreamNodes = [
-  { id: 'node-1', label: 'HTTP请求', type: 'http-request', outputType: DataType.OBJECT }
+  { id: 'node-1', label: 'HTTP请求', type: 'http-node', outputType: DataType.OBJECT }
 ]
 
 describe('OutputVariableItem - 类型自动转换', () => {

@@ -148,7 +148,7 @@ describe('useUpstreamNodes', () => {
         {
           id: 'node-1',
           label: 'HTTP请求',
-          type: 'http-request',
+          type: 'http-node',
           outputType: DataType.OBJECT,
           outputProperties: [
             { id: 'prop-1', name: 'data', type: DataType.STRING },
@@ -221,14 +221,14 @@ describe('useUpstreamNodes', () => {
         {
           id: 'node-2',
           label: '远距离节点',
-          type: 'http-request',
+          type: 'http-node',
           outputType: DataType.STRING,
           distance: 2
         },
         {
           id: 'node-1',
           label: '近距离节点',
-          type: 'http-request',
+          type: 'http-node',
           outputType: DataType.STRING,
           distance: 1
         }
@@ -244,11 +244,11 @@ describe('useUpstreamNodes', () => {
 
   describe('LOGIC_NODE_TYPES', () => {
     it('应该包含条件判断节点类型', () => {
-      expect(LOGIC_NODE_TYPES).toContain('condition-logic')
+      expect(LOGIC_NODE_TYPES).toContain('condition-node')
     })
 
     it('应该包含开关节点类型', () => {
-      expect(LOGIC_NODE_TYPES).toContain('switch-logic')
+      expect(LOGIC_NODE_TYPES).toContain('switch-node')
     })
   })
 
@@ -257,8 +257,8 @@ describe('useUpstreamNodes', () => {
       const mockLf = {
         getGraphData: () => ({
           nodes: [
-            { id: 'http-node', type: 'http-request', text: 'HTTP请求', properties: { outputDataType: DataType.STRING } },
-            { id: 'condition-node', type: 'condition-logic', text: '条件判断', properties: {} }
+            { id: 'http-node', type: 'http-node', text: 'HTTP请求', properties: { outputDataType: DataType.STRING } },
+            { id: 'condition-node', type: 'condition-node', text: '条件判断', properties: {} }
           ],
           edges: [
             { sourceNodeId: 'http-node', targetNodeId: 'current-node' },
@@ -279,8 +279,8 @@ describe('useUpstreamNodes', () => {
       const mockLf = {
         getGraphData: () => ({
           nodes: [
-            { id: 'http-node', type: 'http-request', text: 'HTTP请求', properties: { outputDataType: DataType.STRING } },
-            { id: 'switch-node', type: 'switch-logic', text: '开关', properties: {} }
+            { id: 'http-node', type: 'http-node', text: 'HTTP请求', properties: { outputDataType: DataType.STRING } },
+            { id: 'switch-node', type: 'switch-node', text: '开关', properties: {} }
           ],
           edges: [
             { sourceNodeId: 'http-node', targetNodeId: 'current-node' },
@@ -301,7 +301,7 @@ describe('useUpstreamNodes', () => {
       const mockLf = {
         getGraphData: () => ({
           nodes: [
-            { id: 'http-node', type: 'http-request', text: 'HTTP请求', properties: { outputDataType: DataType.STRING } },
+            { id: 'http-node', type: 'http-node', text: 'HTTP请求', properties: { outputDataType: DataType.STRING } },
             { id: 'function-node', type: 'function', text: '函数', properties: { outputDataType: DataType.ANY } }
           ],
           edges: [

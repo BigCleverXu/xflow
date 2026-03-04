@@ -9,16 +9,16 @@
 export const NODE_TYPE_LABELS: Record<string, string> = {
   'start-node': '开始',
   'end-node': '结束',
-  'http-request': 'HTTP请求',
-  'condition-logic': '条件判断',
-  'switch-logic': '开关',
-  'delay-logic': '延迟'
+  'http-node': 'HTTP请求',
+  'condition-node': '条件判断',
+  'switch-node': '开关',
+  'delay-node': '延迟'
 }
 
 /**
  * Node type categories for styling purposes.
  */
-export type NodeCategory = 'start' | 'end' | 'output' | 'logic' | 'custom'
+export type NodeCategory = 'start' | 'end' | 'http' | 'flow'
 
 /**
  * Node category mappings based on node type.
@@ -26,10 +26,10 @@ export type NodeCategory = 'start' | 'end' | 'output' | 'logic' | 'custom'
 export const NODE_TYPE_CATEGORIES: Record<string, NodeCategory> = {
   'start-node': 'start',
   'end-node': 'end',
-  'http-request': 'output',
-  'condition-logic': 'logic',
-  'switch-logic': 'logic',
-  'delay-logic': 'logic'
+  'http-node': 'http',
+  'condition-node': 'flow',
+  'switch-node': 'flow',
+  'delay-node': 'flow'
 }
 
 /**

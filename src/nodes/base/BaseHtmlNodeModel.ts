@@ -7,7 +7,7 @@ export type { NodeStyleConfigItem }
 export { NodeStyleConfig }
 
 export function getNodeStyleByCategory(category: NodeStyleCategory): NodeStyleConfigItem {
-  return NodeStyleConfig[category] || NodeStyleConfig.custom
+  return NodeStyleConfig[category] || NodeStyleConfig.flow
 }
 
 export class BaseHtmlNodeModel extends HtmlNodeModel {
@@ -15,7 +15,7 @@ export class BaseHtmlNodeModel extends HtmlNodeModel {
   protected _outputProperties: OutputProperty[] = []
   protected _inputFieldMappings: FieldMapping[] = []
   protected _ports: any[] = []
-  protected _category: NodeStyleCategory = 'custom'
+  protected _category: NodeStyleCategory = 'flow'
 
   constructor(data?: any, graphModel?: any) {
     super(data, graphModel)

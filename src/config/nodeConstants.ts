@@ -6,10 +6,10 @@ export { PROTECTED_NODE_TYPES, HIDDEN_NODE_TYPES, NODE_TYPE_LABELS, getNodeTypeL
 import { NODE_TYPE_LABELS } from './nodeTypes'
 
 const NODE_ICON_MAP: Record<string, Component> = {
-  'http-request': ArrowUpFromLine,
-  'condition-logic': HelpCircle,
-  'switch-logic': HelpCircle,
-  'delay-logic': HelpCircle
+  'http-node': ArrowUpFromLine,
+  'condition-node': HelpCircle,
+  'switch-node': HelpCircle,
+  'delay-node': HelpCircle
 }
 
 export const DEFAULT_NODE_PROPERTIES = {

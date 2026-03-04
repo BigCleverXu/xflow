@@ -2,46 +2,44 @@ import { describe, it, expect, vi } from 'vitest'
 import { nodeRegistry } from '@/nodes/registry'
 import { DataType } from '@/types/model/node'
 
-// Import logic nodes to register them with the registry
-import '@/nodes/logic'
+import '@/nodes/flow'
 
-describe('Logic Nodes', () => {
-  it('should have logic nodes registered in the registry', () => {
-    const logicNodes = nodeRegistry.getNodesByCategory('logic')
-    expect(logicNodes).toHaveLength(3)
+describe('Flow Nodes', () => {
+  it('should have flow nodes registered in the registry', () => {
+    const flowNodes = nodeRegistry.getNodesByCategory('flow')
+    expect(flowNodes).toHaveLength(3)
   })
 
-  it('should register condition logic node with correct configuration', () => {
-    const logicNodes = nodeRegistry.getNodesByCategory('logic')
-    const conditionLogicNode = logicNodes.find(node => node.type === 'condition-logic')
-    expect(conditionLogicNode).toBeDefined()
-    expect(conditionLogicNode?.type).toBe('condition-logic')
+  it('should register condition node with correct configuration', () => {
+    const flowNodes = nodeRegistry.getNodesByCategory('flow')
+    const conditionNode = flowNodes.find(node => node.type === 'condition-node')
+    expect(conditionNode).toBeDefined()
+    expect(conditionNode?.type).toBe('condition-node')
   })
 
-  it('should register switch logic node with correct configuration', () => {
-    const logicNodes = nodeRegistry.getNodesByCategory('logic')
-    const switchLogicNode = logicNodes.find(node => node.type === 'switch-logic')
-    expect(switchLogicNode).toBeDefined()
-    expect(switchLogicNode?.type).toBe('switch-logic')
+  it('should register switch node with correct configuration', () => {
+    const flowNodes = nodeRegistry.getNodesByCategory('flow')
+    const switchNode = flowNodes.find(node => node.type === 'switch-node')
+    expect(switchNode).toBeDefined()
+    expect(switchNode?.type).toBe('switch-node')
   })
 
-  it('should register delay logic node with correct configuration', () => {
-    const logicNodes = nodeRegistry.getNodesByCategory('logic')
-    const delayLogicNode = logicNodes.find(node => node.type === 'delay-logic')
-    expect(delayLogicNode).toBeDefined()
-    expect(delayLogicNode?.type).toBe('delay-logic')
+  it('should register delay node with correct configuration', () => {
+    const flowNodes = nodeRegistry.getNodesByCategory('flow')
+    const delayNode = flowNodes.find(node => node.type === 'delay-node')
+    expect(delayNode).toBeDefined()
+    expect(delayNode?.type).toBe('delay-node')
   })
 
-  it('should register logic nodes to LogicFlow correctly', () => {
+  it('should register flow nodes to LogicFlow correctly', () => {
     const mockLf = {
       register: vi.fn()
     }
 
     nodeRegistry.registerToLogicFlow({ lf: mockLf as any })
 
-    // Verify that all logic nodes were registered
-    const logicNodes = nodeRegistry.getNodesByCategory('logic')
-    logicNodes.forEach(node => {
+    const flowNodes = nodeRegistry.getNodesByCategory('flow')
+    flowNodes.forEach(node => {
       expect(mockLf.register).toHaveBeenCalledWith({
         type: node.type,
         view: node.view,
@@ -51,7 +49,7 @@ describe('Logic Nodes', () => {
   })
 })
 
-describe('Condition Logic Node - Dual Output Ports', () => {
+describe('Condition Node - Dual Output Ports', () => {
   const FIXED_WIDTH = 360
   const ANCHOR_Y_OFFSET = 28
 
@@ -63,10 +61,10 @@ describe('Condition Logic Node - Dual Output Ports', () => {
   })
 
   it('should have getDefaultAnchor method that returns correct anchors', () => {
-    const logicNodes = nodeRegistry.getNodesByCategory('logic')
-    const conditionLogicNode = logicNodes.find(node => node.type === 'condition-logic')
+    const flowNodes = nodeRegistry.getNodesByCategory('flow')
+    const conditionNode = flowNodes.find(node => node.type === 'condition-node')
     
-    const ModelClass = conditionLogicNode?.model
+    const ModelClass = conditionNode?.model
     expect(ModelClass).toBeDefined()
     
     const mockThis = createMockThis(100, 100)
@@ -86,10 +84,10 @@ describe('Condition Logic Node - Dual Output Ports', () => {
   })
 
   it('should have output ports named "true" and "false"', () => {
-    const logicNodes = nodeRegistry.getNodesByCategory('logic')
-    const conditionLogicNode = logicNodes.find(node => node.type === 'condition-logic')
+    const flowNodes = nodeRegistry.getNodesByCategory('flow')
+    const conditionNode = flowNodes.find(node => node.type === 'condition-node')
     
-    const ModelClass = conditionLogicNode?.model
+    const ModelClass = conditionNode?.model
     
     const mockThis = createMockThis(100, 100)
     
@@ -102,10 +100,10 @@ describe('Condition Logic Node - Dual Output Ports', () => {
   })
 
   it('should position true output port above false output port', () => {
-    const logicNodes = nodeRegistry.getNodesByCategory('logic')
-    const conditionLogicNode = logicNodes.find(node => node.type === 'condition-logic')
+    const flowNodes = nodeRegistry.getNodesByCategory('flow')
+    const conditionNode = flowNodes.find(node => node.type === 'condition-node')
     
-    const ModelClass = conditionLogicNode?.model
+    const ModelClass = conditionNode?.model
     
     const mockThis = createMockThis(100, 100)
     
@@ -121,10 +119,10 @@ describe('Condition Logic Node - Dual Output Ports', () => {
   })
 
   it('should position output ports on the right side of the node with fixed width', () => {
-    const logicNodes = nodeRegistry.getNodesByCategory('logic')
-    const conditionLogicNode = logicNodes.find(node => node.type === 'condition-logic')
+    const flowNodes = nodeRegistry.getNodesByCategory('flow')
+    const conditionNode = flowNodes.find(node => node.type === 'condition-node')
     
-    const ModelClass = conditionLogicNode?.model
+    const ModelClass = conditionNode?.model
     const nodeX = 100
     
     const mockThis = createMockThis(nodeX, 100)
@@ -138,10 +136,10 @@ describe('Condition Logic Node - Dual Output Ports', () => {
   })
 
   it('should position input port on the left side of the node with fixed width', () => {
-    const logicNodes = nodeRegistry.getNodesByCategory('logic')
-    const conditionLogicNode = logicNodes.find(node => node.type === 'condition-logic')
+    const flowNodes = nodeRegistry.getNodesByCategory('flow')
+    const conditionNode = flowNodes.find(node => node.type === 'condition-node')
     
-    const ModelClass = conditionLogicNode?.model
+    const ModelClass = conditionNode?.model
     const nodeX = 100
     
     const mockThis = createMockThis(nodeX, 100)
@@ -154,10 +152,10 @@ describe('Condition Logic Node - Dual Output Ports', () => {
   })
 
   it('should use fixed Y offset for output ports regardless of node height', () => {
-    const logicNodes = nodeRegistry.getNodesByCategory('logic')
-    const conditionLogicNode = logicNodes.find(node => node.type === 'condition-logic')
+    const flowNodes = nodeRegistry.getNodesByCategory('flow')
+    const conditionNode = flowNodes.find(node => node.type === 'condition-node')
     
-    const ModelClass = conditionLogicNode?.model
+    const ModelClass = conditionNode?.model
     const nodeY = 100
     
     const mockThis = createMockThis(100, nodeY)

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest'
 import { executeSwitchNode, type NodeExecutionContext } from '@/nodes/executors'
 import { ConditionOperator, type SwitchRule, type SwitchConditionGroup, type SwitchRuleItem, isSwitchRule, isSwitchConditionGroup, type ExtendedAnchorConfig } from '@/types/model/node'
-import '@/nodes/logic'
+import '@/nodes/flow'
 import { nodeRegistry } from '@/nodes/registry'
 
 const mockLogStore = {
@@ -129,7 +129,7 @@ describe('Switch Logic Node - Dynamic Output Ports', () => {
         x: x + FIXED_WIDTH / 2,
         y: yPos,
         id: `${id}_output_${i}`,
-        type: 'output' as const,
+        type: 'http' as const,
         name: label
       })
     }
@@ -142,7 +142,7 @@ describe('Switch Logic Node - Dynamic Output Ports', () => {
       x: x + FIXED_WIDTH / 2,
       y: defaultYPos,
       id: `${id}_output_default`,
-      type: 'output' as const,
+      type: 'http' as const,
       name: '默认'
     })
 
@@ -150,8 +150,8 @@ describe('Switch Logic Node - Dynamic Output Ports', () => {
   }
 
   it('should have default properties with empty switchRules', () => {
-    const logicNodes = nodeRegistry.getNodesByCategory('logic')
-    const switchLogicNode = logicNodes.find(node => node.type === 'switch-logic')
+    const logicNodes = nodeRegistry.getNodesByCategory('flow')
+    const switchLogicNode = logicNodes.find(node => node.type === 'switch-node')
 
     const ModelClass = switchLogicNode?.model
     const proto = ModelClass!.prototype as any
@@ -179,7 +179,7 @@ describe('Switch Logic Node - Dynamic Output Ports', () => {
     expect(anchors.length).toBe(4)
 
     const inputPorts = anchors.filter((a: any) => a.type === 'input')
-    const outputPorts = anchors.filter((a: any) => a.type === 'output')
+    const outputPorts = anchors.filter((a: any) => a.type === 'http')
 
     expect(inputPorts.length).toBe(1)
     expect(outputPorts.length).toBe(3)
@@ -197,7 +197,7 @@ describe('Switch Logic Node - Dynamic Output Ports', () => {
     }
 
     const anchors = getDefaultAnchor(mockThis)
-    const outputPorts = anchors.filter((a: any) => a.type === 'output')
+    const outputPorts = anchors.filter((a: any) => a.type === 'http')
     const defaultPort = outputPorts.find((a: any) => a.id.includes('_output_default'))
 
     expect(outputPorts.length).toBe(2)
@@ -219,7 +219,7 @@ describe('Switch Logic Node - Dynamic Output Ports', () => {
     }
 
     const anchors = getDefaultAnchor(mockThis)
-    const outputPorts = anchors.filter((a: any) => a.type === 'output')
+    const outputPorts = anchors.filter((a: any) => a.type === 'http')
 
     const contentStartY = -mockThis.height / 2 + HEADER_HEIGHT + CONTENT_PADDING_TOP
 
@@ -267,7 +267,7 @@ describe('Switch Logic Node - Dynamic Output Ports', () => {
 
     const anchors = getDefaultAnchor(mockThis)
     const inputPort = anchors.find((a: any) => a.type === 'input')
-    const outputPorts = anchors.filter((a: any) => a.type === 'output')
+    const outputPorts = anchors.filter((a: any) => a.type === 'http')
 
     expect(inputPort!.x).toBe(mockThis.x - FIXED_WIDTH / 2)
     outputPorts.forEach((port: any) => {
@@ -299,7 +299,7 @@ describe('Switch Node Executor', () => {
 
     const context: NodeExecutionContext = {
       nodeId: 'switch-1',
-      nodeType: 'switch-logic',
+      nodeType: 'switch-node',
       nodeText: 'Test Switch',
       properties: { switchRules: rules },
       inputData: 10
@@ -316,7 +316,7 @@ describe('Switch Node Executor', () => {
 
     const context: NodeExecutionContext = {
       nodeId: 'switch-1',
-      nodeType: 'switch-logic',
+      nodeType: 'switch-node',
       nodeText: 'Test Switch',
       properties: { switchRules: rules },
       inputData: 20
@@ -332,7 +332,7 @@ describe('Switch Node Executor', () => {
 
     const context: NodeExecutionContext = {
       nodeId: 'switch-1',
-      nodeType: 'switch-logic',
+      nodeType: 'switch-node',
       nodeText: 'Test Switch',
       properties: { switchRules: rules },
       inputData: 'hello world'
@@ -351,7 +351,7 @@ describe('Switch Node Executor', () => {
 
     const context: NodeExecutionContext = {
       nodeId: 'switch-1',
-      nodeType: 'switch-logic',
+      nodeType: 'switch-node',
       nodeText: 'Test Switch',
       properties: { switchRules: rules },
       inputData: 20
@@ -368,7 +368,7 @@ describe('Switch Node Executor', () => {
 
     const context: NodeExecutionContext = {
       nodeId: 'switch-1',
-      nodeType: 'switch-logic',
+      nodeType: 'switch-node',
       nodeText: 'Test Switch',
       properties: { switchRules: rules },
       inputData: 'hello'
@@ -384,7 +384,7 @@ describe('Switch Node Executor', () => {
 
     const context: NodeExecutionContext = {
       nodeId: 'switch-1',
-      nodeType: 'switch-logic',
+      nodeType: 'switch-node',
       nodeText: 'Test Switch',
       properties: { switchRules: rules },
       inputData: ''
@@ -400,7 +400,7 @@ describe('Switch Node Executor', () => {
 
     const context: NodeExecutionContext = {
       nodeId: 'switch-1',
-      nodeType: 'switch-logic',
+      nodeType: 'switch-node',
       nodeText: 'Test Switch',
       properties: { switchRules: rules },
       inputData: { value: 100 }
@@ -416,7 +416,7 @@ describe('Switch Node Executor', () => {
 
     const context: NodeExecutionContext = {
       nodeId: 'switch-1',
-      nodeType: 'switch-logic',
+      nodeType: 'switch-node',
       nodeText: 'Test Switch',
       properties: { switchRules: rules },
       inputData: { value: 100 }
@@ -432,7 +432,7 @@ describe('Switch Node Executor', () => {
 
     const context: NodeExecutionContext = {
       nodeId: 'switch-1',
-      nodeType: 'switch-logic',
+      nodeType: 'switch-node',
       nodeText: 'Test Switch',
       properties: { switchRules: rules },
       inputData: 10
@@ -448,7 +448,7 @@ describe('Switch Node Executor', () => {
 
     const context: NodeExecutionContext = {
       nodeId: 'switch-1',
-      nodeType: 'switch-logic',
+      nodeType: 'switch-node',
       nodeText: 'Test Switch',
       properties: { switchRules: rules },
       inputData: { payload: 'test' }
@@ -464,7 +464,7 @@ describe('Switch Node Executor', () => {
 
     const context: NodeExecutionContext = {
       nodeId: 'switch-1',
-      nodeType: 'switch-logic',
+      nodeType: 'switch-node',
       nodeText: 'Test Switch',
       properties: { switchRules: rules },
       inputData: { data: 42 }
@@ -480,7 +480,7 @@ describe('Switch Node Executor', () => {
 
     const context: NodeExecutionContext = {
       nodeId: 'switch-1',
-      nodeType: 'switch-logic',
+      nodeType: 'switch-node',
       nodeText: 'Test Switch',
       properties: { switchRules: rules },
       inputData: { value: 10 }
@@ -496,7 +496,7 @@ describe('Switch Node Executor', () => {
 
     const context: NodeExecutionContext = {
       nodeId: 'switch-1',
-      nodeType: 'switch-logic',
+      nodeType: 'switch-node',
       nodeText: 'Test Switch',
       properties: { switchRules: rules },
       inputData: 10
@@ -512,7 +512,7 @@ describe('Switch Node Executor', () => {
 
     const context: NodeExecutionContext = {
       nodeId: 'switch-1',
-      nodeType: 'switch-logic',
+      nodeType: 'switch-node',
       nodeText: 'Test Switch',
       properties: { switchRules: rules },
       inputData: ''
@@ -528,7 +528,7 @@ describe('Switch Node Executor', () => {
 
     const context: NodeExecutionContext = {
       nodeId: 'switch-1',
-      nodeType: 'switch-logic',
+      nodeType: 'switch-node',
       nodeText: 'Test Switch',
       properties: { switchRules: rules },
       inputData: 'hello'
@@ -563,7 +563,7 @@ describe('Switch Condition Group Evaluation', () => {
 
     const context: NodeExecutionContext = {
       nodeId: 'switch-1',
-      nodeType: 'switch-logic',
+      nodeType: 'switch-node',
       nodeText: 'Test Switch',
       properties: { switchRules: [group] },
       inputData: 10
@@ -586,7 +586,7 @@ describe('Switch Condition Group Evaluation', () => {
 
     const context: NodeExecutionContext = {
       nodeId: 'switch-1',
-      nodeType: 'switch-logic',
+      nodeType: 'switch-node',
       nodeText: 'Test Switch',
       properties: { switchRules: [group] },
       inputData: 10
@@ -618,7 +618,7 @@ describe('Switch Condition Group Evaluation', () => {
 
     const context: NodeExecutionContext = {
       nodeId: 'switch-1',
-      nodeType: 'switch-logic',
+      nodeType: 'switch-node',
       nodeText: 'Test Switch',
       properties: { switchRules: [group1, group2], switchRulesLogic: 'AND' },
       inputData: 10
@@ -650,7 +650,7 @@ describe('Switch Condition Group Evaluation', () => {
 
     const context: NodeExecutionContext = {
       nodeId: 'switch-1',
-      nodeType: 'switch-logic',
+      nodeType: 'switch-node',
       nodeText: 'Test Switch',
       properties: { switchRules: [group1, group2], switchRulesLogic: 'OR' },
       inputData: 10
@@ -682,7 +682,7 @@ describe('Switch Condition Group Evaluation', () => {
 
     const context: NodeExecutionContext = {
       nodeId: 'switch-1',
-      nodeType: 'switch-logic',
+      nodeType: 'switch-node',
       nodeText: 'Test Switch',
       properties: { switchRules: [group1, group2], switchRulesLogic: 'AND' },
       inputData: 10
@@ -725,7 +725,7 @@ describe('Mixed Rules and Condition Groups', () => {
 
     const context: NodeExecutionContext = {
       nodeId: 'switch-1',
-      nodeType: 'switch-logic',
+      nodeType: 'switch-node',
       nodeText: 'Test Switch',
       properties: { switchRules: [rule1, group1] },
       inputData: 10
@@ -756,7 +756,7 @@ describe('Mixed Rules and Condition Groups', () => {
 
     const context: NodeExecutionContext = {
       nodeId: 'switch-1',
-      nodeType: 'switch-logic',
+      nodeType: 'switch-node',
       nodeText: 'Test Switch',
       properties: { switchRules: [rule1, group1] },
       inputData: 10
@@ -788,7 +788,7 @@ describe('Mixed Rules and Condition Groups', () => {
 
     const context: NodeExecutionContext = {
       nodeId: 'switch-1',
-      nodeType: 'switch-logic',
+      nodeType: 'switch-node',
       nodeText: 'Test Switch',
       properties: { switchRules: [rule1, group1], switchRulesLogic: 'AND' },
       inputData: 10
@@ -820,7 +820,7 @@ describe('Mixed Rules and Condition Groups', () => {
 
     const context: NodeExecutionContext = {
       nodeId: 'switch-1',
-      nodeType: 'switch-logic',
+      nodeType: 'switch-node',
       nodeText: 'Test Switch',
       properties: { switchRules: [rule1, group1], switchRulesLogic: 'AND' },
       inputData: 10
@@ -851,7 +851,7 @@ describe('Mixed Rules and Condition Groups', () => {
 
     const context: NodeExecutionContext = {
       nodeId: 'switch-1',
-      nodeType: 'switch-logic',
+      nodeType: 'switch-node',
       nodeText: 'Test Switch',
       properties: { switchRules: [rule1, group1], switchRulesLogic: 'AND' },
       inputData: 10
@@ -890,7 +890,7 @@ describe('Mixed Rules and Condition Groups', () => {
 
     const context: NodeExecutionContext = {
       nodeId: 'switch-1',
-      nodeType: 'switch-logic',
+      nodeType: 'switch-node',
       nodeText: 'Test Switch',
       properties: { switchRules: [rule1, group1, rule2] },
       inputData: 10
@@ -922,7 +922,7 @@ describe('Mixed Rules and Condition Groups', () => {
 
     const context: NodeExecutionContext = {
       nodeId: 'switch-1',
-      nodeType: 'switch-logic',
+      nodeType: 'switch-node',
       nodeText: 'Test Switch',
       properties: { switchRules: [rule1, group1] },
       inputData: 50
@@ -953,7 +953,7 @@ describe('Mixed Rules and Condition Groups', () => {
 
     const context: NodeExecutionContext = {
       nodeId: 'switch-1',
-      nodeType: 'switch-logic',
+      nodeType: 'switch-node',
       nodeText: 'Test Switch',
       properties: { switchRules: [rule1, group1] },
       inputData: 20

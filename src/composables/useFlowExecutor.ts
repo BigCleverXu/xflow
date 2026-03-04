@@ -289,7 +289,7 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
 
     let nodeTimeout = nodeData.properties?.timeout || 30000
 
-    if (nodeData.type === 'delay-logic') {
+    if (nodeData.type === 'delay-node') {
       const delayTimeout = nodeData.properties?.timeout || 1000
       const units = nodeData.properties?.units || 'milliseconds'
       let delayMs: number
@@ -359,7 +359,7 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
 
     let edgesToExecute: ExecutionEdge[] = nextEdges
 
-    if (nodeData.type === 'condition-logic') {
+    if (nodeData.type === 'condition-node') {
       const result = executionResult as NodeExecutionResult | null
       if (result?.success && result.outputData) {
         const conditionResult = result.outputData.result
@@ -400,7 +400,7 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
       }
     }
 
-    if (nodeData.type === 'switch-logic') {
+    if (nodeData.type === 'switch-node') {
       const result = executionResult as NodeExecutionResult | null
       if (result?.success && result.outputData) {
         const matchedIndex = result.outputData.matchedIndex

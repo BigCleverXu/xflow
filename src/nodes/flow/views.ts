@@ -46,7 +46,7 @@ function formatSwitchRuleItem(item: SwitchRuleItem, graphModel: any): string {
   return '未知规则'
 }
 
-export class ConditionLogicNodeView extends BaseNodeView {
+export class ConditionNodeView extends BaseNodeView {
   private getNodeName(nodeId: string | undefined): string {
     return getNodeName(this.props.graphModel, nodeId)
   }
@@ -97,7 +97,7 @@ export class ConditionLogicNodeView extends BaseNodeView {
   }
 }
 
-export class SwitchLogicNodeView extends BaseNodeView {
+export class SwitchNodeView extends BaseNodeView {
   private getLogicRelationLabel(relation: string | undefined): string {
     return relation === 'OR' ? '或' : '且'
   }
@@ -128,7 +128,7 @@ export class SwitchLogicNodeView extends BaseNodeView {
   }
 }
 
-export class DelayLogicNodeView extends BaseNodeView {
+export class DelayNodeView extends BaseNodeView {
   protected getContentHtml(): string {
     const properties = this.getNodeProperties()
     const timeout = properties.timeout || 1000

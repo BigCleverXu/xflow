@@ -7,11 +7,11 @@ import { StartNodeModel } from '@/nodes/base/StartNodeModel'
 import { EndNodeModel } from '@/nodes/base/EndNodeModel'
 import { StartNodeView, EndNodeView } from '@/nodes/base/BaseNodeViews'
 
-import { HttpRequestNodeModel } from '@/nodes/output'
-import { HttpRequestNodeView } from '@/nodes/output/views'
+import { HttpNodeModel } from '@/nodes/http'
+import { HttpNodeView } from '@/nodes/http/views'
 
-import { ConditionLogicNodeModel, SwitchLogicNodeModel, DelayLogicNodeModel } from '@/nodes/logic'
-import { ConditionLogicNodeView, SwitchLogicNodeView, DelayLogicNodeView } from '@/nodes/logic/views'
+import { ConditionNodeModel, SwitchNodeModel, DelayNodeModel } from '@/nodes/flow'
+import { ConditionNodeView, SwitchNodeView, DelayNodeView } from '@/nodes/flow/views'
 
 interface NodeLibraryItem {
   type: string
@@ -31,22 +31,22 @@ const NODE_LIBRARY_ITEMS: NodeLibraryItem[] = [
     outputDataType: DataType.ANY
   },
   {
-    type: 'http-request',
+    type: 'http-node',
     description: 'HTTP请求节点',
     outputDataType: DataType.OBJECT
   },
   {
-    type: 'condition-logic',
+    type: 'condition-node',
     description: '条件判断节点',
     outputDataType: DataType.ANY
   },
   {
-    type: 'switch-logic',
+    type: 'switch-node',
     description: '开关节点',
     outputDataType: DataType.ANY
   },
   {
-    type: 'delay-logic',
+    type: 'delay-node',
     description: '延迟节点',
     outputDataType: DataType.ANY
   }
@@ -59,19 +59,19 @@ function getNodeCategory(nodeType: string): string {
 const nodeViewMap: Record<string, any> = {
   'start-node': StartNodeView,
   'end-node': EndNodeView,
-  'http-request': HttpRequestNodeView,
-  'condition-logic': ConditionLogicNodeView,
-  'switch-logic': SwitchLogicNodeView,
-  'delay-logic': DelayLogicNodeView
+  'http-node': HttpNodeView,
+  'condition-node': ConditionNodeView,
+  'switch-node': SwitchNodeView,
+  'delay-node': DelayNodeView
 }
 
 const nodeModelMap: Record<string, any> = {
   'start-node': StartNodeModel,
   'end-node': EndNodeModel,
-  'http-request': HttpRequestNodeModel,
-  'condition-logic': ConditionLogicNodeModel,
-  'switch-logic': SwitchLogicNodeModel,
-  'delay-logic': DelayLogicNodeModel
+  'http-node': HttpNodeModel,
+  'condition-node': ConditionNodeModel,
+  'switch-node': SwitchNodeModel,
+  'delay-node': DelayNodeModel
 }
 
 function registerNodeFromConfig(item: NodeLibraryItem): void {

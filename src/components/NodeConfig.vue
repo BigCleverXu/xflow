@@ -167,7 +167,7 @@
                     </button>
                   </TooltipTrigger>
                   <TooltipContent side="bottom" align="start" :side-offset="8" class="max-w-sm p-3 bg-white border border-gray-200 shadow-lg">
-                    <div class="text-xs text-gray-600 leading-relaxed whitespace-pre-line max-h-64 overflow-y-auto">
+                    <div class="text-xs text-gray-600 leading-relaxed whitespace-pre-line overflow-y-auto">
                       {{ getNodeUsageGuide(node?.type) }}
                     </div>
                   </TooltipContent>

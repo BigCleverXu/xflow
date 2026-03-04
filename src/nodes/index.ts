@@ -8,7 +8,7 @@ export const registerAllNodes = (lf: LogicFlow) => {
 }
 
 export * from './base/BaseHtmlNodeModel'
-export * from './output'
-export * from './logic'
+export * from './http'
+export * from './flow'
 export * from '@/types/node/config'
 export * from './registry'

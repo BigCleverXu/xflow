@@ -1,10 +1,10 @@
 import { BaseHtmlNodeModel } from '@/nodes/base/BaseHtmlNodeModel'
 import { nodeRegistry } from '@/nodes/registry'
 import { DataType, type OutputProperty } from '@/types/model/node'
-import { HttpRequestNodeView } from './views'
+import { HttpNodeView } from './views'
 import { NODE_TYPE_CATEGORIES } from '@/config/nodeTypes'
 
-class HttpRequestNodeModel extends BaseHtmlNodeModel {
+class HttpNodeModel extends BaseHtmlNodeModel {
   getDefaultText(): string {
     return 'HTTP请求'
   }
@@ -48,7 +48,7 @@ class HttpRequestNodeModel extends BaseHtmlNodeModel {
 
   initNodeData(data: any) {
     super.initNodeData(data)
-    this.setNodeCategory('output')
+    this.setNodeCategory('http')
     this._outputProperties = this.getOutputProperties()
     this.properties = {
       ...this.properties,
@@ -58,13 +58,13 @@ class HttpRequestNodeModel extends BaseHtmlNodeModel {
 }
 
 nodeRegistry.registerNode({
-  type: 'http-request',
-  view: HttpRequestNodeView,
-  model: HttpRequestNodeModel,
-  category: NODE_TYPE_CATEGORIES['http-request'],
+  type: 'http-node',
+  view: HttpNodeView,
+  model: HttpNodeModel,
+  category: NODE_TYPE_CATEGORIES['http-node'],
   description: 'HTTP请求节点',
   outputDataType: DataType.OBJECT
 })
 
-export { HttpRequestNodeModel }
+export { HttpNodeModel }
 export * from './views'

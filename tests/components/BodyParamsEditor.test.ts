@@ -7,7 +7,7 @@ import type { BodyParamMapping } from '@/types/model/node'
 vi.mock('@/composables/useUpstreamNodes', () => ({
   useUpstreamNodes: () => ({
     upstreamNodes: ref([
-      { id: 'node-1', label: 'HTTP请求', type: 'http-request', outputType: 'object' },
+      { id: 'node-1', label: 'HTTP请求', type: 'http-node', outputType: 'object' },
       { id: 'node-2', label: '函数节点', type: 'function', outputType: 'any' }
     ])
   }),

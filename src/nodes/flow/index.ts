@@ -2,11 +2,11 @@ import { h, type Point } from '@logicflow/core'
 import { BaseHtmlNodeModel } from '@/nodes/base/BaseHtmlNodeModel'
 import { nodeRegistry } from '@/nodes/registry'
 import { DataType, SwitchRuleItem, isSwitchRule, isSwitchConditionGroup } from '@/types/model/node'
-import { ConditionLogicNodeView, SwitchLogicNodeView, DelayLogicNodeView } from './views'
+import { ConditionNodeView, SwitchNodeView, DelayNodeView } from './views'
 import { NODE_COLORS } from '@/config/colors'
 import { NODE_TYPE_CATEGORIES } from '@/config/nodeTypes'
 
-class ConditionLogicNodeModel extends BaseHtmlNodeModel {
+class ConditionNodeModel extends BaseHtmlNodeModel {
   getDefaultText(): string {
     return '条件判断'
   }
@@ -101,20 +101,20 @@ class ConditionLogicNodeModel extends BaseHtmlNodeModel {
 
   initNodeData(data: any) {
     super.initNodeData(data)
-    this.setNodeCategory('logic')
+    this.setNodeCategory('flow')
   }
 }
 
 nodeRegistry.registerNode({
-  type: 'condition-logic',
-  view: ConditionLogicNodeView,
-  model: ConditionLogicNodeModel,
-  category: NODE_TYPE_CATEGORIES['condition-logic'],
+  type: 'condition-node',
+  view: ConditionNodeView,
+  model: ConditionNodeModel,
+  category: NODE_TYPE_CATEGORIES['condition-node'],
   description: '条件判断节点',
   outputDataType: DataType.ANY
 })
 
-class SwitchLogicNodeModel extends BaseHtmlNodeModel {
+class SwitchNodeModel extends BaseHtmlNodeModel {
   private static readonly HEADER_HEIGHT = 36
   private static readonly RULE_ITEM_HEIGHT = 20
   private static readonly RULE_ITEM_GAP = 2
@@ -176,11 +176,11 @@ class SwitchLogicNodeModel extends BaseHtmlNodeModel {
   getDefaultAnchor() {
     const { x, y, id } = this
     const fixedWidth = this.getDefaultWidth()
-    const HEADER_HEIGHT = SwitchLogicNodeModel.HEADER_HEIGHT
-    const RULE_ITEM_HEIGHT = SwitchLogicNodeModel.RULE_ITEM_HEIGHT
-    const RULE_ITEM_GAP = SwitchLogicNodeModel.RULE_ITEM_GAP
-    const CONTENT_PADDING_TOP = SwitchLogicNodeModel.CONTENT_PADDING_TOP
-    const BOTTOM_MARGIN_FOR_DEFAULT = SwitchLogicNodeModel.BOTTOM_MARGIN_FOR_DEFAULT
+    const HEADER_HEIGHT = SwitchNodeModel.HEADER_HEIGHT
+    const RULE_ITEM_HEIGHT = SwitchNodeModel.RULE_ITEM_HEIGHT
+    const RULE_ITEM_GAP = SwitchNodeModel.RULE_ITEM_GAP
+    const CONTENT_PADDING_TOP = SwitchNodeModel.CONTENT_PADDING_TOP
+    const BOTTOM_MARGIN_FOR_DEFAULT = SwitchNodeModel.BOTTOM_MARGIN_FOR_DEFAULT
 
     const anchors: any[] = [
       {
@@ -283,20 +283,20 @@ class SwitchLogicNodeModel extends BaseHtmlNodeModel {
 
   initNodeData(data: any) {
     super.initNodeData(data)
-    this.setNodeCategory('logic')
+    this.setNodeCategory('flow')
   }
 }
 
 nodeRegistry.registerNode({
-  type: 'switch-logic',
-  view: SwitchLogicNodeView,
-  model: SwitchLogicNodeModel,
-  category: NODE_TYPE_CATEGORIES['switch-logic'],
+  type: 'switch-node',
+  view: SwitchNodeView,
+  model: SwitchNodeModel,
+  category: NODE_TYPE_CATEGORIES['switch-node'],
   description: '开关节点',
   outputDataType: DataType.ANY
 })
 
-class DelayLogicNodeModel extends BaseHtmlNodeModel {
+class DelayNodeModel extends BaseHtmlNodeModel {
   getDefaultText(): string {
     return '延迟'
   }
@@ -314,18 +314,18 @@ class DelayLogicNodeModel extends BaseHtmlNodeModel {
 
   initNodeData(data: any) {
     super.initNodeData(data)
-    this.setNodeCategory('logic')
+    this.setNodeCategory('flow')
   }
 }
 
 nodeRegistry.registerNode({
-  type: 'delay-logic',
-  view: DelayLogicNodeView,
-  model: DelayLogicNodeModel,
-  category: NODE_TYPE_CATEGORIES['delay-logic'],
+  type: 'delay-node',
+  view: DelayNodeView,
+  model: DelayNodeModel,
+  category: NODE_TYPE_CATEGORIES['delay-node'],
   description: '延迟节点',
   outputDataType: DataType.ANY
 })
 
-export { ConditionLogicNodeModel, SwitchLogicNodeModel, DelayLogicNodeModel }
+export { ConditionNodeModel, SwitchNodeModel, DelayNodeModel }
 export * from './views'

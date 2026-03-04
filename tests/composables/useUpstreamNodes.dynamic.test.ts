@@ -17,7 +17,7 @@ describe('useUpstreamNodes - 动态更新', () => {
     const mockLf = ref({
       getGraphData: () => ({
         nodes: [
-          { id: 'node-1', type: 'http-request', text: 'HTTP请求', x: 100, y: 100, properties: { outputDataType: DataType.OBJECT } },
+          { id: 'node-1', type: 'http-node', text: 'HTTP请求', x: 100, y: 100, properties: { outputDataType: DataType.OBJECT } },
           { id: 'node-2', type: 'function', text: '函数节点', x: 200, y: 200, properties: { outputDataType: DataType.STRING } }
         ],
         edges: currentEdges
@@ -35,7 +35,7 @@ describe('useUpstreamNodes - 动态更新', () => {
     
     flowStore.graphData = {
       nodes: [
-        { id: 'node-1', type: 'http-request', text: 'HTTP请求', x: 100, y: 100, properties: { outputDataType: DataType.OBJECT } },
+        { id: 'node-1', type: 'http-node', text: 'HTTP请求', x: 100, y: 100, properties: { outputDataType: DataType.OBJECT } },
         { id: 'node-2', type: 'function', text: '函数节点', x: 200, y: 200, properties: { outputDataType: DataType.STRING } }
       ],
       edges: currentEdges
@@ -54,7 +54,7 @@ describe('useUpstreamNodes - 动态更新', () => {
     let currentEdges: any[] = []
     let currentNodes: any[] = [
       { id: 'start-node', type: 'start-node', text: '开始', x: 100, y: 100, properties: { inputVariables: [] } },
-      { id: 'node-1', type: 'http-request', text: 'HTTP请求', x: 200, y: 200, properties: { outputDataType: DataType.OBJECT } },
+      { id: 'node-1', type: 'http-node', text: 'HTTP请求', x: 200, y: 200, properties: { outputDataType: DataType.OBJECT } },
       { id: 'node-2', type: 'function', text: '函数节点', x: 300, y: 300, properties: {} }
     ]
     
@@ -92,7 +92,7 @@ describe('useUpstreamNodes - 动态更新', () => {
       { id: 'edge-1', sourceNodeId: 'node-1', targetNodeId: 'node-2' }
     ]
     const currentNodes: any[] = [
-      { id: 'node-1', type: 'http-request', text: 'HTTP请求', x: 100, y: 100, properties: { outputDataType: DataType.OBJECT } },
+      { id: 'node-1', type: 'http-node', text: 'HTTP请求', x: 100, y: 100, properties: { outputDataType: DataType.OBJECT } },
       { id: 'node-2', type: 'function', text: '函数节点', x: 200, y: 200, properties: {} }
     ]
     
@@ -131,7 +131,7 @@ describe('useUpstreamNodes - 动态更新', () => {
     ]
     const currentNodes: any[] = [
       { id: 'start-node', type: 'start-node', text: '开始', x: 100, y: 100, properties: { inputVariables: [] } },
-      { id: 'node-1', type: 'http-request', text: 'HTTP请求', x: 200, y: 200, properties: { outputDataType: DataType.OBJECT } },
+      { id: 'node-1', type: 'http-node', text: 'HTTP请求', x: 200, y: 200, properties: { outputDataType: DataType.OBJECT } },
       { id: 'node-2', type: 'function', text: '函数节点', x: 300, y: 300, properties: { outputDataType: DataType.STRING } },
       { id: 'node-3', type: 'end-node', text: '结束', x: 400, y: 400, properties: {} }
     ]

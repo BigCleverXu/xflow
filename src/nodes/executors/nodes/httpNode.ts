@@ -3,7 +3,7 @@ import { getLogStore, getExecutionStore, getFlowStore, getNodeText, createResult
 import { ReplayProtection } from '@/nodes/auth'
 import type { AuthParamMapping } from '@/types/model/node'
 
-export const executeHttpRequestNode: NodeExecutor = async context => {
+export const executeHttpNode: NodeExecutor = async context => {
   const logs: NodeExecutionResult['logs'] = []
   const logStore = getLogStore()
   const executionStore = getExecutionStore()

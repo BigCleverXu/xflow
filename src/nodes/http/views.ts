@@ -2,7 +2,7 @@ import { BaseNodeView } from '@/nodes/base/BaseNodeView'
 import { DataType } from '@/types/model/node'
 import { DATA_TYPE_COLORS, HTTP_METHOD_COLORS } from '@/config/colors'
 
-export class HttpRequestNodeView extends BaseNodeView {
+export class HttpNodeView extends BaseNodeView {
   private parseUrlVariables(url: string): string {
     const graphModel = this.props.graphModel
     return url.replace(/\{\{([^}]+)\}\}/g, (match, expression) => {

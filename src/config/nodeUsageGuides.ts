@@ -4,13 +4,13 @@ const nodeUsageGuides: Record<string, string> = {
 
   'end-node': '结束节点标记流程的终点，用于输出最终结果。一个流程可以有多个结束节点，用于不同的业务分支。\n\n• 输出格式：选择JSON或文本格式输出结果\n• 多分支结束：成功/失败场景可使用不同的结束节点\n• 数据透传：结束节点会输出上游节点传递的数据\n\n提示：结束节点后的连接节点不会被执行。',
 
-  'http-request':
+  'http-node':
     'HTTP请求节点用于向外部HTTP服务发送请求，是与外部API服务交互的核心组件。\n\n• 请求方法：GET（获取）、POST（创建）、PUT（更新）、DELETE（删除）、PATCH（部分更新）\n• URL地址：完整的请求地址，建议使用HTTPS\n• 请求头：JSON格式，如 {"Authorization": "Bearer token"}\n• 请求体：POST/PUT/PATCH时使用，JSON格式\n• 超时设置：毫秒数，建议根据网络状况设置\n\n输出数据包含：status（状态码）、statusText、headers、data（响应体）、duration（耗时）\n\n提示：跨域请求需服务端支持CORS；敏感信息建议使用环境变量存储。',
 
-  'condition-logic':
+  'condition-node':
     '条件判断节点根据条件表达式的结果选择不同的执行分支，支持简单表达式和规则配置两种模式。\n\n• 条件表达式：JavaScript表达式，如 msg.payload > 10\n• 规则配置：可视化配置多个条件规则\n\n输出端口：\n• 绿色端口（true）：条件满足时执行\n• 红色端口（false）：条件不满足时执行\n\n规则类型：等于、不等于、大于、小于、包含、为空等\n\n提示：表达式模式使用new Function执行，注意安全风险；建议优先使用规则配置模式。',
 
-  'switch-logic':
+  'switch-node':
     '开关节点根据条件进行多路分支选择，支持多个条件和条件组。\n\n' +
     '• 条件配置：添加多个条件规则，每个条件对应一个输出端口\n' +
     '• 运算符：支持等于、不等于、大于、小于、包含等\n' +
@@ -21,7 +21,7 @@ const nodeUsageGuides: Record<string, string> = {
     '输出端口：每个启用的条件对应一个输出端口，末尾为默认端口\n\n' +
     '提示：禁用的条件不会生成输出端口。',
 
-  'delay-logic':
+  'delay-node':
     '延迟节点用于暂停流程执行指定的时间，适用于定时控制、限流等场景。\n\n• 延迟时间：数值，如 5000\n• 时间单位：\n  - milliseconds：毫秒\n  - seconds：秒\n  - minutes：分钟\n\n典型场景：API限流、等待异步操作、定时触发\n\n提示：延迟会阻塞当前分支，不影响其他并行分支；长时间等待建议使用消息队列。'
 }
 

@@ -55,7 +55,7 @@ describe('Condition Node Executor', () => {
     it('should return true when condition msg.payload > 1 is satisfied (value = 2)', async () => {
       const context: NodeExecutionContext = {
         nodeId: 'test-condition-1',
-        nodeType: 'condition-logic',
+        nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
           condition: 'msg.payload > 1'
@@ -75,7 +75,7 @@ describe('Condition Node Executor', () => {
     it('should return false when condition msg.payload > 1 is not satisfied (value = 0)', async () => {
       const context: NodeExecutionContext = {
         nodeId: 'test-condition-2',
-        nodeType: 'condition-logic',
+        nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
           condition: 'msg.payload > 1'
@@ -95,7 +95,7 @@ describe('Condition Node Executor', () => {
     it('should return false when condition msg.payload > 1 is not satisfied (value = 1)', async () => {
       const context: NodeExecutionContext = {
         nodeId: 'test-condition-3',
-        nodeType: 'condition-logic',
+        nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
           condition: 'msg.payload > 1'
@@ -117,7 +117,7 @@ describe('Condition Node Executor', () => {
     it('should handle negative numbers correctly', async () => {
       const context: NodeExecutionContext = {
         nodeId: 'test-condition-4',
-        nodeType: 'condition-logic',
+        nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
           condition: 'msg.payload > 1'
@@ -134,7 +134,7 @@ describe('Condition Node Executor', () => {
     it('should handle decimal numbers correctly', async () => {
       const context: NodeExecutionContext = {
         nodeId: 'test-condition-5',
-        nodeType: 'condition-logic',
+        nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
           condition: 'msg.payload > 1'
@@ -151,7 +151,7 @@ describe('Condition Node Executor', () => {
     it('should handle string input that can be compared', async () => {
       const context: NodeExecutionContext = {
         nodeId: 'test-condition-6',
-        nodeType: 'condition-logic',
+        nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
           condition: 'msg.payload === "hello"'
@@ -168,7 +168,7 @@ describe('Condition Node Executor', () => {
     it('should handle object input with property access', async () => {
       const context: NodeExecutionContext = {
         nodeId: 'test-condition-7',
-        nodeType: 'condition-logic',
+        nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
           condition: 'msg.payload.value > 10'
@@ -185,7 +185,7 @@ describe('Condition Node Executor', () => {
     it('should handle null input gracefully', async () => {
       const context: NodeExecutionContext = {
         nodeId: 'test-condition-8',
-        nodeType: 'condition-logic',
+        nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
           condition: 'msg.payload !== null'
@@ -202,7 +202,7 @@ describe('Condition Node Executor', () => {
     it('should handle undefined input gracefully', async () => {
       const context: NodeExecutionContext = {
         nodeId: 'test-condition-9',
-        nodeType: 'condition-logic',
+        nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
           condition: 'msg.payload !== undefined'
@@ -221,7 +221,7 @@ describe('Condition Node Executor', () => {
     it('should handle greater than or equal condition', async () => {
       const context: NodeExecutionContext = {
         nodeId: 'test-condition-10',
-        nodeType: 'condition-logic',
+        nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
           condition: 'msg.payload >= 1'
@@ -238,7 +238,7 @@ describe('Condition Node Executor', () => {
     it('should handle less than condition', async () => {
       const context: NodeExecutionContext = {
         nodeId: 'test-condition-11',
-        nodeType: 'condition-logic',
+        nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
           condition: 'msg.payload < 1'
@@ -255,7 +255,7 @@ describe('Condition Node Executor', () => {
     it('should handle less than or equal condition', async () => {
       const context: NodeExecutionContext = {
         nodeId: 'test-condition-12',
-        nodeType: 'condition-logic',
+        nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
           condition: 'msg.payload <= 1'
@@ -272,7 +272,7 @@ describe('Condition Node Executor', () => {
     it('should handle equality condition', async () => {
       const context: NodeExecutionContext = {
         nodeId: 'test-condition-13',
-        nodeType: 'condition-logic',
+        nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
           condition: 'msg.payload === 1'
@@ -289,7 +289,7 @@ describe('Condition Node Executor', () => {
     it('should handle inequality condition', async () => {
       const context: NodeExecutionContext = {
         nodeId: 'test-condition-14',
-        nodeType: 'condition-logic',
+        nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
           condition: 'msg.payload !== 1'
@@ -306,7 +306,7 @@ describe('Condition Node Executor', () => {
     it('should handle logical AND condition', async () => {
       const context: NodeExecutionContext = {
         nodeId: 'test-condition-15',
-        nodeType: 'condition-logic',
+        nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
           condition: 'msg.payload > 1 && msg.payload < 10'
@@ -323,7 +323,7 @@ describe('Condition Node Executor', () => {
     it('should handle logical OR condition', async () => {
       const context: NodeExecutionContext = {
         nodeId: 'test-condition-16',
-        nodeType: 'condition-logic',
+        nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
           condition: 'msg.payload < 1 || msg.payload > 10'
@@ -342,7 +342,7 @@ describe('Condition Node Executor', () => {
     it('should return error for invalid condition syntax', async () => {
       const context: NodeExecutionContext = {
         nodeId: 'test-condition-17',
-        nodeType: 'condition-logic',
+        nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
           condition: 'msg.payload > > 1'
@@ -359,7 +359,7 @@ describe('Condition Node Executor', () => {
     it('should handle missing condition property with default', async () => {
       const context: NodeExecutionContext = {
         nodeId: 'test-condition-18',
-        nodeType: 'condition-logic',
+        nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {},
         inputData: 5
@@ -376,7 +376,7 @@ describe('Condition Node Executor', () => {
     it('should return false for value exactly at boundary (value = 1, condition > 1)', async () => {
       const context: NodeExecutionContext = {
         nodeId: 'test-condition-19',
-        nodeType: 'condition-logic',
+        nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
           condition: 'msg.payload > 1'
@@ -393,7 +393,7 @@ describe('Condition Node Executor', () => {
     it('should return true for value just above boundary (value = 1.001, condition > 1)', async () => {
       const context: NodeExecutionContext = {
         nodeId: 'test-condition-20',
-        nodeType: 'condition-logic',
+        nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
           condition: 'msg.payload > 1'
@@ -410,7 +410,7 @@ describe('Condition Node Executor', () => {
     it('should return false for value just below boundary (value = 0.999, condition > 1)', async () => {
       const context: NodeExecutionContext = {
         nodeId: 'test-condition-21',
-        nodeType: 'condition-logic',
+        nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
           condition: 'msg.payload > 1'
@@ -427,7 +427,7 @@ describe('Condition Node Executor', () => {
     it('should handle very large numbers', async () => {
       const context: NodeExecutionContext = {
         nodeId: 'test-condition-22',
-        nodeType: 'condition-logic',
+        nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
           condition: 'msg.payload > 1'
@@ -444,7 +444,7 @@ describe('Condition Node Executor', () => {
     it('should handle very small negative numbers', async () => {
       const context: NodeExecutionContext = {
         nodeId: 'test-condition-23',
-        nodeType: 'condition-logic',
+        nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
           condition: 'msg.payload > 1'
@@ -461,7 +461,7 @@ describe('Condition Node Executor', () => {
     it('should handle zero correctly', async () => {
       const context: NodeExecutionContext = {
         nodeId: 'test-condition-24',
-        nodeType: 'condition-logic',
+        nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
           condition: 'msg.payload > 1'
@@ -480,7 +480,7 @@ describe('Condition Node Executor', () => {
     it('should evaluate conditionRules with fixed value (greater than)', async () => {
       const context: NodeExecutionContext = {
         nodeId: 'test-condition-rules-1',
-        nodeType: 'condition-logic',
+        nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
           conditionRules: [
@@ -504,7 +504,7 @@ describe('Condition Node Executor', () => {
     it('should evaluate conditionRules with fixed value (less than)', async () => {
       const context: NodeExecutionContext = {
         nodeId: 'test-condition-rules-2',
-        nodeType: 'condition-logic',
+        nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
           conditionRules: [
@@ -528,7 +528,7 @@ describe('Condition Node Executor', () => {
     it('should evaluate conditionRules with fixed value (equal)', async () => {
       const context: NodeExecutionContext = {
         nodeId: 'test-condition-rules-3',
-        nodeType: 'condition-logic',
+        nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
           conditionRules: [
@@ -552,7 +552,7 @@ describe('Condition Node Executor', () => {
     it('should evaluate conditionRules with fixed value (not equal)', async () => {
       const context: NodeExecutionContext = {
         nodeId: 'test-condition-rules-4',
-        nodeType: 'condition-logic',
+        nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
           conditionRules: [
@@ -576,7 +576,7 @@ describe('Condition Node Executor', () => {
     it('should evaluate conditionRules with fixed value (greater than or equal)', async () => {
       const context: NodeExecutionContext = {
         nodeId: 'test-condition-rules-5',
-        nodeType: 'condition-logic',
+        nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
           conditionRules: [
@@ -600,7 +600,7 @@ describe('Condition Node Executor', () => {
     it('should evaluate conditionRules with fixed value (less than or equal)', async () => {
       const context: NodeExecutionContext = {
         nodeId: 'test-condition-rules-6',
-        nodeType: 'condition-logic',
+        nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
           conditionRules: [
@@ -624,7 +624,7 @@ describe('Condition Node Executor', () => {
     it('should return false when conditionRules not satisfied', async () => {
       const context: NodeExecutionContext = {
         nodeId: 'test-condition-rules-7',
-        nodeType: 'condition-logic',
+        nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
           conditionRules: [
@@ -648,7 +648,7 @@ describe('Condition Node Executor', () => {
     it('should evaluate multiple conditionRules with AND logic', async () => {
       const context: NodeExecutionContext = {
         nodeId: 'test-condition-rules-8',
-        nodeType: 'condition-logic',
+        nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
           conditionRules: [
@@ -678,7 +678,7 @@ describe('Condition Node Executor', () => {
     it('should return false when any conditionRule fails', async () => {
       const context: NodeExecutionContext = {
         nodeId: 'test-condition-rules-9',
-        nodeType: 'condition-logic',
+        nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
           conditionRules: [
@@ -710,7 +710,7 @@ describe('Condition Node Executor', () => {
 
       const context: NodeExecutionContext = {
         nodeId: 'test-condition-rules-10',
-        nodeType: 'condition-logic',
+        nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
           conditionRules: [
@@ -743,7 +743,7 @@ describe('Condition Node Executor', () => {
 
       const context: NodeExecutionContext = {
         nodeId: 'test-condition-rules-11',
-        nodeType: 'condition-logic',
+        nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
           conditionRules: [
@@ -772,7 +772,7 @@ describe('Condition Node Executor', () => {
 
       const context: NodeExecutionContext = {
         nodeId: 'test-condition-rules-12',
-        nodeType: 'condition-logic',
+        nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
           conditionRules: [
@@ -797,7 +797,7 @@ describe('Condition Node Executor', () => {
     it('should handle string fixedValue that can be converted to number', async () => {
       const context: NodeExecutionContext = {
         nodeId: 'test-condition-rules-13',
-        nodeType: 'condition-logic',
+        nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
           conditionRules: [
@@ -821,7 +821,7 @@ describe('Condition Node Executor', () => {
     it('should prefer conditionRules over condition string when both exist', async () => {
       const context: NodeExecutionContext = {
         nodeId: 'test-condition-rules-14',
-        nodeType: 'condition-logic',
+        nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
           condition: 'msg.payload > 100',
@@ -849,7 +849,7 @@ describe('Condition Node Executor', () => {
     it('should return true when all rules are true with AND logic (rule1 AND rule2 AND rule3)', async () => {
       const context: NodeExecutionContext = {
         nodeId: 'test-and-logic-1',
-        nodeType: 'condition-logic',
+        nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
           conditionRules: [
@@ -887,7 +887,7 @@ describe('Condition Node Executor', () => {
     it('should return false when any rule is false with AND logic (rule1 AND rule2 AND rule3)', async () => {
       const context: NodeExecutionContext = {
         nodeId: 'test-and-logic-2',
-        nodeType: 'condition-logic',
+        nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
           conditionRules: [
@@ -925,7 +925,7 @@ describe('Condition Node Executor', () => {
     it('should return false when first rule is false with AND logic', async () => {
       const context: NodeExecutionContext = {
         nodeId: 'test-and-logic-3',
-        nodeType: 'condition-logic',
+        nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
           conditionRules: [
@@ -956,7 +956,7 @@ describe('Condition Node Executor', () => {
     it('should return false when middle rule is false with AND logic', async () => {
       const context: NodeExecutionContext = {
         nodeId: 'test-and-logic-4',
-        nodeType: 'condition-logic',
+        nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
           conditionRules: [
@@ -996,7 +996,7 @@ describe('Condition Node Executor', () => {
     it('should return false when all rules are false with OR logic (rule1 OR rule2 OR rule3)', async () => {
       const context: NodeExecutionContext = {
         nodeId: 'test-or-logic-1',
-        nodeType: 'condition-logic',
+        nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
           conditionRules: [
@@ -1034,7 +1034,7 @@ describe('Condition Node Executor', () => {
     it('should return true when any rule is true with OR logic (rule1 OR rule2 OR rule3)', async () => {
       const context: NodeExecutionContext = {
         nodeId: 'test-or-logic-2',
-        nodeType: 'condition-logic',
+        nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
           conditionRules: [
@@ -1072,7 +1072,7 @@ describe('Condition Node Executor', () => {
     it('should return true when first rule is true with OR logic', async () => {
       const context: NodeExecutionContext = {
         nodeId: 'test-or-logic-3',
-        nodeType: 'condition-logic',
+        nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
           conditionRules: [
@@ -1110,7 +1110,7 @@ describe('Condition Node Executor', () => {
     it('should return true when last rule is true with OR logic', async () => {
       const context: NodeExecutionContext = {
         nodeId: 'test-or-logic-4',
-        nodeType: 'condition-logic',
+        nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
           conditionRules: [
@@ -1150,7 +1150,7 @@ describe('Condition Node Executor', () => {
     it('should evaluate rule1 AND rule2 OR rule3 with left-associative logic (true AND true OR false)', async () => {
       const context: NodeExecutionContext = {
         nodeId: 'test-mixed-logic-1',
-        nodeType: 'condition-logic',
+        nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
           conditionRules: [
@@ -1188,7 +1188,7 @@ describe('Condition Node Executor', () => {
     it('should evaluate rule1 AND rule2 OR rule3 with left-associative logic (true AND false OR true)', async () => {
       const context: NodeExecutionContext = {
         nodeId: 'test-mixed-logic-2',
-        nodeType: 'condition-logic',
+        nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
           conditionRules: [
@@ -1226,7 +1226,7 @@ describe('Condition Node Executor', () => {
     it('should evaluate rule1 AND rule2 OR rule3 with left-associative logic (false AND true OR false)', async () => {
       const context: NodeExecutionContext = {
         nodeId: 'test-mixed-logic-3',
-        nodeType: 'condition-logic',
+        nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
           conditionRules: [
@@ -1264,7 +1264,7 @@ describe('Condition Node Executor', () => {
     it('should evaluate rule1 OR rule2 AND rule3 OR rule4 with left-associative logic', async () => {
       const context: NodeExecutionContext = {
         nodeId: 'test-mixed-logic-4',
-        nodeType: 'condition-logic',
+        nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
           conditionRules: [
@@ -1309,7 +1309,7 @@ describe('Condition Node Executor', () => {
     it('should evaluate complex mixed logic: false OR true AND true OR false', async () => {
       const context: NodeExecutionContext = {
         nodeId: 'test-mixed-logic-5',
-        nodeType: 'condition-logic',
+        nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
           conditionRules: [
@@ -1354,7 +1354,7 @@ describe('Condition Node Executor', () => {
     it('should evaluate complex mixed logic: true AND false AND true OR true', async () => {
       const context: NodeExecutionContext = {
         nodeId: 'test-mixed-logic-6',
-        nodeType: 'condition-logic',
+        nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
           conditionRules: [
@@ -1401,7 +1401,7 @@ describe('Condition Node Executor', () => {
     it('should handle empty conditionRules array', async () => {
       const context: NodeExecutionContext = {
         nodeId: 'test-edge-1',
-        nodeType: 'condition-logic',
+        nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
           conditionRules: []
@@ -1418,7 +1418,7 @@ describe('Condition Node Executor', () => {
     it('should handle single rule without logicRelation', async () => {
       const context: NodeExecutionContext = {
         nodeId: 'test-edge-2',
-        nodeType: 'condition-logic',
+        nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
           conditionRules: [
@@ -1442,7 +1442,7 @@ describe('Condition Node Executor', () => {
     it('should handle single rule that evaluates to false', async () => {
       const context: NodeExecutionContext = {
         nodeId: 'test-edge-3',
-        nodeType: 'condition-logic',
+        nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
           conditionRules: [
@@ -1466,7 +1466,7 @@ describe('Condition Node Executor', () => {
     it('should default to AND logic when logicRelation is missing', async () => {
       const context: NodeExecutionContext = {
         nodeId: 'test-edge-4',
-        nodeType: 'condition-logic',
+        nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
           conditionRules: [
@@ -1496,7 +1496,7 @@ describe('Condition Node Executor', () => {
     it('should default to AND logic when logicRelation is undefined', async () => {
       const context: NodeExecutionContext = {
         nodeId: 'test-edge-5',
-        nodeType: 'condition-logic',
+        nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
           conditionRules: [
@@ -1527,7 +1527,7 @@ describe('Condition Node Executor', () => {
     it('should handle missing logicRelation in middle rule (default to AND)', async () => {
       const context: NodeExecutionContext = {
         nodeId: 'test-edge-6',
-        nodeType: 'condition-logic',
+        nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
           conditionRules: [
@@ -1564,7 +1564,7 @@ describe('Condition Node Executor', () => {
     it('should handle two rules with OR logic', async () => {
       const context: NodeExecutionContext = {
         nodeId: 'test-edge-7',
-        nodeType: 'condition-logic',
+        nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
           conditionRules: [
@@ -1595,7 +1595,7 @@ describe('Condition Node Executor', () => {
     it('should handle two rules with AND logic', async () => {
       const context: NodeExecutionContext = {
         nodeId: 'test-edge-8',
-        nodeType: 'condition-logic',
+        nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
           conditionRules: [
@@ -1629,7 +1629,7 @@ describe('Condition Node Executor', () => {
       it('should return true when string contains substring', async () => {
         const context: NodeExecutionContext = {
           nodeId: 'test-contains-string-1',
-          nodeType: 'condition-logic',
+          nodeType: 'condition-node',
           nodeText: '条件判断',
           properties: {
             conditionRules: [
@@ -1653,7 +1653,7 @@ describe('Condition Node Executor', () => {
       it('should return false when string does not contain substring', async () => {
         const context: NodeExecutionContext = {
           nodeId: 'test-contains-string-2',
-          nodeType: 'condition-logic',
+          nodeType: 'condition-node',
           nodeText: '条件判断',
           properties: {
             conditionRules: [
@@ -1677,7 +1677,7 @@ describe('Condition Node Executor', () => {
       it('should handle case-sensitive string contains', async () => {
         const context: NodeExecutionContext = {
           nodeId: 'test-contains-string-3',
-          nodeType: 'condition-logic',
+          nodeType: 'condition-node',
           nodeText: '条件判断',
           properties: {
             conditionRules: [
@@ -1701,7 +1701,7 @@ describe('Condition Node Executor', () => {
       it('should handle empty string target', async () => {
         const context: NodeExecutionContext = {
           nodeId: 'test-contains-string-4',
-          nodeType: 'condition-logic',
+          nodeType: 'condition-node',
           nodeText: '条件判断',
           properties: {
             conditionRules: [
@@ -1727,7 +1727,7 @@ describe('Condition Node Executor', () => {
       it('should return true when string does not contain substring', async () => {
         const context: NodeExecutionContext = {
           nodeId: 'test-not-contains-string-1',
-          nodeType: 'condition-logic',
+          nodeType: 'condition-node',
           nodeText: '条件判断',
           properties: {
             conditionRules: [
@@ -1751,7 +1751,7 @@ describe('Condition Node Executor', () => {
       it('should return false when string contains substring', async () => {
         const context: NodeExecutionContext = {
           nodeId: 'test-not-contains-string-2',
-          nodeType: 'condition-logic',
+          nodeType: 'condition-node',
           nodeText: '条件判断',
           properties: {
             conditionRules: [
@@ -1777,7 +1777,7 @@ describe('Condition Node Executor', () => {
       it('should return true when array contains element', async () => {
         const context: NodeExecutionContext = {
           nodeId: 'test-contains-array-1',
-          nodeType: 'condition-logic',
+          nodeType: 'condition-node',
           nodeText: '条件判断',
           properties: {
             conditionRules: [
@@ -1801,7 +1801,7 @@ describe('Condition Node Executor', () => {
       it('should return false when array does not contain element', async () => {
         const context: NodeExecutionContext = {
           nodeId: 'test-contains-array-2',
-          nodeType: 'condition-logic',
+          nodeType: 'condition-node',
           nodeText: '条件判断',
           properties: {
             conditionRules: [
@@ -1825,7 +1825,7 @@ describe('Condition Node Executor', () => {
       it('should handle string array contains', async () => {
         const context: NodeExecutionContext = {
           nodeId: 'test-contains-array-3',
-          nodeType: 'condition-logic',
+          nodeType: 'condition-node',
           nodeText: '条件判断',
           properties: {
             conditionRules: [
@@ -1849,7 +1849,7 @@ describe('Condition Node Executor', () => {
       it('should handle empty array', async () => {
         const context: NodeExecutionContext = {
           nodeId: 'test-contains-array-4',
-          nodeType: 'condition-logic',
+          nodeType: 'condition-node',
           nodeText: '条件判断',
           properties: {
             conditionRules: [
@@ -1875,7 +1875,7 @@ describe('Condition Node Executor', () => {
       it('should return true when array does not contain element', async () => {
         const context: NodeExecutionContext = {
           nodeId: 'test-not-contains-array-1',
-          nodeType: 'condition-logic',
+          nodeType: 'condition-node',
           nodeText: '条件判断',
           properties: {
             conditionRules: [
@@ -1899,7 +1899,7 @@ describe('Condition Node Executor', () => {
       it('should return false when array contains element', async () => {
         const context: NodeExecutionContext = {
           nodeId: 'test-not-contains-array-2',
-          nodeType: 'condition-logic',
+          nodeType: 'condition-node',
           nodeText: '条件判断',
           properties: {
             conditionRules: [
@@ -1925,7 +1925,7 @@ describe('Condition Node Executor', () => {
       it('should return false for CONTAINS when source is not string or array', async () => {
         const context: NodeExecutionContext = {
           nodeId: 'test-contains-edge-1',
-          nodeType: 'condition-logic',
+          nodeType: 'condition-node',
           nodeText: '条件判断',
           properties: {
             conditionRules: [
@@ -1949,7 +1949,7 @@ describe('Condition Node Executor', () => {
       it('should return true for NOT_CONTAINS when source is not string or array', async () => {
         const context: NodeExecutionContext = {
           nodeId: 'test-not-contains-edge-1',
-          nodeType: 'condition-logic',
+          nodeType: 'condition-node',
           nodeText: '条件判断',
           properties: {
             conditionRules: [
@@ -1973,7 +1973,7 @@ describe('Condition Node Executor', () => {
       it('should combine CONTAINS with other operators using AND logic', async () => {
         const context: NodeExecutionContext = {
           nodeId: 'test-contains-combined-1',
-          nodeType: 'condition-logic',
+          nodeType: 'condition-node',
           nodeText: '条件判断',
           properties: {
             conditionRules: [
@@ -2004,7 +2004,7 @@ describe('Condition Node Executor', () => {
       it('should combine CONTAINS with other operators using OR logic', async () => {
         const context: NodeExecutionContext = {
           nodeId: 'test-contains-combined-2',
-          nodeType: 'condition-logic',
+          nodeType: 'condition-node',
           nodeText: '条件判断',
           properties: {
             conditionRules: [
@@ -2039,7 +2039,7 @@ describe('Condition Node Executor', () => {
       it('should return true for null value', async () => {
         const context: NodeExecutionContext = {
           nodeId: 'test-is-empty-null',
-          nodeType: 'condition-logic',
+          nodeType: 'condition-node',
           nodeText: '条件判断',
           properties: {
             conditionRules: [
@@ -2062,7 +2062,7 @@ describe('Condition Node Executor', () => {
       it('should return true for undefined value', async () => {
         const context: NodeExecutionContext = {
           nodeId: 'test-is-empty-undefined',
-          nodeType: 'condition-logic',
+          nodeType: 'condition-node',
           nodeText: '条件判断',
           properties: {
             conditionRules: [
@@ -2085,7 +2085,7 @@ describe('Condition Node Executor', () => {
       it('should return true for empty string', async () => {
         const context: NodeExecutionContext = {
           nodeId: 'test-is-empty-string',
-          nodeType: 'condition-logic',
+          nodeType: 'condition-node',
           nodeText: '条件判断',
           properties: {
             conditionRules: [
@@ -2108,7 +2108,7 @@ describe('Condition Node Executor', () => {
       it('should return true for empty array', async () => {
         const context: NodeExecutionContext = {
           nodeId: 'test-is-empty-array',
-          nodeType: 'condition-logic',
+          nodeType: 'condition-node',
           nodeText: '条件判断',
           properties: {
             conditionRules: [
@@ -2131,7 +2131,7 @@ describe('Condition Node Executor', () => {
       it('should return false for non-empty string', async () => {
         const context: NodeExecutionContext = {
           nodeId: 'test-is-empty-string-false',
-          nodeType: 'condition-logic',
+          nodeType: 'condition-node',
           nodeText: '条件判断',
           properties: {
             conditionRules: [
@@ -2154,7 +2154,7 @@ describe('Condition Node Executor', () => {
       it('should return false for non-empty array', async () => {
         const context: NodeExecutionContext = {
           nodeId: 'test-is-empty-array-false',
-          nodeType: 'condition-logic',
+          nodeType: 'condition-node',
           nodeText: '条件判断',
           properties: {
             conditionRules: [
@@ -2177,7 +2177,7 @@ describe('Condition Node Executor', () => {
       it('should return false for number', async () => {
         const context: NodeExecutionContext = {
           nodeId: 'test-is-empty-number',
-          nodeType: 'condition-logic',
+          nodeType: 'condition-node',
           nodeText: '条件判断',
           properties: {
             conditionRules: [
@@ -2202,7 +2202,7 @@ describe('Condition Node Executor', () => {
       it('should return false for null value', async () => {
         const context: NodeExecutionContext = {
           nodeId: 'test-is-not-empty-null',
-          nodeType: 'condition-logic',
+          nodeType: 'condition-node',
           nodeText: '条件判断',
           properties: {
             conditionRules: [
@@ -2225,7 +2225,7 @@ describe('Condition Node Executor', () => {
       it('should return false for undefined value', async () => {
         const context: NodeExecutionContext = {
           nodeId: 'test-is-not-empty-undefined',
-          nodeType: 'condition-logic',
+          nodeType: 'condition-node',
           nodeText: '条件判断',
           properties: {
             conditionRules: [
@@ -2248,7 +2248,7 @@ describe('Condition Node Executor', () => {
       it('should return false for empty string', async () => {
         const context: NodeExecutionContext = {
           nodeId: 'test-is-not-empty-string',
-          nodeType: 'condition-logic',
+          nodeType: 'condition-node',
           nodeText: '条件判断',
           properties: {
             conditionRules: [
@@ -2271,7 +2271,7 @@ describe('Condition Node Executor', () => {
       it('should return false for empty array', async () => {
         const context: NodeExecutionContext = {
           nodeId: 'test-is-not-empty-array',
-          nodeType: 'condition-logic',
+          nodeType: 'condition-node',
           nodeText: '条件判断',
           properties: {
             conditionRules: [
@@ -2294,7 +2294,7 @@ describe('Condition Node Executor', () => {
       it('should return true for non-empty string', async () => {
         const context: NodeExecutionContext = {
           nodeId: 'test-is-not-empty-string-true',
-          nodeType: 'condition-logic',
+          nodeType: 'condition-node',
           nodeText: '条件判断',
           properties: {
             conditionRules: [
@@ -2317,7 +2317,7 @@ describe('Condition Node Executor', () => {
       it('should return true for non-empty array', async () => {
         const context: NodeExecutionContext = {
           nodeId: 'test-is-not-empty-array-true',
-          nodeType: 'condition-logic',
+          nodeType: 'condition-node',
           nodeText: '条件判断',
           properties: {
             conditionRules: [
@@ -2340,7 +2340,7 @@ describe('Condition Node Executor', () => {
       it('should return true for number', async () => {
         const context: NodeExecutionContext = {
           nodeId: 'test-is-not-empty-number',
-          nodeType: 'condition-logic',
+          nodeType: 'condition-node',
           nodeText: '条件判断',
           properties: {
             conditionRules: [
@@ -2363,7 +2363,7 @@ describe('Condition Node Executor', () => {
       it('should return true for object', async () => {
         const context: NodeExecutionContext = {
           nodeId: 'test-is-not-empty-object',
-          nodeType: 'condition-logic',
+          nodeType: 'condition-node',
           nodeText: '条件判断',
           properties: {
             conditionRules: [
@@ -2388,7 +2388,7 @@ describe('Condition Node Executor', () => {
       it('should combine IS_EMPTY with other operators using AND logic', async () => {
         const context: NodeExecutionContext = {
           nodeId: 'test-is-empty-combined-and',
-          nodeType: 'condition-logic',
+          nodeType: 'condition-node',
           nodeText: '条件判断',
           properties: {
             conditionRules: [
@@ -2418,7 +2418,7 @@ describe('Condition Node Executor', () => {
       it('should combine IS_EMPTY with other operators using OR logic', async () => {
         const context: NodeExecutionContext = {
           nodeId: 'test-is-empty-combined-or',
-          nodeType: 'condition-logic',
+          nodeType: 'condition-node',
           nodeText: '条件判断',
           properties: {
             conditionRules: [
