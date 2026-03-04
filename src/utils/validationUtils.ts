@@ -2,7 +2,10 @@ const PROPERTY_NAME_REGEX = /^[a-zA-Z_][a-zA-Z0-9_]*$/
 
 function validatePropertyName(name: string): { valid: boolean; error?: string } {
   if (!name || name.trim() === '') {
-    return { valid: true }
+    return { 
+      valid: false, 
+      error: '变量key名称为必填属性，请补充完整' 
+    }
   }
 
   if (/^[0-9]/.test(name)) {
@@ -37,7 +40,10 @@ export function isEmptyKeyValue(key: string): boolean {
 
 export function validateKeyValue(key: string): { valid: boolean; error?: string } {
   if (isEmptyKeyValue(key)) {
-    return { valid: true }
+    return { 
+      valid: false, 
+      error: '变量key名称为必填属性，请补充完整' 
+    }
   }
   return validatePropertyName(key)
 }

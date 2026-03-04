@@ -41,7 +41,16 @@
   const hasChildren = computed(() => props.variable.children && props.variable.children.length > 0)
   const isDuplicate = computed(() => props.duplicateVariableIds.has(props.variable.id))
   const isInvalidName = computed(() => isInvalidPropertyName(props.variable.name || ''))
-  const getNameError = () => getPropertyNameError(props.variable.name || '')
+  
+  const getNameError = computed(() => {
+    if (isDuplicate.value) return '变量名已存在'
+    
+    if (!props.variable.name || props.variable.name.trim() === '') {
+      return '变量key名称为必填属性，请补充完整'
+    }
+    
+    return getPropertyNameError(props.variable.name) || ''
+  })
 
   const shouldDisableValueSource = computed(() => {
     return isObjectType.value && hasChildren.value
@@ -225,7 +234,7 @@
           <span class="text-xs text-gray-400 w-8">{{ variable.name?.length || 0 }}/20</span>
         </div>
         <span v-if="isDuplicate" class="text-xs text-red-500">变量名已存在</span>
-        <span v-if="isInvalidName" class="text-xs text-red-500">{{ getNameError() }}</span>
+        <span v-if="isInvalidName" class="text-xs text-red-500">{{ getNameError }}</span>
       </div>
 
       <Select :model-value="variable.type" @update:model-value="updateType">
@@ -330,7 +339,7 @@
           <span class="text-xs text-gray-400 w-8">{{ variable.name?.length || 0 }}/20</span>
         </div>
         <span v-if="isDuplicate" class="text-xs text-red-500">变量名已存在</span>
-        <span v-if="isInvalidName" class="text-xs text-red-500">{{ getNameError() }}</span>
+        <span v-if="isInvalidName" class="text-xs text-red-500">{{ getNameError }}</span>
       </div>
 
       <Select :model-value="variable.type" @update:model-value="updateType">

@@ -8,7 +8,8 @@ export const propertyNameSchema = z
 
 export const nodeNameSchema = z
   .string()
-  .min(1, '请填写节点名称')
+  .trim()
+  .min(1, '节点key名称为必填属性，请补充完整')
   .max(50, '节点名称不能超过50个字符')
 
 export const urlSchema = z

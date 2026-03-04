@@ -39,7 +39,11 @@
 
   const getNameError = computed(() => {
     if (isDuplicate.value) return '变量名已存在'
-    if (!props.variable.name) return ''
+    
+    if (!props.variable.name || props.variable.name.trim() === '') {
+      return '变量key名称为必填属性，请补充完整'
+    }
+    
     const result = variableNameSchema.safeParse(props.variable.name)
     if (!result.success) {
       return result.error.errors[0]?.message || ''

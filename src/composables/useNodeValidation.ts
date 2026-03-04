@@ -71,7 +71,7 @@ export function useNodeValidation(options: UseNodeValidationOptions) {
   const validateNodeName = () => {
     const result = nodeNameSchema.safeParse(nodeName.value)
     if (!result.success) {
-      validationErrors.value.nodeName = result.error.errors[0]?.message || '请填写节点名称'
+      validationErrors.value.nodeName = result.error.errors[0]?.message || '节点key名称为必填属性，请补充完整'
     } else {
       delete validationErrors.value.nodeName
     }
@@ -125,7 +125,7 @@ export function useNodeValidation(options: UseNodeValidationOptions) {
     if (fieldName === 'nodeName') {
       const result = nodeNameSchema.safeParse(value)
       if (!result.success) {
-        return result.error.errors[0]?.message || '请填写节点名称'
+        return result.error.errors[0]?.message || '节点key名称为必填属性，请补充完整'
       }
     }
 

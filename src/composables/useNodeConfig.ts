@@ -149,7 +149,66 @@ export function useNodeConfig(options: UseNodeConfigOptions) {
     }
   }
 
+  const validateVariables = (variables: InputVariable[]): boolean => {
+    for (const variable of variables) {
+      if (!variable.name || variable.name.trim() === '') {
+        return false
+      }
+      if (variable.children && variable.children.length > 0) {
+        if (!validateVariables(variable.children)) {
+          return false
+        }
+      }
+    }
+    return true
+  }
+
+  const validateHttpParams = (): boolean => {
+    if (!isHttpRequestNode.value) return true
+
+    const authParams = nodeProperties.value.authParams || []
+    const headerParams = nodeProperties.value.headerParams || []
+    const bodyParams = nodeProperties.value.bodyParams || []
+
+    for (const param of authParams) {
+      if (!param.key || param.key.trim() === '') {
+        toast.error('配置验证失败', { description: '鉴权参数key不能为空' })
+        return false
+      }
+    }
+
+    for (const param of headerParams) {
+      if (!param.key || param.key.trim() === '') {
+        toast.error('配置验证失败', { description: '请求头参数key不能为空' })
+        return false
+      }
+    }
+
+    for (const param of bodyParams) {
+      if (!param.key || param.key.trim() === '') {
+        toast.error('配置验证失败', { description: '请求体参数key不能为空' })
+        return false
+      }
+    }
+
+    return true
+  }
+
   const saveConfig = async (validateFn: () => boolean, onSuccess?: (updatedNode: any) => void) => {
+    if (isStartNode.value && !validateVariables(inputVariables.value)) {
+      toast.error('配置验证失败', { description: '输入变量名称不能为空' })
+      return
+    }
+
+    if (isEndNode.value && !validateVariables(outputVariables.value)) {
+      toast.error('配置验证失败', { description: '输出变量名称不能为空' })
+      return
+    }
+
+    if (!validateHttpParams()) {
+      return
+    }
+
     if (!validateFn()) {
       return
     }

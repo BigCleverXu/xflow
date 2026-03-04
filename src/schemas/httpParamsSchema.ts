@@ -2,12 +2,14 @@ import { z } from 'zod'
 
 export const headerKeySchema = z
   .string()
-  .min(1, '键名不能为空')
+  .trim()
+  .min(1, 'key名称为必填属性，请补充完整')
   .max(100, '键名不能超过100个字符')
 
 export const paramKeySchema = z
   .string()
-  .min(1, '参数名不能为空')
+  .trim()
+  .min(1, 'key名称为必填属性，请补充完整')
   .max(50, '参数名不能超过50个字符')
   .regex(/^[a-zA-Z_][a-zA-Z0-9_-]*$/, '只能以字母或下划线开头，且只能包含字母、数字、下划线或连字符')
 
