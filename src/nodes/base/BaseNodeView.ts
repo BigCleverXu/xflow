@@ -7,9 +7,12 @@ export abstract class BaseNodeView extends HtmlNode {
   private resizeObserver: ResizeObserver | null = null
   private menuElement: HTMLElement | null = null
   private menuVisible: boolean = false
-  private menuClickHandler: ((e: Event) => void) | null = null
-  private documentClickHandler: ((e: Event) => void) | null = null
-  private lastMenuClickTime: number = 0
+  private menuEnterHandler: ((e: Event) => void) | null = null
+  private menuLeaveHandler: ((e: Event) => void) | null = null
+  private menuItemEnterHandler: ((e: Event) => void) | null = null
+  private menuElementLeaveHandler: ((e: Event) => void) | null = null
+  private hideMenuTimeout: ReturnType<typeof setTimeout> | null = null
+  private isMouseOverMenu: boolean = false
 
   getText() {
     return null
@@ -133,6 +136,17 @@ export abstract class BaseNodeView extends HtmlNode {
   }
 
   setHtml(rootEl: SVGForeignObjectElement) {
+    if (this.menuElement) {
+      if (this.menuItemEnterHandler) {
+        this.menuElement.removeEventListener('mouseenter', this.menuItemEnterHandler)
+      }
+      if (this.menuElementLeaveHandler) {
+        this.menuElement.removeEventListener('mouseleave', this.menuElementLeaveHandler)
+      }
+      this.menuElement.remove()
+      this.menuElement = null
+    }
+
     const style = this.getNodeStyle()
     const text = this.getNodeText()
     const isSelected = this.isNodeSelected()
@@ -227,36 +241,44 @@ export abstract class BaseNodeView extends HtmlNode {
     const dropdownMenu = el.querySelector('.node-dropdown-menu') as HTMLElement
     if (!dropdownMenu) return
 
-    if (this.menuClickHandler) {
-      dropdownMenu.removeEventListener('click', this.menuClickHandler)
+    if (this.menuEnterHandler) {
+      dropdownMenu.removeEventListener('mouseenter', this.menuEnterHandler)
     }
-    if (this.documentClickHandler) {
-      document.removeEventListener('click', this.documentClickHandler)
+    if (this.menuLeaveHandler) {
+      dropdownMenu.removeEventListener('mouseleave', this.menuLeaveHandler)
     }
 
-    this.menuClickHandler = (e: Event) => {
-      e.stopPropagation()
-
-      const now = Date.now()
-      if (now - this.lastMenuClickTime < 300) return
-      this.lastMenuClickTime = now
-
-      this.menuVisible = !this.menuVisible
+    this.menuEnterHandler = () => {
+      if (this.hideMenuTimeout) {
+        clearTimeout(this.hideMenuTimeout)
+        this.hideMenuTimeout = null
+      }
+      this.menuVisible = true
       this.renderDropdownMenu(el, dropdownMenu, this.menuVisible)
     }
 
-    this.documentClickHandler = (e: Event) => {
-      if (this.menuVisible && this.menuElement) {
-        const target = e.target as HTMLElement
-        if (!this.menuElement.contains(target) && !dropdownMenu.contains(target)) {
-          this.menuVisible = false
-          this.renderDropdownMenu(el, dropdownMenu, false)
-        }
-      }
+    this.menuLeaveHandler = () => {
+      this.scheduleHideMenu(el, dropdownMenu)
     }
 
-    dropdownMenu.addEventListener('click', this.menuClickHandler)
-    document.addEventListener('click', this.documentClickHandler)
+    dropdownMenu.addEventListener('mouseenter', this.menuEnterHandler)
+    dropdownMenu.addEventListener('mouseleave', this.menuLeaveHandler)
+  }
+
+  private scheduleHideMenu(el: HTMLElement, dropdownMenu: HTMLElement): void {
+    if (this.hideMenuTimeout) {
+      clearTimeout(this.hideMenuTimeout)
+    }
+
+    this.isMouseOverMenu = false
+
+    this.hideMenuTimeout = setTimeout(() => {
+      if (!this.isMouseOverMenu) {
+        this.menuVisible = false
+        this.renderDropdownMenu(el, dropdownMenu, false)
+      }
+      this.hideMenuTimeout = null
+    }, 300)
   }
 
   private updateMenuPosition(dropdownMenu: HTMLElement): { left: number; top: number } {
@@ -299,6 +321,14 @@ export abstract class BaseNodeView extends HtmlNode {
           transform-origin: top right;
         `
 
+        this.menuItemEnterHandler = () => {
+          this.isMouseOverMenu = true
+          if (this.hideMenuTimeout) {
+            clearTimeout(this.hideMenuTimeout)
+            this.hideMenuTimeout = null
+          }
+        }
+
         const createMenuItem = (text: string, isDelete: boolean = false, staggerIndex: number = 0) => {
           const item = document.createElement('div')
           item.className = 'node-menu-item'
@@ -331,6 +361,11 @@ export abstract class BaseNodeView extends HtmlNode {
         })
 
         this.menuElement.appendChild(deleteItem)
+        this.menuElement.addEventListener('mouseenter', this.menuItemEnterHandler)
+        this.menuElementLeaveHandler = () => {
+          this.scheduleHideMenu(el, dropdownMenu)
+        }
+        this.menuElement.addEventListener('mouseleave', this.menuElementLeaveHandler)
         document.body.appendChild(this.menuElement)
       } else {
         this.menuElement.style.left = `${left}px`
@@ -349,7 +384,14 @@ export abstract class BaseNodeView extends HtmlNode {
 
     setTimeout(() => {
       if (this.menuElement) {
-        this.menuElement.style.display = 'none'
+        if (this.menuItemEnterHandler) {
+          this.menuElement.removeEventListener('mouseenter', this.menuItemEnterHandler)
+        }
+        if (this.menuElementLeaveHandler) {
+          this.menuElement.removeEventListener('mouseleave', this.menuElementLeaveHandler)
+        }
+        this.menuElement.remove()
+        this.menuElement = null
       }
     }, ANIMATION.MENU_EXIT_DURATION)
   }
@@ -371,10 +413,22 @@ export abstract class BaseNodeView extends HtmlNode {
       this.resizeObserver = null
     }
     if (this.menuElement) {
+      if (this.menuItemEnterHandler) {
+        this.menuElement.removeEventListener('mouseenter', this.menuItemEnterHandler)
+      }
+      if (this.menuElementLeaveHandler) {
+        this.menuElement.removeEventListener('mouseleave', this.menuElementLeaveHandler)
+      }
       this.menuElement.remove()
       this.menuElement = null
     }
-    this.menuClickHandler = null
-    this.documentClickHandler = null
+    if (this.hideMenuTimeout) {
+      clearTimeout(this.hideMenuTimeout)
+      this.hideMenuTimeout = null
+    }
+    this.menuEnterHandler = null
+    this.menuLeaveHandler = null
+    this.menuItemEnterHandler = null
+    this.menuElementLeaveHandler = null
   }
 }

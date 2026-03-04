@@ -1,6 +1,7 @@
 import { DataType } from '@/types/model/node'
 import { isTypeCompatible } from '@/utils/typeUtils'
 import { PROTECTED_NODE_TYPES, getProtectedNodeName } from '@/config/nodeConstants'
+import { NODE_LAYOUT } from '@/config/ui'
 
 export function isProtectedNode(nodeType: string): boolean {
   return PROTECTED_NODE_TYPES.includes(nodeType)
@@ -169,14 +170,28 @@ export function getProtectedNodeNames(nodes: any[]): string {
   return nodes.map(n => getProtectedNodeName(n.type)).join('、')
 }
 
-export function createDefaultFlowData(): any {
+export function calculateNodeSpacing(containerWidth: number): number {
+  const { HORIZONTAL_SPACING_MIN, HORIZONTAL_SPACING_MAX, SPACING_RATIO } = NODE_LAYOUT
+  const calculated = containerWidth * SPACING_RATIO
+  return Math.max(HORIZONTAL_SPACING_MIN, Math.min(HORIZONTAL_SPACING_MAX, calculated))
+}
+
+export function createDefaultFlowData(options?: { containerWidth?: number; containerHeight?: number }): any {
+  const containerWidth = options?.containerWidth || 800
+  const containerHeight = options?.containerHeight || 600
+
+  const centerX = containerWidth / 2
+  const centerY = containerHeight / 2
+  const spacing = calculateNodeSpacing(containerWidth)
+  const halfSpacing = spacing / 2
+
   return {
     nodes: [
       {
         id: 'start-node-' + Date.now(),
         type: 'start-node',
-        x: 200,
-        y: 200,
+        x: centerX - halfSpacing,
+        y: centerY + NODE_LAYOUT.VERTICAL_OFFSET,
         text: '开始',
         properties: {
           data: '',
@@ -186,8 +201,8 @@ export function createDefaultFlowData(): any {
       {
         id: 'end-node-' + Date.now(),
         type: 'end-node',
-        x: 200,
-        y: 400,
+        x: centerX + halfSpacing,
+        y: centerY + NODE_LAYOUT.VERTICAL_OFFSET,
         text: '结束',
         properties: {
           data: '',

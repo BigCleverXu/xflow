@@ -93,7 +93,10 @@ export function useLogicFlow(options: UseLogicFlowOptions) {
 
     registerAllNodes(lf)
 
-    const defaultData = createDefaultFlowData()
+    const defaultData = createDefaultFlowData({
+      containerWidth: containerRef.value.clientWidth,
+      containerHeight: containerRef.value.clientHeight
+    })
     lf.render(defaultData)
 
     setupEventListeners(lf)

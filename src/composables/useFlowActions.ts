@@ -4,7 +4,8 @@ import type LogicFlow from '@logicflow/core'
 import { useAppStore } from '@/stores/app'
 import { useFlowStore } from '@/stores/flow'
 import { toast } from 'vue-sonner'
-import { isProtectedNode, filterProtectedNodes, getProtectedNodeNames, createClearedFlowData } from '@/utils/flowUtils'
+import { isProtectedNode, filterProtectedNodes, getProtectedNodeNames, createClearedFlowData, isStartNode, calculateNodeSpacing } from '@/utils/flowUtils'
+import { NODE_LAYOUT } from '@/config/ui'
 
 interface UseFlowActionsOptions {
   lfInstance: Ref<LogicFlow | null>
@@ -152,7 +153,35 @@ export function useFlowActions(options: UseFlowActionsOptions) {
 
   const handleResize = useDebounceFn(() => {
     if (lfInstance.value && containerRef.value) {
-      lfInstance.value.resize(containerRef.value.clientWidth, containerRef.value.clientHeight)
+      const containerWidth = containerRef.value.clientWidth
+      const containerHeight = containerRef.value.clientHeight
+      lfInstance.value.resize(containerWidth, containerHeight)
+
+      const graphData = lfInstance.value.getGraphData() as any
+      const nodes = graphData.nodes || []
+      const hasOnlyProtectedNodes = nodes.every((n: any) => isProtectedNode(n.type))
+
+      if (hasOnlyProtectedNodes && nodes.length === 2) {
+        const centerX = containerWidth / 2
+        const centerY = containerHeight / 2
+        const spacing = calculateNodeSpacing(containerWidth)
+        const halfSpacing = spacing / 2
+
+        nodes.forEach((node: any) => {
+          const newX = isStartNode(node.type) ? centerX - halfSpacing : centerX + halfSpacing
+          const newY = centerY + NODE_LAYOUT.VERTICAL_OFFSET
+
+          if (node.x !== newX || node.y !== newY) {
+            lfInstance.value?.setProperties(node.id, node.properties || {})
+            const nodeModel = lfInstance.value?.getNodeModelById(node.id)
+            if (nodeModel) {
+              nodeModel.x = newX
+              nodeModel.y = newY
+            }
+          }
+        })
+        updateGraphData()
+      }
     }
   }, 100)
 
