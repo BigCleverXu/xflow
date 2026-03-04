@@ -3,7 +3,6 @@
   import { storeToRefs } from 'pinia'
   import FlowToolbar from './FlowToolbar.vue'
   import FlowStatusBar from './FlowStatusBar.vue'
-  import FlowNodeLibrary from './FlowNodeLibrary.vue'
   import LogPanel from './LogPanel.vue'
   import LogDrawer from './LogDrawer.vue'
   import EdgeContextMenu from './EdgeContextMenu.vue'
@@ -53,6 +52,8 @@
     containerRef
   })
 
+  const nodeLibraryOpen = ref(false)
+
   const handleDragStart = (event: DragEvent, nodeType: string) => {
     event.dataTransfer?.setData('application/logicflow-node', nodeType)
   }
@@ -75,14 +76,6 @@
     event.preventDefault()
   }
 
-  const onSave = (data: any) => {
-    emit('flow-save', data)
-  }
-
-  const onLoad = (callback: (data: any) => void) => {
-    emit('flow-load', callback)
-  }
-
   const onRun = () => {
     emit('flow-run')
   }
@@ -103,6 +96,11 @@
       :is-selection-mode="isSelectionMode"
       :mini-map-visible="miniMapVisible"
       :stats="stats"
+      :node-library-open="nodeLibraryOpen"
+      :categories="filteredCategories"
+      :search-keyword="searchKeyword"
+      :get-node-label="getNodeLabel"
+      :get-node-icon="getNodeIcon"
       @clear="handleClear"
       @run="handleRun(onRun)"
       @zoom-in="handleZoomIn"
@@ -112,6 +110,9 @@
       @toggle-selection-mode="handleToggleSelectionMode"
       @toggle-log-panel="toggleLogPanel"
       @toggle-mini-map="handleToggleMiniMap"
+      @update:node-library-open="nodeLibraryOpen = $event"
+      @update:search-keyword="val => (searchKeyword = val)"
+      @node-dragstart="handleDragStart"
     />
 
     <LogDrawer :open="showLogPanel" @close="toggleLogPanel">
@@ -130,18 +131,9 @@
     </LogDrawer>
 
     <div class="flex flex-1 overflow-hidden">
-      <FlowNodeLibrary :categories="filteredCategories" :search-keyword="searchKeyword" :get-node-label="getNodeLabel" :get-node-icon="getNodeIcon" @update:search-keyword="val => (searchKeyword = val)" @node-dragstart="handleDragStart" />
-
       <div ref="containerRef" @drop="handleDrop" @dragover="handleDragOver" class="flex-1 relative overflow-hidden bg-gray-50"></div>
 
-      <EdgeContextMenu
-        :visible="contextMenuVisible"
-        :x="contextMenuPosition.x"
-        :y="contextMenuPosition.y"
-        :edge-id="contextMenuEdgeId"
-        @delete="handleDeleteEdge"
-        @close="closeContextMenu"
-      />
+      <EdgeContextMenu :visible="contextMenuVisible" :x="contextMenuPosition.x" :y="contextMenuPosition.y" :edge-id="contextMenuEdgeId" @delete="handleDeleteEdge" @close="closeContextMenu" />
     </div>
 
     <FlowStatusBar :status-text="statusText" :node-count="nodeCount" :edge-count="edgeCount" />

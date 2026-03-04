@@ -1,7 +1,9 @@
 <script setup lang="ts">
   import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog'
   import { Button } from '@/components/ui/button'
+  import FlowNodeLibraryPanel from './FlowNodeLibraryPanel.vue'
   import { BrushCleaning, Eraser, FileText, Map, Maximize, Play, SquareDashedMousePointer, ZoomIn, ZoomOut } from 'lucide-vue-next'
+  import type { Component } from 'vue'
 
   interface LogStats {
     total: number
@@ -11,11 +13,26 @@
     debug: number
   }
 
+  interface NodeCategory {
+    id: string
+    name: string
+    color: string
+    nodes: Array<{
+      type: string
+      description?: string
+    }>
+  }
+
   const props = defineProps<{
     showLogPanel: boolean
     isSelectionMode: boolean
     miniMapVisible: boolean
     stats: LogStats
+    nodeLibraryOpen?: boolean
+    categories: NodeCategory[]
+    searchKeyword?: string
+    getNodeLabel: (type: string, description?: string) => string
+    getNodeIcon: (type: string) => Component
   }>()
 
   const emit = defineEmits<{
@@ -28,20 +45,46 @@
     'toggle-selection-mode': []
     'toggle-log-panel': []
     'toggle-mini-map': []
+    'update:nodeLibraryOpen': [value: boolean]
+    'update:searchKeyword': [value: string]
+    'node-dragstart': [event: DragEvent, nodeType: string]
   }>()
 
   const isClearDialogOpen = ref(false)
+  const nodeLibraryOpen = computed({
+    get: () => props.nodeLibraryOpen ?? false,
+    set: (value) => emit('update:nodeLibraryOpen', value)
+  })
 
   const handleClear = () => {
     emit('clear')
     isClearDialogOpen.value = false
   }
+
+  const handleSearchKeywordUpdate = (value: string) => {
+    emit('update:searchKeyword', value)
+  }
+
+  const handleNodeDragStart = (event: DragEvent, nodeType: string) => {
+    emit('node-dragstart', event, nodeType)
+  }
 </script>
 
 <template>
-  <div class="flex items-center justify-center px-4 py-2.5 bg-white border-b border-gray-200 flex-shrink-0">
-    <!-- Left Section: View Controls -->
+  <div class="flex items-center justify-between px-4 py-2.5 bg-white border-b border-gray-200 flex-shrink-0">
     <div class="flex items-center gap-2">
+      <FlowNodeLibraryPanel
+        v-model:open="nodeLibraryOpen"
+        :categories="categories"
+        :search-keyword="searchKeyword"
+        :get-node-label="getNodeLabel"
+        :get-node-icon="getNodeIcon"
+        @update:search-keyword="handleSearchKeywordUpdate"
+        @node-dragstart="handleNodeDragStart"
+      />
+
+      <div class="w-px h-6 bg-gray-200"></div>
+
       <div class="flex items-center gap-1 bg-gray-100 rounded-lg p-1">
         <Button variant="ghost" size="icon" @click="emit('zoom-in')" class="h-9 w-9 rounded-md text-gray-600 hover:text-gray-900 hover:bg-white hover:shadow-sm" title="放大">
           <ZoomIn class="h-4 w-4" />
@@ -53,7 +96,6 @@
           <Maximize class="h-4 w-4" />
         </Button>
 
-        <!-- Center Section: Edit Tools -->
         <Button
           variant="ghost"
           size="sm"
@@ -71,7 +113,6 @@
           <Eraser class="h-4 w-4" />
         </Button>
 
-        <!-- Right Section: Panel Controls + Run -->
         <Button
           variant="ghost"
           size="sm"
@@ -123,13 +164,13 @@
           </AlertDialogContent>
         </AlertDialog>
       </div>
+    </div>
 
-      <div class="flex items-center gap-1">
-        <Button variant="default" size="sm" @click="emit('run')" class="h-9 px-4 gap-2 bg-green-600 hover:bg-green-700 text-white text-sm font-semibold transition-all" title="运行流程">
-          <Play class="h-4 w-4 fill-current" />
-          <span>运行</span>
-        </Button>
-      </div>
+    <div class="flex items-center gap-1">
+      <Button variant="default" size="sm" @click="emit('run')" class="h-9 px-4 gap-2 bg-green-600 hover:bg-green-700 text-white text-sm font-semibold transition-all" title="运行流程">
+        <Play class="h-4 w-4 fill-current" />
+        <span>运行</span>
+      </Button>
     </div>
   </div>
 </template>
