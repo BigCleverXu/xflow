@@ -11,6 +11,7 @@ import { toast } from 'vue-sonner'
 import { validateEdgeConnection, getNodeById, createDefaultFlowData, isProtectedNode } from '@/utils/flowUtils'
 import { getProtectedNodeName } from '@/config/nodeConstants'
 import { COLORS } from '@/config/colors'
+import { ANIMATION } from '@/config/ui'
 
 interface UseLogicFlowOptions {
   containerRef: Ref<HTMLElement | null>
@@ -237,7 +238,42 @@ export function useLogicFlow(options: UseLogicFlowOptions) {
         strokeWidth: 3
       })
 
-      await new Promise(resolve => setTimeout(resolve, 300))
+      const flashCount = 3
+      for (let i = 0; i < flashCount; i++) {
+        await new Promise(resolve => setTimeout(resolve, ANIMATION.EDGE_FLASH_DURATION))
+        edgeModel.setStyles({
+          stroke: '#ef4444',
+          strokeWidth: 3,
+          strokeOpacity: 0.3
+        })
+        await new Promise(resolve => setTimeout(resolve, ANIMATION.EDGE_FLASH_DURATION))
+        edgeModel.setStyles({
+          stroke: '#ef4444',
+          strokeWidth: 3,
+          strokeOpacity: 1
+        })
+      }
+
+      edgeModel.setStyles({
+        stroke: '#ef4444',
+        strokeWidth: 2,
+        strokeDasharray: '5,5',
+        strokeOpacity: 0.7
+      })
+
+      await new Promise(resolve => setTimeout(resolve, ANIMATION.EDGE_FLASH_DURATION))
+
+      edgeModel.setStyles({
+        strokeOpacity: 0.4
+      })
+
+      await new Promise(resolve => setTimeout(resolve, ANIMATION.EDGE_FLASH_DURATION))
+
+      edgeModel.setStyles({
+        strokeOpacity: 0.1
+      })
+
+      await new Promise(resolve => setTimeout(resolve, ANIMATION.EDGE_FLASH_DURATION))
 
       lfInstance.value.deleteEdge(edgeId)
     } catch (error) {

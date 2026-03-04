@@ -6,6 +6,10 @@ import { NODE_SIZE, ANIMATION, RUNNING_INDICATOR, DROPDOWN_MENU } from '@/config
 export abstract class BaseNodeView extends HtmlNode {
   private resizeObserver: ResizeObserver | null = null
   private menuElement: HTMLElement | null = null
+  private menuVisible: boolean = false
+  private menuClickHandler: ((e: Event) => void) | null = null
+  private documentClickHandler: ((e: Event) => void) | null = null
+  private lastMenuClickTime: number = 0
 
   getText() {
     return null
@@ -110,20 +114,20 @@ export abstract class BaseNodeView extends HtmlNode {
       position: absolute;
       top: 4px;
       right: 4px;
-      width: 32px;
-      height: 32px;
+      width: 28px;
+      height: 28px;
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
       border-radius: 6px;
-      color: #64748b;
+      color: #94a3b8;
       transition: all 0.15s ease;
-    " onmouseover="this.style.backgroundColor='#f1f5f9'; this.style.color='#334155'" onmouseout="this.style.backgroundColor='transparent'; this.style.color='#64748b'">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-        <circle cx="12" cy="5" r="2"></circle>
-        <circle cx="12" cy="12" r="2"></circle>
-        <circle cx="12" cy="19" r="2"></circle>
+    " onmouseover="this.style.backgroundColor='#f1f5f9'; this.style.color='#64748b'" onmouseout="this.style.backgroundColor='transparent'; this.style.color='#94a3b8'">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+        <circle cx="12" cy="6" r="1.5"></circle>
+        <circle cx="12" cy="12" r="1.5"></circle>
+        <circle cx="12" cy="18" r="1.5"></circle>
       </svg>
     </div>`
   }
@@ -223,46 +227,61 @@ export abstract class BaseNodeView extends HtmlNode {
     const dropdownMenu = el.querySelector('.node-dropdown-menu') as HTMLElement
     if (!dropdownMenu) return
 
-    let menuVisible = false
-
-    const toggleMenu = (e: Event) => {
-      e.stopPropagation()
-      menuVisible = !menuVisible
-      this.renderDropdownMenu(el, dropdownMenu, menuVisible)
+    if (this.menuClickHandler) {
+      dropdownMenu.removeEventListener('click', this.menuClickHandler)
+    }
+    if (this.documentClickHandler) {
+      document.removeEventListener('click', this.documentClickHandler)
     }
 
-    dropdownMenu.addEventListener('click', toggleMenu)
+    this.menuClickHandler = (e: Event) => {
+      e.stopPropagation()
 
-    const closeMenu = (e: Event) => {
-      if (menuVisible && this.menuElement) {
+      const now = Date.now()
+      if (now - this.lastMenuClickTime < 300) return
+      this.lastMenuClickTime = now
+
+      this.menuVisible = !this.menuVisible
+      this.renderDropdownMenu(el, dropdownMenu, this.menuVisible)
+    }
+
+    this.documentClickHandler = (e: Event) => {
+      if (this.menuVisible && this.menuElement) {
         const target = e.target as HTMLElement
         if (!this.menuElement.contains(target) && !dropdownMenu.contains(target)) {
-          menuVisible = false
+          this.menuVisible = false
           this.renderDropdownMenu(el, dropdownMenu, false)
         }
       }
     }
 
-    document.addEventListener('click', closeMenu)
+    dropdownMenu.addEventListener('click', this.menuClickHandler)
+    document.addEventListener('click', this.documentClickHandler)
+  }
+
+  private updateMenuPosition(dropdownMenu: HTMLElement): { left: number; top: number } {
+    const dropdownMenuRect = dropdownMenu.getBoundingClientRect()
+    const menuWidth = DROPDOWN_MENU.WIDTH
+    const menuHeight = DROPDOWN_MENU.HEIGHT
+
+    let left = dropdownMenuRect.right - menuWidth
+    let top = dropdownMenuRect.bottom + 4
+
+    if (left < 8) {
+      left = 8
+    }
+    if (top + menuHeight > window.innerHeight) {
+      top = dropdownMenuRect.top - menuHeight - 4
+    }
+
+    return { left, top }
   }
 
   private renderDropdownMenu(el: HTMLElement, dropdownMenu: HTMLElement, visible: boolean): void {
     if (visible) {
+      const { left, top } = this.updateMenuPosition(dropdownMenu)
+
       if (!this.menuElement) {
-        const dropdownMenuRect = dropdownMenu.getBoundingClientRect()
-        const menuWidth = DROPDOWN_MENU.WIDTH
-        const menuHeight = DROPDOWN_MENU.HEIGHT
-
-        let left = dropdownMenuRect.right - menuWidth
-        let top = dropdownMenuRect.bottom + 4
-
-        if (left < 8) {
-          left = 8
-        }
-        if (top + menuHeight > window.innerHeight) {
-          top = dropdownMenuRect.top - menuHeight - 4
-        }
-
         this.menuElement = document.createElement('div')
         this.menuElement.className = 'node-menu'
         this.menuElement.style.cssText = `
@@ -276,10 +295,11 @@ export abstract class BaseNodeView extends HtmlNode {
           z-index: 9999;
           min-width: ${DROPDOWN_MENU.WIDTH}px;
           overflow: hidden;
-          animation: fadeIn 0.15s ease-out;
+          animation: menuSlideIn ${ANIMATION.MENU_ENTER_DURATION}ms ${ANIMATION.MENU_EASING_ENTER};
+          transform-origin: top right;
         `
 
-        const createMenuItem = (text: string, isDelete: boolean = false) => {
+        const createMenuItem = (text: string, isDelete: boolean = false, staggerIndex: number = 0) => {
           const item = document.createElement('div')
           item.className = 'node-menu-item'
           item.style.cssText = `
@@ -291,6 +311,8 @@ export abstract class BaseNodeView extends HtmlNode {
             align-items: center;
             justify-content: center;
             transition: background 0.15s ease;
+            opacity: 0;
+            animation: fadeIn 0.2s ease-out ${staggerIndex * ANIMATION.STAGGER_DELAY}ms forwards;
           `
           item.textContent = text
           item.addEventListener('mouseenter', () => {
@@ -302,7 +324,7 @@ export abstract class BaseNodeView extends HtmlNode {
           return item
         }
 
-        const deleteItem = createMenuItem('删除', true)
+        const deleteItem = createMenuItem('删除', true, 0)
         deleteItem.addEventListener('click', (e: Event) => {
           e.stopPropagation()
           this.deleteNode()
@@ -310,11 +332,26 @@ export abstract class BaseNodeView extends HtmlNode {
 
         this.menuElement.appendChild(deleteItem)
         document.body.appendChild(this.menuElement)
+      } else {
+        this.menuElement.style.left = `${left}px`
+        this.menuElement.style.top = `${top}px`
       }
       this.menuElement.style.display = 'block'
     } else if (this.menuElement) {
-      this.menuElement.style.display = 'none'
+      this.closeMenuWithAnimation()
     }
+  }
+
+  private closeMenuWithAnimation(): void {
+    if (!this.menuElement) return
+
+    this.menuElement.style.animation = `menuSlideOut ${ANIMATION.MENU_EXIT_DURATION}ms ${ANIMATION.MENU_EASING_EXIT}`
+
+    setTimeout(() => {
+      if (this.menuElement) {
+        this.menuElement.style.display = 'none'
+      }
+    }, ANIMATION.MENU_EXIT_DURATION)
   }
 
   private deleteNode(): void {
@@ -337,5 +374,7 @@ export abstract class BaseNodeView extends HtmlNode {
       this.menuElement.remove()
       this.menuElement = null
     }
+    this.menuClickHandler = null
+    this.documentClickHandler = null
   }
 }
