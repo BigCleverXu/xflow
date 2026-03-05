@@ -24,11 +24,13 @@
     depth?: number
     upstreamNodes: UpstreamNode[]
     duplicateVariableIds?: Set<string>
+    emptyVariableIds?: Set<string>
   }
 
   const props = withDefaults(defineProps<Props>(), {
     depth: 0,
-    duplicateVariableIds: () => new Set()
+    duplicateVariableIds: () => new Set(),
+    emptyVariableIds: () => new Set()
   })
 
   const emit = defineEmits<{
@@ -40,14 +42,12 @@
   const isObjectType = computed(() => props.variable.type === DataType.OBJECT)
   const hasChildren = computed(() => props.variable.children && props.variable.children.length > 0)
   const isDuplicate = computed(() => props.duplicateVariableIds.has(props.variable.id))
+  const isEmpty = computed(() => props.emptyVariableIds.has(props.variable.id))
   const isInvalidName = computed(() => isInvalidPropertyName(props.variable.name || ''))
 
   const getNameError = computed(() => {
+    if (isEmpty.value) return '变量名称不能为空'
     if (isDuplicate.value) return '变量名已存在'
-
-    if (!props.variable.name || props.variable.name.trim() === '') {
-      return '变量key名称为必填属性，请补充完整'
-    }
 
     return getPropertyNameError(props.variable.name) || ''
   })
@@ -230,11 +230,12 @@
 
       <div class="flex flex-col gap-0.5 shrink-0">
         <div class="flex items-center gap-1">
-          <Input :model-value="variable.name" placeholder="变量名称" maxlength="20" :class="cn('h-7 text-xs w-28', (isDuplicate || isInvalidName) && 'ring-1 ring-red-300 border-red-300')" @input="updateName" />
+          <Input :model-value="variable.name" placeholder="变量名称" maxlength="20" :class="cn('h-7 text-xs w-28', (isDuplicate || isInvalidName || isEmpty) && 'ring-1 ring-red-300 border-red-300')" @input="updateName" />
           <span class="text-xs text-gray-400 w-8">{{ variable.name?.length || 0 }}/20</span>
         </div>
-        <span v-if="isDuplicate" class="text-xs text-red-500">变量名已存在</span>
-        <span v-if="isInvalidName" class="text-xs text-red-500">{{ getNameError }}</span>
+        <span v-if="isEmpty" class="text-xs text-red-500">变量名称不能为空</span>
+        <span v-else-if="isDuplicate" class="text-xs text-red-500">变量名已存在</span>
+        <span v-else-if="isInvalidName" class="text-xs text-red-500">{{ getNameError }}</span>
       </div>
 
       <Select :model-value="variable.type" @update:model-value="updateType">
@@ -309,7 +310,7 @@
     </div>
 
     <CollapsibleContent>
-      <OutputVariableItem v-for="(child, index) in variable.children" :key="child.id" :variable="child" :depth="depth + 1" :upstream-nodes="upstreamNodes" :duplicate-variable-ids="duplicateVariableIds" @update="updatedChild => updateChild(index, updatedChild)" @delete="deleteChild(index)" />
+      <OutputVariableItem v-for="(child, index) in variable.children" :key="child.id" :variable="child" :depth="depth + 1" :upstream-nodes="upstreamNodes" :duplicate-variable-ids="duplicateVariableIds" :empty-variable-ids="emptyVariableIds" @update="updatedChild => updateChild(index, updatedChild)" @delete="deleteChild(index)" />
     </CollapsibleContent>
   </Collapsible>
 
@@ -325,11 +326,12 @@
 
       <div class="flex flex-col gap-0.5 shrink-0">
         <div class="flex items-center gap-1">
-          <Input :model-value="variable.name" placeholder="变量名称" maxlength="20" :class="cn('h-7 text-xs w-28', (isDuplicate || isInvalidName) && 'ring-1 ring-red-300 border-red-300')" @input="updateName" />
+          <Input :model-value="variable.name" placeholder="变量名称" maxlength="20" :class="cn('h-7 text-xs w-28', (isDuplicate || isInvalidName || isEmpty) && 'ring-1 ring-red-300 border-red-300')" @input="updateName" />
           <span class="text-xs text-gray-400 w-8">{{ variable.name?.length || 0 }}/20</span>
         </div>
-        <span v-if="isDuplicate" class="text-xs text-red-500">变量名已存在</span>
-        <span v-if="isInvalidName" class="text-xs text-red-500">{{ getNameError }}</span>
+        <span v-if="isEmpty" class="text-xs text-red-500">变量名称不能为空</span>
+        <span v-else-if="isDuplicate" class="text-xs text-red-500">变量名已存在</span>
+        <span v-else-if="isInvalidName" class="text-xs text-red-500">{{ getNameError }}</span>
       </div>
 
       <Select :model-value="variable.type" @update:model-value="updateType">

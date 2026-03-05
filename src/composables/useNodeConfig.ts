@@ -63,6 +63,33 @@ function findDuplicateKeys(items: { key: string }[]): boolean {
   return false
 }
 
+export function findEmptyVariableIds(variables: InputVariable[]): string[] {
+  const emptyIds: string[] = []
+
+  function findEmptyInLevel(vars: InputVariable[]): void {
+    for (const variable of vars) {
+      if (!variable.name || variable.name.trim() === '') {
+        emptyIds.push(variable.id)
+      }
+      if (variable.children && variable.children.length > 0) {
+        findEmptyInLevel(variable.children)
+      }
+    }
+  }
+
+  findEmptyInLevel(variables)
+  return emptyIds
+}
+
+export function findEmptyKeys(items: { key: string }[]): boolean {
+  for (const item of items) {
+    if (!item.key || item.key.trim() === '') {
+      return true
+    }
+  }
+  return false
+}
+
 function parseHeadersToJson(headersStr: string): { key: string }[] {
   if (!headersStr || headersStr.trim() === '' || headersStr === '{}') {
     return []
@@ -149,66 +176,7 @@ export function useNodeConfig(options: UseNodeConfigOptions) {
     }
   }
 
-  const validateVariables = (variables: InputVariable[]): boolean => {
-    for (const variable of variables) {
-      if (!variable.name || variable.name.trim() === '') {
-        return false
-      }
-      if (variable.children && variable.children.length > 0) {
-        if (!validateVariables(variable.children)) {
-          return false
-        }
-      }
-    }
-    return true
-  }
-
-  const validateHttpParams = (): boolean => {
-    if (!isHttpRequestNode.value) return true
-
-    const authParams = nodeProperties.value.authParams || []
-    const headerParams = nodeProperties.value.headerParams || []
-    const bodyParams = nodeProperties.value.bodyParams || []
-
-    for (const param of authParams) {
-      if (!param.key || param.key.trim() === '') {
-        toast.error('配置验证失败', { description: '鉴权参数key不能为空' })
-        return false
-      }
-    }
-
-    for (const param of headerParams) {
-      if (!param.key || param.key.trim() === '') {
-        toast.error('配置验证失败', { description: '请求头参数key不能为空' })
-        return false
-      }
-    }
-
-    for (const param of bodyParams) {
-      if (!param.key || param.key.trim() === '') {
-        toast.error('配置验证失败', { description: '请求体参数key不能为空' })
-        return false
-      }
-    }
-
-    return true
-  }
-
   const saveConfig = async (validateFn: () => boolean, onSuccess?: (updatedNode: any) => void) => {
-    if (isStartNode.value && !validateVariables(inputVariables.value)) {
-      toast.error('配置验证失败', { description: '输入变量名称不能为空' })
-      return
-    }
-
-    if (isEndNode.value && !validateVariables(outputVariables.value)) {
-      toast.error('配置验证失败', { description: '输出变量名称不能为空' })
-      return
-    }
-
-    if (!validateHttpParams()) {
-      return
-    }
-
     if (!validateFn()) {
       return
     }
@@ -325,6 +293,37 @@ export function useNodeConfig(options: UseNodeConfigOptions) {
     return findDuplicateKeys(params)
   })
 
+  const hasEmptyInputVariableNames = computed(() => {
+    return findEmptyVariableIds(inputVariables.value).length > 0
+  })
+
+  const hasEmptyOutputVariableNames = computed(() => {
+    return findEmptyVariableIds(outputVariables.value).length > 0
+  })
+
+  const hasEmptyAuthParamKeys = computed(() => {
+    const params = nodeProperties.value.authParams || []
+    return findEmptyKeys(params)
+  })
+
+  const hasEmptyHeaderParamKeys = computed(() => {
+    const params = nodeProperties.value.headerParams || []
+    return findEmptyKeys(params)
+  })
+
+  const hasEmptyBodyParamKeys = computed(() => {
+    const params = nodeProperties.value.bodyParams || []
+    return findEmptyKeys(params)
+  })
+
+  const hasEmptyVariableNames = computed(() => {
+    return hasEmptyInputVariableNames.value || hasEmptyOutputVariableNames.value
+  })
+
+  const hasEmptyHttpParamKeys = computed(() => {
+    return hasEmptyAuthParamKeys.value || hasEmptyHeaderParamKeys.value || hasEmptyBodyParamKeys.value
+  })
+
   watch(node, initializeFromNode, { deep: true, immediate: true })
 
   return {
@@ -359,6 +358,13 @@ export function useNodeConfig(options: UseNodeConfigOptions) {
     hasDuplicateOutputVariables,
     hasDuplicateHeaders,
     hasDuplicateHeaderParams,
-    hasDuplicateBodyParams
+    hasDuplicateBodyParams,
+    hasEmptyInputVariableNames,
+    hasEmptyOutputVariableNames,
+    hasEmptyAuthParamKeys,
+    hasEmptyHeaderParamKeys,
+    hasEmptyBodyParamKeys,
+    hasEmptyVariableNames,
+    hasEmptyHttpParamKeys
   }
 }

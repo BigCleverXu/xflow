@@ -107,6 +107,24 @@ const duplicateVariableIds = computed(() => {
   findAllDuplicates(props.modelValue)
   return duplicateIds
 });
+
+const emptyVariableIds = computed(() => {
+  const emptyIds = new Set<string>()
+
+  const findEmptyNames = (variables: InputVariable[]): void => {
+    for (const variable of variables) {
+      if (!variable.name || variable.name.trim() === '') {
+        emptyIds.add(variable.id)
+      }
+      if (variable.children && variable.children.length > 0) {
+        findEmptyNames(variable.children)
+      }
+    }
+  }
+
+  findEmptyNames(props.modelValue)
+  return emptyIds
+});
 </script>
 
 <template>
@@ -139,6 +157,7 @@ const duplicateVariableIds = computed(() => {
         :depth="0"
         :upstream-nodes="upstreamNodes"
         :duplicate-variable-ids="duplicateVariableIds"
+        :empty-variable-ids="emptyVariableIds"
         @update="(updated) => updateVariable(index, updated)"
         @delete="deleteVariable(index)"
         @add-child="addChildToVariable(index)"

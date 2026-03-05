@@ -114,6 +114,25 @@ const findAllDuplicates = (variables: InputVariable[]): string[] => {
 const duplicateVariableIds = computed(() => {
   return new Set<string>(findAllDuplicates(localModelValue.value));
 });
+
+const findEmptyNames = (variables: InputVariable[]): string[] => {
+  const emptyIds: string[] = [];
+  
+  variables.forEach((v) => {
+    if (!v.name || v.name.trim() === '') {
+      emptyIds.push(v.id);
+    }
+    if (v.children && v.children.length > 0) {
+      emptyIds.push(...findEmptyNames(v.children));
+    }
+  });
+  
+  return emptyIds;
+};
+
+const emptyVariableIds = computed(() => {
+  return new Set<string>(findEmptyNames(localModelValue.value));
+});
 </script>
 
 <template>
@@ -145,6 +164,7 @@ const duplicateVariableIds = computed(() => {
         :variable="element"
         :depth="0"
         :duplicate-variable-ids="duplicateVariableIds"
+        :empty-variable-ids="emptyVariableIds"
         @update="(updated) => updateVariable(index, updated)"
         @delete="deleteVariable(index)"
         @add-child="addChildToVariable(index)"

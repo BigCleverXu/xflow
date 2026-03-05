@@ -40,7 +40,7 @@
 
   const getKeyError = (key: string): string | undefined => {
     if (!key || key.trim() === '') {
-      return 'key名称为必填属性，请补充完整'
+      return '参数key不能为空'
     }
     const result = paramKeySchema.safeParse(key)
     if (!result.success) {
