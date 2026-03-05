@@ -1,6 +1,7 @@
 import { BaseNodeView } from '@/nodes/base/BaseNodeView'
 import { DataType } from '@/types/model/node'
-import { DATA_TYPE_COLORS, HTTP_METHOD_COLORS } from '@/config/colors'
+import { DATA_TYPE_COLORS } from '@/config/colors'
+import { HTTP_METHOD_COLORS, type HttpMethod } from '@/config/httpConfig'
 
 export class HttpNodeView extends BaseNodeView {
   private parseUrlVariables(url: string): string {
@@ -23,7 +24,7 @@ export class HttpNodeView extends BaseNodeView {
 
   protected getContentHtml(): string {
     const properties = this.getNodeProperties()
-    const method = properties.method || 'GET'
+    const method = (properties.method || 'GET') as HttpMethod
     const url = properties.url || ''
     const outputProperties = properties.outputProperties || []
 

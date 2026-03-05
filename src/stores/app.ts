@@ -1,10 +1,3 @@
-/*
- * @Author: xyj
- * @Date: 2026-02-14 09:05:23
- * @LastEditors: xyj
- * @LastEditTime: 2026-02-14 09:27:42
- * @Description: 文件说明
- */
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 

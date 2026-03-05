@@ -3,13 +3,14 @@ import { getLogStore, getExecutionStore, getFlowStore, getNodeText, createResult
 import { ReplayProtection } from '@/nodes/auth'
 import type { AuthParamMapping } from '@/types/model/node'
 import { filterNodeIdFromInputData } from '@/utils/logFilterUtils'
+import { HTTP_DEFAULTS } from '@/config/httpConfig'
 
 export const executeHttpNode: NodeExecutor = async context => {
   const logs: NodeExecutionResult['logs'] = []
   const logStore = getLogStore()
   const executionStore = getExecutionStore()
   const flowStore = getFlowStore()
-  const { method = 'GET', url: rawUrl = 'http://localhost:1880/api', headers = '{}', timeout = 5000, bodyParams, headerParams } = context.properties
+  const { method = 'GET', url: rawUrl = HTTP_DEFAULTS.url, headers = '{}', timeout = HTTP_DEFAULTS.timeout, bodyParams, headerParams } = context.properties
   const startTime = new Date()
 
   let requestBody = ''

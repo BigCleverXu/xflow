@@ -17,17 +17,6 @@ export const DATA_TYPE_COLORS: Record<string, string> = {
 }
 
 /**
- * HTTP method colors for displaying method badges in HTTP request nodes.
- */
-export const HTTP_METHOD_COLORS: Record<string, string> = {
-  GET: '#52c41a',
-  POST: '#1890ff',
-  PUT: '#fa8c16',
-  DELETE: '#ff4d4f',
-  PATCH: '#722ed1'
-}
-
-/**
  * Delay unit labels for displaying delay time in delay logic nodes.
  */
 export const DELAY_UNIT_LABELS: Record<string, string> = {

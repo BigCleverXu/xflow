@@ -8,15 +8,15 @@ export interface ConfigField {
 
 type NodeConfigSchema = ConfigField[]
 
+import { HTTP_METHODS } from './httpConfig'
+
 const nodeConfigSchemas: Record<string, NodeConfigSchema> = {
   'start-node': [],
   'end-node': [{ key: 'outputFormat', label: '输出格式', type: 'select', options: ['json', 'text'], required: false }],
   'http-node': [
-    { key: 'method', label: '请求方法', type: 'select', options: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'], required: false },
+    { key: 'method', label: '请求方法', type: 'select', options: [...HTTP_METHODS], required: false },
     { key: 'url', label: 'URL', type: 'url-with-selector', required: false },
-    { key: 'bodyParams', label: '请求体参数', type: 'body-params-editor', required: false },
-    { key: 'timeout', label: '超时(ms)', type: 'number', required: false },
-    { key: 'authParams', label: '鉴权参数', type: 'auth-params-editor', required: false }
+    { key: 'timeout', label: '超时(ms)', type: 'number', required: false }
   ],
   'condition-node': [
     { key: 'condition', label: '条件表达式', type: 'text', required: false },

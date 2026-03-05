@@ -16,9 +16,7 @@
   import InputFieldSelector from '@/components/InputFieldSelector.vue'
   import ConditionRuleEditor from '@/components/ConditionRuleEditor.vue'
   import SwitchRuleEditor from '@/components/SwitchRuleEditor.vue'
-  import HeadersEditor from '@/components/HeadersEditor.vue'
-  import BodyParamsEditor from '@/components/BodyParamsEditor.vue'
-  import AuthParamsEditor from '@/components/AuthParamsEditor.vue'
+  import HttpParamsConfig from '@/components/HttpParamsConfig.vue'
   import UrlFieldSelector from '@/components/UrlFieldSelector.vue'
   import { DATA_TYPE_OPTIONS } from '@/config/nodeConstants'
   import { getNodeUsageGuide } from '@/config/nodeUsageGuides'
@@ -69,15 +67,14 @@
     saveConfig,
     hasDuplicateInputVariables,
     hasDuplicateOutputVariables,
-    hasDuplicateHeaders,
-    hasDuplicateHeaderParams,
-    hasDuplicateBodyParams,
     hasEmptyVariableNames,
     hasEmptyHttpParamKeys
   } = useNodeConfig({
     node: nodeRef,
     lf: lfRef
   })
+
+  const httpParamsConfigRef = ref<InstanceType<typeof HttpParamsConfig> | null>(null)
 
   const hasDuplicateVariables = computed(() => {
     if (isStartNode.value) {
@@ -89,12 +86,7 @@
     return false
   })
 
-  const hasDuplicateHttpParams = computed(() => {
-    if (isHttpRequestNode.value) {
-      return hasDuplicateHeaders.value || hasDuplicateHeaderParams.value || hasDuplicateBodyParams.value
-    }
-    return false
-  })
+  const httpParamsValidation = ref<{ valid: boolean; errors: string[] }>({ valid: true, errors: [] })
 
   const { configError, typeWarning, validationErrors, validateConfig } = useNodeValidation({
     nodeName,
@@ -106,10 +98,16 @@
 
   const hasValidationErrors = computed(() => {
     const hasErrors = Object.keys(validationErrors.value).length > 0
-    return isLoading.value || hasErrors || hasDuplicateVariables.value || hasDuplicateHttpParams.value || hasEmptyVariableNames.value || hasEmptyHttpParamKeys.value
+    return isLoading.value || hasErrors || hasDuplicateVariables.value || !httpParamsValidation.value.valid || hasEmptyVariableNames.value || hasEmptyHttpParamKeys.value
   })
 
   const handleSaveConfig = () => {
+    if (isHttpRequestNode.value && httpParamsConfigRef.value) {
+      httpParamsValidation.value = httpParamsConfigRef.value.validate()
+      if (!httpParamsValidation.value.valid) {
+        return
+      }
+    }
     saveConfig(validateConfig, updatedNode => {
       emit('update', updatedNode)
       emit('close')
@@ -309,8 +307,6 @@
                   </Label>
                 </div>
 
-                <AuthParamsEditor v-else-if="field.type === 'auth-params-editor'" v-model="nodeProperties[field.key]" :lf="lf" :node-id="node?.id" />
-
                 <!-- 验证错误信息 -->
                 <div v-if="validationErrors[field.key]" class="text-xs text-red-500">
                   {{ validationErrors[field.key] }}
@@ -318,15 +314,17 @@
               </div>
             </div>
 
-            <!-- HTTP请求头编辑器 -->
+            <!-- HTTP参数配置 -->
             <div v-if="isHttpRequestNode" class="mt-4 pt-4 border-t border-gray-100">
-              <HeadersEditor v-model="nodeProperties.headerParams" :lf="lf" :node-id="node?.id" />
-            </div>
-
-            <!-- HTTP请求体参数编辑器 -->
-            <div v-if="isHttpRequestNode" class="mt-4 pt-4 border-t border-gray-100">
-              <BodyParamsEditor v-model="nodeProperties.bodyParams" :lf="lf" :node-id="node?.id" />
-              <div v-if="hasDuplicateBodyParams" class="mt-2 p-2 bg-red-50 border border-red-200 rounded-lg flex items-center gap-2">
+              <HttpParamsConfig
+                ref="httpParamsConfigRef"
+                v-model:auth-params="nodeProperties.authParams"
+                v-model:header-params="nodeProperties.headerParams"
+                v-model:body-params="nodeProperties.bodyParams"
+                :lf="lf"
+                :node-id="node?.id"
+              />
+              <div v-if="!httpParamsValidation.valid" class="mt-2 p-2 bg-red-50 border border-red-200 rounded-lg flex items-center gap-2">
                 <AlertTriangle class="h-4 w-4 text-red-600 flex-shrink-0" />
                 <span class="text-sm text-red-800">存在重复的参数键名，请修正后再保存</span>
               </div>
