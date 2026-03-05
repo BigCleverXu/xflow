@@ -4,6 +4,7 @@ import { ReplayProtection } from '@/nodes/auth'
 import type { AuthParamMapping } from '@/types/model/node'
 import { filterNodeIdFromInputData } from '@/utils/logFilterUtils'
 import { HTTP_DEFAULTS } from '@/config/httpConfig'
+import { toDate, toMillis } from '@/utils/dateUtils'
 
 export const executeHttpNode: NodeExecutor = async context => {
   const logs: NodeExecutionResult['logs'] = []
@@ -11,7 +12,7 @@ export const executeHttpNode: NodeExecutor = async context => {
   const executionStore = getExecutionStore()
   const flowStore = getFlowStore()
   const { method = 'GET', url: rawUrl = HTTP_DEFAULTS.url, headers = '{}', timeout = HTTP_DEFAULTS.timeout, bodyParams, headerParams } = context.properties
-  const startTime = new Date()
+  const startTime = toDate()
 
   let requestBody = ''
   if (bodyParams && Array.isArray(bodyParams) && bodyParams.length > 0) {
@@ -347,7 +348,7 @@ export const executeHttpNode: NodeExecutor = async context => {
       headersObj[key] = value
     })
 
-    const duration = new Date().getTime() - startTime.getTime()
+    const duration = toMillis() - toMillis(startTime)
     const result = {
       status: response.status,
       headers: JSON.stringify(headersObj),
@@ -400,7 +401,7 @@ export const executeHttpNode: NodeExecutor = async context => {
 
     return createResult(response.ok, result, logs)
   } catch (error) {
-    const duration = new Date().getTime() - startTime.getTime()
+    const duration = toMillis() - toMillis(startTime)
     const nodeText = getNodeText(context)
     const actualInputData = filterNodeIdFromInputData(allInputData.length > 0 ? allInputData : context.inputData)
     const inputType = typeof actualInputData

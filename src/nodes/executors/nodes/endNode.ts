@@ -2,6 +2,7 @@ import type { NodeExecutionContext, NodeExecutionResult, NodeExecutor } from '@/
 import { DataType } from '@/types/model/node'
 import { getLogStore, getExecutionStore, getFlowStore, getNodeText, createResult, getNestedValue, convertValueToType } from '@/nodes/executors/utils'
 import { filterNodeIdFromInputData } from '@/utils/logFilterUtils'
+import { toDate, toMillis } from '@/utils/dateUtils'
 
 export const executeEndNode: NodeExecutor = async context => {
   const logs: NodeExecutionResult['logs'] = []
@@ -9,7 +10,7 @@ export const executeEndNode: NodeExecutor = async context => {
   const executionStore = getExecutionStore()
   const flowStore = getFlowStore()
   const { outputFormat = 'json', outputVariables } = context.properties
-  const startTime = new Date()
+  const startTime = toDate()
 
   const getNodeLabel = (nodeId: string): string => {
     const node = flowStore.getNodeById(nodeId)
@@ -140,7 +141,7 @@ export const executeEndNode: NodeExecutor = async context => {
     }
   }
 
-  const duration = new Date().getTime() - startTime.getTime()
+  const duration = toMillis() - toMillis(startTime)
   const nodeText = getNodeText(context)
   const variablesInputData = getOutputVariablesInputData()
   const rawActualInputData = variablesInputData.length > 0 ? variablesInputData : context.inputData

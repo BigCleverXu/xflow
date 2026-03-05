@@ -1,5 +1,6 @@
 import { useLogStore } from '@/stores/log'
 import type { LogEntry, LogEntryDetails } from '@/types/model/log'
+import { toMillis, toISOString } from '@/utils/dateUtils'
 
 interface OperationInfo {
   startTime: number
@@ -36,7 +37,7 @@ class PerformanceMonitor {
   private operations: Map<string, OperationInfo> = new Map()
   private nodeExecutions: NodeExecutionInfo[] = []
   private operationRecords: OperationRecord[] = []
-  private startTime: number = Date.now()
+  private startTime: number = toMillis()
 
   private getLogStore() {
     return useLogStore()
@@ -83,7 +84,7 @@ class PerformanceMonitor {
       operationName,
       duration,
       metadata: { ...operation.metadata, ...metadata },
-      timestamp: Date.now(),
+      timestamp: toMillis(),
     })
 
     this.logPerformance(`操作完成: ${operationName}`, {
@@ -110,7 +111,7 @@ class PerformanceMonitor {
       duration,
       inputSize,
       outputSize,
-      timestamp: Date.now(),
+      timestamp: toMillis(),
     })
 
     this.logPerformance(`节点执行完成: ${nodeType}`, {
@@ -125,7 +126,7 @@ class PerformanceMonitor {
   logSummary(): void {
     if (!this.enabled) return
 
-    const totalTime = Date.now() - this.startTime
+    const totalTime = toMillis() - this.startTime
     const avgNodeExecutionTime = this.nodeExecutions.length > 0
       ? this.nodeExecutions.reduce((sum, exec) => sum + exec.duration, 0) / this.nodeExecutions.length
       : 0
@@ -169,7 +170,7 @@ class PerformanceMonitor {
     this.operations.clear()
     this.nodeExecutions = []
     this.operationRecords = []
-    this.startTime = Date.now()
+    this.startTime = toMillis()
     this.logPerformance('性能监控数据已清除')
   }
 
@@ -232,7 +233,7 @@ class PerformanceMonitor {
     operationRecords: OperationRecord[]
     exportedAt: string
   } {
-    const totalTime = Date.now() - this.startTime
+    const totalTime = toMillis() - this.startTime
     const avgNodeExecutionTime = this.nodeExecutions.length > 0
       ? this.nodeExecutions.reduce((sum, exec) => sum + exec.duration, 0) / this.nodeExecutions.length
       : 0
@@ -247,7 +248,7 @@ class PerformanceMonitor {
       nodeExecutions: [...this.nodeExecutions],
       operationStats: this.getOperationStats(),
       operationRecords: [...this.operationRecords],
-      exportedAt: new Date().toISOString(),
+      exportedAt: toISOString(),
     }
   }
 }

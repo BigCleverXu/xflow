@@ -2,6 +2,7 @@ import { DataType } from '@/types/model/node'
 import { isTypeCompatible } from '@/utils/typeUtils'
 import { PROTECTED_NODE_TYPES, getProtectedNodeName } from '@/config/nodeConstants'
 import { NODE_LAYOUT } from '@/config/ui'
+import { toMillis } from '@/utils/dateUtils'
 
 export function isProtectedNode(nodeType: string): boolean {
   return PROTECTED_NODE_TYPES.includes(nodeType)
@@ -188,7 +189,7 @@ export function createDefaultFlowData(options?: { containerWidth?: number; conta
   return {
     nodes: [
       {
-        id: 'start-node-' + Date.now(),
+        id: 'start-node-' + toMillis(),
         type: 'start-node',
         x: centerX - halfSpacing,
         y: centerY + NODE_LAYOUT.VERTICAL_OFFSET,
@@ -199,7 +200,7 @@ export function createDefaultFlowData(options?: { containerWidth?: number; conta
         }
       },
       {
-        id: 'end-node-' + Date.now(),
+        id: 'end-node-' + toMillis(),
         type: 'end-node',
         x: centerX + halfSpacing,
         y: centerY + NODE_LAYOUT.VERTICAL_OFFSET,

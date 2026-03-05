@@ -4,16 +4,17 @@ import { getLogStore, getExecutionStore, getFlowStore, getNodeText, createResult
 import { formatSwitchRulesToChinese } from '@/nodes/executors/ruleFormatters'
 import { evaluateSwitchRule, evaluateConditionGroup, getSwitchRuleInputData } from '@/nodes/executors/utils/evaluation'
 import { filterNodeIdFromInputData } from '@/utils/logFilterUtils'
+import { toDate, toMillis } from '@/utils/dateUtils'
 
 export const executeSwitchNode: NodeExecutor = async context => {
   const logs: NodeExecutionResult['logs'] = []
   const logStore = getLogStore()
   const executionStore = getExecutionStore()
   const { switchRules = [], switchRulesLogic = 'OR' } = context.properties
-  const startTime = new Date()
+  const startTime = toDate()
 
   if (!switchRules || switchRules.length === 0) {
-    const duration = new Date().getTime() - startTime.getTime()
+    const duration = toMillis() - toMillis(startTime)
     const nodeText = getNodeText(context)
     const message = `开关节点 ${nodeText}: 无规则配置`
     logs.push({ level: 'warning', message })
@@ -79,7 +80,7 @@ export const executeSwitchNode: NodeExecutor = async context => {
     }
   }
 
-  const duration = new Date().getTime() - startTime.getTime()
+  const duration = toMillis() - toMillis(startTime)
   const nodeText = getNodeText(context)
   const inputType = typeof context.inputData
 

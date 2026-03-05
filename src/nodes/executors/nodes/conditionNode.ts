@@ -4,13 +4,14 @@ import { getLogStore, getExecutionStore, getFlowStore, getNodeText, createResult
 import { formatConditionRulesToChinese } from '@/nodes/executors/ruleFormatters'
 import { evaluateConditionRule, getConditionRuleInputData } from '@/nodes/executors/utils/evaluation'
 import { filterNodeIdFromInputData } from '@/utils/logFilterUtils'
+import { toDate, toMillis } from '@/utils/dateUtils'
 
 export const executeConditionNode: NodeExecutor = async context => {
   const logs: NodeExecutionResult['logs'] = []
   const logStore = getLogStore()
   const executionStore = getExecutionStore()
   const { condition = 'msg.payload', conditionRules, trueOutput, falseOutput } = context.properties
-  const startTime = new Date()
+  const startTime = toDate()
 
   let result: boolean
   let executionStatus: 'completed' | 'error' = 'completed'
@@ -101,7 +102,7 @@ export const executeConditionNode: NodeExecutor = async context => {
   } catch (error) {
     executionStatus = 'error'
     errorMessage = String(error instanceof Error ? error.message : error)
-    const duration = new Date().getTime() - startTime.getTime()
+    const duration = toMillis() - toMillis(startTime)
     const nodeText = getNodeText(context)
     const inputType = typeof context.inputData
     const filteredInputData = filterNodeIdFromInputData(context.inputData)
@@ -133,7 +134,7 @@ export const executeConditionNode: NodeExecutor = async context => {
     return createResult(false, context.inputData, logs, message)
   }
 
-  const duration = new Date().getTime() - startTime.getTime()
+  const duration = toMillis() - toMillis(startTime)
   const nodeText = getNodeText(context)
   const inputType = typeof context.inputData
   const outputType = 'object'

@@ -12,6 +12,8 @@ export interface ValidationResult {
   error?: string
 }
 
+import { toMillis } from '@/utils/dateUtils'
+
 export class ReplayProtection {
   private config: Required<ReplayProtectionConfig>
   private nonceCache: Set<string>
@@ -34,7 +36,7 @@ export class ReplayProtection {
     const headers: Record<string, string> = {}
 
     if (this.config.enableTimestamp) {
-      const timestamp = Date.now().toString()
+      const timestamp = toMillis().toString()
       headers[this.config.timestampHeader] = timestamp
     }
 
@@ -66,7 +68,7 @@ export class ReplayProtection {
         }
       }
 
-      const now = Date.now()
+      const now = toMillis()
       const timeDiff = Math.abs(now - timestampNum)
 
       if (timeDiff > this.config.timestampWindow) {

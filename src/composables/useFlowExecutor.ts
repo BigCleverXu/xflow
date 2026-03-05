@@ -6,6 +6,7 @@ import { useAppStore } from '@/stores/app'
 import { executeNode, type NodeExecutionContext, type NodeExecutionResult } from '@/nodes/executors'
 import { AsyncTaskRunner, type AsyncTaskOptions } from '@/utils/asyncTask'
 import { performanceMonitor } from '@/utils/performanceMonitor'
+import { toMillis, toDate } from '@/utils/dateUtils'
 
 interface NodeUpdate {
   id: string
@@ -133,7 +134,7 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
   const { execution } = logStore
 
   const generateTraceId = (): string => {
-    const timestamp = Date.now().toString(36)
+    const timestamp = toMillis().toString(36)
     const randomPart = Math.random().toString(36).substring(2, 9)
     return `trace_${timestamp}_${randomPart}`
   }
@@ -233,7 +234,7 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
     executionPath.value.push({
       nodeId,
       edgeId,
-      timestamp: new Date(),
+      timestamp: toDate(),
       status
     })
     executionStore.recordExecution(nodeId, status, edgeId)

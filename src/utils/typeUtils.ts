@@ -1,4 +1,5 @@
 import { DataType } from '@/types/model/node'
+import { toMillis } from '@/utils/dateUtils'
 
 /**
  * 类型标签映射
@@ -46,7 +47,7 @@ export function getDataTypeLabel(type: DataType): string {
  * @returns 唯一ID字符串
  */
 export function generateId(prefix: string = 'id'): string {
-  const timestamp = Date.now().toString(36)
+  const timestamp = toMillis().toString(36)
   const randomPart = Math.random().toString(36).substring(2, 9)
   return `${prefix}_${timestamp}_${randomPart}`
 }

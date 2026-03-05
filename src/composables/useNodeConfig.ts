@@ -4,6 +4,7 @@ import { getNodeConfigSchema } from '@/config/nodeConfigSchemas'
 import { DataType, type InputVariable, type OutputProperty, type ConditionRule, type SwitchRuleItem, type LogicRelation } from '@/types/model/node'
 import { getNodeText } from '@/utils/nodeUtils'
 import type { PreviousNode } from '@/types/composables/node'
+import { toMillis } from '@/utils/dateUtils'
 
 export type { PreviousNode }
 
@@ -214,14 +215,14 @@ export function useNodeConfig(options: UseNodeConfigOptions) {
           lf.value.updateText(node.value.id, nodeName.value.trim())
           lf.value.setProperties(node.value.id, {
             ...updatedProperties,
-            _forceUpdate: Date.now()
+            _forceUpdate: toMillis()
           })
           handleSwitchNodeAnchorChanges(oldAnchors)
         } else {
           lf.value.updateText(node.value.id, nodeName.value.trim())
           lf.value.setProperties(node.value.id, {
             ...updatedProperties,
-            _forceUpdate: Date.now()
+            _forceUpdate: toMillis()
           })
         }
 

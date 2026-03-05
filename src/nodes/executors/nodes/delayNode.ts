@@ -1,12 +1,13 @@
 import type { NodeExecutionContext, NodeExecutionResult, NodeExecutor } from '@/types/executor'
 import { getLogStore, getNodeText, createResult } from '@/nodes/executors/utils'
 import { filterNodeIdFromInputData } from '@/utils/logFilterUtils'
+import { toDate, toMillis } from '@/utils/dateUtils'
 
 export const executeDelayNode: NodeExecutor = async context => {
   const logs: NodeExecutionResult['logs'] = []
   const logStore = getLogStore()
   const { timeout = 1000, units = 'milliseconds' } = context.properties
-  const startTime = new Date()
+  const startTime = toDate()
 
   let delayMs: number
   let unitLabel: string
@@ -28,7 +29,7 @@ export const executeDelayNode: NodeExecutor = async context => {
 
   await new Promise(resolve => setTimeout(resolve, delayMs))
 
-  const duration = new Date().getTime() - startTime.getTime()
+  const duration = toMillis() - toMillis(startTime)
   const nodeText = getNodeText(context)
   const inputType = typeof context.inputData
   const outputType = typeof context.inputData

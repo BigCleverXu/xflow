@@ -1,5 +1,6 @@
 import type { LogEntry, LogFilter, LogLevel, LogCategory } from '@/types/model/log'
 import { DEFAULT_LOG_CONFIG, type LogConfig } from '@/config/logConfig'
+import { parse, toDate, isBefore, isAfter, subtract, toISOString, toMillis } from '@/utils/dateUtils'
 
 export interface LogStorageAdapter {
   add(log: LogEntry): Promise<void>
@@ -65,11 +66,11 @@ function matchesFilter(log: LogEntry, filter: LogFilter): boolean {
     return false
   }
 
-  if (filter.startTime && new Date(log.timestamp) < new Date(filter.startTime)) {
+  if (filter.startTime && isBefore(parse(log.timestamp), parse(filter.startTime))) {
     return false
   }
 
-  if (filter.endTime && new Date(log.timestamp) > new Date(filter.endTime)) {
+  if (filter.endTime && isAfter(parse(log.timestamp), parse(filter.endTime))) {
     return false
   }
 
@@ -94,7 +95,7 @@ export class MemoryStorageAdapter implements LogStorageAdapter {
   }
 
   async getAll(): Promise<LogEntry[]> {
-    return Array.from(this.logs.values()).sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
+    return Array.from(this.logs.values()).sort((a, b) => toMillis(parse(b.timestamp)) - toMillis(parse(a.timestamp)))
   }
 
   async delete(id: string): Promise<void> {
@@ -111,10 +112,10 @@ export class MemoryStorageAdapter implements LogStorageAdapter {
 
   async getByRange(start: Date, end: Date): Promise<LogEntry[]> {
     const logs = await this.getAll()
-    const startTime = new Date(start).getTime()
-    const endTime = new Date(end).getTime()
+    const startTime = toMillis(start)
+    const endTime = toMillis(end)
     return logs.filter(log => {
-      const logTime = new Date(log.timestamp).getTime()
+      const logTime = toMillis(parse(log.timestamp))
       return logTime >= startTime && logTime <= endTime
     })
   }
@@ -130,12 +131,11 @@ export class MemoryStorageAdapter implements LogStorageAdapter {
     }
 
     const logs = await this.getAll()
-    const cutoffDate = new Date()
-    cutoffDate.setDate(cutoffDate.getDate() - this.config.retentionDays)
+    const cutoffDate = subtract(toDate(), this.config.retentionDays, 'day')
 
     const toDelete: string[] = []
     for (const log of logs) {
-      if (new Date(log.timestamp) < cutoffDate) {
+      if (isBefore(parse(log.timestamp), cutoffDate)) {
         toDelete.push(log.id)
       }
     }
@@ -341,14 +341,14 @@ export class IndexedDBStorageAdapter implements LogStorageAdapter {
   private serializeLog(log: LogEntry): any {
     return {
       ...log,
-      timestamp: log.timestamp instanceof Date ? log.timestamp.toISOString() : log.timestamp
+      timestamp: toISOString(log.timestamp)
     }
   }
 
   private deserializeLog(data: any): LogEntry {
     return {
       ...data,
-      timestamp: new Date(data.timestamp)
+      timestamp: toDate(data.timestamp)
     }
   }
 
@@ -358,8 +358,7 @@ export class IndexedDBStorageAdapter implements LogStorageAdapter {
       return
     }
 
-    const cutoffDate = new Date()
-    cutoffDate.setDate(cutoffDate.getDate() - this.config.retentionDays)
+    const cutoffDate = subtract(toDate(), this.config.retentionDays, 'day')
 
     const db = await this.getDB()
     const transaction = db.transaction([this.storeName], 'readwrite')
@@ -449,7 +448,7 @@ export class HybridStorageAdapter implements LogStorageAdapter {
     const memoryIds = new Set(memoryLogs.map(l => l.id))
     const uniquePersistedLogs = persistedLogs.filter(l => !memoryIds.has(l.id))
 
-    return [...memoryLogs, ...uniquePersistedLogs].sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
+    return [...memoryLogs, ...uniquePersistedLogs].sort((a, b) => toMillis(parse(b.timestamp)) - toMillis(parse(a.timestamp)))
   }
 
   async delete(id: string): Promise<void> {
@@ -488,7 +487,7 @@ export class HybridStorageAdapter implements LogStorageAdapter {
     const memoryIds = new Set(memoryLogs.map(l => l.id))
     const uniquePersistedLogs = persistedLogs.filter(l => !memoryIds.has(l.id))
 
-    return [...memoryLogs, ...uniquePersistedLogs].sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
+    return [...memoryLogs, ...uniquePersistedLogs].sort((a, b) => toMillis(parse(b.timestamp)) - toMillis(parse(a.timestamp)))
   }
 
   async filter(filter: LogFilter): Promise<LogEntry[]> {

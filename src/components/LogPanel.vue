@@ -9,6 +9,7 @@
   import { AlertCircle, AlertTriangle, Calendar, ChevronDown, ChevronRight, Copy, Filter, Info, Trash2 } from 'lucide-vue-next'
   import { storeToRefs } from 'pinia'
   import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+  import { parse, isBefore, isAfter, toDate, subtract } from '@/utils/dateUtils'
 
   const logStore = useLogStore()
 
@@ -80,13 +81,13 @@
     }
 
     if (filter.value.startTime) {
-      const startTime = new Date(filter.value.startTime)
-      result = result.filter(log => new Date(log.timestamp) >= startTime)
+      const startTime = parse(filter.value.startTime)
+      result = result.filter(log => !isBefore(parse(log.timestamp), startTime))
     }
 
     if (filter.value.endTime) {
-      const endTime = new Date(filter.value.endTime)
-      result = result.filter(log => new Date(log.timestamp) <= endTime)
+      const endTime = parse(filter.value.endTime)
+      result = result.filter(log => !isAfter(parse(log.timestamp), endTime))
     }
 
     return result
@@ -219,21 +220,21 @@
       return
     }
 
-    const now = new Date()
+    const now = toDate()
     let startTime: Date
 
     switch (value) {
       case '1h':
-        startTime = new Date(now.getTime() - 60 * 60 * 1000)
+        startTime = toDate(subtract(now, 1, 'hour'))
         break
       case '6h':
-        startTime = new Date(now.getTime() - 6 * 60 * 60 * 1000)
+        startTime = toDate(subtract(now, 6, 'hour'))
         break
       case '24h':
-        startTime = new Date(now.getTime() - 24 * 60 * 60 * 1000)
+        startTime = toDate(subtract(now, 24, 'hour'))
         break
       case '7d':
-        startTime = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000)
+        startTime = toDate(subtract(now, 7, 'day'))
         break
       default:
         return

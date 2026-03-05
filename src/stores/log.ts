@@ -3,6 +3,7 @@ import { ref, computed, watch } from 'vue'
 import type { LogEntry, LogLevel, LogFilter, LogStats, LogEntryDetails, LogCategory } from '@/types/model/log'
 import { HybridStorageAdapter, createLogStorage } from '@/stores/logStorage'
 import { logConfigManager, DEFAULT_LOG_CONFIG, type LogConfig } from '@/config/logConfig'
+import { toDate, toMillis, subtract, isBefore, isAfter, parse, format } from '@/utils/dateUtils'
 
 const LOG_LEVEL_PRIORITY: Record<LogLevel, number> = {
   DEBUG: 0,
@@ -69,8 +70,8 @@ export const useLogStore = defineStore(
       try {
         for (const item of itemsToFlush) {
           const entry: LogEntry = {
-            id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
-            timestamp: new Date(),
+            id: toMillis().toString() + Math.random().toString(36).substr(2, 9),
+            timestamp: toDate(),
             level: item.level,
             message: item.message,
             details: item.details,
@@ -103,12 +104,10 @@ export const useLogStore = defineStore(
       const maxLogs = config.value.maxMemoryLogs
 
       if (logs.value.length > maxLogs) {
-        const cutoffDate = new Date()
-        cutoffDate.setDate(cutoffDate.getDate() - config.value.retentionDays)
+        const cutoffDate = subtract(toDate(), config.value.retentionDays, 'day')
 
         logs.value = logs.value.filter(log => {
-          const logTime = new Date(log.timestamp)
-          return logTime >= cutoffDate
+          return !isBefore(parse(log.timestamp), cutoffDate)
         })
 
         if (logs.value.length > maxLogs) {
@@ -261,13 +260,13 @@ export const useLogStore = defineStore(
       }
 
       if (filter.value.startTime) {
-        const startTime = new Date(filter.value.startTime)
-        result = result.filter(log => new Date(log.timestamp) >= startTime)
+        const startTime = parse(filter.value.startTime)
+        result = result.filter(log => !isBefore(parse(log.timestamp), startTime))
       }
 
       if (filter.value.endTime) {
-        const endTime = new Date(filter.value.endTime)
-        result = result.filter(log => new Date(log.timestamp) <= endTime)
+        const endTime = parse(filter.value.endTime)
+        result = result.filter(log => !isAfter(parse(log.timestamp), endTime))
       }
 
       return result
@@ -364,15 +363,7 @@ export const useLogStore = defineStore(
     }
 
     const formatTimestamp = (date: Date): string => {
-      const year = date.getFullYear()
-      const month = String(date.getMonth() + 1).padStart(2, '0')
-      const day = String(date.getDate()).padStart(2, '0')
-      const hours = String(date.getHours()).padStart(2, '0')
-      const minutes = String(date.getMinutes()).padStart(2, '0')
-      const seconds = String(date.getSeconds()).padStart(2, '0')
-      const milliseconds = String(date.getMilliseconds()).padStart(3, '0')
-
-      return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}.${milliseconds}`
+      return format(date, 'YYYY-MM-DD HH:mm:ss.SSS')
     }
 
     const getLogsByNodeId = (nodeId: string): LogEntry[] => {
@@ -469,7 +460,7 @@ export const useLogStore = defineStore(
           if (data.logs) {
             data.logs = data.logs.map((log: any) => ({
               ...log,
-              timestamp: new Date(log.timestamp)
+              timestamp: toDate(log.timestamp)
             }))
           }
           return data
