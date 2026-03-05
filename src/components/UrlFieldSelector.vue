@@ -128,18 +128,8 @@
         <div class="flex-1 relative">
           <Input :model-value="displayValue" placeholder="输入URL或选择上游节点属性..." class="text-sm pr-10" @input="handleInput" />
         </div>
-        <UpstreamNodeSelector
-          :open="isOpen"
-          :upstream-nodes="upstreamNodes"
-          @update:open="isOpen = $event"
-          @select="handleSelect"
-        >
-          <Button
-            variant="ghost"
-            size="sm"
-            :disabled="!hasUpstreamNodes"
-            :title="hasUpstreamNodes ? '选择节点属性' : '无上游节点'"
-          >
+        <UpstreamNodeSelector :open="isOpen" :upstream-nodes="upstreamNodes" @update:open="isOpen = $event" @select="handleSelect">
+          <Button variant="ghost" size="sm" :disabled="!hasUpstreamNodes" :title="hasUpstreamNodes ? '选择节点属性' : '无上游节点'">
             <Link2 class="w-4 h-4" :class="hasUpstreamNodes ? 'text-muted-foreground' : 'text-muted-foreground/50'" />
           </Button>
         </UpstreamNodeSelector>
@@ -155,9 +145,7 @@
             <span
               >{{ segment.nodeLabel }}<span v-if="segment.propertyPath">.{{ segment.propertyPath }}</span></span
             >
-            <Button type="button" variant="ghost" size="icon-sm" class="ml-0.5 hover:bg-blue-200 rounded-full p-0.5 transition-colors" @click="removeReference(index)">
-              <X class="w-3 h-3" />
-            </Button>
+            <X class="ml-0.5 hover:bg-blue-200 rounded-full p-0.5 transition-colors w-5 h-5 cursor-pointer" @click="removeReference(index)" />
           </span>
         </template>
       </div>
