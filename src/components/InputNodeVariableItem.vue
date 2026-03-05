@@ -150,8 +150,10 @@ const addChild = () => {
           </SelectContent>
         </Select>
 
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="sm"
           :class="[
             'px-2 py-0.5 text-xs rounded-full transition-colors cursor-pointer shrink-0',
             variable.required
@@ -161,7 +163,7 @@ const addChild = () => {
           @click="toggleRequired"
         >
           {{ variable.required ? '必填' : '可选' }}
-        </button>
+        </Button>
       </div>
 
       <div class="mt-2">

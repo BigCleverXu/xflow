@@ -326,13 +326,13 @@
               <ValueSourceSelector v-if="!header.isPreset" :model-value="headerToValueSource(header)" :lf="lf" :node-id="nodeId || ''" placeholder="输入固定值..." class="h-7" @update:model-value="(valueSource: ValueSource) => updateHeaderValueSource(header.id, valueSource)" />
               <div v-else-if="getCurrentPreset(header.key)?.presetValues" class="relative">
                 <Input :model-value="header.fixedValue" placeholder="请求头值" class="h-7 text-xs pr-8" @input="(e: Event) => updateFixedValue(header.id, (e.target as HTMLInputElement).value)" />
-                <button type="button" class="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 rounded hover:bg-gray-100" @click="showValueDropdown = showValueDropdown === header.id ? null : header.id">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-gray-400"><path d="m6 9 6 6 6-6" /></svg>
-                </button>
+                <Button type="button" variant="ghost" size="icon-sm" class="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 rounded hover:bg-gray-100" @click="showValueDropdown = showValueDropdown === header.id ? null : header.id">
+                  <ChevronDown class="w-3.5 h-3.5 text-gray-400" />
+                </Button>
                 <div v-if="showValueDropdown === header.id" class="absolute top-full left-0 right-0 mt-1 bg-white border rounded-md shadow-lg z-50 max-h-32 overflow-y-auto">
-                  <button v-for="pv in getCurrentPreset(header.key)?.presetValues" :key="pv" type="button" class="w-full px-2 py-1.5 text-left text-xs hover:bg-gray-100 transition-colors" @click="selectPresetValue(header.id, pv)">
+                  <Button v-for="pv in getCurrentPreset(header.key)?.presetValues" :key="pv" type="button" variant="ghost" size="sm" class="w-full px-2 py-1.5 justify-start text-xs hover:bg-gray-100 transition-colors" @click="selectPresetValue(header.id, pv)">
                     {{ pv }}
-                  </button>
+                  </Button>
                 </div>
               </div>
               <Input v-else :model-value="header.fixedValue" placeholder="请求头值" class="h-7 text-xs" @input="(e: Event) => updateFixedValue(header.id, (e.target as HTMLInputElement).value)" />

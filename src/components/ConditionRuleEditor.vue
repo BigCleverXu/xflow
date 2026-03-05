@@ -286,8 +286,9 @@
             <div class="grid grid-cols-[1fr,auto,1fr] gap-2 items-center">
               <Popover :open="sourcePopoverOpen[rule.id]" @update:open="(v: boolean) => { sourcePopoverOpen[rule.id] = v; if (!v) sourceActivePath[rule.id] = []; }">
                 <PopoverTrigger as-child>
-                  <button
-                    type="button"
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
                     :disabled="!hasUpstreamNodes"
                     :class="
                       cn(
@@ -304,7 +305,7 @@
                       <span>{{ getSourceDisplay(rule) }}</span>
                     </span>
                     <ChevronDown class="w-3 h-3 opacity-50 shrink-0" />
-                  </button>
+                  </Button>
                 </PopoverTrigger>
                 <PopoverContent class="w-64 p-0" align="start">
                   <div class="p-2">
@@ -320,9 +321,9 @@
                             {{ getTypeLabel(option.dataType) }}
                           </span>
                         </div>
-                        <button v-if="option.children && option.children.length > 0" type="button" class="p-0.5 hover:bg-accent rounded shrink-0" title="展开子属性" @click.stop="handleSourceOptionClick(index, rule, option)">
+                        <Button v-if="option.children && option.children.length > 0" variant="ghost" size="icon-sm" class="p-0.5 hover:bg-accent rounded shrink-0" title="展开子属性" @click.stop="handleSourceOptionClick(index, rule, option)">
                           <ChevronRight class="w-4 h-4 opacity-50" />
-                        </button>
+                        </Button>
                       </div>
                     </div>
                   </div>

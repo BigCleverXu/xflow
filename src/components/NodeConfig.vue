@@ -154,7 +154,7 @@
 
 <template>
   <Sheet :open="open" :modal="false" @update:open="handleOpenChange">
-    <SheetContent side="right" class="w-full sm:max-w-lg md:max-w-xl p-0 flex flex-col overflow-hidden" @interact-outside="handleInteractOutside">
+    <SheetContent side="right" class="w-full sm:max-w-xl md:max-w-2xl lg:max-w-3xl p-0 flex flex-col overflow-hidden" @interact-outside="handleInteractOutside">
       <!-- 头部区域 -->
       <SheetHeader class="p-4 border-b border-gray-200 bg-white flex-shrink-0 shadow-sm">
         <div class="flex items-center justify-between w-full">
@@ -167,9 +167,9 @@
               <TooltipProvider>
                 <Tooltip>
                   <TooltipTrigger as-child>
-                    <button class="p-0.5 rounded-full hover:bg-gray-100 transition-colors">
+                    <Button variant="ghost" size="icon-sm" class="p-0.5 rounded-full hover:bg-gray-100 transition-colors">
                       <HelpCircle class="h-3.5 w-3.5 text-gray-400 hover:text-gray-600" />
-                    </button>
+                    </Button>
                   </TooltipTrigger>
                   <TooltipContent side="bottom" align="start" :side-offset="8" class="max-w-sm p-3 bg-white border border-gray-200 shadow-lg">
                     <div class="text-xs text-gray-600 leading-relaxed whitespace-pre-line overflow-y-auto">
@@ -182,9 +182,9 @@
             <p class="text-xs text-gray-500">({{ node?.type }})</p>
           </div>
           <SheetClose as-child>
-            <button class="p-2 rounded-md hover:bg-gray-100 transition-colors duration-200" aria-label="关闭">
+            <Button variant="ghost" size="icon" class="p-2 rounded-md hover:bg-gray-100 transition-colors duration-200" aria-label="关闭">
               <X class="h-4 w-4 text-gray-500" />
-            </button>
+            </Button>
           </SheetClose>
         </div>
       </SheetHeader>

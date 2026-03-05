@@ -146,15 +146,16 @@ function goBack() {
                 {{ getTypeLabel(option.dataType) }}
               </span>
             </div>
-            <button
+            <Button
               v-if="option.children && option.children.length > 0"
-              type="button"
-              class="p-0.5 hover:bg-accent rounded shrink-0"
+              variant="ghost"
+              size="sm"
+              class="p-0.5 shrink-0"
               title="展开子属性"
               @click.stop="handleOptionClick(option)"
             >
               <ChevronRight class="w-4 h-4 opacity-50" />
-            </button>
+            </Button>
           </div>
         </div>
       </div>

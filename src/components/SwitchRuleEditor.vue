@@ -368,8 +368,9 @@
           <div class="space-y-3">
             <div class="grid grid-cols-[1fr,auto,1fr] gap-2 items-center">
               <UpstreamNodeSelector :open="sourcePopoverOpen[item.id] || false" :upstream-nodes="upstreamNodes" @update:open="(v: boolean) => (sourcePopoverOpen[item.id] = v)" @select="selection => handleSourceSelect(index, item, selection)">
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
                   :disabled="!hasUpstreamNodes"
                   :class="
                     cn(
@@ -386,7 +387,7 @@
                     <span>{{ getSourceDisplay(item) }}</span>
                   </span>
                   <ChevronDown class="w-3 h-3 opacity-50 shrink-0" />
-                </button>
+                </Button>
               </UpstreamNodeSelector>
 
               <Select :model-value="item.operator" @update:model-value="value => updateRule(index, { ...item, operator: value as ConditionOperator, targetNodeId: undefined, targetFieldPath: undefined, fixedValue: undefined })">
@@ -456,8 +457,9 @@
 
                 <div class="grid grid-cols-[1fr,auto,1fr] gap-2 items-center">
                   <UpstreamNodeSelector :open="sourcePopoverOpen[rule.id] || false" :upstream-nodes="upstreamNodes" @update:open="(v: boolean) => (sourcePopoverOpen[rule.id] = v)" @select="selection => handleSourceSelectInGroup(item, rule, selection)">
-                    <button
-                      type="button"
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
                       :disabled="!hasUpstreamNodes"
                       :class="
                         cn(
@@ -474,7 +476,7 @@
                         <span>{{ getSourceDisplay(rule) }}</span>
                       </span>
                       <ChevronDown class="w-2.5 h-2.5 opacity-50 shrink-0" />
-                    </button>
+                    </Button>
                   </UpstreamNodeSelector>
 
                   <Select :model-value="rule.operator" @update:model-value="value => updateRuleInGroup(item, rule.id, { ...rule, operator: value as ConditionOperator, targetNodeId: undefined, targetFieldPath: undefined, fixedValue: undefined })">

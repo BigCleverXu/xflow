@@ -4,6 +4,7 @@
   import { computed, ref, toRef } from 'vue'
   import { cn } from '@/lib/utils'
   import Input from './ui/input/Input.vue'
+  import { Button } from '@/components/ui/button'
   import { useUpstreamNodes, type UpstreamNode } from '@/composables/useUpstreamNodes'
   import UpstreamNodeSelector from './UpstreamNodeSelector.vue'
 
@@ -133,14 +134,14 @@
           @update:open="isOpen = $event"
           @select="handleSelect"
         >
-          <button
-            type="button"
-            :class="cn('flex h-9 w-9 items-center justify-center rounded-md border border-input bg-background', 'hover:bg-accent hover:text-accent-foreground', 'focus:outline-none focus:ring-1 focus:ring-ring', 'transition-colors')"
+          <Button
+            variant="ghost"
+            size="sm"
             :disabled="!hasUpstreamNodes"
             :title="hasUpstreamNodes ? '选择节点属性' : '无上游节点'"
           >
             <Link2 class="w-4 h-4" :class="hasUpstreamNodes ? 'text-muted-foreground' : 'text-muted-foreground/50'" />
-          </button>
+          </Button>
         </UpstreamNodeSelector>
       </div>
 
@@ -154,9 +155,9 @@
             <span
               >{{ segment.nodeLabel }}<span v-if="segment.propertyPath">.{{ segment.propertyPath }}</span></span
             >
-            <button type="button" class="ml-0.5 hover:bg-blue-200 rounded-full p-0.5 transition-colors" @click="removeReference(index)">
+            <Button type="button" variant="ghost" size="icon-sm" class="ml-0.5 hover:bg-blue-200 rounded-full p-0.5 transition-colors" @click="removeReference(index)">
               <X class="w-3 h-3" />
-            </button>
+            </Button>
           </span>
         </template>
       </div>

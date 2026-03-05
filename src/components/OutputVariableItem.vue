@@ -12,6 +12,7 @@
   import SelectTrigger from './ui/select/SelectTrigger.vue'
   import SelectValue from './ui/select/SelectValue.vue'
   import { Collapsible, CollapsibleTrigger, CollapsibleContent } from '@/components/ui/collapsible'
+  import { Button } from '@/components/ui/button'
   import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
   import { getTypeLabel, getTypeColor, TYPE_SELECT_OPTIONS } from '@/utils/dataTypeHelpers'
   import { generateId } from '@/utils/typeUtils'
@@ -250,15 +251,16 @@
       </Select>
 
       <div class="flex items-center gap-1 shrink-0">
-        <button
-          type="button"
-          :class="cn('flex h-7 w-7 items-center justify-center rounded-md border shrink-0', variable.isFixedValue ? 'bg-blue-50 border-blue-300 text-blue-600' : 'bg-transparent border-input text-muted-foreground')"
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          :class="cn('shrink-0', variable.isFixedValue ? 'bg-blue-50 border border-blue-300 text-blue-600' : 'border border-input text-muted-foreground')"
           :title="variable.isFixedValue ? '切换到节点属性' : '切换到固定值'"
           @click="toggleValueType"
         >
           <Edit v-if="variable.isFixedValue" class="w-3.5 h-3.5" />
           <Link v-else class="w-3.5 h-3.5" />
-        </button>
+        </Button>
 
         <Input v-if="variable.isFixedValue" :model-value="variable.fixedValue || ''" placeholder="输入固定值" class="h-7 text-xs w-32" @input="updateFixedValue" />
 
@@ -266,9 +268,9 @@
           <TooltipProvider v-if="shouldDisableValueSource">
             <Tooltip>
               <TooltipTrigger as-child>
-                <button type="button" disabled class="flex h-7 items-center gap-1 whitespace-nowrap rounded-md border px-2 text-xs shrink-0 cursor-not-allowed opacity-50 border-input bg-transparent text-muted-foreground">
-                  <span class="truncate max-w-20">已添加子节点</span>
-                </button>
+                <Button variant="ghost" size="sm" disabled class="shrink-0 cursor-not-allowed opacity-50 border border-input text-muted-foreground">
+                  <span class="truncate max-w-20 text-xs">已添加子节点</span>
+                </Button>
               </TooltipTrigger>
               <TooltipContent side="top" align="center">
                 <p>已添加子节点，不再支持输入</p>
@@ -276,37 +278,36 @@
             </Tooltip>
           </TooltipProvider>
           <UpstreamNodeSelector v-else :open="isOpen" :upstream-nodes="upstreamNodes" @update:open="isOpen = $event" @select="handleSelect">
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="sm"
               :class="
                 cn(
-                  'flex h-7 items-center gap-1 whitespace-nowrap rounded-md border px-2 text-xs shrink-0',
-                  'hover:bg-accent hover:text-accent-foreground',
-                  'focus:outline-none focus:ring-1 focus:ring-ring',
-                  hasValueSource ? 'border-blue-300 bg-blue-50/50 text-blue-700' : 'border-input bg-transparent text-muted-foreground'
+                  'shrink-0 text-xs',
+                  hasValueSource ? 'border border-blue-300 bg-blue-50/50 text-blue-700' : 'border border-input text-muted-foreground'
                 )
               "
             >
               <Link v-if="hasValueSource" class="w-3 h-3" />
               <span class="truncate max-w-20">{{ valueSourceDisplay }}</span>
               <div class="flex items-center gap-1 shrink-0">
-                <button v-if="hasValueSource" type="button" class="hover:bg-blue-100 rounded p-0.5" title="取消链接" @click.stop="clearValueSource">
+                <Button v-if="hasValueSource" variant="ghost" size="icon-sm" class="hover:bg-blue-100 rounded p-0.5" title="取消链接" @click.stop="clearValueSource">
                   <Unlink class="w-3 h-3" />
-                </button>
+                </Button>
                 <ChevronDown class="w-3 h-3 opacity-50" />
               </div>
-            </button>
+            </Button>
           </UpstreamNodeSelector>
         </template>
       </div>
 
-      <button type="button" class="p-1 rounded hover:bg-blue-100 text-gray-400 hover:text-blue-500 transition-colors shrink-0" title="添加子属性" @click="addChild">
+      <Button variant="ghost" size="icon-sm" class="hover:bg-blue-100 text-gray-400 hover:text-blue-500 transition-colors shrink-0" title="添加子属性" @click="addChild">
         <Plus class="w-3.5 h-3.5" />
-      </button>
+      </Button>
 
-      <button type="button" class="p-1 rounded hover:bg-red-100 text-gray-400 hover:text-red-500 transition-colors shrink-0 opacity-0 group-hover:opacity-100 mr-1" @click="emit('delete')">
+      <Button variant="ghost" size="icon-sm" class="hover:bg-red-100 text-gray-400 hover:text-red-500 transition-colors shrink-0 opacity-0 group-hover:opacity-100 mr-1" @click="emit('delete')">
         <X class="w-3.5 h-3.5" />
-      </button>
+      </Button>
     </div>
 
     <CollapsibleContent>
@@ -346,45 +347,45 @@
       </Select>
 
       <div class="flex items-center gap-1 shrink-0">
-        <button
-          type="button"
-          :class="cn('flex h-7 w-7 items-center justify-center rounded-md border shrink-0', variable.isFixedValue ? 'bg-blue-50 border-blue-300 text-blue-600' : 'bg-transparent border-input text-muted-foreground')"
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          :class="cn('shrink-0', variable.isFixedValue ? 'bg-blue-50 border border-blue-300 text-blue-600' : 'border border-input text-muted-foreground')"
           :title="variable.isFixedValue ? '切换到节点属性' : '切换到固定值'"
           @click="toggleValueType"
         >
           <Edit v-if="variable.isFixedValue" class="w-3.5 h-3.5" />
           <Link v-else class="w-3.5 h-3.5" />
-        </button>
+        </Button>
 
         <Input v-if="variable.isFixedValue" :model-value="variable.fixedValue || ''" placeholder="输入固定值" class="h-7 text-xs w-32" @input="updateFixedValue" />
 
         <UpstreamNodeSelector v-else :open="isOpen" :upstream-nodes="upstreamNodes" @update:open="isOpen = $event" @select="handleSelect">
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="sm"
             :class="
               cn(
-                'flex h-7 items-center gap-1 whitespace-nowrap rounded-md border px-2 text-xs shrink-0',
-                'hover:bg-accent hover:text-accent-foreground',
-                'focus:outline-none focus:ring-1 focus:ring-ring',
-                hasValueSource ? 'border-blue-300 bg-blue-50/50 text-blue-700' : 'border-input bg-transparent text-muted-foreground'
+                'shrink-0 text-xs',
+                hasValueSource ? 'border border-blue-300 bg-blue-50/50 text-blue-700' : 'border border-input text-muted-foreground'
               )
             "
           >
             <Link v-if="hasValueSource" class="w-3 h-3" />
             <span class="truncate max-w-20">{{ valueSourceDisplay }}</span>
             <div class="flex items-center gap-1 shrink-0">
-              <button v-if="hasValueSource" type="button" class="hover:bg-blue-100 rounded p-0.5" title="取消链接" @click.stop="clearValueSource">
+              <Button v-if="hasValueSource" variant="ghost" size="icon-sm" class="hover:bg-blue-100 rounded p-0.5" title="取消链接" @click.stop="clearValueSource">
                 <Unlink class="w-3 h-3" />
-              </button>
+              </Button>
               <ChevronDown class="w-3 h-3 opacity-50" />
             </div>
-          </button>
+          </Button>
         </UpstreamNodeSelector>
       </div>
 
-      <button type="button" class="p-1 rounded hover:bg-red-100 text-gray-400 hover:text-red-500 transition-colors shrink-0 opacity-0 group-hover:opacity-100 mr-1" @click="emit('delete')">
+      <Button variant="ghost" size="icon-sm" class="hover:bg-red-100 text-gray-400 hover:text-red-500 transition-colors shrink-0 opacity-0 group-hover:opacity-100 mr-1" @click="emit('delete')">
         <X class="w-3.5 h-3.5" />
-      </button>
+      </Button>
     </div>
   </div>
 </template>

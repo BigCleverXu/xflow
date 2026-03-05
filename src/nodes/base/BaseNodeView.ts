@@ -2,6 +2,9 @@ import { HtmlNode } from '@logicflow/core'
 import type { NodeStyleConfigItem } from './BaseHtmlNodeModel'
 import { PROTECTED_NODE_TYPES } from '@/config/nodeTypes'
 import { NODE_SIZE, ANIMATION, RUNNING_INDICATOR, DROPDOWN_MENU } from '@/config/ui'
+import { h, render } from 'vue'
+import { Play, Square, Globe, GitBranch, Share2, Clock, Circle, MoreVertical } from 'lucide-vue-next'
+import type { Component } from 'vue'
 
 export abstract class BaseNodeView extends HtmlNode {
   private resizeObserver: ResizeObserver | null = null
@@ -13,6 +16,25 @@ export abstract class BaseNodeView extends HtmlNode {
   private menuElementLeaveHandler: ((e: Event) => void) | null = null
   private hideMenuTimeout: ReturnType<typeof setTimeout> | null = null
   private isMouseOverMenu: boolean = false
+
+  private renderIconToString(icon: Component, props: Record<string, any> = {}): string {
+    const container = document.createElement('div')
+    const vnode = h(icon, props)
+    render(vnode, container)
+    return container.innerHTML
+  }
+
+  private getNodeIconComponent(nodeType: string): Component {
+    const iconMap: Record<string, Component> = {
+      'start-node': Play,
+      'end-node': Square,
+      'http-node': Globe,
+      'condition-node': GitBranch,
+      'switch-node': Share2,
+      'delay-node': Clock
+    }
+    return iconMap[nodeType] || Circle
+  }
 
   getText() {
     return null
@@ -70,6 +92,12 @@ export abstract class BaseNodeView extends HtmlNode {
   protected getIconHtml(): string {
     const nodeType = this.getNodeType()
     const style = this.getNodeStyle()
+    const iconComponent = this.getNodeIconComponent(nodeType)
+    const iconSvg = this.renderIconToString(iconComponent, {
+      size: 16,
+      color: style.iconColor,
+      strokeWidth: 2
+    })
     return `<div class="node-icon" style="
       width: 20px;
       height: 20px;
@@ -78,22 +106,8 @@ export abstract class BaseNodeView extends HtmlNode {
       justify-content: center;
       color: ${style.iconColor};
     ">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        ${this.getIconPath(nodeType)}
-      </svg>
+      ${iconSvg}
     </div>`
-  }
-
-  protected getIconPath(nodeType: string): string {
-    const iconPaths: Record<string, string> = {
-      'start-node': '<polygon points="5 3 19 12 5 21 5 3"></polygon>',
-      'end-node': '<rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>',
-      'http-node': '<circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>',
-      'condition-node': '<line x1="6" y1="3" x2="6" y2="15"></line><circle cx="18" cy="6" r="3"></circle><circle cx="6" cy="18" r="3"></circle><path d="M6 15a9 9 0 0 0 9-9"></path>',
-      'switch-node': '<circle cx="12" cy="18" r="3"></circle><circle cx="6" cy="6" r="3"></circle><circle cx="18" cy="6" r="3"></circle><path d="M18 9v2a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V9"></path><path d="M12 12v3"></path>',
-      'delay-node': '<circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline>'
-    }
-    return iconPaths[nodeType] || '<circle cx="12" cy="12" r="4"></circle>'
   }
 
   protected getStatusBadge(): string {
@@ -113,6 +127,10 @@ export abstract class BaseNodeView extends HtmlNode {
   }
 
   protected getDropdownMenuIcon(): string {
+    const iconSvg = this.renderIconToString(MoreVertical, {
+      size: 16,
+      color: '#94a3b8'
+    })
     return `<div class="node-dropdown-menu" style="
       position: absolute;
       top: 4px;
@@ -127,11 +145,7 @@ export abstract class BaseNodeView extends HtmlNode {
       color: #94a3b8;
       transition: all 0.15s ease;
     " onmouseover="this.style.backgroundColor='#f1f5f9'; this.style.color='#64748b'" onmouseout="this.style.backgroundColor='transparent'; this.style.color='#94a3b8'">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-        <circle cx="12" cy="6" r="1.5"></circle>
-        <circle cx="12" cy="12" r="1.5"></circle>
-        <circle cx="12" cy="18" r="1.5"></circle>
-      </svg>
+      ${iconSvg}
     </div>`
   }
 

@@ -5,7 +5,7 @@ export const variableNameSchema = z
   .string()
   .min(1, '变量名不能为空')
   .max(20, '变量名不能超过20个字符')
-  .regex(/^[a-zA-Z_][a-zA-Z0-9_]*$/, '只能以字母或下划线开头，且只能包含字母、数字或下划线')
+  .regex(/^[a-zA-Z_][a-zA-Z0-9_]*$/, '只能以字母或下划线开头')
 
 export const dataTypeSchema = z.nativeEnum(DataType)
 

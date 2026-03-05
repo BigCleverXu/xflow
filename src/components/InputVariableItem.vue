@@ -14,6 +14,7 @@
   import { generateId } from '@/utils/typeUtils'
   import { variableNameSchema } from '@/schemas/variableSchema'
   import { FormField, FormItem } from '@/components/ui/form'
+  import { Button } from '@/components/ui/button'
 
   interface Props {
     variable: InputVariable
@@ -163,17 +164,17 @@
         </SelectContent>
       </Select>
 
-      <button type="button" :class="['px-1.5 py-0.5 text-xs rounded transition-colors cursor-pointer shrink-0', variable.required ? 'bg-orange-100 text-orange-600 hover:bg-orange-200' : 'bg-gray-100 text-gray-500 hover:bg-gray-200']" @click="toggleRequired">
+      <Button type="button" variant="ghost" size="sm" :class="['text-xs cursor-pointer', variable.required ? 'bg-orange-100 text-orange-600 hover:bg-orange-200' : 'bg-gray-100 text-gray-500 hover:bg-gray-200']" @click="toggleRequired">
         {{ variable.required ? '必填' : '可选' }}
-      </button>
+      </Button>
 
-      <button v-if="isObjectType" type="button" class="p-1 rounded hover:bg-blue-100 text-gray-400 hover:text-blue-500 transition-colors shrink-0" title="添加子属性" @click="addChild">
+      <Button v-if="isObjectType" type="button" variant="ghost" size="icon-sm" class="hover:bg-blue-100 text-gray-400 hover:text-blue-500" title="添加子属性" @click="addChild">
         <Plus class="w-3.5 h-3.5" />
-      </button>
+      </Button>
 
-      <button type="button" class="p-1 rounded hover:bg-red-100 text-gray-400 hover:text-red-500 transition-colors shrink-0 opacity-0 group-hover:opacity-100 mr-1" @click="emit('delete')">
+      <Button type="button" variant="ghost" size="icon-sm" class="hover:bg-red-100 text-gray-400 hover:text-red-500 opacity-0 group-hover:opacity-100 mr-1" @click="emit('delete')">
         <X class="w-3.5 h-3.5" />
-      </button>
+      </Button>
     </div>
 
     <CollapsibleContent v-if="isObjectType && hasChildren">

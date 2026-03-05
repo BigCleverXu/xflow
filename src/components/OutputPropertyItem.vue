@@ -136,9 +136,9 @@
           </SelectContent>
         </Select>
 
-        <button type="button" :class="['px-2 py-0.5 text-xs rounded-full transition-colors cursor-pointer shrink-0 font-medium', property.required ? 'bg-green-100 text-green-600 hover:bg-green-200' : 'bg-gray-100 text-gray-500 hover:bg-gray-200']" @click="toggleRequired">
+        <Button variant="ghost" size="sm" :class="['px-2 py-0.5 text-xs rounded-full transition-colors cursor-pointer shrink-0 font-medium', property.required ? 'bg-green-100 text-green-600 hover:bg-green-200' : 'bg-gray-100 text-gray-500 hover:bg-gray-200']" @click="toggleRequired">
           {{ property.required ? '必填' : '可选' }}
-        </button>
+        </Button>
       </div>
 
       <div class="mt-3">
@@ -201,9 +201,9 @@
           </SelectContent>
         </Select>
 
-        <button type="button" :class="['px-2 py-0.5 text-xs rounded-full transition-colors cursor-pointer shrink-0 font-medium', property.required ? 'bg-green-100 text-green-600 hover:bg-green-200' : 'bg-gray-100 text-gray-500 hover:bg-gray-200']" @click="toggleRequired">
+        <Button variant="ghost" size="sm" :class="['px-2 py-0.5 text-xs rounded-full transition-colors cursor-pointer shrink-0 font-medium', property.required ? 'bg-green-100 text-green-600 hover:bg-green-200' : 'bg-gray-100 text-gray-500 hover:bg-gray-200']" @click="toggleRequired">
           {{ property.required ? '必填' : '可选' }}
-        </button>
+        </Button>
       </div>
     </div>
   </div>

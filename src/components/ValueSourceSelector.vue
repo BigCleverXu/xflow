@@ -322,16 +322,18 @@
 
 <template>
   <div class="flex items-center gap-1">
-    <button
+    <Button
       type="button"
+      variant="ghost"
+      size="sm"
       :disabled="disabled"
-      :class="cn('flex h-8 w-8 items-center justify-center rounded-md border shrink-0', modelValue.valueType === 'fixed' ? 'bg-blue-50 border-blue-300 text-blue-600' : 'bg-transparent border-input text-muted-foreground', disabled && 'opacity-50 cursor-not-allowed')"
+      :class="cn('h-8 w-8 shrink-0 border', modelValue.valueType === 'fixed' ? 'bg-blue-50 border-blue-300 text-blue-600' : 'bg-transparent border-input text-muted-foreground', disabled && 'opacity-50 cursor-not-allowed')"
       :title="modelValue.valueType === 'node' ? '切换到固定值' : '切换到节点属性'"
       @click="toggleValueType"
     >
       <Edit v-if="modelValue.valueType === 'fixed'" class="w-3.5 h-3.5" />
       <Link v-else class="w-3.5 h-3.5" />
-    </button>
+    </Button>
 
     <Select v-if="shouldShowBooleanSelect" :model-value="modelValue.fixedValue !== undefined ? String(modelValue.fixedValue) : ''" :disabled="disabled" @update:model-value="updateBooleanValue">
       <SelectTrigger class="h-8 text-sm flex-1">
@@ -389,14 +391,14 @@
 
     <Popover v-else :open="openPopover" @update:open="handlePopoverOpen">
       <PopoverTrigger as-child>
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="sm"
           :disabled="disabled"
           :class="
             cn(
-              'flex h-8 w-full items-center justify-between whitespace-nowrap rounded-md border px-3 py-1.5 text-xs shadow-sm',
-              'hover:bg-accent hover:text-accent-foreground',
-              'focus:outline-none focus:ring-1 focus:ring-ring',
+              'h-8 w-full justify-between whitespace-nowrap px-3 py-1.5 text-xs shadow-sm border',
               hasValue ? 'border-blue-300 bg-blue-50/50 text-blue-700' : 'border-input bg-transparent text-muted-foreground',
               disabled && 'opacity-50 cursor-not-allowed'
             )
@@ -407,12 +409,12 @@
             <span>{{ displayText }}</span>
           </span>
           <div class="flex items-center gap-1 shrink-0">
-            <button v-if="hasValue" type="button" class="hover:bg-blue-100 rounded p-0.5" title="取消链接" @click.stop="clearValueSource">
+            <Button v-if="hasValue" type="button" variant="ghost" size="icon-sm" class="hover:bg-blue-100 rounded p-0.5" title="取消链接" @click.stop="clearValueSource">
               <Unlink class="w-3 h-3" />
-            </button>
+            </Button>
             <ChevronDown class="w-3 h-3 opacity-50" />
           </div>
-        </button>
+        </Button>
       </PopoverTrigger>
       <PopoverContent class="w-72 p-0" align="start">
         <div class="p-2">
@@ -429,9 +431,9 @@
                   {{ getTypeLabel(option.dataType) }}
                 </span>
               </div>
-              <button v-if="option.children && option.children.length > 0" type="button" class="p-0.5 hover:bg-accent rounded shrink-0" title="展开子属性" @click.stop="handleOptionClick(option)">
+              <Button v-if="option.children && option.children.length > 0" type="button" variant="ghost" size="icon-sm" class="p-0.5 hover:bg-accent rounded shrink-0" title="展开子属性" @click.stop="handleOptionClick(option)">
                 <ChevronRight class="w-4 h-4 opacity-50" />
-              </button>
+              </Button>
             </div>
           </div>
         </div>

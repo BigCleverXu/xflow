@@ -26,9 +26,9 @@
             <slot name="header">执行日志</slot>
           </SheetTitle>
           <SheetClose as-child>
-            <button class="p-2 rounded-md hover:bg-gray-100 transition-colors" aria-label="关闭">
+            <Button variant="ghost" size="icon" class="p-2 rounded-md hover:bg-gray-100 transition-colors" aria-label="关闭">
               <X class="h-5 w-5 text-gray-500" />
-            </button>
+            </Button>
           </SheetClose>
         </div>
       </SheetHeader>

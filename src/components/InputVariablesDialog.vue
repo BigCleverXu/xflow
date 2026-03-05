@@ -250,9 +250,9 @@
             </div>
           </div>
           <SheetClose as-child>
-            <button class="p-2 rounded-lg hover:bg-gray-100 transition-all duration-200 group" aria-label="关闭">
+            <Button variant="ghost" size="icon" class="p-2 rounded-lg hover:bg-gray-100 transition-all duration-200 group" aria-label="关闭">
               <X class="h-4 w-4 text-gray-400 group-hover:text-gray-600 transition-colors" />
-            </button>
+            </Button>
           </SheetClose>
         </div>
       </SheetHeader>
@@ -339,10 +339,10 @@
                 此变量为必填项
               </p>
 
-              <button v-if="hasChildren(variable)" @click="toggleExpand(variable.id)" class="mt-3 flex items-center gap-1 text-xs text-gray-500 hover:text-blue-600 transition-colors group">
+              <Button v-if="hasChildren(variable)" variant="ghost" size="sm" @click="toggleExpand(variable.id)" class="mt-3 flex items-center gap-1 text-xs text-gray-500 hover:text-blue-600 transition-colors group">
                 <ChevronRight class="h-3.5 w-3.5 transition-transform duration-200" :class="{ 'rotate-90': expandedVariables.has(variable.id) }" />
                 <span>{{ variable.children?.length || 0 }} 个子属性</span>
-              </button>
+              </Button>
             </div>
 
             <div v-if="hasChildren(variable) && expandedVariables.has(variable.id)" class="border-t border-gray-100 bg-gray-50/50">
