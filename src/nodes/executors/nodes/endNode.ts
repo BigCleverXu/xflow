@@ -107,7 +107,7 @@ export const executeEndNode: NodeExecutor = async context => {
               varName,
               originalType: conversionResult.originalType,
               convertedType: conversionResult.convertedType,
-              originalValue: value,
+              originalValue: conversionResult.originalValue,
               convertedValue: conversionResult.value
             })
           } else {

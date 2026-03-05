@@ -6,6 +6,7 @@ import { DataType } from '@/types/model/node'
 
 export interface TypeConversionResult {
   value: any
+  originalValue: any
   success: boolean
   originalType: string
   convertedType: string
@@ -82,6 +83,7 @@ export const convertValueToType = (value: any, targetType: DataType, varName?: s
   if (value === undefined || value === null) {
     return {
       value,
+      originalValue: value,
       success: true,
       originalType,
       convertedType: originalType,
@@ -92,6 +94,7 @@ export const convertValueToType = (value: any, targetType: DataType, varName?: s
   if (targetType === DataType.ANY) {
     return {
       value,
+      originalValue: value,
       success: true,
       originalType,
       convertedType: originalType,
@@ -103,6 +106,7 @@ export const convertValueToType = (value: any, targetType: DataType, varName?: s
     const convertedValue = String(value)
     return {
       value: convertedValue,
+      originalValue: value,
       success: true,
       originalType,
       convertedType: 'string',
@@ -114,6 +118,7 @@ export const convertValueToType = (value: any, targetType: DataType, varName?: s
     if (typeof value === 'number') {
       return {
         value,
+        originalValue: value,
         success: true,
         originalType,
         convertedType: 'number',
@@ -124,6 +129,7 @@ export const convertValueToType = (value: any, targetType: DataType, varName?: s
     const success = !isNaN(num)
     return {
       value: success ? num : 0,
+      originalValue: value,
       success,
       originalType,
       convertedType: 'number',
@@ -135,6 +141,7 @@ export const convertValueToType = (value: any, targetType: DataType, varName?: s
     if (typeof value === 'boolean') {
       return {
         value,
+        originalValue: value,
         success: true,
         originalType,
         convertedType: 'boolean',
@@ -149,6 +156,7 @@ export const convertValueToType = (value: any, targetType: DataType, varName?: s
     }
     return {
       value: convertedValue,
+      originalValue: value,
       success: true,
       originalType,
       convertedType: 'boolean',
@@ -160,6 +168,7 @@ export const convertValueToType = (value: any, targetType: DataType, varName?: s
     if (targetType === DataType.ARRAY && Array.isArray(value)) {
       return {
         value,
+        originalValue: value,
         success: true,
         originalType,
         convertedType: 'array',
@@ -169,6 +178,7 @@ export const convertValueToType = (value: any, targetType: DataType, varName?: s
     if (targetType === DataType.OBJECT && typeof value === 'object' && !Array.isArray(value)) {
       return {
         value,
+        originalValue: value,
         success: true,
         originalType,
         convertedType: 'object',
@@ -180,6 +190,7 @@ export const convertValueToType = (value: any, targetType: DataType, varName?: s
         const parsed = JSON.parse(value)
         return {
           value: parsed,
+          originalValue: value,
           success: true,
           originalType,
           convertedType: Array.isArray(parsed) ? 'array' : 'object',
@@ -188,6 +199,7 @@ export const convertValueToType = (value: any, targetType: DataType, varName?: s
       } catch {
         return {
           value,
+          originalValue: value,
           success: false,
           originalType,
           convertedType: targetType,
@@ -197,6 +209,7 @@ export const convertValueToType = (value: any, targetType: DataType, varName?: s
     }
     return {
       value,
+      originalValue: value,
       success: false,
       originalType,
       convertedType: targetType,
@@ -206,6 +219,7 @@ export const convertValueToType = (value: any, targetType: DataType, varName?: s
 
   return {
     value,
+    originalValue: value,
     success: true,
     originalType,
     convertedType: originalType,
