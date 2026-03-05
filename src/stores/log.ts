@@ -21,6 +21,7 @@ interface WriteQueueItem {
   traceId?: string
   tags?: string[]
   metadata?: Record<string, any>
+  executionTime?: number
 }
 
 export const useLogStore = defineStore(
@@ -77,7 +78,8 @@ export const useLogStore = defineStore(
             source: item.source,
             traceId: item.traceId,
             tags: item.tags,
-            metadata: item.metadata
+            metadata: item.metadata,
+            executionTime: item.executionTime
           }
 
           await storageAdapter.add(entry)
@@ -131,6 +133,7 @@ export const useLogStore = defineStore(
         traceId?: string
         tags?: string[]
         metadata?: Record<string, any>
+        executionTime?: number
       }
     ) => {
       if (!shouldLog(level)) return
@@ -143,7 +146,8 @@ export const useLogStore = defineStore(
         source: options?.source,
         traceId: options?.traceId,
         tags: options?.tags,
-        metadata: options?.metadata
+        metadata: options?.metadata,
+        executionTime: options?.executionTime
       }
 
       writeQueue.push(item)
@@ -183,26 +187,27 @@ export const useLogStore = defineStore(
         traceId?: string
         tags?: string[]
         metadata?: Record<string, any>
+        executionTime?: number
       }
     ) => {
       addLog(level, message, details, { ...options, category })
     }
 
-    const system = (level: LogLevel, message: string, details?: LogEntryDetails) => {
-      logWithCategory(level, message, 'SYSTEM', details)
+    const system = (level: LogLevel, message: string, details?: LogEntryDetails, executionTime?: number) => {
+      logWithCategory(level, message, 'SYSTEM', details, { executionTime })
     }
 
-    const execution = (level: LogLevel, message: string, details?: LogEntryDetails) => {
-      logWithCategory(level, message, 'EXECUTION', details)
+    const execution = (level: LogLevel, message: string, details?: LogEntryDetails, executionTime?: number) => {
+      logWithCategory(level, message, 'EXECUTION', details, { executionTime })
     }
 
-    const performance = (level: LogLevel, message: string, details?: LogEntryDetails) => {
+    const performance = (level: LogLevel, message: string, details?: LogEntryDetails, executionTime?: number) => {
       if (!config.value.enablePerformanceLog) return
-      logWithCategory(level, message, 'PERFORMANCE', details)
+      logWithCategory(level, message, 'PERFORMANCE', details, { executionTime })
     }
 
-    const audit = (level: LogLevel, message: string, details?: LogEntryDetails) => {
-      logWithCategory(level, message, 'AUDIT', details)
+    const audit = (level: LogLevel, message: string, details?: LogEntryDetails, executionTime?: number) => {
+      logWithCategory(level, message, 'AUDIT', details, { executionTime })
     }
 
     const clearLogs = async () => {

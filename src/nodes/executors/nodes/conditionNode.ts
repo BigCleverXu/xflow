@@ -106,7 +106,7 @@ export const executeConditionNode: NodeExecutor = async context => {
     const inputType = typeof context.inputData
     const filteredInputData = filterNodeIdFromInputData(context.inputData)
 
-    const message = `条件判断节点 ${nodeText}: 执行错误 (${duration}ms) | 条件: "${conditionDescription || condition}" | 错误: ${errorMessage} | 入参类型: ${inputType}`
+    const message = `条件判断节点 ${nodeText}: 执行错误 | 条件: "${conditionDescription || condition}" | 错误: ${errorMessage} | 入参类型: ${inputType}`
     const details = {
       nodeId: context.nodeId,
       nodeType: context.nodeType,
@@ -128,7 +128,7 @@ export const executeConditionNode: NodeExecutor = async context => {
     }
 
     logs.push({ level: 'error', message })
-    logStore.execution('ERROR', message, details)
+    logStore.execution('ERROR', message, details, duration)
 
     return createResult(false, context.inputData, logs, message)
   }
@@ -156,7 +156,7 @@ export const executeConditionNode: NodeExecutor = async context => {
 
   const outputPort = result ? 'true' : 'false'
   const portMessage = result ? '输出到 true 端口' : '输出到 false 端口'
-  const message = `条件判断节点 ${nodeText}: 执行成功 (${duration}ms) | ${portMessage}`
+  const message = `条件判断节点 ${nodeText}: 执行成功 | ${portMessage}`
   const details = {
     nodeId: context.nodeId,
     nodeType: context.nodeType,
@@ -180,7 +180,7 @@ export const executeConditionNode: NodeExecutor = async context => {
   }
 
   logs.push({ level: 'info', message })
-  logStore.execution('INFO', message, details)
+  logStore.execution('INFO', message, details, duration)
 
   return createResult(true, { condition: conditionDescription || condition, result, outputPort, payload: context.inputData }, logs)
 }

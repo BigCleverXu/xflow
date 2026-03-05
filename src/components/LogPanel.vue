@@ -392,7 +392,9 @@
                     <span v-if="log.category" :class="cn('px-1.5 py-0.5 rounded text-xs', CATEGORY_CONFIG[log.category]?.colorClass || 'text-gray-600 bg-gray-100')">
                       {{ CATEGORY_CONFIG[log.category]?.label || log.category }}
                     </span>
-                    <ChevronRight :class="cn('w-3 h-3 transition-transform ml-auto', isLogExpanded(log.id) && 'rotate-90')" />
+
+                    <span v-if="log.executionTime !== undefined" class="ml-auto text-xs text-gray-500 font-mono"> {{ log.executionTime }}ms </span>
+                    <ChevronRight :class="cn('w-3 h-3 transition-transform', log.executionTime === undefined && 'ml-auto', isLogExpanded(log.id) && 'rotate-90')" />
                   </div>
                   <p class="text-gray-800 break-all">{{ log.message }}</p>
                   <div v-if="isLogExpanded(log.id) && log.details" class="mt-2 p-2 bg-white/80 rounded border text-xs overflow-x-auto font-mono text-gray-600 overflow-y-auto relative">
@@ -429,7 +431,8 @@
                 <span v-if="log.category" :class="cn('px-1.5 py-0.5 rounded text-xs', CATEGORY_CONFIG[log.category]?.colorClass || 'text-gray-600 bg-gray-100')">
                   {{ CATEGORY_CONFIG[log.category]?.label || log.category }}
                 </span>
-                <ChevronRight :class="cn('w-3 h-3 transition-transform ml-auto', isLogExpanded(log.id) && 'rotate-90')" />
+                <span v-if="log.executionTime !== undefined" class="ml-auto text-xs text-gray-500 font-mono"> {{ log.executionTime }}ms </span>
+                <ChevronRight :class="cn('w-3 h-3 transition-transform', log.executionTime === undefined && 'ml-auto', isLogExpanded(log.id) && 'rotate-90')" />
               </div>
               <p class="text-gray-800 break-all">{{ log.message }}</p>
               <div v-if="isLogExpanded(log.id) && log.details" class="mt-2 p-2 bg-white/80 rounded border text-xs overflow-x-auto font-mono text-gray-600 overflow-y-auto relative">

@@ -34,7 +34,7 @@ export const executeDelayNode: NodeExecutor = async context => {
   const outputType = typeof context.inputData
   const filteredInputData = filterNodeIdFromInputData(context.inputData)
 
-  const message = `延迟节点 ${nodeText}: 执行成功 (${duration}ms) | 延迟时间: ${timeout}${unitLabel} (${delayMs}ms)`
+  const message = `延迟节点 ${nodeText}: 执行成功 | 延迟时间: ${timeout}${unitLabel} (${delayMs}ms)`
   const details = {
     nodeId: context.nodeId,
     nodeType: context.nodeType,
@@ -47,14 +47,14 @@ export const executeDelayNode: NodeExecutor = async context => {
     outputType,
     config: {
       timeout,
-      units,
-      delayMs
+      unit: unitLabel,
+      actualDelayMs: delayMs
     },
     traceId: context.traceId
   }
 
   logs.push({ level: 'info', message })
-  logStore.execution('INFO', message, details)
+  logStore.execution('INFO', message, details, duration)
 
   return createResult(true, context.inputData, logs)
 }

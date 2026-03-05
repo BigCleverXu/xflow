@@ -59,7 +59,7 @@ export const executeStartNode: NodeExecutor = async context => {
   const nodeText = getNodeText(context)
   const duration = new Date().getTime() - startTime.getTime()
 
-  const message = `开始节点 ${nodeText}: 执行成功 (${duration}ms)`
+  const message = `开始节点 ${nodeText}: 执行成功`
   const details = {
     nodeId: context.nodeId,
     nodeType: context.nodeType,
@@ -72,7 +72,7 @@ export const executeStartNode: NodeExecutor = async context => {
   }
 
   logs.push({ level: 'info', message })
-  logStore.execution('INFO', message, details)
+  logStore.execution('INFO', message, details, duration)
 
   return createResult(true, outputData, logs)
 }

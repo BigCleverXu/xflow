@@ -148,7 +148,7 @@ export const executeEndNode: NodeExecutor = async context => {
   const inputType = typeof actualInputData
   const outputType = typeof outputData
 
-  const message = `结束节点 ${nodeText}: 执行成功 (${duration}ms)`
+  const message = `结束节点 ${nodeText}: 执行成功`
   const details = {
     nodeId: context.nodeId,
     nodeType: context.nodeType,
@@ -166,7 +166,7 @@ export const executeEndNode: NodeExecutor = async context => {
   }
 
   logs.push({ level: 'info', message })
-  logStore.execution('INFO', message, details)
+  logStore.execution('INFO', message, details, duration)
 
   return createResult(true, outputData, logs)
 }

@@ -24,6 +24,7 @@ export interface LogEntry {
   traceId?: string
   tags?: string[]
   metadata?: Record<string, any>
+  executionTime?: number
 }
 
 export interface LogConfig {

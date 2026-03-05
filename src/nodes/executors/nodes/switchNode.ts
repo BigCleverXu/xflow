@@ -15,9 +15,9 @@ export const executeSwitchNode: NodeExecutor = async context => {
   if (!switchRules || switchRules.length === 0) {
     const duration = new Date().getTime() - startTime.getTime()
     const nodeText = getNodeText(context)
-    const message = `开关节点 ${nodeText}: 无规则配置 (${duration}ms)`
+    const message = `开关节点 ${nodeText}: 无规则配置`
     logs.push({ level: 'warning', message })
-    logStore.execution('WARNING', message, { nodeId: context.nodeId, nodeType: context.nodeType, traceId: context.traceId })
+    logStore.execution('WARNING', message, { nodeId: context.nodeId, nodeType: context.nodeType, traceId: context.traceId }, duration)
 
     return createResult(
       true,
@@ -107,7 +107,7 @@ export const executeSwitchNode: NodeExecutor = async context => {
   const chineseRuleDescriptions = switchRules && Array.isArray(switchRules) && switchRules.length > 0 ? formatSwitchRulesToChinese(switchRules as SwitchRuleItem[], getNodeLabel) : []
 
   const matchedPathDisplay = matchedLabel ? `[${matchedLabel}]` : '无'
-  const message = `开关节点 ${nodeText}: 执行成功 (${duration}ms) | 逻辑: ${switchRulesLogic} | 匹配: ${matchedPathDisplay}`
+  const message = `开关节点 ${nodeText}: 执行成功 | 逻辑: ${switchRulesLogic} | 匹配: ${matchedPathDisplay}`
   const details = {
     nodeId: context.nodeId,
     nodeType: context.nodeType,
@@ -130,7 +130,7 @@ export const executeSwitchNode: NodeExecutor = async context => {
   }
 
   logs.push({ level: 'info', message })
-  logStore.execution('INFO', message, details)
+  logStore.execution('INFO', message, details, duration)
 
   return createResult(true, outputData, logs)
 }

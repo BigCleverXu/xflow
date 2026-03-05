@@ -363,7 +363,7 @@ export const executeHttpNode: NodeExecutor = async context => {
     const outputType = typeof result
     const executionStatus: 'completed' | 'error' = response.ok ? 'completed' : 'error'
 
-    const message = `HTTP请求节点 ${nodeText}: ${response.status} ${response.statusText} (${duration}ms) | ${method} ${url}`
+    const message = `HTTP请求节点 ${nodeText}: ${response.status} ${response.statusText} | ${method} ${url}`
     const details = {
       nodeId: context.nodeId,
       nodeType: context.nodeType,
@@ -392,10 +392,10 @@ export const executeHttpNode: NodeExecutor = async context => {
 
     if (response.ok) {
       logs.push({ level: 'info', message })
-      logStore.execution('INFO', message, details)
+      logStore.execution('INFO', message, details, duration)
     } else {
       logs.push({ level: 'error', message })
-      logStore.execution('ERROR', message, details)
+      logStore.execution('ERROR', message, details, duration)
     }
 
     return createResult(response.ok, result, logs)
@@ -406,7 +406,7 @@ export const executeHttpNode: NodeExecutor = async context => {
     const inputType = typeof actualInputData
     const errorMessage = String(error instanceof Error ? error.message : error)
 
-    const message = `HTTP请求节点 ${nodeText}: 请求失败 (${duration}ms) | ${method} ${url} | 错误: ${errorMessage}`
+    const message = `HTTP请求节点 ${nodeText}: 请求失败 | ${method} ${url} | 错误: ${errorMessage}`
     const details = {
       nodeId: context.nodeId,
       nodeType: context.nodeType,
@@ -428,7 +428,7 @@ export const executeHttpNode: NodeExecutor = async context => {
     }
 
     logs.push({ level: 'error', message })
-    logStore.execution('ERROR', message, details)
+    logStore.execution('ERROR', message, details, duration)
 
     return createResult(false, undefined, logs, errorMessage)
   }
