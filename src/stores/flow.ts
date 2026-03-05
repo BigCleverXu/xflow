@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { ref, shallowRef, computed, watch } from 'vue'
+import { ref, shallowRef, computed } from 'vue'
 import type LogicFlow from '@logicflow/core'
 import type { FlowNode, FlowEdge, GraphData } from '@/types/model/flow'
 

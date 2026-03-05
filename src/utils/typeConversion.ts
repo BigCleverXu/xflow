@@ -8,8 +8,3 @@ export function shouldConvertType(currentType: DataType, sourceType: DataType): 
 
   return true
 }
-
-export function getConvertedType(currentType: DataType, sourceType: DataType): DataType | null {
-  if (!shouldConvertType(currentType, sourceType)) return null
-  return sourceType
-}

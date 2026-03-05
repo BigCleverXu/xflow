@@ -29,21 +29,11 @@ export function isInvalidPropertyName(name: string): boolean {
   return !validatePropertyName(name).valid
 }
 
-export function getPropertyNameError(name: string): string | undefined {
-  const result = validatePropertyName(name)
-  return result.error
-}
-
 export function isEmptyKeyValue(key: string): boolean {
   return !key || key.trim() === ''
 }
 
-export function validateKeyValue(key: string): { valid: boolean; error?: string } {
-  if (isEmptyKeyValue(key)) {
-    return { 
-      valid: false, 
-      error: '变量key名称为必填属性，请补充完整' 
-    }
-  }
-  return validatePropertyName(key)
+export function getPropertyNameError(name: string): string | undefined {
+  const result = validatePropertyName(name)
+  return result.error
 }

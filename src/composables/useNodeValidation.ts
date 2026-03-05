@@ -152,11 +152,9 @@ export function useNodeValidation(options: UseNodeValidationOptions) {
     validationErrors,
     hasTypeMismatch,
     validateConfig,
-    validateField,
     validateNodeName,
     validateNodeProperties,
     validateSingleField,
-    updateTypeWarning,
-    createNodeSchema
+    updateTypeWarning
   }
 }

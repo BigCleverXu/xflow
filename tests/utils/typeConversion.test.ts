@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { DataType } from '@/types/model/node'
-import { shouldConvertType, getConvertedType } from '@/utils/typeConversion'
+import { shouldConvertType } from '@/utils/typeConversion'
 
 describe('typeConversion', () => {
   describe('shouldConvertType', () => {
@@ -105,30 +105,6 @@ describe('typeConversion', () => {
     it('should return true when converting between object and array', () => {
       expect(shouldConvertType(DataType.OBJECT, DataType.ARRAY)).toBe(true)
       expect(shouldConvertType(DataType.ARRAY, DataType.OBJECT)).toBe(true)
-    })
-  })
-
-  describe('getConvertedType', () => {
-    it('should return source type when conversion is needed', () => {
-      expect(getConvertedType(DataType.NUMBER, DataType.STRING)).toBe(DataType.STRING)
-      expect(getConvertedType(DataType.STRING, DataType.NUMBER)).toBe(DataType.NUMBER)
-      expect(getConvertedType(DataType.STRING, DataType.BOOLEAN)).toBe(DataType.BOOLEAN)
-    })
-
-    it('should return source type when converting to object', () => {
-      expect(getConvertedType(DataType.STRING, DataType.OBJECT)).toBe(DataType.OBJECT)
-      expect(getConvertedType(DataType.NUMBER, DataType.OBJECT)).toBe(DataType.OBJECT)
-    })
-
-    it('should return source type when converting to array', () => {
-      expect(getConvertedType(DataType.STRING, DataType.ARRAY)).toBe(DataType.ARRAY)
-      expect(getConvertedType(DataType.NUMBER, DataType.ARRAY)).toBe(DataType.ARRAY)
-    })
-
-    it('should return null when conversion is not needed', () => {
-      expect(getConvertedType(DataType.STRING, DataType.STRING)).toBe(null)
-      expect(getConvertedType(DataType.NUMBER, DataType.ANY)).toBe(null)
-      expect(getConvertedType(DataType.OBJECT, DataType.OBJECT)).toBe(null)
     })
   })
 })

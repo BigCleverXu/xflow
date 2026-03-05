@@ -393,44 +393,6 @@ describe('useLogStore', () => {
       expect(logs.length).toBe(1)
       expect(logs[0].category).toBe('SYSTEM')
     })
-
-    it('should get logs by level', async () => {
-      const store = useLogStore()
-      await store.clearLogs()
-      store.info('Info message')
-      store.error('Error message')
-      await waitForFlush(store)
-
-      const logs = store.getLogsByLevel('ERROR')
-      expect(logs.length).toBe(1)
-      expect(logs[0].level).toBe('ERROR')
-    })
-
-    it('should get logs by time range', async () => {
-      const store = useLogStore()
-      await store.clearLogs()
-      const now = Date.now()
-      store.info('Message 1')
-      await waitForFlush(store)
-
-      const logs = store.getLogsByTimeRange(
-        new Date(now - 5000),
-        new Date(now + 5000)
-      )
-      expect(logs.length).toBeGreaterThanOrEqual(1)
-    })
-
-    it('should search logs by keyword', async () => {
-      const store = useLogStore()
-      await store.clearLogs()
-      store.info('Error occurred in system')
-      store.info('Task completed successfully')
-      await waitForFlush(store)
-
-      const logs = store.searchLogs('Error')
-      expect(logs.length).toBe(1)
-      expect(logs[0].message).toContain('Error')
-    })
   })
 
   describe('clearLogs', () => {

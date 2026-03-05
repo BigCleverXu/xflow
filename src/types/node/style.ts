@@ -35,17 +35,6 @@ export const NodeStyleConfig: Record<NodeStyleCategory, NodeStyleConfigItem> = {
   }
 }
 
-export type NodeIconName = 
-  | 'play'
-  | 'square'
-  | 'globe'
-  | 'git-branch'
-  | 'git-fork'
-  | 'clock'
-  | 'circle-dot'
-  | 'cog'
-  | 'zap'
-
 export interface NodeIconConfig {
   icon: Component
   name: string
