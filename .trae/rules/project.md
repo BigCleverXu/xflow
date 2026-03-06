@@ -1,28 +1,32 @@
 # 项目规则文档
 
-
 ## 1. 环境配置
+
 - 安装依赖: `pnpm install`
-- 开发启动: `pnpm run serve`
+- 开发启动: `pnpm run dev`
 - 生产构建: `pnpm run build`
 - 代码检查: `pnpm run lint`
 - 测试: `pnpm run test`
 
 ## 2. 测试要求
+
 - **测试类型**: 单元测试、集成测试、端到端测试
 - **测试工具**: Jest + Vue Test Utils (单元测试)、Cypress (端到端测试)
 - **测试规范**: 测试文件与被测试文件同目录，命名为 `*.spec.js` 或 `*.test.js`
 - **覆盖率目标**: 总体80%以上，关键功能100%
 
 ## 3. 禁止使用的API
+
 - **JavaScript**: eval()、with()、arguments.callee、document.write()、innerHTML直接赋值
 - **Vue**: Vue.filter()、Vue.set()、Vue.delete()、this.$on/off/once
 - **其他**: 未经授权的第三方库、废弃的浏览器API、内联样式和脚本、模板中直接调用方法、硬编码敏感信息
 
 ## 4. 代码风格
+
 - **命名**: 变量/函数用小驼峰(camelCase)，组件用大驼峰(PascalCase)，常量用全大写加下划线(SNAKE_CASE)
 - **格式**: 2空格缩进，每行不超过80字符，运算符两侧空格，逗号后空格，使用单引号
 
 ## 5. 相关文档
+
 - **插件文档**: https://docs.logic-flow.cn/docs/#/zh/
 - **UI文档**: https://www.shadcn-vue.com/docs/introduction
