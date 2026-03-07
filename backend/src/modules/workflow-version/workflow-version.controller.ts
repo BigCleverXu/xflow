@@ -61,4 +61,17 @@ export class WorkflowVersionController {
   ): Promise<Record<string, any>> {
     return await this.workflowVersionService.rollback(workflowId, versionNumber)
   }
+
+  @Post('copy/:workflowId/:versionNumber')
+  @ApiOperation({ summary: '复制版本' })
+  @ApiParam({ name: 'workflowId', description: '工作流ID' })
+  @ApiParam({ name: 'versionNumber', description: '版本号' })
+  @ApiResponse({ status: 201, description: '复制成功', type: WorkflowVersion })
+  @ApiResponse({ status: 404, description: '工作流、版本或快照不存在' })
+  async copy(
+    @Param('workflowId') workflowId: string,
+    @Param('versionNumber', ParseIntPipe) versionNumber: number
+  ): Promise<WorkflowVersion> {
+    return await this.workflowVersionService.copyVersion(workflowId, versionNumber)
+  }
 }

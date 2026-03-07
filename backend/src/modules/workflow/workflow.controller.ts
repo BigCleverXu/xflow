@@ -74,12 +74,8 @@ export class WorkflowController {
   @ApiOperation({ summary: '发布工作流' })
   @ApiResponse({ status: HttpStatus.OK, description: '发布成功', type: Workflow })
   @ApiResponse({ status: HttpStatus.NOT_FOUND, description: '工作流不存在' })
-  async publish(
-    @Param('id') id: string,
-    @Body('userId') userId: string,
-    @Body('userName') userName: string
-  ): Promise<Workflow> {
-    return await this.workflowService.publish(id, userId, userName)
+  async publish(@Param('id') id: string): Promise<Workflow> {
+    return await this.workflowService.publish(id)
   }
 
 }

@@ -235,10 +235,7 @@
 
   const handlePublish = async (id: string) => {
     try {
-      await workflowApi.publish(id, {
-        userId: 'current-user',
-        userName: '当前用户'
-      })
+      await workflowApi.publish(id)
       toast.success('发布成功')
       fetchWorkflows()
     } catch (error) {

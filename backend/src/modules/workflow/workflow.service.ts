@@ -36,12 +36,70 @@ export class WorkflowService {
   ) {}
 
   async create(createWorkflowDto: CreateWorkflowDto): Promise<Workflow> {
-    const workflow = this.workflowRepository.create({
-      ...createWorkflowDto,
-      status: WorkflowStatus.DRAFT,
-      currentVersion: 1
-    })
-    return await this.workflowRepository.save(workflow)
+    const queryRunner = this.dataSource.createQueryRunner()
+    await queryRunner.connect()
+    await queryRunner.startTransaction()
+
+    try {
+      const workflow = queryRunner.manager.create(Workflow, {
+        ...createWorkflowDto,
+        status: WorkflowStatus.DRAFT,
+        currentVersion: 1
+      })
+      const savedWorkflow = await queryRunner.manager.save(workflow)
+
+      const version = queryRunner.manager.create(WorkflowVersion, {
+        workflowId: savedWorkflow.id,
+        versionNumber: 1,
+        description: '初始版本',
+        creatorId: createWorkflowDto.creatorId,
+        creatorName: createWorkflowDto.creatorName
+      })
+      const savedVersion = await queryRunner.manager.save(version)
+
+      const defaultDefinition = {
+        nodes: [
+          {
+            id: 'start-node-default',
+            type: 'start-node',
+            x: 200,
+            y: 300,
+            text: '开始',
+            properties: {
+              data: '',
+              text: '开始'
+            }
+          },
+          {
+            id: 'end-node-default',
+            type: 'end-node',
+            x: 600,
+            y: 300,
+            text: '结束',
+            properties: {
+              data: '',
+              text: '结束'
+            }
+          }
+        ],
+        edges: []
+      }
+
+      const snapshot = queryRunner.manager.create(WorkflowSnapshot, {
+        workflowId: savedWorkflow.id,
+        versionId: savedVersion.id,
+        definition: defaultDefinition
+      })
+      await queryRunner.manager.save(snapshot)
+
+      await queryRunner.commitTransaction()
+      return savedWorkflow
+    } catch (error) {
+      await queryRunner.rollbackTransaction()
+      throw error
+    } finally {
+      await queryRunner.release()
+    }
   }
 
   async findAll(query: QueryWorkflowDto): Promise<PaginatedResult<Workflow>> {
@@ -108,56 +166,10 @@ export class WorkflowService {
     })
   }
 
-  async publish(id: string, userId: string, userName: string): Promise<Workflow> {
+  async publish(id: string): Promise<Workflow> {
     const workflow = await this.findOne(id)
-
-    const queryRunner = this.dataSource.createQueryRunner()
-    await queryRunner.connect()
-    await queryRunner.startTransaction()
-
-    try {
-      const latestVersion = await queryRunner.manager.findOne(WorkflowVersion, {
-        where: { workflowId: id },
-        order: { versionNumber: 'DESC' }
-      })
-
-      const newVersionNumber = latestVersion ? latestVersion.versionNumber + 1 : 1
-
-      const newVersion = queryRunner.manager.create(WorkflowVersion, {
-        workflowId: id,
-        versionNumber: newVersionNumber,
-        description: `版本 ${newVersionNumber}`,
-        creatorId: userId,
-        creatorName: userName
-      })
-
-      const savedVersion = await queryRunner.manager.save(newVersion)
-
-      const draftSnapshot = await queryRunner.manager.findOne(WorkflowSnapshot, {
-        where: { workflowId: id, versionId: null as any }
-      })
-
-      if (draftSnapshot) {
-        const versionSnapshot = queryRunner.manager.create(WorkflowSnapshot, {
-          versionId: savedVersion.id,
-          workflowId: id,
-          definition: draftSnapshot.definition
-        })
-        await queryRunner.manager.save(versionSnapshot)
-      }
-
-      workflow.status = WorkflowStatus.PUBLISHED
-      workflow.currentVersion = newVersionNumber
-      await queryRunner.manager.save(workflow)
-
-      await queryRunner.commitTransaction()
-      return workflow
-    } catch (error) {
-      await queryRunner.rollbackTransaction()
-      throw error
-    } finally {
-      await queryRunner.release()
-    }
+    workflow.status = WorkflowStatus.PUBLISHED
+    return await this.workflowRepository.save(workflow)
   }
 
 }

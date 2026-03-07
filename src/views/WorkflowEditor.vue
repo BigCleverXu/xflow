@@ -3,10 +3,20 @@
   import { useRoute, useRouter } from 'vue-router'
   import { storeToRefs } from 'pinia'
   import { toast } from 'vue-sonner'
-  import { ArrowLeft, Save, GitBranch, Clock, Loader2, Upload } from 'lucide-vue-next'
+  import { ArrowLeft, Save, GitBranch, Clock, Loader2, Upload, Copy } from 'lucide-vue-next'
   import { Button } from '@/components/ui/button'
   import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
   import { Badge } from '@/components/ui/badge'
+  import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle
+  } from '@/components/ui/alert-dialog'
   import FlowEditor from '@/components/FlowEditor.vue'
   import NodeConfig from '@/components/NodeConfig.vue'
   import { useFlowStore } from '@/stores/flow'
@@ -30,9 +40,17 @@
   const isLoading = ref(false)
   const isSaving = ref(false)
   const isPublishing = ref(false)
+  const isCopying = ref(false)
   const isVersionsLoading = ref(false)
   const hasUnsavedChanges = ref(false)
   const isInitialized = ref(false)
+
+  const showConfirmDialog = ref(false)
+  const confirmDialogConfig = ref({
+    title: '',
+    description: '',
+    onConfirm: () => {}
+  })
 
   const lfInstance = ref<any>(null)
   const versionPanelCollapsed = ref(false)
@@ -166,16 +184,13 @@
       const graphData = lfInstance.value.getGraphData()
       await workflowSnapshotApi.saveDraft(workflowId.value, graphData)
 
-      const response = await workflowApi.publish(workflowId.value, {
-        userId: 'current-user',
-        userName: '当前用户'
-      })
+      const response = await workflowApi.publish(workflowId.value)
 
       if (response.code === 0) {
         workflow.value = response.data
         await loadVersions()
         hasUnsavedChanges.value = false
-        toast.success('发布成功', { description: `已创建版本 ${response.data.currentVersion}` })
+        toast.success('发布成功', { description: '工作流已发布' })
       } else {
         toast.error('发布失败', { description: response.message })
       }
@@ -186,12 +201,50 @@
     }
   }
 
-  const handleVersionChange = (value: unknown) => {
+  const handleCopyVersion = async () => {
+    if (!workflowId.value || isCopying.value) return
+
+    isCopying.value = true
+    try {
+      const response = await workflowVersionApi.copyVersion(workflowId.value, selectedVersionNumber.value)
+
+      if (response.code === 0 && response.data) {
+        await loadVersions()
+        await loadWorkflow()
+        selectedVersionNumber.value = response.data.versionNumber
+        await loadSnapshotByVersion(response.data.versionNumber)
+        toast.success('复制版本成功', { description: `已创建新版本 v${response.data.versionNumber}` })
+      } else {
+        toast.error('复制版本失败', { description: response.message })
+      }
+    } catch (error) {
+      toast.error('复制版本失败', { description: '网络错误，请稍后重试' })
+    } finally {
+      isCopying.value = false
+    }
+  }
+
+  const showConfirm = (title: string, description: string): Promise<boolean> => {
+    return new Promise((resolve) => {
+      confirmDialogConfig.value = {
+        title,
+        description,
+        onConfirm: () => resolve(true)
+      }
+      showConfirmDialog.value = true
+    })
+  }
+
+  const handleVersionChange = async (value: unknown) => {
     const versionNum = typeof value === 'string' ? parseInt(value, 10) : typeof value === 'number' ? value : NaN
     if (isNaN(versionNum)) return
 
     if (hasUnsavedChanges.value) {
-      if (!confirm('当前有未保存的更改，切换版本将丢失这些更改，是否继续？')) {
+      const confirmed = await showConfirm(
+        '切换版本确认',
+        '当前有未保存的更改，切换版本将丢失这些更改，是否继续？'
+      )
+      if (!confirmed) {
         selectedVersionNumber.value = currentVersion.value?.versionNumber || 1
         return
       }
@@ -200,9 +253,13 @@
     loadSnapshotByVersion(versionNum)
   }
 
-  const handleGoBack = () => {
+  const handleGoBack = async () => {
     if (hasUnsavedChanges.value) {
-      if (!confirm('当前有未保存的更改，离开页面将丢失这些更改，是否继续？')) {
+      const confirmed = await showConfirm(
+        '离开页面确认',
+        '当前有未保存的更改，离开页面将丢失这些更改，是否继续？'
+      )
+      if (!confirmed) {
         return
       }
     }
@@ -221,7 +278,7 @@
   const handleNodeUpdate = (node: any) => {
     if (lfInstance.value) {
       lfInstance.value.setProperties(node.id, node.properties)
-      lfInstance.value.rename(node.id, node.text?.value || node.id)
+      lfInstance.value.updateText(node.id, node.text?.value || node.id)
       flowStore.updateGraphData()
       hasUnsavedChanges.value = true
     }
@@ -322,6 +379,19 @@
           <Upload v-else class="h-4 w-4" />
           {{ isPublishing ? '发布中...' : '发布' }}
         </Button>
+
+        <Button
+          v-if="workflow?.status === 'published'"
+          variant="outline"
+          size="sm"
+          @click="handleCopyVersion"
+          :disabled="isCopying || isLoading"
+          class="gap-2"
+        >
+          <Loader2 v-if="isCopying" class="h-4 w-4 animate-spin" />
+          <Copy v-else class="h-4 w-4" />
+          {{ isCopying ? '复制中...' : '复制版本' }}
+        </Button>
       </div>
     </header>
 
@@ -375,5 +445,18 @@
 
       <NodeConfig v-if="selectedNode && lfInstance" :node="selectedNode" :lf="lfInstance" :open="!!selectedNode" @close="handleNodeConfigClose" @update="handleNodeUpdate" />
     </div>
+
+    <AlertDialog :open="showConfirmDialog" @update:open="showConfirmDialog = $event">
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{{ confirmDialogConfig.title }}</AlertDialogTitle>
+          <AlertDialogDescription>{{ confirmDialogConfig.description }}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel @click="showConfirmDialog = false">取消</AlertDialogCancel>
+          <AlertDialogAction @click="confirmDialogConfig.onConfirm(); showConfirmDialog = false">确认</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   </div>
 </template>

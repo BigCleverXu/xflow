@@ -22,5 +22,9 @@ export const workflowVersionApi = {
 
   rollback(workflowId: string, versionNumber: number): Promise<ApiResponse<Workflow>> {
     return apiClient.post<Workflow>(`${BASE_PATH}/rollback/${workflowId}/${versionNumber}`)
+  },
+
+  copyVersion(workflowId: string, versionNumber: number): Promise<ApiResponse<WorkflowVersion>> {
+    return apiClient.post<WorkflowVersion>(`${BASE_PATH}/copy/${workflowId}/${versionNumber}`)
   }
 }

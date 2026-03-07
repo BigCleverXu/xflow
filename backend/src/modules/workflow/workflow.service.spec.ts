@@ -107,7 +107,7 @@ describe('WorkflowService', () => {
   })
 
   describe('create', () => {
-    it('should create a workflow with default status and version', async () => {
+    it('should create a workflow with default status, version, and initial snapshot with default nodes', async () => {
       const createDto: CreateWorkflowDto = {
         name: 'New Workflow',
         description: 'New Description',
@@ -115,12 +115,7 @@ describe('WorkflowService', () => {
         creatorName: 'Test User'
       }
 
-      mockRepository.create.mockReturnValue({
-        ...createDto,
-        status: WorkflowStatus.DRAFT,
-        currentVersion: 1
-      })
-      mockRepository.save.mockResolvedValue({
+      const savedWorkflow = {
         id: 'new-uuid-1234',
         ...createDto,
         status: WorkflowStatus.DRAFT,
@@ -128,18 +123,134 @@ describe('WorkflowService', () => {
         createdAt: new Date(),
         updatedAt: new Date(),
         deletedAt: undefined
-      } as unknown as Workflow)
+      } as unknown as Workflow
+
+      const savedVersion = {
+        id: 'version-uuid-1234',
+        workflowId: savedWorkflow.id,
+        versionNumber: 1,
+        description: '初始版本',
+        creatorId: createDto.creatorId,
+        creatorName: createDto.creatorName
+      }
+
+      const expectedDefinition = {
+        nodes: [
+          {
+            id: 'start-node-default',
+            type: 'start-node',
+            x: 200,
+            y: 300,
+            text: '开始',
+            properties: {
+              data: '',
+              text: '开始'
+            }
+          },
+          {
+            id: 'end-node-default',
+            type: 'end-node',
+            x: 600,
+            y: 300,
+            text: '结束',
+            properties: {
+              data: '',
+              text: '结束'
+            }
+          }
+        ],
+        edges: []
+      }
+
+      const savedSnapshot = {
+        workflowId: savedWorkflow.id,
+        versionId: 'version-uuid-1234',
+        definition: expectedDefinition
+      }
+
+      mockQueryRunner.manager.create.mockReturnValueOnce(savedWorkflow).mockReturnValueOnce(savedVersion).mockReturnValueOnce(savedSnapshot)
+      mockQueryRunner.manager.save.mockResolvedValueOnce(savedWorkflow).mockResolvedValueOnce(savedVersion).mockResolvedValueOnce({})
 
       const result = await service.create(createDto)
 
-      expect(mockRepository.create).toHaveBeenCalledWith({
+      expect(mockQueryRunner.connect).toHaveBeenCalled()
+      expect(mockQueryRunner.startTransaction).toHaveBeenCalled()
+      expect(mockQueryRunner.manager.create).toHaveBeenCalledTimes(3)
+      expect(mockQueryRunner.manager.save).toHaveBeenCalledTimes(3)
+      expect(mockQueryRunner.commitTransaction).toHaveBeenCalled()
+      expect(mockQueryRunner.release).toHaveBeenCalled()
+      expect(result.status).toBe(WorkflowStatus.DRAFT)
+      expect(result.currentVersion).toBe(1)
+    })
+
+    it('should create snapshot with start and end nodes', async () => {
+      const createDto: CreateWorkflowDto = {
+        name: 'New Workflow',
+        description: 'New Description',
+        creatorId: 'user-uuid-1234',
+        creatorName: 'Test User'
+      }
+
+      const savedWorkflow = {
+        id: 'new-uuid-1234',
         ...createDto,
         status: WorkflowStatus.DRAFT,
         currentVersion: 1
-      })
-      expect(mockRepository.save).toHaveBeenCalled()
-      expect(result.status).toBe(WorkflowStatus.DRAFT)
-      expect(result.currentVersion).toBe(1)
+      } as unknown as Workflow
+
+      const savedVersion = {
+        id: 'version-uuid-1234',
+        workflowId: savedWorkflow.id,
+        versionNumber: 1
+      }
+
+      let capturedSnapshot: any
+      mockQueryRunner.manager.create
+        .mockReturnValueOnce(savedWorkflow)
+        .mockReturnValueOnce(savedVersion)
+        .mockImplementationOnce((entity, data) => {
+          capturedSnapshot = data
+          return data
+        })
+      mockQueryRunner.manager.save.mockResolvedValueOnce(savedWorkflow).mockResolvedValueOnce(savedVersion).mockResolvedValueOnce({})
+
+      await service.create(createDto)
+
+      expect(capturedSnapshot.definition.nodes).toHaveLength(2)
+      expect(capturedSnapshot.definition.edges).toHaveLength(0)
+
+      const startNode = capturedSnapshot.definition.nodes.find((n: any) => n.id === 'start-node-default')
+      expect(startNode).toBeDefined()
+      expect(startNode.type).toBe('start-node')
+      expect(startNode.x).toBe(200)
+      expect(startNode.y).toBe(300)
+      expect(startNode.text).toBe('开始')
+      expect(startNode.properties.text).toBe('开始')
+
+      const endNode = capturedSnapshot.definition.nodes.find((n: any) => n.id === 'end-node-default')
+      expect(endNode).toBeDefined()
+      expect(endNode.type).toBe('end-node')
+      expect(endNode.x).toBe(600)
+      expect(endNode.y).toBe(300)
+      expect(endNode.text).toBe('结束')
+      expect(endNode.properties.text).toBe('结束')
+    })
+
+    it('should rollback transaction on error', async () => {
+      const createDto: CreateWorkflowDto = {
+        name: 'New Workflow',
+        description: 'New Description',
+        creatorId: 'user-uuid-1234',
+        creatorName: 'Test User'
+      }
+
+      mockQueryRunner.manager.create.mockReturnValue({})
+      mockQueryRunner.manager.save.mockRejectedValue(new Error('Database error'))
+
+      await expect(service.create(createDto)).rejects.toThrow('Database error')
+
+      expect(mockQueryRunner.rollbackTransaction).toHaveBeenCalled()
+      expect(mockQueryRunner.release).toHaveBeenCalled()
     })
   })
 
@@ -225,9 +336,7 @@ describe('WorkflowService', () => {
     it('should throw NotFoundException if workflow not found', async () => {
       mockRepository.findOne.mockResolvedValue(null)
 
-      await expect(
-        service.update('non-existent-id', { name: 'Updated' })
-      ).rejects.toThrow(NotFoundException)
+      await expect(service.update('non-existent-id', { name: 'Updated' })).rejects.toThrow(NotFoundException)
     })
   })
 
@@ -272,92 +381,28 @@ describe('WorkflowService', () => {
   })
 
   describe('publish', () => {
-    it('should publish a workflow and create version with snapshot', async () => {
-      const draftSnapshot = {
-        id: 'draft-snapshot-id',
-        workflowId: 'test-uuid-1234',
-        versionId: null,
-        definition: { nodes: [], edges: [] }
-      }
-
-      const newVersion = {
-        id: 'new-version-id',
-        workflowId: 'test-uuid-1234',
-        versionNumber: 2,
-        description: '版本 2',
-        creatorId: 'user-id',
-        creatorName: 'User Name'
+    it('should publish a workflow and update status to PUBLISHED', async () => {
+      const publishedWorkflow = {
+        ...mockWorkflow,
+        status: WorkflowStatus.PUBLISHED
       }
 
       mockRepository.findOne.mockResolvedValue(mockWorkflow)
-      mockQueryRunner.manager.findOne
-        .mockResolvedValueOnce({ versionNumber: 1 })
-        .mockResolvedValueOnce(draftSnapshot)
-      mockQueryRunner.manager.create
-        .mockReturnValueOnce(newVersion)
-        .mockReturnValueOnce({ versionId: newVersion.id, workflowId: 'test-uuid-1234', definition: draftSnapshot.definition })
-      mockQueryRunner.manager.save.mockResolvedValue(newVersion)
+      mockRepository.save.mockResolvedValue(publishedWorkflow)
 
-      const result = await service.publish('test-uuid-1234', 'user-id', 'User Name')
+      const result = await service.publish('test-uuid-1234')
 
-      expect(mockQueryRunner.startTransaction).toHaveBeenCalled()
-      expect(mockQueryRunner.manager.findOne).toHaveBeenCalled()
-      expect(mockQueryRunner.manager.create).toHaveBeenCalled()
-      expect(mockQueryRunner.commitTransaction).toHaveBeenCalled()
-      expect(mockQueryRunner.release).toHaveBeenCalled()
+      expect(mockRepository.findOne).toHaveBeenCalledWith({
+        where: { id: 'test-uuid-1234' }
+      })
+      expect(mockRepository.save).toHaveBeenCalled()
       expect(result.status).toBe(WorkflowStatus.PUBLISHED)
-      expect(result.currentVersion).toBe(2)
-    })
-
-    it('should create first version when no previous versions exist', async () => {
-      const draftSnapshot = {
-        id: 'draft-snapshot-id',
-        workflowId: 'test-uuid-1234',
-        versionId: null,
-        definition: { nodes: [], edges: [] }
-      }
-
-      const newVersion = {
-        id: 'new-version-id',
-        workflowId: 'test-uuid-1234',
-        versionNumber: 1,
-        description: '版本 1',
-        creatorId: 'user-id',
-        creatorName: 'User Name'
-      }
-
-      mockRepository.findOne.mockResolvedValue(mockWorkflow)
-      mockQueryRunner.manager.findOne
-        .mockResolvedValueOnce(null)
-        .mockResolvedValueOnce(draftSnapshot)
-      mockQueryRunner.manager.create
-        .mockReturnValueOnce(newVersion)
-        .mockReturnValueOnce({ versionId: newVersion.id, workflowId: 'test-uuid-1234', definition: draftSnapshot.definition })
-      mockQueryRunner.manager.save.mockResolvedValue(newVersion)
-
-      const result = await service.publish('test-uuid-1234', 'user-id', 'User Name')
-
-      expect(result.currentVersion).toBe(1)
-    })
-
-    it('should rollback transaction on error', async () => {
-      mockRepository.findOne.mockResolvedValue(mockWorkflow)
-      mockQueryRunner.manager.findOne.mockRejectedValue(new Error('Database error'))
-
-      await expect(
-        service.publish('test-uuid-1234', 'user-id', 'User Name')
-      ).rejects.toThrow('Database error')
-
-      expect(mockQueryRunner.rollbackTransaction).toHaveBeenCalled()
-      expect(mockQueryRunner.release).toHaveBeenCalled()
     })
 
     it('should throw NotFoundException if workflow not found', async () => {
       mockRepository.findOne.mockResolvedValue(null)
 
-      await expect(
-        service.publish('non-existent-id', 'user-id', 'User Name')
-      ).rejects.toThrow(NotFoundException)
+      await expect(service.publish('non-existent-id')).rejects.toThrow(NotFoundException)
     })
   })
 })

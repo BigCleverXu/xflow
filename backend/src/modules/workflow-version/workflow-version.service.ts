@@ -2,7 +2,7 @@ import { Injectable, NotFoundException, BadRequestException } from '@nestjs/comm
 import { InjectRepository } from '@nestjs/typeorm'
 import { Repository, DataSource } from 'typeorm'
 import { WorkflowVersion } from './entities/workflow-version.entity'
-import { Workflow } from '../workflow/entities/workflow.entity'
+import { Workflow, WorkflowStatus } from '../workflow/entities/workflow.entity'
 import { WorkflowSnapshot } from '../workflow-snapshot/entities/workflow-snapshot.entity'
 import { CreateWorkflowVersionDto } from './dto/create-workflow-version.dto'
 
@@ -156,6 +156,75 @@ export class WorkflowVersionService {
       await queryRunner.commitTransaction()
 
       return snapshot.definition
+    } catch (error) {
+      await queryRunner.rollbackTransaction()
+      throw error
+    } finally {
+      await queryRunner.release()
+    }
+  }
+
+  async copyVersion(workflowId: string, versionNumber: number): Promise<WorkflowVersion> {
+    const workflow = await this.workflowRepository.findOne({
+      where: { id: workflowId }
+    })
+
+    if (!workflow) {
+      throw new NotFoundException(`工作流 ${workflowId} 不存在`)
+    }
+
+    const sourceVersion = await this.workflowVersionRepository.findOne({
+      where: { workflowId, versionNumber }
+    })
+
+    if (!sourceVersion) {
+      throw new NotFoundException(`工作流 ${workflowId} 不存在版本号 ${versionNumber}`)
+    }
+
+    const sourceSnapshot = await this.workflowSnapshotRepository.findOne({
+      where: { versionId: sourceVersion.id }
+    })
+
+    if (!sourceSnapshot) {
+      throw new NotFoundException(`版本 ${versionNumber} 没有对应的快照数据`)
+    }
+
+    const queryRunner = this.dataSource.createQueryRunner()
+    await queryRunner.connect()
+    await queryRunner.startTransaction()
+
+    try {
+      const latestVersion = await queryRunner.manager.findOne(WorkflowVersion, {
+        where: { workflowId },
+        order: { versionNumber: 'DESC' }
+      })
+
+      const newVersionNumber = latestVersion ? latestVersion.versionNumber + 1 : 1
+
+      const newVersion = queryRunner.manager.create(WorkflowVersion, {
+        workflowId,
+        versionNumber: newVersionNumber,
+        description: `从版本 ${versionNumber} 复制`,
+        creatorId: sourceVersion.creatorId,
+        creatorName: sourceVersion.creatorName
+      })
+
+      const savedVersion = await queryRunner.manager.save(newVersion)
+
+      const newSnapshot = queryRunner.manager.create(WorkflowSnapshot, {
+        versionId: savedVersion.id,
+        workflowId,
+        definition: sourceSnapshot.definition
+      })
+      await queryRunner.manager.save(newSnapshot)
+
+      workflow.status = WorkflowStatus.DRAFT
+      workflow.currentVersion = newVersionNumber
+      await queryRunner.manager.save(workflow)
+
+      await queryRunner.commitTransaction()
+
+      return savedVersion
     } catch (error) {
       await queryRunner.rollbackTransaction()
       throw error
