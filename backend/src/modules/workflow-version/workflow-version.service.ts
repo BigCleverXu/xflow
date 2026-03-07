@@ -9,7 +9,11 @@ import {
   WorkflowVersion,
   WorkflowVersionStatus,
 } from './entities/workflow-version.entity';
-import { Workflow, WorkflowStatus } from '../workflow/entities/workflow.entity';
+import {
+  Workflow,
+  WorkflowStatus,
+  CurrentVersionStatus,
+} from '../workflow/entities/workflow.entity';
 import { WorkflowSnapshot } from '../workflow-snapshot/entities/workflow-snapshot.entity';
 import { CreateWorkflowVersionDto } from './dto/create-workflow-version.dto';
 
@@ -80,6 +84,7 @@ export class WorkflowVersionService {
       const savedVersion = await queryRunner.manager.save(workflowVersion);
 
       workflow.currentVersion = savedVersion.versionNumber;
+      workflow.currentVersionStatus = CurrentVersionStatus.DRAFT;
       await queryRunner.manager.save(workflow);
 
       await queryRunner.commitTransaction();
@@ -140,6 +145,23 @@ export class WorkflowVersionService {
     }
 
     return latestVersion;
+  }
+
+  async findPublished(workflowId: string): Promise<WorkflowVersion | null> {
+    const workflow = await this.workflowRepository.findOne({
+      where: { id: workflowId },
+    });
+
+    if (!workflow) {
+      throw new NotFoundException(`工作流 ${workflowId} 不存在`);
+    }
+
+    const publishedVersion = await this.workflowVersionRepository.findOne({
+      where: { workflowId, status: WorkflowVersionStatus.PUBLISHED },
+      order: { createdAt: 'DESC' },
+    });
+
+    return publishedVersion;
   }
 
   async rollback(
@@ -255,6 +277,7 @@ export class WorkflowVersionService {
 
       workflow.status = WorkflowStatus.DRAFT;
       workflow.currentVersion = newVersionNumber;
+      workflow.currentVersionStatus = CurrentVersionStatus.DRAFT;
       await queryRunner.manager.save(workflow);
 
       await queryRunner.commitTransaction();
@@ -314,6 +337,9 @@ export class WorkflowVersionService {
 
       workflow.status = WorkflowStatus.PUBLISHED;
       workflow.currentVersion = versionNumber;
+      workflow.currentVersionStatus = CurrentVersionStatus.PUBLISHED;
+      workflow.latestPublishedVersion = versionNumber;
+      workflow.latestPublishedAt = new Date();
       await queryRunner.manager.save(workflow);
 
       await queryRunner.commitTransaction();

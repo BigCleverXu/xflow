@@ -21,6 +21,12 @@ export enum WorkflowStatus {
   PUBLISHED = 'published',
 }
 
+export enum CurrentVersionStatus {
+  DRAFT = 'draft',
+  PUBLISHED = 'published',
+  HISTORY = 'history',
+}
+
 @Entity('workflow')
 export class Workflow {
   @ApiProperty({ description: '工作流ID', example: 'uuid-string' })
@@ -57,6 +63,31 @@ export class Workflow {
   @Column({ type: 'int', default: 1, name: 'current_version' })
   @IsInt()
   currentVersion: number;
+
+  @ApiProperty({
+    description: '当前版本状态',
+    enum: CurrentVersionStatus,
+    default: CurrentVersionStatus.DRAFT,
+  })
+  @Column({
+    type: 'enum',
+    enum: CurrentVersionStatus,
+    default: CurrentVersionStatus.DRAFT,
+    name: 'current_version_status',
+  })
+  @IsEnum(CurrentVersionStatus)
+  currentVersionStatus: CurrentVersionStatus;
+
+  @ApiProperty({ description: '最新发布版本号', required: false })
+  @Column({ type: 'int', nullable: true, name: 'latest_published_version' })
+  @IsInt()
+  @IsOptional()
+  latestPublishedVersion: number;
+
+  @ApiProperty({ description: '最新发布时间', required: false })
+  @Column({ type: 'datetime', nullable: true, name: 'latest_published_at' })
+  @IsOptional()
+  latestPublishedAt: Date;
 
   @ApiProperty({ description: '创建者ID', maxLength: 36 })
   @Column({ type: 'varchar', length: 36, nullable: false, name: 'creator_id' })

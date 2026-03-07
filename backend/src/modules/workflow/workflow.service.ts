@@ -1,7 +1,11 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, Like, DataSource } from 'typeorm';
-import { Workflow, WorkflowStatus } from './entities/workflow.entity';
+import {
+  Workflow,
+  WorkflowStatus,
+  CurrentVersionStatus,
+} from './entities/workflow.entity';
 import {
   WorkflowVersion,
   WorkflowVersionStatus,
@@ -48,6 +52,7 @@ export class WorkflowService {
         ...createWorkflowDto,
         status: WorkflowStatus.DRAFT,
         currentVersion: 1,
+        currentVersionStatus: CurrentVersionStatus.DRAFT,
       });
       const savedWorkflow = await queryRunner.manager.save(workflow);
 
@@ -214,6 +219,9 @@ export class WorkflowService {
       await queryRunner.manager.save(currentVersion);
 
       workflow.status = WorkflowStatus.PUBLISHED;
+      workflow.currentVersionStatus = CurrentVersionStatus.PUBLISHED;
+      workflow.latestPublishedVersion = workflow.currentVersion;
+      workflow.latestPublishedAt = new Date();
       await queryRunner.manager.save(workflow);
 
       await queryRunner.commitTransaction();

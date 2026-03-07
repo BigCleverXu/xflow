@@ -62,7 +62,6 @@
         <TableHeader>
           <TableRow>
             <TableHead>名称</TableHead>
-            <TableHead>状态</TableHead>
             <TableHead>版本</TableHead>
             <TableHead>创建者</TableHead>
             <TableHead>创建时间</TableHead>
@@ -78,12 +77,21 @@
           </TableRow>
           <TableRow v-for="workflow in workflows" :key="workflow.id">
             <TableCell class="font-medium">{{ workflow.name }}</TableCell>
+
             <TableCell>
-              <Badge :variant="getStatusBadgeVariant(workflow.status)">
-                {{ getStatusText(workflow.status) }}
-              </Badge>
+              <div class="flex flex-col gap-1">
+                <div class="flex items-center gap-2">
+                  <span>v{{ workflow.currentVersion }}</span>
+                  <Badge :variant="getVersionStatusBadgeVariant(workflow.currentVersionStatus)" class="text-xs">
+                    {{ getVersionStatusText(workflow.currentVersionStatus) }}
+                  </Badge>
+                </div>
+                <div v-if="workflow.latestPublishedVersion" class="text-xs text-muted-foreground">
+                  发布版本: v{{ workflow.latestPublishedVersion }}
+                  <span v-if="workflow.latestPublishedAt"> ({{ formatDate(workflow.latestPublishedAt) }})</span>
+                </div>
+              </div>
             </TableCell>
-            <TableCell>v{{ workflow.currentVersion }}</TableCell>
             <TableCell>{{ workflow.creatorName }}</TableCell>
             <TableCell>{{ formatDate(workflow.createdAt) }}</TableCell>
             <TableCell class="text-right">
@@ -130,7 +138,7 @@
   import { toast } from 'vue-sonner'
   import { z } from 'zod'
   import { workflowApi } from '@/api'
-  import type { Workflow, WorkflowStatus } from '@/types/api/index'
+  import type { Workflow, WorkflowStatus, VersionStatus } from '@/types/api/index'
   import { useZodForm } from '@/composables/useZodForm'
   import Button from '@/components/ui/button/Button.vue'
   import Input from '@/components/ui/input/Input.vue'
@@ -265,6 +273,24 @@
     const texts: Record<WorkflowStatus, string> = {
       draft: '草稿',
       published: '已发布'
+    }
+    return texts[status]
+  }
+
+  const getVersionStatusBadgeVariant = (status: VersionStatus) => {
+    const variants: Record<VersionStatus, 'secondary' | 'success' | 'outline'> = {
+      draft: 'secondary',
+      published: 'success',
+      history: 'outline'
+    }
+    return variants[status]
+  }
+
+  const getVersionStatusText = (status: VersionStatus) => {
+    const texts: Record<VersionStatus, string> = {
+      draft: '草稿',
+      published: '已发布',
+      history: '历史'
     }
     return texts[status]
   }

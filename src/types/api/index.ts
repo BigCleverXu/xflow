@@ -12,10 +12,13 @@ export interface Workflow {
   description?: string
   status: WorkflowStatus
   currentVersion: number
+  currentVersionStatus: VersionStatus
   creatorId: string
   creatorName: string
   createdAt: string
   updatedAt: string
+  latestPublishedVersion?: number
+  latestPublishedAt?: string
 }
 
 export interface WorkflowVersion {

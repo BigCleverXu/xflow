@@ -70,7 +70,7 @@
   }
 
   const isReadOnly = computed(() => {
-    return workflow.value?.status === 'published'
+    return currentVersion.value?.status === 'published'
   })
 
   const sortedVersions = computed(() => {
@@ -114,15 +114,28 @@
     }
   }
 
-  const loadLatestSnapshot = async () => {
+  const loadInitialSnapshot = async () => {
     if (!workflowId.value) return
 
     try {
-      const versionResponse = await workflowVersionApi.getLatest(workflowId.value)
-      if (versionResponse.code === 0 && versionResponse.data) {
-        currentVersion.value = versionResponse.data
+      const publishedResponse = await workflowVersionApi.getPublished(workflowId.value)
 
-        const snapshotResponse = await workflowSnapshotApi.getByVersionId(versionResponse.data.id)
+      let targetVersion: WorkflowVersion | null = null
+
+      if (publishedResponse.code === 0 && publishedResponse.data) {
+        targetVersion = publishedResponse.data
+      } else {
+        const versionResponse = await workflowVersionApi.getLatest(workflowId.value)
+        if (versionResponse.code === 0 && versionResponse.data) {
+          targetVersion = versionResponse.data
+        }
+      }
+
+      if (targetVersion) {
+        currentVersion.value = targetVersion
+        selectedVersionNumber.value = targetVersion.versionNumber
+
+        const snapshotResponse = await workflowSnapshotApi.getByVersionId(targetVersion.id)
         if (snapshotResponse.code === 0 && snapshotResponse.data) {
           currentSnapshot.value = snapshotResponse.data
           if (lfInstance.value && snapshotResponse.data.definition) {
@@ -132,7 +145,7 @@
         }
       }
     } catch (error) {
-      console.error('加载最新快照失败:', error)
+      console.error('加载初始快照失败:', error)
     }
   }
 
@@ -270,7 +283,7 @@
     lfInstance.value = lf
     flowStore.setLfInstance(lf)
 
-    loadLatestSnapshot().then(() => {
+    loadInitialSnapshot().then(() => {
       isInitialized.value = true
     })
   }
@@ -404,7 +417,7 @@
 
         <Alert v-if="isReadOnly" class="mx-4 mt-4 mb-2" variant="warning">
           <AlertCircle class="h-4 w-4" />
-          <AlertDescription> 当前工作流已发布，无法编辑。如需修改，请点击右上角"复制版本"按钮创建新草稿。 </AlertDescription>
+          <AlertDescription> 当前版本（v{{ currentVersion?.versionNumber }}）已发布，无法编辑。如需修改，请点击右上角"复制版本"按钮创建新草稿。 </AlertDescription>
         </Alert>
 
         <FlowEditor :disabled="isReadOnly" @lf-ready="handleLfReady" @flow-save="handleFlowSave" @flow-run="handleFlowRun" />

@@ -20,6 +20,10 @@ export const workflowVersionApi = {
     return apiClient.get<WorkflowVersion>(`${BASE_PATH}/workflow/${workflowId}/latest`)
   },
 
+  getPublished(workflowId: string): Promise<ApiResponse<WorkflowVersion | null>> {
+    return apiClient.get<WorkflowVersion | null>(`${BASE_PATH}/workflow/${workflowId}/published`)
+  },
+
   rollback(workflowId: string, versionNumber: number): Promise<ApiResponse<Workflow>> {
     return apiClient.post<Workflow>(`${BASE_PATH}/rollback/${workflowId}/${versionNumber}`)
   },

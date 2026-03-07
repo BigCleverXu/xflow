@@ -1,8 +1,6 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
-export class AddHistoryStatusToWorkflowVersion1710000000001
-  implements MigrationInterface
-{
+export class AddHistoryStatusToWorkflowVersion1710000000001 implements MigrationInterface {
   name = 'AddHistoryStatusToWorkflowVersion1710000000001';
 
   public async up(queryRunner: QueryRunner): Promise<void> {

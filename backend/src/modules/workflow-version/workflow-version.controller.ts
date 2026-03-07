@@ -70,6 +70,17 @@ export class WorkflowVersionController {
     return await this.workflowVersionService.findLatest(workflowId);
   }
 
+  @Get('workflow/:workflowId/published')
+  @ApiOperation({ summary: '查询已发布版本' })
+  @ApiParam({ name: 'workflowId', description: '工作流ID' })
+  @ApiResponse({ status: 200, description: '查询成功', type: WorkflowVersion })
+  @ApiResponse({ status: 404, description: '工作流不存在' })
+  async findPublished(
+    @Param('workflowId') workflowId: string,
+  ): Promise<WorkflowVersion | null> {
+    return await this.workflowVersionService.findPublished(workflowId);
+  }
+
   @Post('rollback/:workflowId/:versionNumber')
   @ApiOperation({ summary: '版本回溯' })
   @ApiParam({ name: 'workflowId', description: '工作流ID' })
