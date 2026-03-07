@@ -97,6 +97,12 @@
             <TableCell class="text-right">
               <div class="flex justify-end gap-2">
                 <Button variant="outline" size="sm" @click="handleEdit(workflow.id)"> 编辑 </Button>
+                <Button variant="outline" size="sm" @click="handleViewExecutionInfo(workflow)">
+                  <Eye class="h-4 w-4" />
+                </Button>
+                <Button variant="outline" size="sm" :disabled="copyingWorkflowId === workflow.id" @click="handleCopy(workflow)">
+                  <Copy class="h-4 w-4" />
+                </Button>
                 <Button v-if="workflow.status === 'draft'" variant="outline" size="sm" @click="handlePublish(workflow.id)"> 发布 </Button>
                 <AlertDialog>
                   <AlertDialogTrigger as-child>
@@ -129,6 +135,8 @@
       </div>
       <Button variant="outline" size="sm" :disabled="currentPage === totalPages" @click="handlePageChange(currentPage + 1)"> 下一页 </Button>
     </div>
+
+    <ExecutionInfoDialog v-model:open="executionInfoDialogOpen" :instance-id="selectedInstanceId" :input-variables="selectedInputVariables" :output-properties="selectedOutputProperties" />
   </div>
 </template>
 
@@ -137,8 +145,10 @@
   import { useRouter } from 'vue-router'
   import { toast } from 'vue-sonner'
   import { z } from 'zod'
-  import { workflowApi } from '@/api'
+  import { Copy, Eye } from 'lucide-vue-next'
+  import { workflowApi, workflowVersionApi, workflowSnapshotApi } from '@/api'
   import type { Workflow, WorkflowStatus, VersionStatus } from '@/types/api/index'
+  import type { InputVariable, OutputProperty } from '@/types/model/node'
   import { useZodForm } from '@/composables/useZodForm'
   import Button from '@/components/ui/button/Button.vue'
   import Input from '@/components/ui/input/Input.vue'
@@ -149,6 +159,7 @@
   import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog'
   import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
   import { FormField, FormItem, FormLabel, FormControl, FormMessage } from '@/components/ui/form'
+  import ExecutionInfoDialog from '@/components/ExecutionInfoDialog.vue'
 
   const router = useRouter()
 
@@ -160,6 +171,11 @@
   const searchName = ref('')
   const filterStatus = ref<WorkflowStatus | 'all'>('all')
   const createDialogOpen = ref(false)
+  const executionInfoDialogOpen = ref(false)
+  const selectedInstanceId = ref('')
+  const selectedInputVariables = ref<InputVariable[]>([])
+  const selectedOutputProperties = ref<OutputProperty[]>([])
+  const copyingWorkflowId = ref<string | null>(null)
 
   const totalPages = computed(() => Math.ceil(total.value / pageSize.value))
 
@@ -258,6 +274,39 @@
       fetchWorkflows()
     } catch (error) {
       toast.error('删除失败')
+    }
+  }
+
+  const handleCopy = async (workflow: Workflow) => {
+    copyingWorkflowId.value = workflow.id
+    try {
+      const response = await workflowVersionApi.copyVersion(workflow.id, workflow.currentVersion)
+      if (response.code === 0) {
+        toast.success('复制成功', { description: `已创建工作流副本` })
+        fetchWorkflows()
+      } else {
+        toast.error('复制失败', { description: response.message })
+      }
+    } catch (error) {
+      toast.error('复制失败')
+    } finally {
+      copyingWorkflowId.value = null
+    }
+  }
+
+  const handleViewExecutionInfo = async (workflow: Workflow) => {
+    try {
+      const response = await workflowApi.getExecutionInfoByInstanceId(workflow.instanceId)
+      if (response.code === 0 && response.data) {
+        selectedInputVariables.value = (response.data.inputVariables as any) || []
+        selectedOutputProperties.value = (response.data.outputVariables as any) || []
+        selectedInstanceId.value = workflow.instanceId
+        executionInfoDialogOpen.value = true
+      } else {
+        toast.error('无法获取执行信息')
+      }
+    } catch (error) {
+      toast.error('加载执行信息失败')
     }
   }
 

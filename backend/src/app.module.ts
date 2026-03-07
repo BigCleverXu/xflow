@@ -1,25 +1,25 @@
-import { Module } from '@nestjs/common'
-import { ConfigModule, ConfigService } from '@nestjs/config'
-import { TypeOrmModule } from '@nestjs/typeorm'
-import { getDatabaseConfig } from './config/database.config'
-import { WorkflowModule } from './modules/workflow/workflow.module'
-import { WorkflowVersionModule } from './modules/workflow-version/workflow-version.module'
-import { WorkflowSnapshotModule } from './modules/workflow-snapshot/workflow-snapshot.module'
-import { WorkflowNodeModule } from './modules/workflow-node/workflow-node.module'
-import { WorkflowExecutionModule } from './modules/workflow-execution/workflow-execution.module'
-import { WorkflowExecutionLogModule } from './modules/workflow-execution-log/workflow-execution-log.module'
-import { WorkflowStatusHistoryModule } from './modules/workflow-status-history/workflow-status-history.module'
+import { Module } from '@nestjs/common';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { getDatabaseConfig } from './config/database.config';
+import { WorkflowModule } from './modules/workflow/workflow.module';
+import { WorkflowVersionModule } from './modules/workflow-version/workflow-version.module';
+import { WorkflowSnapshotModule } from './modules/workflow-snapshot/workflow-snapshot.module';
+import { WorkflowNodeModule } from './modules/workflow-node/workflow-node.module';
+import { WorkflowExecutionModule } from './modules/workflow-execution/workflow-execution.module';
+import { WorkflowExecutionLogModule } from './modules/workflow-execution-log/workflow-execution-log.module';
+import { WorkflowStatusHistoryModule } from './modules/workflow-status-history/workflow-status-history.module';
 
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
-      envFilePath: '.env'
+      envFilePath: '.env',
     }),
     TypeOrmModule.forRootAsync({
       imports: [ConfigModule],
       useFactory: getDatabaseConfig,
-      inject: [ConfigService]
+      inject: [ConfigService],
     }),
     WorkflowModule,
     WorkflowVersionModule,
@@ -27,9 +27,9 @@ import { WorkflowStatusHistoryModule } from './modules/workflow-status-history/w
     WorkflowNodeModule,
     WorkflowExecutionModule,
     WorkflowExecutionLogModule,
-    WorkflowStatusHistoryModule
+    WorkflowStatusHistoryModule,
   ],
   controllers: [],
-  providers: []
+  providers: [],
 })
 export class AppModule {}

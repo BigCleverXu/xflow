@@ -33,6 +33,13 @@ export class Workflow {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
+  @ApiProperty({
+    description: '工作流实例ID，用于执行接口',
+    example: 'wf_xxxxxxxxxxxxxxxx',
+  })
+  @Column({ type: 'varchar', length: 32, unique: true, name: 'instance_id' })
+  instanceId: string;
+
   @ApiProperty({ description: '工作流名称', maxLength: 255 })
   @Column({ type: 'varchar', length: 255, nullable: false })
   @IsString()

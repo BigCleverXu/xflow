@@ -1,4 +1,4 @@
-import { ref, type Ref, watch } from 'vue'
+import { ref, type Ref, watch, computed } from 'vue'
 import { useFlowAnimation, type LogicFlowInstance } from './useFlowAnimation'
 import { useLogStore } from '@/stores/log'
 import { useExecutionStore, type ExecutionPath } from '@/stores/execution'
@@ -7,6 +7,22 @@ import { executeNode, type NodeExecutionContext, type NodeExecutionResult } from
 import { AsyncTaskRunner, type AsyncTaskOptions } from '@/utils/asyncTask'
 import { performanceMonitor } from '@/utils/performanceMonitor'
 import { toMillis, toDate } from '@/utils/dateUtils'
+import { workflowExecutionApi } from '@/api/workflow-execution'
+import type { WorkflowExecution, ExecutionStatus } from '@/types/api/index'
+
+export type ExecuteMode = 'local' | 'backend'
+
+export interface BackendExecutionProgress {
+  executionId: string
+  status: ExecutionStatus
+  currentNodeId?: string
+  completedNodes: number
+  totalNodes: number
+  percentage: number
+  startTime?: string
+  endTime?: string
+  errorMessage?: string
+}
 
 interface NodeUpdate {
   id: string
@@ -87,6 +103,12 @@ interface FlowExecutorOptions {
   nodeDelay?: number
   animationDuration?: number
   traceId?: string
+  executeMode?: ExecuteMode
+  workflowId?: string
+  versionNumber?: number
+  executorId?: string
+  executorName?: string
+  pollInterval?: number
 }
 
 interface ExecutionNode {
@@ -114,12 +136,16 @@ interface FlowExecutionResult {
 }
 
 export function useFlowExecutor(options: FlowExecutorOptions) {
-  const { lf, nodeDelay = 500, animationDuration = 300 } = options
+  const { lf, nodeDelay = 500, animationDuration = 300, executeMode = 'local', workflowId, versionNumber, executorId, executorName, pollInterval = 1000 } = options
 
   const isRunning = ref(false)
   const currentNodeId = ref<string | null>(null)
   const executionPath = ref<ExecutionPath[]>([])
   const currentTraceId = ref<string | null>(null)
+  const currentExecuteMode = ref<ExecuteMode>(executeMode)
+  const backendProgress = ref<BackendExecutionProgress | null>(null)
+  const currentExecutionId = ref<string | null>(null)
+  const pollTimerId = ref<number | null>(null)
 
   const batchUpdater = new BatchUpdater(lf)
 
@@ -469,7 +495,188 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
     await Promise.all(nextNodeTasks)
   }
 
-  const executeFlow = async (): Promise<FlowExecutionResult> => {
+  const clearPollTimer = () => {
+    if (pollTimerId.value !== null) {
+      clearTimeout(pollTimerId.value)
+      pollTimerId.value = null
+    }
+  }
+
+  const pollExecutionStatus = async (executionId: string): Promise<void> => {
+    try {
+      const response = await workflowExecutionApi.getById(executionId)
+      const executionData = response.data
+
+      const graphData = buildGraphData()
+      const totalNodes = graphData?.nodeCount || 0
+
+      backendProgress.value = {
+        executionId: executionData.id,
+        status: executionData.status,
+        currentNodeId: undefined,
+        completedNodes: 0,
+        totalNodes,
+        percentage: 0,
+        startTime: executionData.startTime,
+        endTime: executionData.endTime,
+        errorMessage: executionData.errorMessage
+      }
+
+      execution('DEBUG', `后端执行状态轮询: ${executionData.status}`, {
+        executionId,
+        status: executionData.status,
+        traceId: currentTraceId.value || undefined
+      })
+
+      if (executionData.status === 'completed') {
+        backendProgress.value.percentage = 100
+        execution('INFO', `后端执行完成`, {
+          executionId,
+          traceId: currentTraceId.value || undefined,
+          executionStatus: 'completed'
+        })
+        isRunning.value = false
+        executionStore.stopExecution()
+        currentExecutionId.value = null
+        return
+      }
+
+      if (executionData.status === 'failed' || executionData.status === 'cancelled') {
+        execution('ERROR', `后端执行${executionData.status === 'failed' ? '失败' : '已取消'}: ${executionData.errorMessage || '未知错误'}`, {
+          executionId,
+          traceId: currentTraceId.value || undefined,
+          executionStatus: 'error',
+          error: executionData.errorMessage
+        })
+        isRunning.value = false
+        executionStore.setError(executionData.errorMessage || `执行${executionData.status}`)
+        currentExecutionId.value = null
+        return
+      }
+
+      if (executionData.status === 'running' && isRunning.value) {
+        pollTimerId.value = window.setTimeout(() => {
+          pollExecutionStatus(executionId)
+        }, pollInterval)
+      }
+    } catch (err) {
+      execution('ERROR', `轮询执行状态失败: ${err}`, {
+        executionId,
+        traceId: currentTraceId.value || undefined,
+        executionStatus: 'error',
+        error: String(err)
+      })
+      if (isRunning.value) {
+        pollTimerId.value = window.setTimeout(() => {
+          pollExecutionStatus(executionId)
+        }, pollInterval * 2)
+      }
+    }
+  }
+
+  const executeFlowBackend = async (): Promise<FlowExecutionResult> => {
+    if (!workflowId || !versionNumber || !executorId || !executorName) {
+      return {
+        success: false,
+        executedNodes: [],
+        executionPath: [],
+        error: '后端执行模式需要提供 workflowId、versionNumber、executorId 和 executorName'
+      }
+    }
+
+    if (isRunning.value) {
+      return {
+        success: false,
+        executedNodes: [],
+        executionPath: [],
+        error: '流程正在执行中'
+      }
+    }
+
+    performanceMonitor.startOperation('flow:execute:backend')
+
+    const traceId = options.traceId || generateTraceId()
+    currentTraceId.value = traceId
+
+    isRunning.value = true
+    executionPath.value = []
+    executionStore.startExecution()
+    flowAnimation.clearAllAnimations()
+    backendProgress.value = null
+
+    execution('INFO', `后端执行开始 | traceId: ${traceId}`, {
+      traceId,
+      executionStatus: 'started',
+      executeMode: 'backend',
+      workflowId,
+      versionNumber
+    })
+
+    try {
+      const createResponse = await workflowExecutionApi.create({
+        workflowId,
+        versionNumber,
+        executorId,
+        executorName
+      })
+
+      const executionRecord = createResponse.data
+      currentExecutionId.value = executionRecord.id
+
+      backendProgress.value = {
+        executionId: executionRecord.id,
+        status: executionRecord.status,
+        completedNodes: 0,
+        totalNodes: 0,
+        percentage: 0,
+        startTime: executionRecord.startTime
+      }
+
+      execution('INFO', `已创建执行记录: ${executionRecord.id}`, {
+        executionId: executionRecord.id,
+        traceId,
+        executionStatus: 'started'
+      })
+
+      const startResponse = await workflowExecutionApi.start(executionRecord.id)
+      const startedExecution = startResponse.data
+
+      backendProgress.value.status = startedExecution.status
+      backendProgress.value.startTime = startedExecution.startTime
+
+      execution('INFO', `后端执行已启动`, {
+        executionId: executionRecord.id,
+        traceId,
+        executionStatus: 'started'
+      })
+
+      pollExecutionStatus(executionRecord.id)
+
+      return {
+        success: true,
+        executedNodes: [],
+        executionPath: [],
+        error: undefined
+      }
+    } catch (error) {
+      isRunning.value = false
+      currentExecutionId.value = null
+      performanceMonitor.endOperation('flow:execute:backend', { error: String(error) })
+      execution('ERROR', `后端执行失败: ${error}`, {
+        traceId,
+        executionStatus: 'error',
+        error: String(error)
+      })
+      return {
+        success: false,
+        executedNodes: [],
+        executionPath: [],
+        error: String(error)
+      }
+    }
+  }
+
+  const executeFlowLocal = async (): Promise<FlowExecutionResult> => {
     if (!lf.value || isRunning.value) {
       return {
         success: false,
@@ -742,7 +949,27 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
     }
   }
 
-  const stopExecution = () => {
+  const stopExecution = async () => {
+    clearPollTimer()
+
+    if (currentExecuteMode.value === 'backend' && currentExecutionId.value) {
+      try {
+        await workflowExecutionApi.cancel(currentExecutionId.value)
+        execution('INFO', '后端执行已取消', {
+          executionId: currentExecutionId.value,
+          traceId: currentTraceId.value || undefined,
+          executionStatus: 'error'
+        })
+      } catch (err) {
+        execution('ERROR', `取消后端执行失败: ${err}`, {
+          executionId: currentExecutionId.value,
+          traceId: currentTraceId.value || undefined,
+          executionStatus: 'error',
+          error: String(err)
+        })
+      }
+    }
+
     isRunning.value = false
     currentNodeId.value = null
     executionStore.stopExecution()
@@ -754,6 +981,8 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
       executionStatus: 'error'
     })
     currentTraceId.value = null
+    currentExecutionId.value = null
+    backendProgress.value = null
   }
 
   const pauseExecution = () => {
@@ -782,6 +1011,20 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
     flowAnimation.clearAllAnimations()
     batchUpdater.clear()
     performanceMonitor.clear()
+    clearPollTimer()
+    backendProgress.value = null
+    currentExecutionId.value = null
+  }
+
+  const setExecuteMode = (mode: ExecuteMode) => {
+    currentExecuteMode.value = mode
+  }
+
+  const executeFlow = async (): Promise<FlowExecutionResult> => {
+    if (currentExecuteMode.value === 'backend') {
+      return executeFlowBackend()
+    }
+    return executeFlowLocal()
   }
 
   return {
@@ -789,11 +1032,17 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
     currentNodeId,
     executionPath,
     currentTraceId,
+    currentExecuteMode,
+    backendProgress,
+    currentExecutionId,
     executeFlow,
+    executeFlowLocal,
+    executeFlowBackend,
     executeFlowFromBreakpoint,
     stopExecution,
     pauseExecution,
     resetExecution,
+    setExecuteMode,
     flowAnimation
   }
 }

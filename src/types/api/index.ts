@@ -6,6 +6,8 @@ export type ExecutionStatus = 'pending' | 'running' | 'completed' | 'failed' | '
 
 export type LogLevel = 'DEBUG' | 'INFO' | 'WARN' | 'ERROR' | 'FATAL'
 
+export type DataType = 'any' | 'string' | 'number' | 'boolean' | 'object' | 'array' | 'null' | 'undefined'
+
 export interface Workflow {
   id: string
   name: string
@@ -19,6 +21,7 @@ export interface Workflow {
   updatedAt: string
   latestPublishedVersion?: number
   latestPublishedAt?: string
+  instanceId: string
 }
 
 export interface WorkflowVersion {
@@ -171,4 +174,37 @@ export interface PaginatedResult<T> {
   total: number
   page: number
   limit: number
+}
+
+export interface ExecuteWorkflowDto {
+  variables: Record<string, any>
+}
+
+export interface ExecuteWorkflowResponse {
+  executionId: string
+  status: ExecutionStatus
+  output: Record<string, any>
+  startTime: string
+  endTime?: string
+  errorMessage?: string
+}
+
+export interface VariableDefinition {
+  id: string
+  name: string
+  type: DataType
+  required?: boolean
+  isFixedValue?: boolean
+  fixedValue?: any
+  sourceNodeId?: string
+  sourceFieldPath?: string
+  value?: any
+  children?: VariableDefinition[]
+}
+
+export interface ExecutionInfoResponse {
+  workflowId: string
+  executionUrl: string
+  inputVariables: VariableDefinition[]
+  outputVariables: VariableDefinition[]
 }

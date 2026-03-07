@@ -1,7 +1,9 @@
-import { TypeOrmModuleOptions } from '@nestjs/typeorm'
-import { ConfigService } from '@nestjs/config'
+import { TypeOrmModuleOptions } from '@nestjs/typeorm';
+import { ConfigService } from '@nestjs/config';
 
-export const getDatabaseConfig = (configService: ConfigService): TypeOrmModuleOptions => ({
+export const getDatabaseConfig = (
+  configService: ConfigService,
+): TypeOrmModuleOptions => ({
   type: 'mysql',
   host: configService.get<string>('DB_HOST', 'localhost'),
   port: configService.get<number>('DB_PORT', 3306),
@@ -12,5 +14,5 @@ export const getDatabaseConfig = (configService: ConfigService): TypeOrmModuleOp
   synchronize: false,
   logging: true,
   migrations: [__dirname + '/../migrations/*{.ts,.js}'],
-  migrationsRun: false
-})
+  migrationsRun: false,
+});

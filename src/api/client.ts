@@ -35,7 +35,7 @@ class HttpClient {
   private async applyResponseInterceptors(response: Response): Promise<Response> {
     let processedResponse = response
     for (const interceptor of this.responseInterceptors) {
-      processedResponse = await interceptor(processedResponse) as Response
+      processedResponse = (await interceptor(processedResponse)) as Response
     }
     return processedResponse
   }
@@ -48,11 +48,7 @@ class HttpClient {
       } catch {
         throw new ApiError(response.status, response.statusText)
       }
-      throw new ApiError(
-        errorData.code || response.status,
-        errorData.message || response.statusText,
-        errorData.data as never
-      )
+      throw new ApiError(errorData.code || response.status, errorData.message || response.statusText, errorData.data as never)
     }
 
     const data = await response.json()
@@ -67,8 +63,8 @@ class HttpClient {
       headers: {
         'Content-Type': 'application/json',
         ...this.headers,
-        ...options.headers as Record<string, string>,
-      },
+        ...(options.headers as Record<string, string>)
+      }
     }
 
     config = await this.applyRequestInterceptors(config)
@@ -87,7 +83,7 @@ class HttpClient {
     return this.request<T>(url, {
       ...options,
       method: 'POST',
-      body: body ? JSON.stringify(body) : undefined,
+      body: body ? JSON.stringify(body) : undefined
     })
   }
 
@@ -95,7 +91,7 @@ class HttpClient {
     return this.request<T>(url, {
       ...options,
       method: 'PATCH',
-      body: body ? JSON.stringify(body) : undefined,
+      body: body ? JSON.stringify(body) : undefined
     })
   }
 
@@ -115,20 +111,20 @@ class HttpClient {
 const apiClient = new HttpClient({
   baseURL: import.meta.env.VITE_API_BASE_URL || '/api',
   headers: {
-    'Content-Type': 'application/json',
-  },
+    'Content-Type': 'application/json'
+  }
 })
 
-apiClient.addRequestInterceptor((config) => {
+apiClient.addRequestInterceptor(config => {
   const token = localStorage.getItem('token')
   config.headers = {
     ...config.headers,
-    'Cache-Control': 'no-cache',
+    'Cache-Control': 'no-cache'
   }
   if (token) {
     config.headers = {
       ...config.headers,
-      Authorization: `Bearer ${token}`,
+      Authorization: `Bearer ${token}`
     }
   }
   return config

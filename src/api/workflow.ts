@@ -1,6 +1,6 @@
 import { apiClient } from '@/api'
 import type { ApiResponse, PaginatedResult } from '@/api/types'
-import type { Workflow, WorkflowStatus } from '@/types/api/index'
+import type { Workflow, WorkflowStatus, ExecuteWorkflowDto, ExecuteWorkflowResponse, ExecutionInfoResponse } from '@/types/api/index'
 
 export interface CreateWorkflowDto {
   name: string
@@ -57,6 +57,22 @@ export const workflowApi = {
 
   publish(id: string): Promise<ApiResponse<Workflow>> {
     return apiClient.post<Workflow>(`/workflow/${id}/publish`)
+  },
+
+  execute(id: string, data: ExecuteWorkflowDto): Promise<ApiResponse<ExecuteWorkflowResponse>> {
+    return apiClient.post<ExecuteWorkflowResponse>(`/workflow/${id}/execute`, data)
+  },
+
+  getExecutionInfo(id: string): Promise<ApiResponse<ExecutionInfoResponse>> {
+    return apiClient.get<ExecutionInfoResponse>(`/workflow/${id}/execution-info`)
+  },
+
+  executeByInstanceId(instanceId: string, data: ExecuteWorkflowDto): Promise<ApiResponse<ExecuteWorkflowResponse>> {
+    return apiClient.post<ExecuteWorkflowResponse>(`/workflow/instance/${instanceId}/execute`, data)
+  },
+
+  getExecutionInfoByInstanceId(instanceId: string): Promise<ApiResponse<ExecutionInfoResponse>> {
+    return apiClient.get<ExecutionInfoResponse>(`/workflow/instance/${instanceId}/execution-info`)
   }
 }
 

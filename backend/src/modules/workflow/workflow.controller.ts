@@ -14,9 +14,14 @@ import {
   WorkflowService,
   QueryWorkflowDto,
   PaginatedResult,
+  ExecutionInfoResult,
 } from './workflow.service';
 import { CreateWorkflowDto } from './dto/create-workflow.dto';
 import { UpdateWorkflowDto } from './dto/update-workflow.dto';
+import {
+  ExecuteWorkflowDto,
+  ExecuteWorkflowResponseDto,
+} from './dto/execute-workflow.dto';
 import { Workflow, WorkflowStatus } from './entities/workflow.entity';
 
 @ApiTags('workflow')
@@ -89,6 +94,19 @@ export class WorkflowController {
     return await this.workflowService.findOne(id);
   }
 
+  @Get(':id/execution-info')
+  @ApiOperation({ summary: '获取工作流执行信息' })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: '查询成功',
+  })
+  @ApiResponse({ status: HttpStatus.NOT_FOUND, description: '工作流不存在' })
+  async getExecutionInfo(
+    @Param('id') id: string,
+  ): Promise<ExecutionInfoResult> {
+    return await this.workflowService.getExecutionInfo(id);
+  }
+
   @Patch(':id')
   @ApiOperation({ summary: '更新工作流' })
   @ApiResponse({
@@ -114,6 +132,25 @@ export class WorkflowController {
     return null;
   }
 
+  @Post(':id/copy')
+  @ApiOperation({ summary: '复制工作流' })
+  @ApiResponse({
+    status: HttpStatus.CREATED,
+    description: '复制成功',
+    type: Workflow,
+  })
+  @ApiResponse({ status: HttpStatus.NOT_FOUND, description: '工作流不存在' })
+  async copy(
+    @Param('id') id: string,
+    @Body() body: { creatorId: string; creatorName: string },
+  ): Promise<Workflow> {
+    return await this.workflowService.copy(
+      id,
+      body.creatorId,
+      body.creatorName,
+    );
+  }
+
   @Post(':id/publish')
   @ApiOperation({ summary: '发布工作流' })
   @ApiResponse({
@@ -124,5 +161,91 @@ export class WorkflowController {
   @ApiResponse({ status: HttpStatus.NOT_FOUND, description: '工作流不存在' })
   async publish(@Param('id') id: string): Promise<Workflow> {
     return await this.workflowService.publish(id);
+  }
+
+  @Post(':id/execute')
+  @ApiOperation({ summary: '执行工作流' })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: '执行成功',
+    type: ExecuteWorkflowResponseDto,
+  })
+  @ApiResponse({ status: HttpStatus.NOT_FOUND, description: '工作流不存在' })
+  @ApiResponse({
+    status: HttpStatus.BAD_REQUEST,
+    description: '工作流未发布或参数错误',
+  })
+  @ApiResponse({
+    status: HttpStatus.INTERNAL_SERVER_ERROR,
+    description: '执行失败',
+  })
+  async execute(
+    @Param('id') id: string,
+    @Body() executeWorkflowDto: ExecuteWorkflowDto,
+  ): Promise<ExecuteWorkflowResponseDto> {
+    const result = await this.workflowService.execute(id, executeWorkflowDto);
+    return {
+      code: HttpStatus.OK,
+      message: '执行成功',
+      data: {
+        executionId: result.executionId,
+        status: result.status,
+        output: result.output,
+        startTime: result.startTime.toISOString(),
+        endTime: result.endTime.toISOString(),
+      },
+    };
+  }
+
+  @Post('instance/:instanceId/execute')
+  @ApiOperation({ summary: '通过实例ID执行工作流' })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: '执行成功',
+    type: ExecuteWorkflowResponseDto,
+  })
+  @ApiResponse({ status: HttpStatus.NOT_FOUND, description: '工作流不存在' })
+  @ApiResponse({
+    status: HttpStatus.BAD_REQUEST,
+    description: '工作流未发布或参数错误',
+  })
+  @ApiResponse({
+    status: HttpStatus.INTERNAL_SERVER_ERROR,
+    description: '执行失败',
+  })
+  async executeByInstanceId(
+    @Param('instanceId') instanceId: string,
+    @Body() executeWorkflowDto: ExecuteWorkflowDto,
+  ): Promise<ExecuteWorkflowResponseDto> {
+    const workflow = await this.workflowService.findByInstanceId(instanceId);
+    const result = await this.workflowService.execute(
+      workflow.id,
+      executeWorkflowDto,
+    );
+    return {
+      code: HttpStatus.OK,
+      message: '执行成功',
+      data: {
+        executionId: result.executionId,
+        status: result.status,
+        output: result.output,
+        startTime: result.startTime.toISOString(),
+        endTime: result.endTime.toISOString(),
+      },
+    };
+  }
+
+  @Get('instance/:instanceId/execution-info')
+  @ApiOperation({ summary: '通过实例ID获取工作流执行信息' })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: '查询成功',
+  })
+  @ApiResponse({ status: HttpStatus.NOT_FOUND, description: '工作流不存在' })
+  async getExecutionInfoByInstanceId(
+    @Param('instanceId') instanceId: string,
+  ): Promise<ExecutionInfoResult> {
+    const workflow = await this.workflowService.findByInstanceId(instanceId);
+    return await this.workflowService.getExecutionInfo(workflow.id);
   }
 }

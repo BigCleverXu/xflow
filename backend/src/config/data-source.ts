@@ -1,8 +1,8 @@
-import { DataSource } from 'typeorm'
-import * as dotenv from 'dotenv'
-import { resolve } from 'path'
+import { DataSource } from 'typeorm';
+import * as dotenv from 'dotenv';
+import { resolve } from 'path';
 
-dotenv.config({ path: resolve(__dirname, '../../.env') })
+dotenv.config({ path: resolve(__dirname, '../../.env') });
 
 export default new DataSource({
   type: 'mysql',
@@ -14,5 +14,5 @@ export default new DataSource({
   entities: [resolve(__dirname, '../**/*.entity{.ts,.js}')],
   migrations: [resolve(__dirname, '../migrations/*{.ts,.js}')],
   synchronize: false,
-  logging: true
-})
+  logging: true,
+});
