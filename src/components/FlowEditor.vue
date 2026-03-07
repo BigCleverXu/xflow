@@ -15,6 +15,14 @@
   import { useNodeLibrary } from '@/composables/useNodeLibrary'
   import { useFlowActions } from '@/composables/useFlowActions'
 
+  interface FlowEditorProps {
+    disabled?: boolean
+  }
+
+  const props = withDefaults(defineProps<FlowEditorProps>(), {
+    disabled: false
+  })
+
   const emit = defineEmits<{
     'flow-save': [data: any]
     'flow-load': [callback: (data: any) => void]
@@ -36,6 +44,7 @@
 
   const { lfInstance, contextMenuVisible, contextMenuPosition, contextMenuEdgeId, deleteEdgeWithFeedback, closeContextMenu } = useLogicFlow({
     containerRef,
+    disabled: props.disabled,
     onLfReady: lf => {
       emit('lf-ready', lf)
     }
@@ -59,6 +68,7 @@
   }
 
   const handleDrop = (event: DragEvent) => {
+    if (props.disabled) return
     event.preventDefault()
     const nodeType = event.dataTransfer?.getData('application/logicflow-node')
     if (!nodeType || !lfInstance.value || !containerRef.value) return
@@ -90,7 +100,7 @@
 </script>
 
 <template>
-  <div class="flex flex-col h-screen bg-gray-100">
+  <div class="flex flex-col h-full bg-gray-100">
     <FlowToolbar
       :show-log-panel="showLogPanel"
       :is-selection-mode="isSelectionMode"

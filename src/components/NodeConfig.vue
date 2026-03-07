@@ -28,9 +28,12 @@
     node: any
     lf: any
     open: boolean
+    disabled?: boolean
   }
 
-  const props = defineProps<NodeConfigProps>()
+  const props = withDefaults(defineProps<NodeConfigProps>(), {
+    disabled: false
+  })
   const emit = defineEmits<{
     close: []
     update: [node: any]
@@ -209,7 +212,7 @@
               <Label class="font-medium">节点名称 <span class="text-red-500">*</span></Label>
               <div v-if="validationErrors.nodeName" class="text-xs text-red-500">{{ validationErrors.nodeName }}</div>
             </div>
-            <Input v-model="nodeName" class="text-sm transition-all duration-200" :class="{ 'ring-red-200 ring-offset-2 ring-1': validationErrors.nodeName }" placeholder="请输入节点名称" />
+            <Input v-model="nodeName" class="text-sm transition-all duration-200" :class="{ 'ring-red-200 ring-offset-2 ring-1': validationErrors.nodeName }" placeholder="请输入节点名称" :disabled="disabled" />
             <p class="text-xs text-gray-500">修改此节点在画布上显示的名称</p>
           </div>
 
@@ -227,7 +230,7 @@
                 <div class="flex items-center justify-between">
                   <Label>输出数据类型 <span class="text-red-500">*</span></Label>
                 </div>
-                <Select v-model="outputDataType" class="transition-all duration-200">
+                <Select v-model="outputDataType" class="transition-all duration-200" :disabled="disabled">
                   <SelectTrigger class="text-sm">
                     <SelectValue placeholder="选择输出数据类型" />
                   </SelectTrigger>
@@ -280,15 +283,15 @@
                   <div v-if="validationErrors[field.key]" class="text-xs text-red-500">{{ validationErrors[field.key] }}</div>
                 </div>
 
-                <Input v-if="field.type === 'text'" :id="field.key" v-model="nodeProperties[field.key]" class="text-sm transition-all duration-200" :class="{ 'ring-red-200 ring-offset-2 ring-1': validationErrors[field.key] }" />
+                <Input v-if="field.type === 'text'" :id="field.key" v-model="nodeProperties[field.key]" class="text-sm transition-all duration-200" :class="{ 'ring-red-200 ring-offset-2 ring-1': validationErrors[field.key] }" :disabled="disabled" />
 
                 <UrlFieldSelector v-else-if="field.type === 'url-with-selector'" :id="field.key" v-model="nodeProperties[field.key]" :lf="lf" :node-id="node?.id" />
 
-                <Input v-else-if="field.type === 'number'" :id="field.key" type="number" v-model.number="nodeProperties[field.key]" class="text-sm transition-all duration-200" :class="{ 'ring-red-200 ring-offset-2 ring-1': validationErrors[field.key] }" />
+                <Input v-else-if="field.type === 'number'" :id="field.key" type="number" v-model.number="nodeProperties[field.key]" class="text-sm transition-all duration-200" :class="{ 'ring-red-200 ring-offset-2 ring-1': validationErrors[field.key] }" :disabled="disabled" />
 
-                <MonacoEditor v-else-if="field.type === 'textarea'" :id="field.key" v-model="nodeProperties[field.key]" :field-key="field.key" :node-type="node?.type" :language="getEditorLanguageByKey(field.key)" min-height="150px" max-height="400px" />
+                <MonacoEditor v-else-if="field.type === 'textarea'" :id="field.key" v-model="nodeProperties[field.key]" :field-key="field.key" :node-type="node?.type" :language="getEditorLanguageByKey(field.key)" min-height="150px" max-height="400px" :disabled="disabled" />
 
-                <Select v-else-if="field.type === 'select'" v-model="nodeProperties[field.key]" class="transition-all duration-200" :class="{ 'ring-red-200 ring-offset-2 ring-1': validationErrors[field.key] }">
+                <Select v-else-if="field.type === 'select'" v-model="nodeProperties[field.key]" class="transition-all duration-200" :class="{ 'ring-red-200 ring-offset-2 ring-1': validationErrors[field.key] }" :disabled="disabled">
                   <SelectTrigger class="text-sm">
                     <SelectValue :placeholder="field.label" />
                   </SelectTrigger>
@@ -300,7 +303,7 @@
                 </Select>
 
                 <div v-else-if="field.type === 'boolean'" class="flex items-center gap-2">
-                  <Switch :id="field.key" v-model="nodeProperties[field.key]" />
+                  <Switch :id="field.key" v-model="nodeProperties[field.key]" :disabled="disabled" />
                   <Label :for="field.key" class="text-sm font-normal">
                     {{ field.label }}
                     <span v-if="field.required" class="text-red-500 ml-1">*</span>
@@ -335,7 +338,7 @@
 
       <!-- 底部操作区域 -->
       <div class="flex gap-2 p-4 border-t border-gray-200 bg-white flex-shrink-0 shadow-sm">
-        <Button variant="default" size="sm" @click="handleSaveConfig" :disabled="hasValidationErrors" :loading="isLoading" class="text-sm flex-1 transition-all duration-200 hover:shadow-md">
+        <Button variant="default" size="sm" @click="handleSaveConfig" :disabled="hasValidationErrors || disabled" :loading="isLoading" class="text-sm flex-1 transition-all duration-200 hover:shadow-md">
           {{ isLoading ? '保存中...' : '保存' }}
         </Button>
         <Button variant="outline" size="sm" @click="cancelConfig" :disabled="isLoading" class="text-sm flex-1 transition-all duration-200 hover:shadow-md"> 取消 </Button>

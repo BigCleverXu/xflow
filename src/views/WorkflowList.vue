@@ -254,8 +254,8 @@
   }
 
   const getStatusBadgeVariant = (status: WorkflowStatus) => {
-    const variants: Record<WorkflowStatus, 'info' | 'success'> = {
-      draft: 'info',
+    const variants: Record<WorkflowStatus, 'secondary' | 'success'> = {
+      draft: 'secondary',
       published: 'success'
     }
     return variants[status]

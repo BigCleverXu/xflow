@@ -15,11 +15,12 @@ import { ANIMATION } from '@/config/ui'
 
 interface UseLogicFlowOptions {
   containerRef: Ref<HTMLElement | null>
+  disabled?: boolean
   onLfReady?: (lf: LogicFlow) => void
 }
 
 export function useLogicFlow(options: UseLogicFlowOptions) {
-  const { containerRef, onLfReady } = options
+  const { containerRef, disabled = false, onLfReady } = options
 
   const appStore = useAppStore()
   const flowStore = useFlowStore()
@@ -88,7 +89,11 @@ export function useLogicFlow(options: UseLogicFlowOptions) {
       nodeTextEdit: false,
       edgeTextEdit: false,
       allowRotation: false,
-      allowResize: false
+      allowResize: false,
+      isSilentMode: disabled,
+      stopScrollGraph: disabled,
+      stopZoomGraph: disabled,
+      stopMoveGraph: disabled
     })
 
     registerAllNodes(lf)

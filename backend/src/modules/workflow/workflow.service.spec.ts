@@ -1,20 +1,16 @@
 import { Test, TestingModule } from '@nestjs/testing'
 import { getRepositoryToken } from '@nestjs/typeorm'
-import { Repository, DataSource, QueryRunner } from 'typeorm'
+import { DataSource } from 'typeorm'
 import { NotFoundException } from '@nestjs/common'
 import { WorkflowService } from './workflow.service'
 import { Workflow, WorkflowStatus } from './entities/workflow.entity'
-import { WorkflowVersion } from '../workflow-version/entities/workflow-version.entity'
+import { WorkflowVersion, WorkflowVersionStatus } from '../workflow-version/entities/workflow-version.entity'
 import { WorkflowSnapshot } from '../workflow-snapshot/entities/workflow-snapshot.entity'
 import { CreateWorkflowDto } from './dto/create-workflow.dto'
 import { UpdateWorkflowDto } from './dto/update-workflow.dto'
 
 describe('WorkflowService', () => {
   let service: WorkflowService
-  let repository: Repository<Workflow>
-  let versionRepository: Repository<WorkflowVersion>
-  let snapshotRepository: Repository<WorkflowSnapshot>
-  let dataSource: DataSource
 
   const mockWorkflow = {
     id: 'test-uuid-1234',
@@ -92,10 +88,6 @@ describe('WorkflowService', () => {
     }).compile()
 
     service = module.get<WorkflowService>(WorkflowService)
-    repository = module.get<Repository<Workflow>>(getRepositoryToken(Workflow))
-    versionRepository = module.get<Repository<WorkflowVersion>>(getRepositoryToken(WorkflowVersion))
-    snapshotRepository = module.get<Repository<WorkflowSnapshot>>(getRepositoryToken(WorkflowSnapshot))
-    dataSource = module.get<DataSource>(DataSource)
   })
 
   afterEach(() => {
@@ -131,7 +123,8 @@ describe('WorkflowService', () => {
         versionNumber: 1,
         description: '初始版本',
         creatorId: createDto.creatorId,
-        creatorName: createDto.creatorName
+        creatorName: createDto.creatorName,
+        status: WorkflowVersionStatus.DRAFT
       }
 
       const expectedDefinition = {
@@ -252,6 +245,36 @@ describe('WorkflowService', () => {
       expect(mockQueryRunner.rollbackTransaction).toHaveBeenCalled()
       expect(mockQueryRunner.release).toHaveBeenCalled()
     })
+
+    it('should create version with DRAFT status by default', async () => {
+      const createDto: CreateWorkflowDto = {
+        name: 'New Workflow',
+        description: 'New Description',
+        creatorId: 'user-uuid-1234',
+        creatorName: 'Test User'
+      }
+
+      const savedWorkflow = {
+        id: 'new-uuid-1234',
+        ...createDto,
+        status: WorkflowStatus.DRAFT,
+        currentVersion: 1
+      } as unknown as Workflow
+
+      let capturedVersion: any
+      mockQueryRunner.manager.create
+        .mockReturnValueOnce(savedWorkflow)
+        .mockImplementationOnce((entity, data) => {
+          capturedVersion = data
+          return data
+        })
+        .mockReturnValueOnce({})
+      mockQueryRunner.manager.save.mockResolvedValueOnce(savedWorkflow).mockResolvedValueOnce({}).mockResolvedValueOnce({})
+
+      await service.create(createDto)
+
+      expect(capturedVersion.status).toBe(WorkflowVersionStatus.DRAFT)
+    })
   })
 
   describe('findAll', () => {
@@ -277,7 +300,11 @@ describe('WorkflowService', () => {
     it('should filter by status', async () => {
       mockRepository.findAndCount.mockResolvedValue([[mockWorkflow], 1])
 
-      await service.findAll({ page: 1, limit: 10, status: WorkflowStatus.DRAFT })
+      await service.findAll({
+        page: 1,
+        limit: 10,
+        status: WorkflowStatus.DRAFT
+      })
 
       expect(mockRepository.findAndCount).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -289,7 +316,11 @@ describe('WorkflowService', () => {
     it('should filter by creatorId', async () => {
       mockRepository.findAndCount.mockResolvedValue([[mockWorkflow], 1])
 
-      await service.findAll({ page: 1, limit: 10, creatorId: 'user-uuid-1234' })
+      await service.findAll({
+        page: 1,
+        limit: 10,
+        creatorId: 'user-uuid-1234'
+      })
 
       expect(mockRepository.findAndCount).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -382,27 +413,97 @@ describe('WorkflowService', () => {
 
   describe('publish', () => {
     it('should publish a workflow and update status to PUBLISHED', async () => {
+      const currentVersion = {
+        id: 'version-id',
+        workflowId: 'test-uuid-1234',
+        versionNumber: 1,
+        status: WorkflowVersionStatus.DRAFT
+      } as WorkflowVersion
+
       const publishedWorkflow = {
         ...mockWorkflow,
-        status: WorkflowStatus.PUBLISHED
+        status: WorkflowStatus.PUBLISHED,
+        currentVersion: 1
       }
 
-      mockRepository.findOne.mockResolvedValue(mockWorkflow)
-      mockRepository.save.mockResolvedValue(publishedWorkflow)
+      mockRepository.findOne.mockResolvedValueOnce(mockWorkflow)
+      mockVersionRepository.findOne.mockResolvedValueOnce(currentVersion)
+
+      mockQueryRunner.manager.findOne.mockResolvedValueOnce(null)
+      mockQueryRunner.manager.save.mockResolvedValueOnce(currentVersion).mockResolvedValueOnce(publishedWorkflow)
 
       const result = await service.publish('test-uuid-1234')
 
-      expect(mockRepository.findOne).toHaveBeenCalledWith({
-        where: { id: 'test-uuid-1234' }
-      })
-      expect(mockRepository.save).toHaveBeenCalled()
+      expect(mockQueryRunner.commitTransaction).toHaveBeenCalled()
       expect(result.status).toBe(WorkflowStatus.PUBLISHED)
     })
 
     it('should throw NotFoundException if workflow not found', async () => {
-      mockRepository.findOne.mockResolvedValue(null)
+      mockQueryRunner.manager.findOne.mockResolvedValue(null)
 
       await expect(service.publish('non-existent-id')).rejects.toThrow(NotFoundException)
+    })
+
+    it('should update current version status to PUBLISHED when publishing workflow', async () => {
+      const currentVersion = {
+        id: 'version-id',
+        workflowId: 'test-uuid-1234',
+        versionNumber: 1,
+        status: WorkflowVersionStatus.DRAFT
+      } as WorkflowVersion
+
+      const publishedWorkflow = {
+        ...mockWorkflow,
+        status: WorkflowStatus.PUBLISHED,
+        currentVersion: 1
+      }
+
+      mockRepository.findOne.mockResolvedValueOnce(mockWorkflow)
+      mockVersionRepository.findOne.mockResolvedValueOnce(currentVersion)
+
+      mockQueryRunner.manager.findOne.mockResolvedValueOnce(null)
+
+      let savedVersionCall: any
+      mockQueryRunner.manager.save
+        .mockImplementationOnce((entity: any) => {
+          savedVersionCall = entity
+          return Promise.resolve({
+            ...currentVersion,
+            status: WorkflowVersionStatus.PUBLISHED
+          })
+        })
+        .mockResolvedValueOnce(publishedWorkflow)
+
+      await service.publish('test-uuid-1234')
+
+      expect(savedVersionCall.status).toBe(WorkflowVersionStatus.PUBLISHED)
+      expect(mockQueryRunner.commitTransaction).toHaveBeenCalled()
+    })
+
+    it('should throw NotFoundException if current version not found', async () => {
+      mockRepository.findOne.mockResolvedValueOnce(mockWorkflow)
+      mockVersionRepository.findOne.mockResolvedValueOnce(null)
+
+      await expect(service.publish('test-uuid-1234')).rejects.toThrow(NotFoundException)
+    })
+
+    it('should rollback transaction on error during publish', async () => {
+      const currentVersion = {
+        id: 'version-id',
+        workflowId: 'test-uuid-1234',
+        versionNumber: 1,
+        status: WorkflowVersionStatus.DRAFT
+      } as WorkflowVersion
+
+      mockRepository.findOne.mockResolvedValueOnce(mockWorkflow)
+      mockVersionRepository.findOne.mockResolvedValueOnce(currentVersion)
+      mockQueryRunner.manager.findOne.mockResolvedValueOnce(null)
+      mockQueryRunner.manager.save.mockRejectedValue(new Error('Database error'))
+
+      await expect(service.publish('test-uuid-1234')).rejects.toThrow('Database error')
+
+      expect(mockQueryRunner.rollbackTransaction).toHaveBeenCalled()
+      expect(mockQueryRunner.release).toHaveBeenCalled()
     })
   })
 })

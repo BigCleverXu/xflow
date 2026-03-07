@@ -1,5 +1,7 @@
 export type WorkflowStatus = 'draft' | 'published'
 
+export type VersionStatus = 'draft' | 'published' | 'history'
+
 export type ExecutionStatus = 'pending' | 'running' | 'completed' | 'failed' | 'cancelled'
 
 export type LogLevel = 'DEBUG' | 'INFO' | 'WARN' | 'ERROR' | 'FATAL'
@@ -21,6 +23,7 @@ export interface WorkflowVersion {
   workflowId: string
   versionNumber: number
   description?: string
+  status?: VersionStatus
   creatorId: string
   creatorName: string
   createdAt: string

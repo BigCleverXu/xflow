@@ -1,8 +1,19 @@
-import { Controller, Get, Post, Patch, Body, Param, Query } from '@nestjs/common'
-import { ApiTags, ApiOperation, ApiResponse, ApiQuery } from '@nestjs/swagger'
-import { WorkflowExecutionService, QueryWorkflowExecutionDto } from './workflow-execution.service'
-import { CreateWorkflowExecutionDto } from './dto/create-workflow-execution.dto'
-import { ExecutionStatus } from './entities/workflow-execution.entity'
+import {
+  Controller,
+  Get,
+  Post,
+  Patch,
+  Body,
+  Param,
+  Query,
+} from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiResponse, ApiQuery } from '@nestjs/swagger';
+import {
+  WorkflowExecutionService,
+  QueryWorkflowExecutionDto,
+} from './workflow-execution.service';
+import { CreateWorkflowExecutionDto } from './dto/create-workflow-execution.dto';
+import { ExecutionStatus } from './entities/workflow-execution.entity';
 
 @ApiTags('workflow-execution')
 @Controller('workflow-execution')
@@ -14,18 +25,38 @@ export class WorkflowExecutionController {
   @ApiResponse({ status: 201, description: '执行实例创建成功' })
   @ApiResponse({ status: 404, description: '工作流不存在' })
   async create(@Body() createDto: CreateWorkflowExecutionDto) {
-    return await this.executionService.create(createDto.workflowId, createDto)
+    return await this.executionService.create(createDto.workflowId, createDto);
   }
 
   @Get()
   @ApiOperation({ summary: '查询执行实例列表' })
   @ApiResponse({ status: 200, description: '返回执行实例列表' })
-  @ApiQuery({ name: 'page', required: false, type: Number, description: '页码' })
-  @ApiQuery({ name: 'limit', required: false, type: Number, description: '每页数量' })
-  @ApiQuery({ name: 'workflowId', required: false, type: String, description: '工作流ID' })
-  @ApiQuery({ name: 'status', required: false, enum: ExecutionStatus, description: '执行状态' })
+  @ApiQuery({
+    name: 'page',
+    required: false,
+    type: Number,
+    description: '页码',
+  })
+  @ApiQuery({
+    name: 'limit',
+    required: false,
+    type: Number,
+    description: '每页数量',
+  })
+  @ApiQuery({
+    name: 'workflowId',
+    required: false,
+    type: String,
+    description: '工作流ID',
+  })
+  @ApiQuery({
+    name: 'status',
+    required: false,
+    enum: ExecutionStatus,
+    description: '执行状态',
+  })
   async findAll(@Query() query: QueryWorkflowExecutionDto) {
-    return await this.executionService.findAll(query)
+    return await this.executionService.findAll(query);
   }
 
   @Get(':id')
@@ -33,21 +64,36 @@ export class WorkflowExecutionController {
   @ApiResponse({ status: 200, description: '返回执行实例详情' })
   @ApiResponse({ status: 404, description: '执行实例不存在' })
   async findOne(@Param('id') id: string) {
-    return await this.executionService.findOne(id)
+    return await this.executionService.findOne(id);
   }
 
   @Get('workflow/:workflowId')
   @ApiOperation({ summary: '查询工作流执行历史' })
   @ApiResponse({ status: 200, description: '返回工作流执行历史' })
   @ApiResponse({ status: 404, description: '工作流不存在' })
-  @ApiQuery({ name: 'page', required: false, type: Number, description: '页码' })
-  @ApiQuery({ name: 'limit', required: false, type: Number, description: '每页数量' })
-  @ApiQuery({ name: 'status', required: false, enum: ExecutionStatus, description: '执行状态' })
+  @ApiQuery({
+    name: 'page',
+    required: false,
+    type: Number,
+    description: '页码',
+  })
+  @ApiQuery({
+    name: 'limit',
+    required: false,
+    type: Number,
+    description: '每页数量',
+  })
+  @ApiQuery({
+    name: 'status',
+    required: false,
+    enum: ExecutionStatus,
+    description: '执行状态',
+  })
   async findByWorkflow(
     @Param('workflowId') workflowId: string,
-    @Query() query: QueryWorkflowExecutionDto
+    @Query() query: QueryWorkflowExecutionDto,
   ) {
-    return await this.executionService.findByWorkflow(workflowId, query)
+    return await this.executionService.findByWorkflow(workflowId, query);
   }
 
   @Patch(':id/status')
@@ -56,14 +102,19 @@ export class WorkflowExecutionController {
   @ApiResponse({ status: 404, description: '执行实例不存在' })
   async updateStatus(
     @Param('id') id: string,
-    @Body() body: { status: ExecutionStatus; resultSummary?: string; errorMessage?: string }
+    @Body()
+    body: {
+      status: ExecutionStatus;
+      resultSummary?: string;
+      errorMessage?: string;
+    },
   ) {
     return await this.executionService.updateStatus(
       id,
       body.status,
       body.resultSummary,
-      body.errorMessage
-    )
+      body.errorMessage,
+    );
   }
 
   @Post(':id/start')
@@ -72,7 +123,7 @@ export class WorkflowExecutionController {
   @ApiResponse({ status: 404, description: '执行实例不存在' })
   @ApiResponse({ status: 400, description: '执行状态不允许开始' })
   async start(@Param('id') id: string) {
-    return await this.executionService.start(id)
+    return await this.executionService.start(id);
   }
 
   @Post(':id/complete')
@@ -82,9 +133,9 @@ export class WorkflowExecutionController {
   @ApiResponse({ status: 400, description: '执行状态不允许完成' })
   async complete(
     @Param('id') id: string,
-    @Body() body: { resultSummary: string }
+    @Body() body: { resultSummary: string },
   ) {
-    return await this.executionService.complete(id, body.resultSummary)
+    return await this.executionService.complete(id, body.resultSummary);
   }
 
   @Post(':id/fail')
@@ -92,11 +143,8 @@ export class WorkflowExecutionController {
   @ApiResponse({ status: 200, description: '执行失败记录成功' })
   @ApiResponse({ status: 404, description: '执行实例不存在' })
   @ApiResponse({ status: 400, description: '执行状态不允许标记失败' })
-  async fail(
-    @Param('id') id: string,
-    @Body() body: { errorMessage: string }
-  ) {
-    return await this.executionService.fail(id, body.errorMessage)
+  async fail(@Param('id') id: string, @Body() body: { errorMessage: string }) {
+    return await this.executionService.fail(id, body.errorMessage);
   }
 
   @Post(':id/cancel')
@@ -105,6 +153,6 @@ export class WorkflowExecutionController {
   @ApiResponse({ status: 404, description: '执行实例不存在' })
   @ApiResponse({ status: 400, description: '执行状态不允许取消' })
   async cancel(@Param('id') id: string) {
-    return await this.executionService.cancel(id)
+    return await this.executionService.cancel(id);
   }
 }

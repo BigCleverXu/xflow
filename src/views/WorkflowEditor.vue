@@ -3,20 +3,12 @@
   import { useRoute, useRouter } from 'vue-router'
   import { storeToRefs } from 'pinia'
   import { toast } from 'vue-sonner'
-  import { ArrowLeft, Save, GitBranch, Clock, Loader2, Upload, Copy } from 'lucide-vue-next'
+  import { ArrowLeft, Save, GitBranch, Loader2, Upload, Copy, AlertCircle } from 'lucide-vue-next'
   import { Button } from '@/components/ui/button'
   import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
   import { Badge } from '@/components/ui/badge'
-  import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle
-  } from '@/components/ui/alert-dialog'
+  import { Alert, AlertDescription } from '@/components/ui/alert'
+  import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
   import FlowEditor from '@/components/FlowEditor.vue'
   import NodeConfig from '@/components/NodeConfig.vue'
   import { useFlowStore } from '@/stores/flow'
@@ -53,7 +45,6 @@
   })
 
   const lfInstance = ref<any>(null)
-  const versionPanelCollapsed = ref(false)
 
   const { selectedNode, graphData } = storeToRefs(flowStore)
 
@@ -62,9 +53,24 @@
     published: { label: '已发布', variant: 'default' }
   }
 
+  const versionStatusMap: Record<string, { label: string; variant: 'secondary' | 'success' | 'outline' }> = {
+    draft: { label: '草稿', variant: 'secondary' },
+    published: { label: '已发布', variant: 'success' },
+    history: { label: '历史', variant: 'outline' }
+  }
+
   const currentStatus = computed(() => {
     if (!workflow.value) return { label: '未知', variant: 'secondary' as const }
     return workflowStatusMap[workflow.value.status] || { label: '未知', variant: 'secondary' as const }
+  })
+
+  const getVersionStatus = (version: WorkflowVersion) => {
+    const status = version.status || 'draft'
+    return versionStatusMap[status] || { label: '草稿', variant: 'secondary' as const }
+  }
+
+  const isReadOnly = computed(() => {
+    return workflow.value?.status === 'published'
   })
 
   const sortedVersions = computed(() => {
@@ -225,7 +231,7 @@
   }
 
   const showConfirm = (title: string, description: string): Promise<boolean> => {
-    return new Promise((resolve) => {
+    return new Promise(resolve => {
       confirmDialogConfig.value = {
         title,
         description,
@@ -240,10 +246,7 @@
     if (isNaN(versionNum)) return
 
     if (hasUnsavedChanges.value) {
-      const confirmed = await showConfirm(
-        '切换版本确认',
-        '当前有未保存的更改，切换版本将丢失这些更改，是否继续？'
-      )
+      const confirmed = await showConfirm('切换版本确认', '当前有未保存的更改，切换版本将丢失这些更改，是否继续？')
       if (!confirmed) {
         selectedVersionNumber.value = currentVersion.value?.versionNumber || 1
         return
@@ -255,10 +258,7 @@
 
   const handleGoBack = async () => {
     if (hasUnsavedChanges.value) {
-      const confirmed = await showConfirm(
-        '离开页面确认',
-        '当前有未保存的更改，离开页面将丢失这些更改，是否继续？'
-      )
+      const confirmed = await showConfirm('离开页面确认', '当前有未保存的更改，离开页面将丢失这些更改，是否继续？')
       if (!confirmed) {
         return
       }
@@ -357,37 +357,35 @@
               <SelectValue placeholder="选择版本"> v{{ selectedVersionNumber }} </SelectValue>
             </SelectTrigger>
             <SelectContent>
-              <SelectItem v-for="v in sortedVersions" :key="v.id" :value="v.versionNumber"> v{{ v.versionNumber }} </SelectItem>
+              <SelectItem v-for="v in sortedVersions" :key="v.id" :value="v.versionNumber">
+                <div class="flex flex-col gap-0.5">
+                  <div class="flex items-center gap-2">
+                    <span class="font-medium">v{{ v.versionNumber }}</span>
+                    <Badge :variant="getVersionStatus(v).variant" class="text-xs px-1.5 py-0">
+                      {{ getVersionStatus(v).label }}
+                    </Badge>
+                    <span v-if="v.versionNumber === workflow?.currentVersion" class="text-xs text-green-600 font-medium">最新</span>
+                  </div>
+                  <span class="text-xs text-gray-500">{{ formatDate(v.createdAt) }}</span>
+                </div>
+              </SelectItem>
             </SelectContent>
           </Select>
         </div>
 
-        <Button size="sm" @click="handleSave" :disabled="isSaving || isLoading" class="gap-2">
+        <Button size="sm" @click="handleSave" :disabled="isReadOnly || isSaving || isLoading" class="gap-2">
           <Loader2 v-if="isSaving" class="h-4 w-4 animate-spin" />
           <Save v-else class="h-4 w-4" />
           {{ isSaving ? '保存中...' : '保存' }}
         </Button>
 
-        <Button
-          v-if="workflow?.status === 'draft'"
-          size="sm"
-          @click="handlePublish"
-          :disabled="isPublishing || isLoading"
-          class="gap-2 bg-green-600 hover:bg-green-700"
-        >
+        <Button v-if="workflow?.status === 'draft'" size="sm" @click="handlePublish" :disabled="isPublishing || isLoading" class="gap-2 bg-green-600 hover:bg-green-700">
           <Loader2 v-if="isPublishing" class="h-4 w-4 animate-spin" />
           <Upload v-else class="h-4 w-4" />
           {{ isPublishing ? '发布中...' : '发布' }}
         </Button>
 
-        <Button
-          v-if="workflow?.status === 'published'"
-          variant="outline"
-          size="sm"
-          @click="handleCopyVersion"
-          :disabled="isCopying || isLoading"
-          class="gap-2"
-        >
+        <Button v-if="workflow?.status === 'published'" variant="outline" size="sm" @click="handleCopyVersion" :disabled="isCopying || isLoading" class="gap-2">
           <Loader2 v-if="isCopying" class="h-4 w-4 animate-spin" />
           <Copy v-else class="h-4 w-4" />
           {{ isCopying ? '复制中...' : '复制版本' }}
@@ -396,42 +394,6 @@
     </header>
 
     <div class="flex-1 flex overflow-hidden">
-      <aside :class="['bg-white border-r border-gray-200 flex-shrink-0 transition-all duration-300 overflow-hidden flex flex-col', versionPanelCollapsed ? 'w-0' : 'w-64']">
-        <div class="p-3 border-b border-gray-200 flex items-center justify-between bg-gray-50">
-          <div class="flex items-center gap-2">
-            <Clock class="h-4 w-4 text-gray-500" />
-            <span class="text-sm font-medium text-gray-700">版本历史</span>
-          </div>
-          <Button variant="ghost" size="icon-sm" @click="versionPanelCollapsed = !versionPanelCollapsed" class="h-6 w-6">
-            <span class="text-xs">{{ versionPanelCollapsed ? '展开' : '收起' }}</span>
-          </Button>
-        </div>
-
-        <div v-if="isVersionsLoading" class="flex-1 flex items-center justify-center">
-          <Loader2 class="h-5 w-5 animate-spin text-gray-400" />
-        </div>
-
-        <div v-else-if="sortedVersions.length === 0" class="flex-1 flex items-center justify-center text-sm text-gray-400">暂无版本记录</div>
-
-        <div v-else class="flex-1 overflow-y-auto">
-          <div v-for="v in sortedVersions" :key="v.id" :class="['p-3 border-b border-gray-100 cursor-pointer hover:bg-gray-50 transition-colors', selectedVersionNumber === v.versionNumber ? 'bg-blue-50 border-l-2 border-l-blue-500' : '']" @click="handleVersionChange(v.versionNumber)">
-            <div class="flex items-center justify-between mb-1">
-              <span class="text-sm font-medium text-gray-900">v{{ v.versionNumber }}</span>
-              <Badge v-if="v.versionNumber === workflow?.currentVersion" variant="default" class="text-xs">最新</Badge>
-            </div>
-            <div class="text-xs text-gray-400 mt-1">
-              {{ formatDate(v.createdAt) }}
-            </div>
-          </div>
-        </div>
-      </aside>
-
-      <div v-if="versionPanelCollapsed" class="w-10 bg-white border-r border-gray-200 flex flex-col items-center py-3 flex-shrink-0">
-        <Button variant="ghost" size="icon-sm" @click="versionPanelCollapsed = false" class="h-8 w-8">
-          <GitBranch class="h-4 w-4" />
-        </Button>
-      </div>
-
       <main class="flex-1 overflow-hidden relative">
         <div v-if="isLoading" class="absolute inset-0 bg-white/80 flex items-center justify-center z-10">
           <div class="flex flex-col items-center gap-3">
@@ -440,10 +402,15 @@
           </div>
         </div>
 
-        <FlowEditor @lf-ready="handleLfReady" @flow-save="handleFlowSave" @flow-run="handleFlowRun" />
+        <Alert v-if="isReadOnly" class="mx-4 mt-4 mb-2" variant="warning">
+          <AlertCircle class="h-4 w-4" />
+          <AlertDescription> 当前工作流已发布，无法编辑。如需修改，请点击右上角"复制版本"按钮创建新草稿。 </AlertDescription>
+        </Alert>
+
+        <FlowEditor :disabled="isReadOnly" @lf-ready="handleLfReady" @flow-save="handleFlowSave" @flow-run="handleFlowRun" />
       </main>
 
-      <NodeConfig v-if="selectedNode && lfInstance" :node="selectedNode" :lf="lfInstance" :open="!!selectedNode" @close="handleNodeConfigClose" @update="handleNodeUpdate" />
+      <NodeConfig v-if="selectedNode && lfInstance" :node="selectedNode" :lf="lfInstance" :open="!!selectedNode" :disabled="isReadOnly" @close="handleNodeConfigClose" @update="handleNodeUpdate" />
     </div>
 
     <AlertDialog :open="showConfirmDialog" @update:open="showConfirmDialog = $event">
@@ -454,7 +421,15 @@
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel @click="showConfirmDialog = false">取消</AlertDialogCancel>
-          <AlertDialogAction @click="confirmDialogConfig.onConfirm(); showConfirmDialog = false">确认</AlertDialogAction>
+          <AlertDialogAction
+            @click="
+              () => {
+                confirmDialogConfig.onConfirm()
+                showConfirmDialog = false
+              }
+            "
+            >确认</AlertDialogAction
+          >
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
