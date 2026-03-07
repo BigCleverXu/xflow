@@ -1,8 +1,0 @@
-- [x] backend/.env 文件已创建并包含数据库环境变量
-- [x] database.config.ts 已修改为从环境变量读取配置
-- [x] synchronize 和 dropSchema 选项已关闭
-- [x] 初始迁移文件已创建，包含所有 7 个表的建表语句
-- [x] package.json 中已添加迁移相关命令
-- [x] app.module.ts 已更新支持 ConfigModule
-- [x] 运行 `pnpm run migration:run` 可以成功执行迁移
-- [x] 重启服务后数据库数据不会丢失

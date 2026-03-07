@@ -1,3 +1,0 @@
-- [x] WorkflowEditor.vue 中 rename 方法已替换为 updateText
-- [x] 节点配置保存功能正常工作，不再报错
-- [x] lint 检查通过
