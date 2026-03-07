@@ -128,6 +128,123 @@ describe('WorkflowSnapshotService', () => {
       expect(mockSnapshotRepository.save).toHaveBeenCalled()
       expect(result.definition).toEqual(updatedDefinition)
     })
+
+    it('should create snapshot without versionId when versionId is not provided', async () => {
+      const dtoWithoutVersion: CreateWorkflowSnapshotDto = {
+        workflowId: 'test-workflow-id',
+        definition: { nodes: [], edges: [] }
+      }
+      const newSnapshot = { ...mockSnapshot, versionId: null }
+      mockSnapshotRepository.create.mockReturnValue(newSnapshot)
+      mockSnapshotRepository.save.mockResolvedValue(newSnapshot)
+
+      const result = await service.create(dtoWithoutVersion)
+
+      expect(mockSnapshotRepository.findOne).not.toHaveBeenCalled()
+      expect(mockSnapshotRepository.create).toHaveBeenCalledWith({
+        versionId: undefined,
+        workflowId: dtoWithoutVersion.workflowId,
+        definition: dtoWithoutVersion.definition
+      })
+      expect(result.versionId).toBeNull()
+    })
+  })
+
+  describe('saveDraft', () => {
+    it('should create a new draft snapshot when none exists', async () => {
+      const workflowId = 'test-workflow-id'
+      const definition = { nodes: ['node1'], edges: [] }
+
+      mockWorkflowRepository.findOne.mockResolvedValue({ id: workflowId })
+      mockSnapshotRepository.findOne.mockResolvedValue(null)
+      mockSnapshotRepository.create.mockReturnValue({
+        workflowId,
+        definition
+      })
+      mockSnapshotRepository.save.mockResolvedValue({
+        id: 'new-draft-id',
+        workflowId,
+        versionId: null,
+        definition
+      })
+
+      const result = await service.saveDraft(workflowId, definition)
+
+      expect(mockWorkflowRepository.findOne).toHaveBeenCalledWith({
+        where: { id: workflowId }
+      })
+      expect(mockSnapshotRepository.findOne).toHaveBeenCalledWith({
+        where: { workflowId, versionId: null }
+      })
+      expect(mockSnapshotRepository.create).toHaveBeenCalledWith({
+        workflowId,
+        definition
+      })
+      expect(result.versionId).toBeNull()
+    })
+
+    it('should update existing draft snapshot', async () => {
+      const workflowId = 'test-workflow-id'
+      const definition = { nodes: ['node1'], edges: [] }
+      const existingDraft = {
+        id: 'existing-draft-id',
+        workflowId,
+        versionId: null,
+        definition: { nodes: [], edges: [] }
+      }
+
+      mockWorkflowRepository.findOne.mockResolvedValue({ id: workflowId })
+      mockSnapshotRepository.findOne.mockResolvedValue(existingDraft)
+      mockSnapshotRepository.save.mockResolvedValue({
+        ...existingDraft,
+        definition
+      })
+
+      const result = await service.saveDraft(workflowId, definition)
+
+      expect(mockSnapshotRepository.findOne).toHaveBeenCalledWith({
+        where: { workflowId, versionId: null }
+      })
+      expect(mockSnapshotRepository.save).toHaveBeenCalled()
+      expect(result.definition).toEqual(definition)
+    })
+
+    it('should throw NotFoundException when workflow not found', async () => {
+      mockWorkflowRepository.findOne.mockResolvedValue(null)
+
+      await expect(
+        service.saveDraft('non-existent-id', { nodes: [], edges: [] })
+      ).rejects.toThrow(NotFoundException)
+    })
+  })
+
+  describe('getDraft', () => {
+    it('should return draft snapshot for workflow', async () => {
+      const workflowId = 'test-workflow-id'
+      const draftSnapshot = {
+        id: 'draft-id',
+        workflowId,
+        versionId: null,
+        definition: { nodes: [], edges: [] }
+      }
+
+      mockSnapshotRepository.findOne.mockResolvedValue(draftSnapshot)
+
+      const result = await service.getDraft(workflowId)
+
+      expect(mockSnapshotRepository.findOne).toHaveBeenCalledWith({
+        where: { workflowId, versionId: null }
+      })
+      expect(result).toEqual(draftSnapshot)
+    })
+
+    it('should return null when no draft exists', async () => {
+      mockSnapshotRepository.findOne.mockResolvedValue(null)
+
+      const result = await service.getDraft('test-workflow-id')
+
+      expect(result).toBeNull()
+    })
   })
 
   describe('findByVersion', () => {

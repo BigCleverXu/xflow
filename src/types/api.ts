@@ -1,7 +1,7 @@
 import type { ApiResponse, PaginatedResult } from '@/api/types'
 import type { LogLevel } from './model/log.d'
 
-export type WorkflowStatus = 'draft' | 'published' | 'archived'
+export type WorkflowStatus = 'draft' | 'published'
 export type ExecutionStatus = 'pending' | 'running' | 'completed' | 'failed' | 'cancelled'
 
 export interface Workflow {

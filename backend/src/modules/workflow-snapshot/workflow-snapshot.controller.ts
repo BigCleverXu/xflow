@@ -18,6 +18,28 @@ export class WorkflowSnapshotController {
     return this.snapshotService.create(createDto)
   }
 
+  @Post('draft/:workflowId')
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({ summary: '保存草稿快照', description: '保存工作流草稿快照（不创建版本）' })
+  @ApiParam({ name: 'workflowId', description: '工作流ID', type: 'string' })
+  @ApiResponse({ status: HttpStatus.CREATED, description: '草稿快照保存成功', type: WorkflowSnapshot })
+  @ApiResponse({ status: HttpStatus.NOT_FOUND, description: '工作流不存在' })
+  saveDraft(
+    @Param('workflowId') workflowId: string,
+    @Body('definition') definition: Record<string, any>
+  ): Promise<WorkflowSnapshot> {
+    return this.snapshotService.saveDraft(workflowId, definition)
+  }
+
+  @Get('draft/:workflowId')
+  @ApiOperation({ summary: '获取草稿快照', description: '获取工作流的草稿快照' })
+  @ApiParam({ name: 'workflowId', description: '工作流ID', type: 'string' })
+  @ApiResponse({ status: HttpStatus.OK, description: '查询成功', type: WorkflowSnapshot })
+  @ApiResponse({ status: HttpStatus.NOT_FOUND, description: '草稿快照不存在' })
+  getDraft(@Param('workflowId') workflowId: string): Promise<WorkflowSnapshot | null> {
+    return this.snapshotService.getDraft(workflowId)
+  }
+
   @Get('version/:versionId')
   @ApiOperation({ summary: '查询版本快照', description: '根据版本ID查询对应的工作流快照' })
   @ApiParam({ name: 'versionId', description: '版本ID', type: 'string' })

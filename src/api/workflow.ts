@@ -57,10 +57,6 @@ export const workflowApi = {
 
   publish(id: string, data: WorkflowActionDto): Promise<ApiResponse<Workflow>> {
     return apiClient.post<Workflow>(`/workflow/${id}/publish`, data)
-  },
-
-  archive(id: string, data: WorkflowActionDto): Promise<ApiResponse<Workflow>> {
-    return apiClient.post<Workflow>(`/workflow/${id}/archive`, data)
   }
 }
 

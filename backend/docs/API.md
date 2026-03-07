@@ -26,7 +26,6 @@
 | PATCH | /workflow/:id | 更新工作流 | UpdateWorkflowDto | Workflow |
 | DELETE | /workflow/:id | 删除工作流 | - | void |
 | POST | /workflow/:id/publish | 发布工作流 | { userId, userName } | Workflow |
-| POST | /workflow/:id/archive | 归档工作流 | { userId, userName } | Workflow |
 
 ### 接口详情
 
@@ -66,7 +65,7 @@
 |------|------|------|------|
 | page | number | 否 | 页码，默认 1 |
 | limit | number | 否 | 每页数量，默认 10 |
-| status | string | 否 | 状态筛选: draft, published, archived |
+| status | string | 否 | 状态筛选: draft, published |
 | creatorId | string | 否 | 创建者ID筛选 |
 | name | string | 否 | 名称模糊搜索 |
 
@@ -82,17 +81,6 @@
 
 #### POST /workflow/:id/publish
 发布工作流，将状态从 draft 变更为 published。
-
-**请求体:**
-```json
-{
-  "userId": "操作用户ID",
-  "userName": "操作用户名称"
-}
-```
-
-#### POST /workflow/:id/archive
-归档工作流，将状态变更为 archived。
 
 **请求体:**
 ```json
@@ -557,7 +545,6 @@
 |------|------|
 | draft | 草稿状态，工作流正在编辑中 |
 | published | 已发布状态，工作流可以被执行 |
-| archived | 已归档状态，工作流不再使用 |
 
 ### ExecutionStatus
 

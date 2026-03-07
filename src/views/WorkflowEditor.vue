@@ -3,7 +3,7 @@
   import { useRoute, useRouter } from 'vue-router'
   import { storeToRefs } from 'pinia'
   import { toast } from 'vue-sonner'
-  import { ArrowLeft, Save, GitBranch, Clock, Loader2 } from 'lucide-vue-next'
+  import { ArrowLeft, Save, GitBranch, Clock, Loader2, Upload } from 'lucide-vue-next'
   import { Button } from '@/components/ui/button'
   import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
   import { Badge } from '@/components/ui/badge'
@@ -29,6 +29,7 @@
 
   const isLoading = ref(false)
   const isSaving = ref(false)
+  const isPublishing = ref(false)
   const isVersionsLoading = ref(false)
   const hasUnsavedChanges = ref(false)
   const isInitialized = ref(false)
@@ -40,8 +41,7 @@
 
   const workflowStatusMap: Record<string, { label: string; variant: 'default' | 'secondary' | 'outline' | 'destructive' }> = {
     draft: { label: '草稿', variant: 'secondary' },
-    published: { label: '已发布', variant: 'default' },
-    archived: { label: '已归档', variant: 'outline' }
+    published: { label: '已发布', variant: 'default' }
   }
 
   const currentStatus = computed(() => {
@@ -141,45 +141,48 @@
     isSaving.value = true
     try {
       const graphData = lfInstance.value.getGraphData()
-      const newVersionNumber = (workflow.value?.currentVersion || 0) + 1
 
-      const versionResponse = await workflowVersionApi.create(workflowId.value, {
-        workflowId: workflowId.value,
-        versionNumber: newVersionNumber,
-        description: `版本 ${newVersionNumber}`,
-        creatorId: 'system',
-        creatorName: '系统'
-      })
+      const response = await workflowSnapshotApi.saveDraft(workflowId.value, graphData)
 
-      if (versionResponse.code === 0 && versionResponse.data) {
-        const snapshotResponse = await workflowSnapshotApi.create({
-          versionId: versionResponse.data.id,
-          workflowId: workflowId.value,
-          definition: graphData
-        })
-
-        if (snapshotResponse.code === 0) {
-          currentVersion.value = versionResponse.data
-          currentSnapshot.value = snapshotResponse.data
-          selectedVersionNumber.value = newVersionNumber
-
-          if (workflow.value) {
-            workflow.value.currentVersion = newVersionNumber
-          }
-
-          await loadVersions()
-          hasUnsavedChanges.value = false
-          toast.success('保存成功', { description: `已创建版本 ${newVersionNumber}` })
-        } else {
-          toast.error('创建快照失败', { description: snapshotResponse.message })
-        }
+      if (response.code === 0) {
+        currentSnapshot.value = response.data
+        hasUnsavedChanges.value = false
+        toast.success('保存成功', { description: '流程定义已保存' })
       } else {
-        toast.error('创建版本失败', { description: versionResponse.message })
+        toast.error('保存失败', { description: response.message })
       }
     } catch (error) {
       toast.error('保存失败', { description: '网络错误，请稍后重试' })
     } finally {
       isSaving.value = false
+    }
+  }
+
+  const handlePublish = async () => {
+    if (!workflowId.value || !lfInstance.value || isPublishing.value) return
+
+    isPublishing.value = true
+    try {
+      const graphData = lfInstance.value.getGraphData()
+      await workflowSnapshotApi.saveDraft(workflowId.value, graphData)
+
+      const response = await workflowApi.publish(workflowId.value, {
+        userId: 'current-user',
+        userName: '当前用户'
+      })
+
+      if (response.code === 0) {
+        workflow.value = response.data
+        await loadVersions()
+        hasUnsavedChanges.value = false
+        toast.success('发布成功', { description: `已创建版本 ${response.data.currentVersion}` })
+      } else {
+        toast.error('发布失败', { description: response.message })
+      }
+    } catch (error) {
+      toast.error('发布失败', { description: '网络错误，请稍后重试' })
+    } finally {
+      isPublishing.value = false
     }
   }
 
@@ -306,6 +309,18 @@
           <Loader2 v-if="isSaving" class="h-4 w-4 animate-spin" />
           <Save v-else class="h-4 w-4" />
           {{ isSaving ? '保存中...' : '保存' }}
+        </Button>
+
+        <Button
+          v-if="workflow?.status === 'draft'"
+          size="sm"
+          @click="handlePublish"
+          :disabled="isPublishing || isLoading"
+          class="gap-2 bg-green-600 hover:bg-green-700"
+        >
+          <Loader2 v-if="isPublishing" class="h-4 w-4 animate-spin" />
+          <Upload v-else class="h-4 w-4" />
+          {{ isPublishing ? '发布中...' : '发布' }}
         </Button>
       </div>
     </header>

@@ -82,15 +82,4 @@ export class WorkflowController {
     return await this.workflowService.publish(id, userId, userName)
   }
 
-  @Post(':id/archive')
-  @ApiOperation({ summary: '归档工作流' })
-  @ApiResponse({ status: HttpStatus.OK, description: '归档成功', type: Workflow })
-  @ApiResponse({ status: HttpStatus.NOT_FOUND, description: '工作流不存在' })
-  async archive(
-    @Param('id') id: string,
-    @Body('userId') userId: string,
-    @Body('userName') userName: string
-  ): Promise<Workflow> {
-    return await this.workflowService.archive(id, userId, userName)
-  }
 }

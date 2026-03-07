@@ -11,11 +11,10 @@ export class WorkflowSnapshot {
   @PrimaryGeneratedColumn('uuid')
   id: string
 
-  @ApiProperty({ description: '版本ID', maxLength: 36 })
-  @Column({ type: 'varchar', length: 36, nullable: false, unique: true, name: 'version_id' })
+  @ApiProperty({ description: '版本ID（草稿快照时为空）', maxLength: 36, nullable: true })
+  @Column({ type: 'varchar', length: 36, nullable: true, unique: true, name: 'version_id' })
   @IsString()
-  @IsNotEmpty()
-  versionId: string
+  versionId?: string
 
   @ApiProperty({ description: '工作流ID', maxLength: 36 })
   @Column({ type: 'varchar', length: 36, nullable: false, name: 'workflow_id' })
@@ -36,7 +35,7 @@ export class WorkflowSnapshot {
   @ApiProperty({ description: '所属版本' })
   @ManyToOne(() => WorkflowVersion, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'version_id' })
-  version: WorkflowVersion
+  version?: WorkflowVersion
 
   @ApiProperty({ description: '所属工作流' })
   @ManyToOne(() => Workflow, { onDelete: 'CASCADE' })

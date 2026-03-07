@@ -4,8 +4,7 @@ import { IsString, IsNotEmpty, IsOptional, IsEnum, IsInt, MaxLength } from 'clas
 
 export enum WorkflowStatus {
   DRAFT = 'draft',
-  PUBLISHED = 'published',
-  ARCHIVED = 'archived'
+  PUBLISHED = 'published'
 }
 
 @Entity('workflow')

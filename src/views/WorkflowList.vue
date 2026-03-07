@@ -16,7 +16,6 @@
           <SelectItem value="all">全部状态</SelectItem>
           <SelectItem value="draft">草稿</SelectItem>
           <SelectItem value="published">已发布</SelectItem>
-          <SelectItem value="archived">已归档</SelectItem>
         </SelectContent>
       </Select>
       <Dialog v-model:open="createDialogOpen">
@@ -91,7 +90,6 @@
               <div class="flex justify-end gap-2">
                 <Button variant="outline" size="sm" @click="handleEdit(workflow.id)"> 编辑 </Button>
                 <Button v-if="workflow.status === 'draft'" variant="outline" size="sm" @click="handlePublish(workflow.id)"> 发布 </Button>
-                <Button v-if="workflow.status === 'published'" variant="outline" size="sm" @click="handleArchive(workflow.id)"> 归档 </Button>
                 <AlertDialog>
                   <AlertDialogTrigger as-child>
                     <Button variant="destructive" size="sm"> 删除 </Button>
@@ -248,19 +246,6 @@
     }
   }
 
-  const handleArchive = async (id: string) => {
-    try {
-      await workflowApi.archive(id, {
-        userId: 'current-user',
-        userName: '当前用户'
-      })
-      toast.success('归档成功')
-      fetchWorkflows()
-    } catch (error) {
-      toast.error('归档失败')
-    }
-  }
-
   const handleDelete = async (id: string) => {
     try {
       await workflowApi.remove(id)
@@ -272,10 +257,9 @@
   }
 
   const getStatusBadgeVariant = (status: WorkflowStatus) => {
-    const variants: Record<WorkflowStatus, 'info' | 'success' | 'secondary'> = {
+    const variants: Record<WorkflowStatus, 'info' | 'success'> = {
       draft: 'info',
-      published: 'success',
-      archived: 'secondary'
+      published: 'success'
     }
     return variants[status]
   }
@@ -283,8 +267,7 @@
   const getStatusText = (status: WorkflowStatus) => {
     const texts: Record<WorkflowStatus, string> = {
       draft: '草稿',
-      published: '已发布',
-      archived: '已归档'
+      published: '已发布'
     }
     return texts[status]
   }

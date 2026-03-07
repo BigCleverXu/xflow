@@ -18,13 +18,15 @@ export class WorkflowSnapshotService {
   ) {}
 
   async create(createDto: CreateWorkflowSnapshotDto): Promise<WorkflowSnapshot> {
-    const existingSnapshot = await this.snapshotRepository.findOne({
-      where: { versionId: createDto.versionId }
-    })
-    if (existingSnapshot) {
-      existingSnapshot.definition = createDto.definition
-      existingSnapshot.workflowId = createDto.workflowId
-      return this.snapshotRepository.save(existingSnapshot)
+    if (createDto.versionId) {
+      const existingSnapshot = await this.snapshotRepository.findOne({
+        where: { versionId: createDto.versionId }
+      })
+      if (existingSnapshot) {
+        existingSnapshot.definition = createDto.definition
+        existingSnapshot.workflowId = createDto.workflowId
+        return this.snapshotRepository.save(existingSnapshot)
+      }
     }
 
     const snapshot = this.snapshotRepository.create({
@@ -33,6 +35,36 @@ export class WorkflowSnapshotService {
       definition: createDto.definition
     })
     return this.snapshotRepository.save(snapshot)
+  }
+
+  async saveDraft(workflowId: string, definition: Record<string, any>): Promise<WorkflowSnapshot> {
+    const workflow = await this.workflowRepository.findOne({
+      where: { id: workflowId }
+    })
+    if (!workflow) {
+      throw new NotFoundException(`工作流 ${workflowId} 不存在`)
+    }
+
+    const existingDraft = await this.snapshotRepository.findOne({
+      where: { workflowId, versionId: null as any }
+    })
+
+    if (existingDraft) {
+      existingDraft.definition = definition
+      return this.snapshotRepository.save(existingDraft)
+    }
+
+    const snapshot = this.snapshotRepository.create({
+      workflowId,
+      definition
+    })
+    return this.snapshotRepository.save(snapshot)
+  }
+
+  async getDraft(workflowId: string): Promise<WorkflowSnapshot | null> {
+    return this.snapshotRepository.findOne({
+      where: { workflowId, versionId: null as any }
+    })
   }
 
   async findByVersion(versionId: string): Promise<WorkflowSnapshot | null> {

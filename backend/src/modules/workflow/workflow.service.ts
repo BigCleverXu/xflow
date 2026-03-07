@@ -1,7 +1,9 @@
-import { Injectable, NotFoundException } from '@nestjs/common'
+import { Injectable, NotFoundException, Inject, forwardRef } from '@nestjs/common'
 import { InjectRepository } from '@nestjs/typeorm'
-import { Repository, Like } from 'typeorm'
+import { Repository, Like, DataSource } from 'typeorm'
 import { Workflow, WorkflowStatus } from './entities/workflow.entity'
+import { WorkflowVersion } from '../workflow-version/entities/workflow-version.entity'
+import { WorkflowSnapshot } from '../workflow-snapshot/entities/workflow-snapshot.entity'
 import { CreateWorkflowDto } from './dto/create-workflow.dto'
 import { UpdateWorkflowDto } from './dto/update-workflow.dto'
 
@@ -25,7 +27,12 @@ export interface PaginatedResult<T> {
 export class WorkflowService {
   constructor(
     @InjectRepository(Workflow)
-    private workflowRepository: Repository<Workflow>
+    private workflowRepository: Repository<Workflow>,
+    @InjectRepository(WorkflowVersion)
+    private workflowVersionRepository: Repository<WorkflowVersion>,
+    @InjectRepository(WorkflowSnapshot)
+    private workflowSnapshotRepository: Repository<WorkflowSnapshot>,
+    private readonly dataSource: DataSource
   ) {}
 
   async create(createWorkflowDto: CreateWorkflowDto): Promise<Workflow> {
@@ -103,19 +110,54 @@ export class WorkflowService {
 
   async publish(id: string, userId: string, userName: string): Promise<Workflow> {
     const workflow = await this.findOne(id)
-    if (workflow.status === WorkflowStatus.PUBLISHED) {
+
+    const queryRunner = this.dataSource.createQueryRunner()
+    await queryRunner.connect()
+    await queryRunner.startTransaction()
+
+    try {
+      const latestVersion = await queryRunner.manager.findOne(WorkflowVersion, {
+        where: { workflowId: id },
+        order: { versionNumber: 'DESC' }
+      })
+
+      const newVersionNumber = latestVersion ? latestVersion.versionNumber + 1 : 1
+
+      const newVersion = queryRunner.manager.create(WorkflowVersion, {
+        workflowId: id,
+        versionNumber: newVersionNumber,
+        description: `版本 ${newVersionNumber}`,
+        creatorId: userId,
+        creatorName: userName
+      })
+
+      const savedVersion = await queryRunner.manager.save(newVersion)
+
+      const draftSnapshot = await queryRunner.manager.findOne(WorkflowSnapshot, {
+        where: { workflowId: id, versionId: null as any }
+      })
+
+      if (draftSnapshot) {
+        const versionSnapshot = queryRunner.manager.create(WorkflowSnapshot, {
+          versionId: savedVersion.id,
+          workflowId: id,
+          definition: draftSnapshot.definition
+        })
+        await queryRunner.manager.save(versionSnapshot)
+      }
+
+      workflow.status = WorkflowStatus.PUBLISHED
+      workflow.currentVersion = newVersionNumber
+      await queryRunner.manager.save(workflow)
+
+      await queryRunner.commitTransaction()
       return workflow
+    } catch (error) {
+      await queryRunner.rollbackTransaction()
+      throw error
+    } finally {
+      await queryRunner.release()
     }
-    workflow.status = WorkflowStatus.PUBLISHED
-    return await this.workflowRepository.save(workflow)
   }
 
-  async archive(id: string, userId: string, userName: string): Promise<Workflow> {
-    const workflow = await this.findOne(id)
-    if (workflow.status === WorkflowStatus.ARCHIVED) {
-      return workflow
-    }
-    workflow.status = WorkflowStatus.ARCHIVED
-    return await this.workflowRepository.save(workflow)
-  }
 }

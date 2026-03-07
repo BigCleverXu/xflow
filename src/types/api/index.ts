@@ -1,4 +1,4 @@
-export type WorkflowStatus = 'draft' | 'published' | 'archived'
+export type WorkflowStatus = 'draft' | 'published'
 
 export type ExecutionStatus = 'pending' | 'running' | 'completed' | 'failed' | 'cancelled'
 
@@ -28,7 +28,7 @@ export interface WorkflowVersion {
 
 export interface WorkflowSnapshot {
   id: string
-  versionId: string
+  versionId?: string
   workflowId: string
   definition: Record<string, any>
   createdAt: string
@@ -104,7 +104,7 @@ export interface CreateWorkflowVersionDto {
 }
 
 export interface CreateWorkflowSnapshotDto {
-  versionId: string
+  versionId?: string
   workflowId: string
   definition: Record<string, any>
 }
