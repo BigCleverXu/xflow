@@ -1,0 +1,166 @@
+import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common'
+import { InjectRepository } from '@nestjs/typeorm'
+import { Repository, DataSource } from 'typeorm'
+import { WorkflowVersion } from './entities/workflow-version.entity'
+import { Workflow } from '../workflow/entities/workflow.entity'
+import { WorkflowSnapshot } from '../workflow-snapshot/entities/workflow-snapshot.entity'
+import { CreateWorkflowVersionDto } from './dto/create-workflow-version.dto'
+
+@Injectable()
+export class WorkflowVersionService {
+  constructor(
+    @InjectRepository(WorkflowVersion)
+    private readonly workflowVersionRepository: Repository<WorkflowVersion>,
+    @InjectRepository(Workflow)
+    private readonly workflowRepository: Repository<Workflow>,
+    @InjectRepository(WorkflowSnapshot)
+    private readonly workflowSnapshotRepository: Repository<WorkflowSnapshot>,
+    private readonly dataSource: DataSource
+  ) {}
+
+  async create(workflowId: string, createWorkflowVersionDto: CreateWorkflowVersionDto): Promise<WorkflowVersion> {
+    const workflow = await this.workflowRepository.findOne({
+      where: { id: workflowId }
+    })
+
+    if (!workflow) {
+      throw new NotFoundException(`工作流 ${workflowId} 不存在`)
+    }
+
+    const queryRunner = this.dataSource.createQueryRunner()
+    await queryRunner.connect()
+    await queryRunner.startTransaction()
+
+    try {
+      const latestVersion = await queryRunner.manager.findOne(WorkflowVersion, {
+        where: { workflowId },
+        order: { versionNumber: 'DESC' }
+      })
+
+      const nextVersionNumber = latestVersion ? latestVersion.versionNumber + 1 : 1
+
+      const existingVersion = await queryRunner.manager.findOne(WorkflowVersion, {
+        where: { workflowId, versionNumber: createWorkflowVersionDto.versionNumber }
+      })
+
+      if (existingVersion) {
+        throw new BadRequestException(`版本号 ${createWorkflowVersionDto.versionNumber} 已存在`)
+      }
+
+      const workflowVersion = queryRunner.manager.create(WorkflowVersion, {
+        workflowId,
+        versionNumber: createWorkflowVersionDto.versionNumber || nextVersionNumber,
+        description: createWorkflowVersionDto.description,
+        creatorId: createWorkflowVersionDto.creatorId,
+        creatorName: createWorkflowVersionDto.creatorName
+      })
+
+      const savedVersion = await queryRunner.manager.save(workflowVersion)
+
+      workflow.currentVersion = savedVersion.versionNumber
+      await queryRunner.manager.save(workflow)
+
+      await queryRunner.commitTransaction()
+
+      return savedVersion
+    } catch (error) {
+      await queryRunner.rollbackTransaction()
+      throw error
+    } finally {
+      await queryRunner.release()
+    }
+  }
+
+  async findByWorkflow(workflowId: string): Promise<WorkflowVersion[]> {
+    const workflow = await this.workflowRepository.findOne({
+      where: { id: workflowId }
+    })
+
+    if (!workflow) {
+      throw new NotFoundException(`工作流 ${workflowId} 不存在`)
+    }
+
+    return await this.workflowVersionRepository.find({
+      where: { workflowId },
+      order: { versionNumber: 'DESC' }
+    })
+  }
+
+  async findOne(id: string): Promise<WorkflowVersion> {
+    const version = await this.workflowVersionRepository.findOne({
+      where: { id },
+      relations: ['workflow']
+    })
+
+    if (!version) {
+      throw new NotFoundException(`版本 ${id} 不存在`)
+    }
+
+    return version
+  }
+
+  async findLatest(workflowId: string): Promise<WorkflowVersion> {
+    const workflow = await this.workflowRepository.findOne({
+      where: { id: workflowId }
+    })
+
+    if (!workflow) {
+      throw new NotFoundException(`工作流 ${workflowId} 不存在`)
+    }
+
+    const latestVersion = await this.workflowVersionRepository.findOne({
+      where: { workflowId },
+      order: { versionNumber: 'DESC' }
+    })
+
+    if (!latestVersion) {
+      throw new NotFoundException(`工作流 ${workflowId} 没有任何版本`)
+    }
+
+    return latestVersion
+  }
+
+  async rollback(workflowId: string, versionNumber: number): Promise<Record<string, any>> {
+    const workflow = await this.workflowRepository.findOne({
+      where: { id: workflowId }
+    })
+
+    if (!workflow) {
+      throw new NotFoundException(`工作流 ${workflowId} 不存在`)
+    }
+
+    const targetVersion = await this.workflowVersionRepository.findOne({
+      where: { workflowId, versionNumber }
+    })
+
+    if (!targetVersion) {
+      throw new NotFoundException(`工作流 ${workflowId} 不存在版本号 ${versionNumber}`)
+    }
+
+    const snapshot = await this.workflowSnapshotRepository.findOne({
+      where: { versionId: targetVersion.id }
+    })
+
+    if (!snapshot) {
+      throw new NotFoundException(`版本 ${versionNumber} 没有对应的快照数据`)
+    }
+
+    const queryRunner = this.dataSource.createQueryRunner()
+    await queryRunner.connect()
+    await queryRunner.startTransaction()
+
+    try {
+      workflow.currentVersion = versionNumber
+      await queryRunner.manager.save(workflow)
+
+      await queryRunner.commitTransaction()
+
+      return snapshot.definition
+    } catch (error) {
+      await queryRunner.rollbackTransaction()
+      throw error
+    } finally {
+      await queryRunner.release()
+    }
+  }
+}

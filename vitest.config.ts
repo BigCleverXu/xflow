@@ -15,6 +15,11 @@ export default defineConfig({
     coverage: {
       reporter: ['text', 'json', 'html']
     },
-    setupFiles: ['./tests/setup.ts']
+    setupFiles: ['./tests/setup.ts'],
+    exclude: [
+      '**/node_modules/**',
+      '**/dist/**',
+      '**/backend/**'
+    ]
   }
 })

@@ -1,0 +1,168 @@
+export type WorkflowStatus = 'draft' | 'published' | 'archived'
+
+export type ExecutionStatus = 'pending' | 'running' | 'completed' | 'failed' | 'cancelled'
+
+export type LogLevel = 'DEBUG' | 'INFO' | 'WARN' | 'ERROR' | 'FATAL'
+
+export interface Workflow {
+  id: string
+  name: string
+  description?: string
+  status: WorkflowStatus
+  currentVersion: number
+  creatorId: string
+  creatorName: string
+  createdAt: string
+  updatedAt: string
+}
+
+export interface WorkflowVersion {
+  id: string
+  workflowId: string
+  versionNumber: number
+  description?: string
+  creatorId: string
+  creatorName: string
+  createdAt: string
+}
+
+export interface WorkflowSnapshot {
+  id: string
+  versionId: string
+  workflowId: string
+  definition: Record<string, any>
+  createdAt: string
+}
+
+export interface WorkflowNode {
+  id: string
+  versionId: string
+  nodeType: string
+  nodeName: string
+  nodeConfig?: Record<string, any>
+  nodeOrder: number
+  positionX: number
+  positionY: number
+  createdAt: string
+}
+
+export interface WorkflowExecution {
+  id: string
+  workflowId: string
+  versionNumber: number
+  status: ExecutionStatus
+  startTime?: string
+  endTime?: string
+  executorId: string
+  executorName: string
+  resultSummary?: string
+  errorMessage?: string
+  createdAt: string
+}
+
+export interface WorkflowExecutionLog {
+  id: string
+  executionId: string
+  logTime: string
+  logLevel: LogLevel
+  message: string
+  nodeId?: string
+  nodeType?: string
+  operatorId?: string
+  metadata?: Record<string, any>
+}
+
+export interface WorkflowStatusHistory {
+  id: string
+  workflowId: string
+  fromStatus?: string
+  toStatus: string
+  changedAt: string
+  changedById: string
+  changedByName: string
+  reason?: string
+}
+
+export interface CreateWorkflowDto {
+  name: string
+  description?: string
+  creatorId: string
+  creatorName: string
+}
+
+export interface UpdateWorkflowDto {
+  name?: string
+  description?: string
+}
+
+export interface CreateWorkflowVersionDto {
+  workflowId: string
+  versionNumber: number
+  description?: string
+  creatorId: string
+  creatorName: string
+}
+
+export interface CreateWorkflowSnapshotDto {
+  versionId: string
+  workflowId: string
+  definition: Record<string, any>
+}
+
+export interface CreateWorkflowNodeDto {
+  versionId: string
+  nodeType: string
+  nodeName: string
+  nodeConfig?: Record<string, any>
+  nodeOrder: number
+  positionX: number
+  positionY: number
+}
+
+export interface UpdateWorkflowNodeDto {
+  nodeType?: string
+  nodeName?: string
+  nodeConfig?: Record<string, any>
+  nodeOrder?: number
+  positionX?: number
+  positionY?: number
+}
+
+export interface CreateWorkflowExecutionDto {
+  workflowId: string
+  versionNumber: number
+  executorId: string
+  executorName: string
+}
+
+export interface CreateWorkflowExecutionLogDto {
+  executionId: string
+  logLevel: LogLevel
+  message: string
+  nodeId?: string
+  nodeType?: string
+  operatorId?: string
+  metadata?: Record<string, any>
+}
+
+export interface CreateWorkflowStatusHistoryDto {
+  workflowId: string
+  fromStatus?: string
+  toStatus: string
+  changedById: string
+  changedByName: string
+  reason?: string
+}
+
+export interface ApiResponse<T> {
+  code: number
+  message: string
+  data: T
+}
+
+export interface PaginatedResult<T> {
+  items: T[]
+  total: number
+  page: number
+  limit: number
+}

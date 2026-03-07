@@ -1,0 +1,95 @@
+import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, ManyToOne, JoinColumn, Index } from 'typeorm'
+import { ApiProperty } from '@nestjs/swagger'
+import { IsString, IsNotEmpty, IsOptional, IsInt, IsEnum, IsDateString, MaxLength } from 'class-validator'
+import { Workflow } from '../../workflow/entities/workflow.entity'
+
+export enum ExecutionStatus {
+  PENDING = 'pending',
+  RUNNING = 'running',
+  COMPLETED = 'completed',
+  FAILED = 'failed',
+  CANCELLED = 'cancelled'
+}
+
+@Entity('workflow_execution')
+@Index(['workflowId'])
+@Index(['status'])
+@Index(['startTime'])
+export class WorkflowExecution {
+  @ApiProperty({ description: '执行ID', example: 'uuid-string' })
+  @PrimaryGeneratedColumn('uuid')
+  id: string
+
+  @ApiProperty({ description: '工作流ID', maxLength: 36 })
+  @Column({ type: 'varchar', length: 36, nullable: false, name: 'workflow_id' })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(36)
+  workflowId: string
+
+  @ApiProperty({ description: '版本号' })
+  @Column({ type: 'int', nullable: false, name: 'version_number' })
+  @IsInt()
+  @IsNotEmpty()
+  versionNumber: number
+
+  @ApiProperty({
+    description: '执行状态',
+    enum: ExecutionStatus,
+    default: ExecutionStatus.PENDING
+  })
+  @Column({
+    type: 'enum',
+    enum: ExecutionStatus,
+    default: ExecutionStatus.PENDING
+  })
+  @IsEnum(ExecutionStatus)
+  status: ExecutionStatus
+
+  @ApiProperty({ description: '开始时间', required: false })
+  @Column({ type: 'datetime', nullable: true, name: 'start_time' })
+  @IsOptional()
+  @IsDateString()
+  startTime: Date
+
+  @ApiProperty({ description: '结束时间', required: false })
+  @Column({ type: 'datetime', nullable: true, name: 'end_time' })
+  @IsOptional()
+  @IsDateString()
+  endTime: Date
+
+  @ApiProperty({ description: '执行者ID', maxLength: 36 })
+  @Column({ type: 'varchar', length: 36, nullable: false, name: 'executor_id' })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(36)
+  executorId: string
+
+  @ApiProperty({ description: '执行者名称', maxLength: 100 })
+  @Column({ type: 'varchar', length: 100, nullable: false, name: 'executor_name' })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(100)
+  executorName: string
+
+  @ApiProperty({ description: '结果摘要', required: false })
+  @Column({ type: 'text', nullable: true, name: 'result_summary' })
+  @IsString()
+  @IsOptional()
+  resultSummary: string
+
+  @ApiProperty({ description: '错误信息', required: false })
+  @Column({ type: 'text', nullable: true, name: 'error_message' })
+  @IsString()
+  @IsOptional()
+  errorMessage: string
+
+  @ApiProperty({ description: '创建时间' })
+  @CreateDateColumn({ name: 'created_at' })
+  createdAt: Date
+
+  @ApiProperty({ description: '所属工作流' })
+  @ManyToOne(() => Workflow, { onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'workflow_id' })
+  workflow: Workflow
+}

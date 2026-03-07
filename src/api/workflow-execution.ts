@@ -1,0 +1,69 @@
+import { apiClient } from '@/api'
+import type { ApiResponse, PaginatedResult } from '@/api/types'
+import type { WorkflowExecution, CreateWorkflowExecutionDto, ExecutionStatus } from '@/types/api/index'
+
+const BASE_PATH = '/workflow-execution'
+
+export interface WorkflowExecutionListParams {
+  page?: number
+  limit?: number
+  status?: ExecutionStatus
+  workflowId?: string
+}
+
+export interface UpdateExecutionStatusDto {
+  status: ExecutionStatus
+}
+
+export interface CompleteExecutionDto {
+  resultSummary: string
+}
+
+export interface FailExecutionDto {
+  errorMessage: string
+}
+
+export const workflowExecutionApi = {
+  create(data: CreateWorkflowExecutionDto): Promise<ApiResponse<WorkflowExecution>> {
+    return apiClient.post<WorkflowExecution>(BASE_PATH, data)
+  },
+
+  list(params: WorkflowExecutionListParams): Promise<ApiResponse<PaginatedResult<WorkflowExecution>>> {
+    const searchParams = new URLSearchParams()
+    if (params.page) searchParams.append('page', String(params.page))
+    if (params.limit) searchParams.append('limit', String(params.limit))
+    if (params.status) searchParams.append('status', params.status)
+    if (params.workflowId) searchParams.append('workflowId', params.workflowId)
+
+    const query = searchParams.toString()
+    return apiClient.get<PaginatedResult<WorkflowExecution>>(`${BASE_PATH}${query ? `?${query}` : ''}`)
+  },
+
+  getById(id: string): Promise<ApiResponse<WorkflowExecution>> {
+    return apiClient.get<WorkflowExecution>(`${BASE_PATH}/${id}`)
+  },
+
+  getByWorkflowId(workflowId: string): Promise<ApiResponse<WorkflowExecution[]>> {
+    return apiClient.get<WorkflowExecution[]>(`${BASE_PATH}/workflow/${workflowId}`)
+  },
+
+  updateStatus(id: string, data: UpdateExecutionStatusDto): Promise<ApiResponse<WorkflowExecution>> {
+    return apiClient.patch<WorkflowExecution>(`${BASE_PATH}/${id}/status`, data)
+  },
+
+  start(id: string): Promise<ApiResponse<WorkflowExecution>> {
+    return apiClient.post<WorkflowExecution>(`${BASE_PATH}/${id}/start`)
+  },
+
+  complete(id: string, data: CompleteExecutionDto): Promise<ApiResponse<WorkflowExecution>> {
+    return apiClient.post<WorkflowExecution>(`${BASE_PATH}/${id}/complete`, data)
+  },
+
+  fail(id: string, data: FailExecutionDto): Promise<ApiResponse<WorkflowExecution>> {
+    return apiClient.post<WorkflowExecution>(`${BASE_PATH}/${id}/fail`, data)
+  },
+
+  cancel(id: string): Promise<ApiResponse<WorkflowExecution>> {
+    return apiClient.post<WorkflowExecution>(`${BASE_PATH}/${id}/cancel`)
+  }
+}

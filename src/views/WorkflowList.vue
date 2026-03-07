@@ -1,0 +1,306 @@
+<template>
+  <div class="p-6">
+    <div class="mb-6">
+      <h1 class="text-2xl font-bold">工作流列表</h1>
+    </div>
+
+    <div class="mb-4 flex items-center gap-4">
+      <div class="flex-1">
+        <Input v-model="searchName" placeholder="搜索工作流名称" @input="handleSearch" />
+      </div>
+      <Select v-model="filterStatus" @update:model-value="handleFilter">
+        <SelectTrigger class="w-40">
+          <SelectValue placeholder="状态筛选" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="all">全部状态</SelectItem>
+          <SelectItem value="draft">草稿</SelectItem>
+          <SelectItem value="published">已发布</SelectItem>
+          <SelectItem value="archived">已归档</SelectItem>
+        </SelectContent>
+      </Select>
+      <Dialog v-model:open="createDialogOpen">
+        <DialogTrigger as-child>
+          <Button>创建工作流</Button>
+        </DialogTrigger>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>创建工作流</DialogTitle>
+            <DialogDescription>填写工作流基本信息</DialogDescription>
+          </DialogHeader>
+          <form @submit="handleCreateSubmit">
+            <div class="space-y-4">
+              <FormField name="name" v-slot="{ value, error }">
+                <FormItem>
+                  <FormLabel>名称</FormLabel>
+                  <FormControl>
+                    <Input :model-value="value" placeholder="请输入工作流名称" @update:model-value="createForm.setFieldValue('name', String($event))" />
+                  </FormControl>
+                  <FormMessage>{{ error }}</FormMessage>
+                </FormItem>
+              </FormField>
+              <FormField name="description" v-slot="{ value, error }">
+                <FormItem>
+                  <FormLabel>描述</FormLabel>
+                  <FormControl>
+                    <Textarea :model-value="value" placeholder="请输入工作流描述（可选）" @update:model-value="createForm.setFieldValue('description', String($event))" />
+                  </FormControl>
+                  <FormMessage>{{ error }}</FormMessage>
+                </FormItem>
+              </FormField>
+            </div>
+            <DialogFooter class="mt-4">
+              <Button type="button" variant="outline" @click="createDialogOpen = false"> 取消 </Button>
+              <Button type="submit" :disabled="createForm.isSubmitting.value"> 创建 </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </div>
+
+    <div class="rounded-md border">
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>名称</TableHead>
+            <TableHead>状态</TableHead>
+            <TableHead>版本</TableHead>
+            <TableHead>创建者</TableHead>
+            <TableHead>创建时间</TableHead>
+            <TableHead class="text-right">操作</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          <TableRow v-if="loading">
+            <TableCell colspan="6" class="text-center"> 加载中... </TableCell>
+          </TableRow>
+          <TableRow v-else-if="workflows.length === 0">
+            <TableCell colspan="6" class="text-center"> 暂无数据 </TableCell>
+          </TableRow>
+          <TableRow v-for="workflow in workflows" :key="workflow.id">
+            <TableCell class="font-medium">{{ workflow.name }}</TableCell>
+            <TableCell>
+              <Badge :variant="getStatusBadgeVariant(workflow.status)">
+                {{ getStatusText(workflow.status) }}
+              </Badge>
+            </TableCell>
+            <TableCell>v{{ workflow.currentVersion }}</TableCell>
+            <TableCell>{{ workflow.creatorName }}</TableCell>
+            <TableCell>{{ formatDate(workflow.createdAt) }}</TableCell>
+            <TableCell class="text-right">
+              <div class="flex justify-end gap-2">
+                <Button variant="outline" size="sm" @click="handleEdit(workflow.id)"> 编辑 </Button>
+                <Button v-if="workflow.status === 'draft'" variant="outline" size="sm" @click="handlePublish(workflow.id)"> 发布 </Button>
+                <Button v-if="workflow.status === 'published'" variant="outline" size="sm" @click="handleArchive(workflow.id)"> 归档 </Button>
+                <AlertDialog>
+                  <AlertDialogTrigger as-child>
+                    <Button variant="destructive" size="sm"> 删除 </Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>确认删除</AlertDialogTitle>
+                      <AlertDialogDescription> 确定要删除工作流"{{ workflow.name }}"吗？此操作无法撤销。 </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>取消</AlertDialogCancel>
+                      <AlertDialogAction @click="handleDelete(workflow.id)"> 确认删除 </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+              </div>
+            </TableCell>
+          </TableRow>
+        </TableBody>
+      </Table>
+    </div>
+
+    <div v-if="totalPages > 1" class="mt-4 flex items-center justify-center gap-2">
+      <Button variant="outline" size="sm" :disabled="currentPage === 1" @click="handlePageChange(currentPage - 1)"> 上一页 </Button>
+      <div class="flex items-center gap-1">
+        <Button v-for="page in visiblePages" :key="page" :variant="page === currentPage ? 'default' : 'outline'" size="sm" @click="handlePageChange(page)">
+          {{ page }}
+        </Button>
+      </div>
+      <Button variant="outline" size="sm" :disabled="currentPage === totalPages" @click="handlePageChange(currentPage + 1)"> 下一页 </Button>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+  import { ref, computed, onMounted } from 'vue'
+  import { useRouter } from 'vue-router'
+  import { toast } from 'vue-sonner'
+  import { z } from 'zod'
+  import { workflowApi } from '@/api'
+  import type { Workflow, WorkflowStatus } from '@/types/api/index'
+  import { useZodForm } from '@/composables/useZodForm'
+  import Button from '@/components/ui/button/Button.vue'
+  import Input from '@/components/ui/input/Input.vue'
+  import Textarea from '@/components/ui/textarea/Textarea.vue'
+  import Badge from '@/components/ui/badge/Badge.vue'
+  import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+  import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+  import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog'
+  import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+  import { FormField, FormItem, FormLabel, FormControl, FormMessage } from '@/components/ui/form'
+
+  const router = useRouter()
+
+  const workflows = ref<Workflow[]>([])
+  const loading = ref(false)
+  const currentPage = ref(1)
+  const pageSize = ref(10)
+  const total = ref(0)
+  const searchName = ref('')
+  const filterStatus = ref<WorkflowStatus | 'all'>('all')
+  const createDialogOpen = ref(false)
+
+  const totalPages = computed(() => Math.ceil(total.value / pageSize.value))
+
+  const visiblePages = computed(() => {
+    const pages: number[] = []
+    const start = Math.max(1, currentPage.value - 2)
+    const end = Math.min(totalPages.value, currentPage.value + 2)
+    for (let i = start; i <= end; i++) {
+      pages.push(i)
+    }
+    return pages
+  })
+
+  const createSchema = z.object({
+    name: z.string().min(1, '名称不能为空').max(100, '名称不能超过100个字符'),
+    description: z.string().max(500, '描述不能超过500个字符').optional()
+  })
+
+  const createForm = useZodForm({
+    schema: createSchema,
+    initialValues: {
+      name: '',
+      description: ''
+    },
+    onSubmit: async values => {
+      try {
+        await workflowApi.create({
+          name: values.name,
+          description: values.description,
+          creatorId: 'current-user',
+          creatorName: '当前用户'
+        })
+        toast.success('工作流创建成功')
+        createDialogOpen.value = false
+        createForm.resetForm()
+        fetchWorkflows()
+      } catch (error) {
+        toast.error('创建失败')
+      }
+    }
+  })
+
+  const handleCreateSubmit = createForm.handleSubmit
+
+  const fetchWorkflows = async () => {
+    loading.value = true
+    try {
+      const response = await workflowApi.list({
+        page: currentPage.value,
+        limit: pageSize.value,
+        name: searchName.value || undefined,
+        status: filterStatus.value === 'all' ? undefined : filterStatus.value
+      })
+      workflows.value = response.data.items
+      total.value = response.data.total
+    } catch (error) {
+      toast.error('加载失败')
+    } finally {
+      loading.value = false
+    }
+  }
+
+  const handleSearch = () => {
+    currentPage.value = 1
+    fetchWorkflows()
+  }
+
+  const handleFilter = () => {
+    currentPage.value = 1
+    fetchWorkflows()
+  }
+
+  const handlePageChange = (page: number) => {
+    currentPage.value = page
+    fetchWorkflows()
+  }
+
+  const handleEdit = (id: string) => {
+    router.push(`/workflows/${id}`)
+  }
+
+  const handlePublish = async (id: string) => {
+    try {
+      await workflowApi.publish(id, {
+        userId: 'current-user',
+        userName: '当前用户'
+      })
+      toast.success('发布成功')
+      fetchWorkflows()
+    } catch (error) {
+      toast.error('发布失败')
+    }
+  }
+
+  const handleArchive = async (id: string) => {
+    try {
+      await workflowApi.archive(id, {
+        userId: 'current-user',
+        userName: '当前用户'
+      })
+      toast.success('归档成功')
+      fetchWorkflows()
+    } catch (error) {
+      toast.error('归档失败')
+    }
+  }
+
+  const handleDelete = async (id: string) => {
+    try {
+      await workflowApi.remove(id)
+      toast.success('删除成功')
+      fetchWorkflows()
+    } catch (error) {
+      toast.error('删除失败')
+    }
+  }
+
+  const getStatusBadgeVariant = (status: WorkflowStatus) => {
+    const variants: Record<WorkflowStatus, 'info' | 'success' | 'secondary'> = {
+      draft: 'info',
+      published: 'success',
+      archived: 'secondary'
+    }
+    return variants[status]
+  }
+
+  const getStatusText = (status: WorkflowStatus) => {
+    const texts: Record<WorkflowStatus, string> = {
+      draft: '草稿',
+      published: '已发布',
+      archived: '已归档'
+    }
+    return texts[status]
+  }
+
+  const formatDate = (dateString: string) => {
+    const date = new Date(dateString)
+    return date.toLocaleString('zh-CN', {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit'
+    })
+  }
+
+  onMounted(() => {
+    fetchWorkflows()
+  })
+</script>

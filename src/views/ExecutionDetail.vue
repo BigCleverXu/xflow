@@ -1,0 +1,250 @@
+<script setup lang="ts">
+  import { workflowExecutionApi } from '@/api/workflow-execution'
+  import { listExecutionLogs } from '@/api/workflow-execution-log'
+  import { Alert, AlertDescription } from '@/components/ui/alert'
+  import { Badge } from '@/components/ui/badge'
+  import { Button } from '@/components/ui/button'
+  import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+  import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+  import type { ExecutionStatus, WorkflowExecution, WorkflowExecutionLog, LogLevel } from '@/types/api/index'
+  import { AlertCircle, ArrowLeft, RefreshCw } from 'lucide-vue-next'
+  import { onMounted, ref, watch } from 'vue'
+  import { useRoute, useRouter } from 'vue-router'
+  import { toast } from 'vue-sonner'
+
+  const route = useRoute()
+  const router = useRouter()
+
+  const executionId = route.params.id as string
+  const execution = ref<WorkflowExecution | null>(null)
+  const logs = ref<WorkflowExecutionLog[]>([])
+  const loading = ref(false)
+  const logsLoading = ref(false)
+  const levelFilter = ref<LogLevel | 'all'>('all')
+
+  const statusBadgeVariant: Record<ExecutionStatus, 'warning' | 'info' | 'success' | 'error' | 'secondary'> = {
+    pending: 'warning',
+    running: 'info',
+    completed: 'success',
+    failed: 'error',
+    cancelled: 'secondary'
+  }
+
+  const statusLabel: Record<ExecutionStatus, string> = {
+    pending: '待执行',
+    running: '执行中',
+    completed: '已完成',
+    failed: '失败',
+    cancelled: '已取消'
+  }
+
+  const levelOptions: { value: LogLevel | 'all'; label: string }[] = [
+    { value: 'all', label: '全部级别' },
+    { value: 'DEBUG', label: '调试' },
+    { value: 'INFO', label: '信息' },
+    { value: 'WARN', label: '警告' },
+    { value: 'ERROR', label: '错误' },
+    { value: 'FATAL', label: '致命' }
+  ]
+
+  const levelColorClass: Record<LogLevel, string> = {
+    DEBUG: 'text-gray-600 bg-gray-100',
+    INFO: 'text-blue-600 bg-blue-100',
+    WARN: 'text-yellow-600 bg-yellow-100',
+    ERROR: 'text-red-600 bg-red-100',
+    FATAL: 'text-purple-600 bg-purple-100'
+  }
+
+  const fetchExecution = async () => {
+    loading.value = true
+    try {
+      const response = await workflowExecutionApi.getById(executionId)
+      if (response.code === 0) {
+        execution.value = response.data
+      } else {
+        toast.error(response.message || '获取执行详情失败')
+      }
+    } catch (error: any) {
+      toast.error(error.message || '获取执行详情失败')
+    } finally {
+      loading.value = false
+    }
+  }
+
+  const fetchLogs = async () => {
+    logsLoading.value = true
+    try {
+      const response = await listExecutionLogs(executionId)
+      if (response.code === 0) {
+        logs.value = response.data
+      } else {
+        toast.error(response.message || '获取执行日志失败')
+      }
+    } catch (error: any) {
+      toast.error(error.message || '获取执行日志失败')
+    } finally {
+      logsLoading.value = false
+    }
+  }
+
+  const handleLevelChange = (value: unknown) => {
+    levelFilter.value = (value === 'all' ? 'all' : String(value)) as LogLevel | 'all'
+  }
+
+  const handleBack = () => {
+    if (execution.value) {
+      router.push({ name: 'ExecutionList', params: { id: execution.value.workflowId } })
+    } else {
+      router.back()
+    }
+  }
+
+  const formatDateTime = (date: string | undefined) => {
+    if (!date) return '-'
+    return new Date(date).toLocaleString('zh-CN', {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit'
+    })
+  }
+
+  const formatTimestamp = (date: string) => {
+    return new Date(date).toLocaleString('zh-CN', {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit'
+    })
+  }
+
+  const filteredLogs = () => {
+    if (levelFilter.value === 'all') {
+      return logs.value
+    }
+    return logs.value.filter(log => log.logLevel === levelFilter.value)
+  }
+
+  watch(
+    () => route.params.id,
+    newId => {
+      if (newId) {
+        fetchExecution()
+        fetchLogs()
+      }
+    }
+  )
+
+  onMounted(() => {
+    fetchExecution()
+    fetchLogs()
+  })
+</script>
+
+<template>
+  <div class="p-6">
+    <div class="flex items-center gap-4 mb-6">
+      <Button variant="ghost" size="sm" @click="handleBack">
+        <ArrowLeft class="w-4 h-4 mr-2" />
+        返回执行列表
+      </Button>
+      <h1 class="text-2xl font-bold">执行详情</h1>
+    </div>
+
+    <div v-if="loading" class="text-center py-8 text-muted-foreground">加载中...</div>
+
+    <template v-else-if="execution">
+      <div class="border rounded-lg p-4 mb-6">
+        <h2 class="text-lg font-semibold mb-4">基本信息</h2>
+        <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
+          <div>
+            <span class="text-sm text-muted-foreground">状态</span>
+            <div class="mt-1">
+              <Badge :variant="statusBadgeVariant[execution.status]">
+                {{ statusLabel[execution.status] }}
+              </Badge>
+            </div>
+          </div>
+          <div>
+            <span class="text-sm text-muted-foreground">版本号</span>
+            <div class="mt-1 font-medium">v{{ execution.versionNumber }}</div>
+          </div>
+          <div>
+            <span class="text-sm text-muted-foreground">执行者</span>
+            <div class="mt-1 font-medium">{{ execution.executorName }}</div>
+          </div>
+          <div>
+            <span class="text-sm text-muted-foreground">开始时间</span>
+            <div class="mt-1 font-medium">{{ formatDateTime(execution.startTime) }}</div>
+          </div>
+          <div>
+            <span class="text-sm text-muted-foreground">结束时间</span>
+            <div class="mt-1 font-medium">{{ formatDateTime(execution.endTime) }}</div>
+          </div>
+          <div>
+            <span class="text-sm text-muted-foreground">结果摘要</span>
+            <div class="mt-1 font-medium">{{ execution.resultSummary || '-' }}</div>
+          </div>
+        </div>
+        <Alert v-if="execution.errorMessage" variant="destructive" class="mt-4">
+          <AlertCircle class="w-4 h-4" />
+          <AlertDescription>
+            <span class="font-medium">错误信息：</span>
+            {{ execution.errorMessage }}
+          </AlertDescription>
+        </Alert>
+      </div>
+
+      <div class="border rounded-lg">
+        <div class="flex items-center justify-between p-4 border-b">
+          <h2 class="text-lg font-semibold">执行日志</h2>
+          <div class="flex items-center gap-2">
+            <Select :model-value="levelFilter" @update:model-value="handleLevelChange">
+              <SelectTrigger class="w-32">
+                <SelectValue placeholder="日志级别" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem v-for="option in levelOptions" :key="option.value" :value="option.value">
+                  {{ option.label }}
+                </SelectItem>
+              </SelectContent>
+            </Select>
+            <Button variant="outline" size="sm" :disabled="logsLoading" @click="fetchLogs">
+              <RefreshCw :class="['w-4 h-4 mr-2', { 'animate-spin': logsLoading }]" />
+              刷新
+            </Button>
+          </div>
+        </div>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead class="w-24">级别</TableHead>
+              <TableHead class="w-32">时间</TableHead>
+              <TableHead class="w-48">节点ID</TableHead>
+              <TableHead>消息</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            <TableRow v-if="logsLoading">
+              <TableCell colspan="4" class="text-center py-8 text-muted-foreground"> 加载中... </TableCell>
+            </TableRow>
+            <TableRow v-else-if="filteredLogs().length === 0">
+              <TableCell colspan="4" class="text-center py-8 text-muted-foreground"> 暂无日志记录 </TableCell>
+            </TableRow>
+            <TableRow v-else v-for="log in filteredLogs()" :key="log.id">
+              <TableCell>
+                <span :class="['px-2 py-0.5 rounded text-xs font-medium', levelColorClass[log.logLevel]]">
+                  {{ log.logLevel }}
+                </span>
+              </TableCell>
+              <TableCell class="font-mono text-sm">{{ formatTimestamp(log.logTime) }}</TableCell>
+              <TableCell class="font-mono text-sm truncate">{{ log.nodeId }}</TableCell>
+              <TableCell class="text-sm">{{ log.message }}</TableCell>
+            </TableRow>
+          </TableBody>
+        </Table>
+      </div>
+    </template>
+  </div>
+</template>
