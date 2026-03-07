@@ -8,8 +8,11 @@ export const workflowSnapshotApi = {
     return apiClient.post<WorkflowSnapshot>(BASE_PATH, data)
   },
 
-  saveDraft(workflowId: string, definition: Record<string, any>): Promise<ApiResponse<WorkflowSnapshot>> {
-    return apiClient.post<WorkflowSnapshot>(`${BASE_PATH}/draft/${workflowId}`, { definition })
+  saveDraft(workflowId: string, definition: Record<string, any>, versionId?: string): Promise<ApiResponse<WorkflowSnapshot>> {
+    return apiClient.post<WorkflowSnapshot>(`${BASE_PATH}/draft/${workflowId}`, {
+      definition,
+      versionId
+    })
   },
 
   getDraft(workflowId: string): Promise<ApiResponse<WorkflowSnapshot>> {

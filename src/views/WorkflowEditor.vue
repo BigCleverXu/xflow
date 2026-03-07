@@ -179,7 +179,7 @@
     try {
       const graphData = lfInstance.value.getGraphData()
 
-      const response = await workflowSnapshotApi.saveDraft(workflowId.value, graphData)
+      const response = await workflowSnapshotApi.saveDraft(workflowId.value, graphData, currentVersion.value?.id)
 
       if (response.code === 0) {
         currentSnapshot.value = response.data
