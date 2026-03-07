@@ -1,7 +1,8 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
-import { NotFoundException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { NotFoundException, BadRequestException } from '@nestjs/common';
 import { WorkflowService } from './workflow.service';
 import { Workflow, WorkflowStatus } from './entities/workflow.entity';
 import {
@@ -9,6 +10,7 @@ import {
   WorkflowVersionStatus,
 } from '../workflow-version/entities/workflow-version.entity';
 import { WorkflowSnapshot } from '../workflow-snapshot/entities/workflow-snapshot.entity';
+import { WorkflowExecution } from '../workflow-execution/entities/workflow-execution.entity';
 import { CreateWorkflowDto } from './dto/create-workflow.dto';
 import { UpdateWorkflowDto } from './dto/update-workflow.dto';
 
@@ -52,6 +54,11 @@ describe('WorkflowService', () => {
     find: jest.fn(),
   };
 
+  const mockExecutionRepository = {
+    create: jest.fn(),
+    save: jest.fn(),
+  };
+
   const mockQueryRunner = {
     connect: jest.fn(),
     startTransaction: jest.fn(),
@@ -67,6 +74,10 @@ describe('WorkflowService', () => {
 
   const mockDataSource = {
     createQueryRunner: jest.fn().mockReturnValue(mockQueryRunner),
+  };
+
+  const mockConfigService = {
+    get: jest.fn().mockReturnValue('http://localhost:3000'),
   };
 
   beforeEach(async () => {
@@ -86,8 +97,16 @@ describe('WorkflowService', () => {
           useValue: mockSnapshotRepository,
         },
         {
+          provide: getRepositoryToken(WorkflowExecution),
+          useValue: mockExecutionRepository,
+        },
+        {
           provide: DataSource,
           useValue: mockDataSource,
+        },
+        {
+          provide: ConfigService,
+          useValue: mockConfigService,
         },
       ],
     }).compile();
@@ -605,6 +624,140 @@ describe('WorkflowService', () => {
 
       expect(mockQueryRunner.rollbackTransaction).toHaveBeenCalled();
       expect(mockQueryRunner.release).toHaveBeenCalled();
+    });
+  });
+
+  describe('Reference Parameter Parsing', () => {
+    it('should parse $variable.path reference', () => {
+      const context = new Map<string, any>();
+      context.set('input', { url: 'https://api.example.com' });
+
+      const serviceAny = service as any;
+      const result = serviceAny.parseReferenceParams('$input.url', context);
+
+      expect(result).toBe('https://api.example.com');
+    });
+
+    it('should parse nested $variable.path reference', () => {
+      const context = new Map<string, any>();
+      context.set('input', { data: { name: 'test' } });
+
+      const serviceAny = service as any;
+      const result = serviceAny.parseReferenceParams(
+        '$input.data.name',
+        context,
+      );
+
+      expect(result).toBe('test');
+    });
+
+    it('should parse {{variable}} reference', () => {
+      const context = new Map<string, any>();
+      context.set('input', { url: 'https://api.example.com' });
+
+      const serviceAny = service as any;
+      const result = serviceAny.parseReferenceParams('{{input.url}}', context);
+
+      expect(result).toBe('https://api.example.com');
+    });
+
+    it('should parse {{variable}} with object value', () => {
+      const context = new Map<string, any>();
+      context.set('input', { data: { name: 'test' } });
+
+      const serviceAny = service as any;
+      const result = serviceAny.parseReferenceParams('{{input.data}}', context);
+
+      expect(result).toEqual({ name: 'test' });
+    });
+
+    it('should throw error for unresolvable reference', () => {
+      const context = new Map<string, any>();
+      context.set('input', { url: 'https://api.example.com' });
+
+      const serviceAny = service as any;
+      expect(() => {
+        serviceAny.parseReferenceParams('$input.missingField', context);
+      }).toThrow(BadRequestException);
+    });
+
+    it('should throw error for unresolvable {{variable}} reference', () => {
+      const context = new Map<string, any>();
+      context.set('input', { url: 'https://api.example.com' });
+
+      const serviceAny = service as any;
+      expect(() => {
+        serviceAny.parseReferenceParams('{{input.missingField}}', context);
+      }).toThrow(BadRequestException);
+    });
+
+    it('should parse object with reference properties', () => {
+      const context = new Map<string, any>();
+      context.set('input', {
+        url: 'https://api.example.com',
+        method: 'POST',
+      });
+
+      const serviceAny = service as any;
+      const properties = {
+        url: '$input.url',
+        method: '{{input.method}}',
+        timeout: 5000,
+      };
+      const result = serviceAny.parseReferenceParams(properties, context);
+
+      expect(result.url).toBe('https://api.example.com');
+      expect(result.method).toBe('POST');
+      expect(result.timeout).toBe(5000);
+    });
+
+    it('should parse array with reference items', () => {
+      const context = new Map<string, any>();
+      context.set('input', { items: ['a', 'b', 'c'] });
+
+      const serviceAny = service as any;
+      const result = serviceAny.parseReferenceParams(
+        ['$input.items', 'static'],
+        context,
+      );
+
+      expect(result[0]).toEqual(['a', 'b', 'c']);
+      expect(result[1]).toBe('static');
+    });
+
+    it('should return original value for non-string values', () => {
+      const context = new Map<string, any>();
+      context.set('input', {});
+
+      const serviceAny = service as any;
+
+      expect(serviceAny.parseReferenceParams(123, context)).toBe(123);
+      expect(serviceAny.parseReferenceParams(null, context)).toBe(null);
+      expect(serviceAny.parseReferenceParams(true, context)).toBe(true);
+    });
+
+    it('should not parse string without reference pattern', () => {
+      const context = new Map<string, any>();
+      context.set('input', { url: 'https://api.example.com' });
+
+      const serviceAny = service as any;
+      const result = serviceAny.parseReferenceParams('static-url', context);
+
+      expect(result).toBe('static-url');
+    });
+
+    it('should parse reference from node output', () => {
+      const context = new Map<string, any>();
+      context.set('input', { userId: '123' });
+      context.set('http-node-1', { status: 200, data: { result: 'success' } });
+
+      const serviceAny = service as any;
+      const result = serviceAny.parseReferenceParams(
+        '$http-node-1.data.result',
+        context,
+      );
+
+      expect(result).toBe('success');
     });
   });
 });
