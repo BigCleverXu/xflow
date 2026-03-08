@@ -7,6 +7,7 @@ type ResponseInterceptor<T = unknown> = (response: Response) => T | Promise<T>
 interface HttpClientConfig {
   baseURL: string
   headers?: Record<string, string>
+  timeout?: number
   requestInterceptors?: RequestInterceptor[]
   responseInterceptors?: ResponseInterceptor[]
 }
@@ -14,12 +15,14 @@ interface HttpClientConfig {
 class HttpClient {
   private baseURL: string
   private headers: Record<string, string>
+  private timeout: number
   private requestInterceptors: RequestInterceptor[]
   private responseInterceptors: ResponseInterceptor[]
 
   constructor(config: HttpClientConfig) {
     this.baseURL = config.baseURL
     this.headers = config.headers || {}
+    this.timeout = config.timeout || 30000
     this.requestInterceptors = config.requestInterceptors || []
     this.responseInterceptors = config.responseInterceptors || []
   }
@@ -69,10 +72,23 @@ class HttpClient {
 
     config = await this.applyRequestInterceptors(config)
 
-    const response = await fetch(fullUrl, config)
-    await this.applyResponseInterceptors(response)
+    const controller = new AbortController()
+    const timeoutId = setTimeout(() => controller.abort(), this.timeout)
+    
+    config.signal = controller.signal
 
-    return this.parseResponse<T>(response)
+    try {
+      const response = await fetch(fullUrl, config)
+      clearTimeout(timeoutId)
+      await this.applyResponseInterceptors(response)
+      return this.parseResponse<T>(response)
+    } catch (error) {
+      clearTimeout(timeoutId)
+      if (error instanceof Error && error.name === 'AbortError') {
+        throw new ApiError(408, 'Request timeout')
+      }
+      throw error
+    }
   }
 
   async get<T>(url: string, options: RequestInit = {}): Promise<ApiResponse<T>> {

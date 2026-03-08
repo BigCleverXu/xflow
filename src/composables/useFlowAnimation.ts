@@ -1,7 +1,8 @@
-import { ref, type Ref } from 'vue'
+import { ref, type Ref, onBeforeUnmount } from 'vue'
 import { useAppStore } from '@/stores/app'
 import type { LogicFlowInstance } from '@/types/composables/flow'
 import { COLORS } from '@/config/colors'
+import { ANIMATION } from '@/config/ui'
 
 export type { LogicFlowInstance }
 
@@ -16,7 +17,41 @@ export function useFlowAnimation(options: FlowAnimationOptions) {
   const appStore = useAppStore()
 
   const activeEdges = ref<Set<string>>(new Set())
+  const flowingEdges = ref<Set<string>>(new Set())
   const isAnimating = ref(false)
+
+  let animationFrameId: number | null = null
+  let lastFrameTime = 0
+  const frameCount = ref(0)
+  const fps = ref(0)
+
+  const measureFPS = (timestamp: number) => {
+    frameCount.value++
+
+    if (timestamp - lastFrameTime >= 1000) {
+      fps.value = frameCount.value
+      frameCount.value = 0
+      lastFrameTime = timestamp
+    }
+
+    if (activeEdges.value.size > 0 || flowingEdges.value.size > 0) {
+      animationFrameId = requestAnimationFrame(measureFPS)
+    }
+  }
+
+  const startFPSMonitor = () => {
+    if (!animationFrameId) {
+      lastFrameTime = performance.now()
+      animationFrameId = requestAnimationFrame(measureFPS)
+    }
+  }
+
+  const stopFPSMonitor = () => {
+    if (animationFrameId) {
+      cancelAnimationFrame(animationFrameId)
+      animationFrameId = null
+    }
+  }
 
   const highlightEdge = (edgeId: string): boolean => {
     if (!lf.value || !appStore.enableAnimations) return false
@@ -26,6 +61,7 @@ export function useFlowAnimation(options: FlowAnimationOptions) {
       if (edgeModel) {
         lf.value.openEdgeAnimation(edgeId)
         activeEdges.value.add(edgeId)
+        startFPSMonitor()
         return true
       }
     } catch (error) {
@@ -64,8 +100,93 @@ export function useFlowAnimation(options: FlowAnimationOptions) {
     return null
   }
 
+  const startFlowAnimation = (edgeId: string): boolean => {
+    if (!lf.value || !appStore.enableAnimations) return false
+
+    try {
+      const edgeModel = lf.value.getEdgeModelById(edgeId)
+      if (edgeModel) {
+        const dashSize = ANIMATION.EDGE_FLOW_DASH_SIZE || 10
+        const gapSize = ANIMATION.EDGE_FLOW_GAP_SIZE || 5
+
+        edgeModel.setStyles({
+          stroke: COLORS.edgeFlow || COLORS.primary,
+          strokeWidth: 3,
+          strokeDasharray: `${dashSize} ${gapSize}`,
+          strokeDashoffset: 0
+        })
+
+        lf.value.openEdgeAnimation(edgeId)
+        flowingEdges.value.add(edgeId)
+        startFPSMonitor()
+        return true
+      }
+    } catch (error) {
+      console.warn(`Failed to start flow animation for edge ${edgeId}:`, error)
+    }
+    return false
+  }
+
+  const stopFlowAnimation = (edgeId: string): boolean => {
+    if (!lf.value) return false
+
+    try {
+      lf.value.closeEdgeAnimation(edgeId)
+
+      const edgeModel = lf.value.getEdgeModelById(edgeId)
+      if (edgeModel) {
+        edgeModel.setStyles({
+          stroke: '#bfbfbf',
+          strokeWidth: 2,
+          strokeDasharray: '',
+          strokeDashoffset: 0
+        })
+      }
+
+      flowingEdges.value.delete(edgeId)
+      return true
+    } catch (error) {
+      console.warn(`Failed to stop flow animation for edge ${edgeId}:`, error)
+    }
+    return false
+  }
+
+  const startFlowAnimationBetweenNodes = (sourceNodeId: string, targetNodeId: string): string | null => {
+    if (!lf.value || !appStore.enableAnimations) return null
+
+    const graphData = lf.value.getGraphData() as any
+    const edges = graphData.edges || []
+
+    const edge = edges.find((e: any) =>
+      e.sourceNodeId === sourceNodeId && e.targetNodeId === targetNodeId
+    )
+
+    if (edge && edge.id) {
+      startFlowAnimation(edge.id)
+      return edge.id
+    }
+    return null
+  }
+
   const clearAllAnimations = (): void => {
     if (!lf.value || !appStore.enableAnimations) return
+
+    flowingEdges.value.forEach(edgeId => {
+      try {
+        lf.value?.closeEdgeAnimation(edgeId)
+        const edgeModel = lf.value?.getEdgeModelById(edgeId)
+        if (edgeModel) {
+          edgeModel.setStyles({
+            stroke: '#bfbfbf',
+            strokeWidth: 2,
+            strokeDasharray: '',
+            strokeDashoffset: 0
+          })
+        }
+      } catch (error) {
+        console.warn(`Failed to clear animation for edge ${edgeId}:`, error)
+      }
+    })
 
     activeEdges.value.forEach(edgeId => {
       try {
@@ -75,6 +196,7 @@ export function useFlowAnimation(options: FlowAnimationOptions) {
       }
     })
 
+    flowingEdges.value.clear()
     activeEdges.value.clear()
     isAnimating.value = false
   }
@@ -132,15 +254,27 @@ export function useFlowAnimation(options: FlowAnimationOptions) {
     return false
   }
 
+  onBeforeUnmount(() => {
+    clearAllAnimations()
+    stopFPSMonitor()
+  })
+
   return {
     activeEdges,
+    flowingEdges,
     isAnimating,
+    fps,
     highlightEdge,
     unhighlightEdge,
     highlightEdgeBetweenNodes,
+    startFlowAnimation,
+    stopFlowAnimation,
+    startFlowAnimationBetweenNodes,
     clearAllAnimations,
     animateEdgeWithCallback,
     getActiveEdges,
     setEdgeAnimationStyle,
+    startFPSMonitor,
+    stopFPSMonitor,
   }
 }

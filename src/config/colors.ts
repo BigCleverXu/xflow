@@ -39,7 +39,9 @@ export const COLORS = {
   lightGray: '#f5f5f5',
   border: '#e8e8e8',
   text: '#595959',
-  textSecondary: '#8c8c8c'
+  textSecondary: '#8c8c8c',
+  edgeFlow: '#1890ff',
+  edgeFlowGlow: 'rgba(24, 144, 255, 0.3)'
 } as const
 
 /**

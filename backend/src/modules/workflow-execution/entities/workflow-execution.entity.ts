@@ -17,6 +17,7 @@ import {
   IsDateString,
   MaxLength,
   IsObject,
+  IsBoolean,
 } from 'class-validator';
 import { Workflow } from '../../workflow/entities/workflow.entity';
 
@@ -147,6 +148,12 @@ export class WorkflowExecution {
   @IsObject()
   @IsOptional()
   inputVariables: Record<string, any>;
+
+  @ApiProperty({ description: '是否跳过发布检查', default: false })
+  @Column({ type: 'boolean', default: false, name: 'skip_publish_check' })
+  @IsBoolean()
+  @IsOptional()
+  skipPublishCheck: boolean;
 
   @ApiProperty({ description: '创建时间' })
   @CreateDateColumn({ name: 'created_at' })

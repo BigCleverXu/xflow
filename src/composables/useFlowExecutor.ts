@@ -112,6 +112,7 @@ interface InputVariableWithValue {
 const MAX_EXECUTION_TIME = 5 * 60 * 1000
 const MAX_POLL_COUNT = 300
 const LONG_EXECUTION_WARNING_TIME = 30 * 1000
+const MAX_CONSECUTIVE_ERRORS = 5
 
 export function useFlowExecutor(options: FlowExecutorOptions) {
   const { lf, animationDuration = 300, workflowId, versionNumber, executorId, executorName, pollInterval = 1000 } = options
@@ -129,6 +130,8 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
   const executionStartTime = ref<number | null>(null)
   const pollCount = ref<number>(0)
   const hasShownLongExecutionWarning = ref<boolean>(false)
+  const currentFlowingEdgeId = ref<string | null>(null)
+  const consecutiveErrors = ref<number>(0)
 
   const batchUpdater = new BatchUpdater(lf)
 
@@ -214,6 +217,7 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
     executionStore.setError(reason)
     executionStore.stopExecution()
     flowAnimation.clearAllAnimations()
+    currentFlowingEdgeId.value = null
     batchUpdater.clear()
     currentExecutionId.value = null
     backendProgress.value = null
@@ -248,6 +252,7 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
 
     try {
       const response = await workflowExecutionApi.getProgress(executionId)
+      consecutiveErrors.value = 0
       const progressData = response.data
 
       backendProgress.value = progressData
@@ -262,16 +267,78 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
             executedNodeIds.value.push(progressData.currentNodeId)
           }
 
-          if (lf.value && previousNodeId.value && progressData.currentNodeId) {
-            const edgeId = flowAnimation.highlightEdgeBetweenNodes(previousNodeId.value, progressData.currentNodeId)
-            if (edgeId) {
-              execution('DEBUG', `高亮连接线: ${previousNodeId.value} -> ${progressData.currentNodeId}`, {
-                executionId,
-                edgeId,
-                sourceNode: previousNodeId.value,
-                targetNode: progressData.currentNodeId,
-                traceId: currentTraceId.value || undefined
-              })
+          if (lf.value && progressData.currentNodeId) {
+            const graphData = lf.value.getGraphData() as any
+            const nodes = graphData.nodes || []
+            const currentNode = nodes.find((n: any) => n.id === progressData.currentNodeId)
+            
+            if (currentNode && currentNode.type === 'start-node') {
+              // skip animation for start node
+            } else if (currentFlowingEdgeId.value) {
+              const edges = graphData.edges || []
+              const currentEdge = edges.find((e: any) => e.id === currentFlowingEdgeId.value)
+              
+              if (currentEdge && currentEdge.targetNodeId === progressData.currentNodeId) {
+                // animation already running for this edge, keep it
+              } else {
+                flowAnimation.stopFlowAnimation(currentFlowingEdgeId.value)
+                currentFlowingEdgeId.value = null
+                
+                let sourceNodeId = previousNodeId.value
+                
+                if (!sourceNodeId && executedNodeIds.value.length > 0) {
+                  sourceNodeId = executedNodeIds.value[executedNodeIds.value.length - 1]
+                }
+                
+                if (!sourceNodeId) {
+                  const incomingEdge = edges.find((e: any) => e.targetNodeId === progressData.currentNodeId)
+                  if (incomingEdge) {
+                    sourceNodeId = incomingEdge.sourceNodeId
+                  }
+                }
+                
+                if (sourceNodeId) {
+                  const edgeId = flowAnimation.startFlowAnimationBetweenNodes(sourceNodeId, progressData.currentNodeId)
+                  if (edgeId) {
+                    currentFlowingEdgeId.value = edgeId
+                    execution('DEBUG', `启动流动动画: ${sourceNodeId} -> ${progressData.currentNodeId}`, {
+                      executionId,
+                      edgeId,
+                      sourceNode: sourceNodeId,
+                      targetNode: progressData.currentNodeId,
+                      traceId: currentTraceId.value || undefined
+                    })
+                  }
+                }
+              }
+            } else {
+              const edges = graphData.edges || []
+              let sourceNodeId = previousNodeId.value
+              
+              if (!sourceNodeId && executedNodeIds.value.length > 0) {
+                sourceNodeId = executedNodeIds.value[executedNodeIds.value.length - 1]
+              }
+              
+              if (!sourceNodeId) {
+                const incomingEdge = edges.find((e: any) => e.targetNodeId === progressData.currentNodeId)
+                if (incomingEdge) {
+                  sourceNodeId = incomingEdge.sourceNodeId
+                }
+              }
+              
+              if (sourceNodeId) {
+                const edgeId = flowAnimation.startFlowAnimationBetweenNodes(sourceNodeId, progressData.currentNodeId)
+                if (edgeId) {
+                  currentFlowingEdgeId.value = edgeId
+                  execution('DEBUG', `启动流动动画: ${sourceNodeId} -> ${progressData.currentNodeId}`, {
+                    executionId,
+                    edgeId,
+                    sourceNode: sourceNodeId,
+                    targetNode: progressData.currentNodeId,
+                    traceId: currentTraceId.value || undefined
+                  })
+                }
+              }
             }
           }
         }
@@ -315,6 +382,11 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
 
         await fetchExecutionLogs(executionId)
 
+        if (currentFlowingEdgeId.value) {
+          flowAnimation.stopFlowAnimation(currentFlowingEdgeId.value)
+        }
+        flowAnimation.clearAllAnimations()
+        currentFlowingEdgeId.value = null
         isRunning.value = false
         executionStore.stopExecution()
         currentExecutionId.value = null
@@ -336,6 +408,11 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
 
         await fetchExecutionLogs(executionId)
 
+        if (currentFlowingEdgeId.value) {
+          flowAnimation.stopFlowAnimation(currentFlowingEdgeId.value)
+        }
+        flowAnimation.clearAllAnimations()
+        currentFlowingEdgeId.value = null
         isRunning.value = false
         executionStore.setError(progressData.errorMessage || `执行${progressData.status}`)
         currentExecutionId.value = null
@@ -353,16 +430,25 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
         }, pollInterval)
       }
     } catch (err) {
-      execution('ERROR', `轮询执行状态失败: ${err}`, {
+      consecutiveErrors.value++
+      
+      execution('ERROR', `轮询执行状态失败 (${consecutiveErrors.value}/${MAX_CONSECUTIVE_ERRORS}): ${err}`, {
         executionId,
         traceId: currentTraceId.value || undefined,
         executionStatus: 'error',
         error: String(err)
       })
+      
+      if (consecutiveErrors.value >= MAX_CONSECUTIVE_ERRORS) {
+        await handleExecutionTimeout(executionId, `连续请求失败 ${MAX_CONSECUTIVE_ERRORS} 次`)
+        return
+      }
+      
       if (isRunning.value) {
+        const retryDelay = Math.min(pollInterval * Math.pow(2, consecutiveErrors.value - 1), 10000)
         pollTimerId.value = window.setTimeout(() => {
           pollExecutionStatus(executionId)
-        }, pollInterval * 2)
+        }, retryDelay)
       }
     }
   }
@@ -400,9 +486,34 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
     executedNodeIds.value = []
     previousNodeId.value = null
     currentNodeId.value = null
+    consecutiveErrors.value = 0
     executionStore.startExecution()
     flowAnimation.clearAllAnimations()
+    currentFlowingEdgeId.value = null
     backendProgress.value = null
+
+    if (lf.value) {
+      const graphData = lf.value.getGraphData() as any
+      const nodes = graphData.nodes || []
+      const edges = graphData.edges || []
+      
+      const startNode = nodes.find((n: any) => n.type === 'start-node')
+      if (startNode) {
+        const outgoingEdge = edges.find((e: any) => e.sourceNodeId === startNode.id)
+        if (outgoingEdge) {
+          const edgeId = flowAnimation.startFlowAnimationBetweenNodes(startNode.id, outgoingEdge.targetNodeId)
+          if (edgeId) {
+            currentFlowingEdgeId.value = edgeId
+            execution('DEBUG', `启动开始节点动画: ${startNode.id} -> ${outgoingEdge.targetNodeId}`, {
+              traceId,
+              edgeId,
+              sourceNode: startNode.id,
+              targetNode: outgoingEdge.targetNodeId
+            })
+          }
+        }
+      }
+    }
 
     execution('INFO', `后端执行开始 | traceId: ${traceId}`, {
       traceId,
@@ -433,7 +544,8 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
         versionNumber: currentVersionNumber,
         executorId,
         executorName,
-        inputVariables: Object.keys(variablesMap).length > 0 ? variablesMap : undefined
+        inputVariables: Object.keys(variablesMap).length > 0 ? variablesMap : undefined,
+        skipPublishCheck: true
       })
 
       const executionRecord = createResponse.data
@@ -520,8 +632,10 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
     executionStartTime.value = null
     pollCount.value = 0
     hasShownLongExecutionWarning.value = false
+    consecutiveErrors.value = 0
     executionStore.stopExecution()
     flowAnimation.clearAllAnimations()
+    currentFlowingEdgeId.value = null
     batchUpdater.clear()
     performanceMonitor.clear()
     execution('WARNING', '流程执行已停止', {
@@ -542,8 +656,10 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
     executionStartTime.value = null
     pollCount.value = 0
     hasShownLongExecutionWarning.value = false
+    consecutiveErrors.value = 0
     executionStore.resetExecution()
     flowAnimation.clearAllAnimations()
+    currentFlowingEdgeId.value = null
     batchUpdater.clear()
     performanceMonitor.clear()
     clearPollTimer()
@@ -562,6 +678,8 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
     backendProgress,
     currentExecutionId,
     executionLogs,
+    currentFlowingEdgeId,
+    consecutiveErrors,
     executeFlow,
     stopExecution,
     resetExecution,

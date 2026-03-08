@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { EventEmitter2 } from '@nestjs/event-emitter';
@@ -25,6 +29,10 @@ import {
   WorkflowExecutionEvent,
   ExecuteWorkflowEventData,
 } from './events/workflow-execution.events';
+import {
+  WorkflowVersion,
+  WorkflowVersionStatus,
+} from '../workflow-version/entities/workflow-version.entity';
 
 export interface QueryWorkflowExecutionDto {
   page?: number;
@@ -42,6 +50,8 @@ export class WorkflowExecutionService {
     private readonly workflowRepository: Repository<Workflow>,
     @InjectRepository(WorkflowExecutionLog)
     private readonly logRepository: Repository<WorkflowExecutionLog>,
+    @InjectRepository(WorkflowVersion)
+    private readonly versionRepository: Repository<WorkflowVersion>,
     private readonly eventEmitter: EventEmitter2,
   ) {}
 
@@ -56,10 +66,29 @@ export class WorkflowExecutionService {
       throw new NotFoundException(`Workflow with id ${workflowId} not found`);
     }
 
+    const version = await this.versionRepository.findOne({
+      where: { versionNumber: createDto.versionNumber },
+    });
+
+    if (!version) {
+      throw new NotFoundException(
+        `工作流 ${workflowId} 不存在版本号 ${createDto.versionNumber}`,
+      );
+    }
+
+    if (version.workflowId !== workflowId) {
+      throw new BadRequestException(
+        `版本 ${createDto.versionNumber} 不属于工作流 ${workflowId}`,
+      );
+    }
+
+    const skipPublishCheck = createDto.skipPublishCheck ?? false;
+
     const execution = this.executionRepository.create({
       ...createDto,
       workflowId,
       status: ExecutionStatus.PENDING,
+      skipPublishCheck,
     });
     return await this.executionRepository.save(execution);
   }
@@ -166,6 +195,21 @@ export class WorkflowExecutionService {
 
     if (execution.status !== ExecutionStatus.PENDING) {
       throw new Error(`Cannot start execution with status ${execution.status}`);
+    }
+
+    if (!execution.skipPublishCheck) {
+      const version = await this.versionRepository.findOne({
+        where: {
+          workflowId: execution.workflowId,
+          versionNumber: execution.versionNumber,
+        },
+      });
+
+      if (!version || version.status !== WorkflowVersionStatus.PUBLISHED) {
+        throw new BadRequestException(
+          `版本 ${execution.versionNumber} 未发布，无法执行`,
+        );
+      }
     }
 
     execution.status = ExecutionStatus.RUNNING;

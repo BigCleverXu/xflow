@@ -307,3 +307,29 @@ a:hover {
     box-shadow: 0 0 0 6px rgba(82, 196, 26, 0);
   }
 }
+
+@keyframes edge-flow {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: -30;
+  }
+}
+
+@keyframes edge-flow-glow {
+  0%, 100% {
+    filter: drop-shadow(0 0 2px currentColor);
+  }
+  50% {
+    filter: drop-shadow(0 0 6px currentColor);
+  }
+}
+
+.lf-edge-flow-animation {
+  animation: edge-flow 1s linear infinite;
+}
+
+.lf-edge-flow-glow {
+  animation: edge-flow-glow 1.5s ease-in-out infinite;
+}

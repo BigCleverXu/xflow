@@ -277,6 +277,12 @@ export class CreateInitialTables1700000000000 implements MigrationInterface {
           { name: 'total_nodes', type: 'int', default: 0 },
           { name: 'input_variables', type: 'json', isNullable: true },
           {
+            name: 'skip_publish_check',
+            type: 'boolean',
+            default: false,
+            isNullable: false,
+          },
+          {
             name: 'created_at',
             type: 'datetime',
             default: 'CURRENT_TIMESTAMP',

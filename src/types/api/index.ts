@@ -66,6 +66,7 @@ export interface WorkflowExecution {
   executorName: string
   resultSummary?: string
   errorMessage?: string
+  skipPublishCheck: boolean
   createdAt: string
 }
 
@@ -143,6 +144,7 @@ export interface CreateWorkflowExecutionDto {
   executorId: string
   executorName: string
   inputVariables?: Record<string, any>
+  skipPublishCheck?: boolean
 }
 
 export interface CreateWorkflowExecutionLogDto {

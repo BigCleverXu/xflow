@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
-import { NotFoundException } from '@nestjs/common';
+import { NotFoundException, BadRequestException } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { WorkflowExecutionService } from './workflow-execution.service';
 import {
   WorkflowExecution,
@@ -8,6 +9,10 @@ import {
 } from './entities/workflow-execution.entity';
 import { Workflow } from '../workflow/entities/workflow.entity';
 import { WorkflowExecutionLog } from '../workflow-execution-log/entities/workflow-execution-log.entity';
+import {
+  WorkflowVersion,
+  WorkflowVersionStatus,
+} from '../workflow-version/entities/workflow-version.entity';
 import { CreateWorkflowExecutionDto } from './dto/create-workflow-execution.dto';
 
 describe('WorkflowExecutionService', () => {
@@ -15,6 +20,7 @@ describe('WorkflowExecutionService', () => {
 
   const mockWorkflowId = 'workflow-uuid-1234';
   const mockExecutionId = 'execution-uuid-1234';
+  const mockVersionId = 'version-uuid-1234';
 
   const createMockWorkflow = (): Workflow =>
     ({
@@ -30,7 +36,24 @@ describe('WorkflowExecutionService', () => {
       deletedAt: null,
     }) as unknown as Workflow;
 
-  const createMockExecution = (): WorkflowExecution => ({
+  const createMockVersion = (
+    overrides?: Partial<WorkflowVersion>,
+  ): WorkflowVersion =>
+    ({
+      id: mockVersionId,
+      workflowId: mockWorkflowId,
+      versionNumber: 1,
+      description: 'Test Version',
+      creatorId: 'user-123',
+      creatorName: 'Test User',
+      status: WorkflowVersionStatus.PUBLISHED,
+      createdAt: new Date(),
+      ...overrides,
+    }) as WorkflowVersion;
+
+  const createMockExecution = (
+    overrides?: Partial<WorkflowExecution>,
+  ): WorkflowExecution => ({
     id: mockExecutionId,
     workflowId: mockWorkflowId,
     versionNumber: 1,
@@ -46,8 +69,10 @@ describe('WorkflowExecutionService', () => {
     completedNodes: 0,
     totalNodes: 0,
     inputVariables: undefined as unknown as Record<string, any>,
+    skipPublishCheck: false,
     createdAt: new Date(),
     workflow: createMockWorkflow(),
+    ...overrides,
   });
 
   const mockCreateDto: CreateWorkflowExecutionDto = {
@@ -55,6 +80,7 @@ describe('WorkflowExecutionService', () => {
     versionNumber: 1,
     executorId: 'user-123',
     executorName: 'Test User',
+    skipPublishCheck: false,
   };
 
   const mockExecutionRepository = {
@@ -72,6 +98,14 @@ describe('WorkflowExecutionService', () => {
     create: jest.fn(),
     save: jest.fn(),
     find: jest.fn(),
+  };
+
+  const mockVersionRepository = {
+    findOne: jest.fn(),
+  };
+
+  const mockEventEmitter = {
+    emit: jest.fn(),
   };
 
   const mockQueryBuilder = {
@@ -99,6 +133,14 @@ describe('WorkflowExecutionService', () => {
           provide: getRepositoryToken(WorkflowExecutionLog),
           useValue: mockLogRepository,
         },
+        {
+          provide: getRepositoryToken(WorkflowVersion),
+          useValue: mockVersionRepository,
+        },
+        {
+          provide: EventEmitter2,
+          useValue: mockEventEmitter,
+        },
       ],
     }).compile();
 
@@ -113,7 +155,9 @@ describe('WorkflowExecutionService', () => {
     it('should create a workflow execution successfully', async () => {
       const mockWorkflow = createMockWorkflow();
       const mockExecution = createMockExecution();
+      const mockVersion = createMockVersion();
       mockWorkflowRepository.findOne.mockResolvedValue(mockWorkflow);
+      mockVersionRepository.findOne.mockResolvedValue(mockVersion);
       mockExecutionRepository.create.mockReturnValue(mockExecution);
       mockExecutionRepository.save.mockResolvedValue(mockExecution);
 
@@ -121,6 +165,9 @@ describe('WorkflowExecutionService', () => {
 
       expect(mockWorkflowRepository.findOne).toHaveBeenCalledWith({
         where: { id: mockWorkflowId },
+      });
+      expect(mockVersionRepository.findOne).toHaveBeenCalledWith({
+        where: { versionNumber: mockCreateDto.versionNumber },
       });
       expect(mockExecutionRepository.create).toHaveBeenCalled();
       expect(mockExecutionRepository.save).toHaveBeenCalled();
@@ -133,6 +180,57 @@ describe('WorkflowExecutionService', () => {
       await expect(
         service.create(mockWorkflowId, mockCreateDto),
       ).rejects.toThrow(NotFoundException);
+    });
+
+    it('should throw NotFoundException if version not found', async () => {
+      const mockWorkflow = createMockWorkflow();
+      mockWorkflowRepository.findOne.mockResolvedValue(mockWorkflow);
+      mockVersionRepository.findOne.mockResolvedValue(null);
+
+      await expect(
+        service.create(mockWorkflowId, mockCreateDto),
+      ).rejects.toThrow(
+        new NotFoundException(
+          `工作流 ${mockWorkflowId} 不存在版本号 ${mockCreateDto.versionNumber}`,
+        ),
+      );
+    });
+
+    it('should throw BadRequestException if version does not belong to workflow', async () => {
+      const mockWorkflow = createMockWorkflow();
+      const mockVersion = createMockVersion({
+        workflowId: 'different-workflow-id',
+      });
+      mockWorkflowRepository.findOne.mockResolvedValue(mockWorkflow);
+      mockVersionRepository.findOne.mockResolvedValue(mockVersion);
+
+      await expect(
+        service.create(mockWorkflowId, mockCreateDto),
+      ).rejects.toThrow(
+        new BadRequestException(
+          `版本 ${mockCreateDto.versionNumber} 不属于工作流 ${mockWorkflowId}`,
+        ),
+      );
+    });
+
+    it('should save skipPublishCheck as true when provided', async () => {
+      const mockWorkflow = createMockWorkflow();
+      const mockExecution = createMockExecution({ skipPublishCheck: true });
+      const mockVersion = createMockVersion();
+      const createDtoWithSkip = { ...mockCreateDto, skipPublishCheck: true };
+      mockWorkflowRepository.findOne.mockResolvedValue(mockWorkflow);
+      mockVersionRepository.findOne.mockResolvedValue(mockVersion);
+      mockExecutionRepository.create.mockReturnValue(mockExecution);
+      mockExecutionRepository.save.mockResolvedValue(mockExecution);
+
+      const result = await service.create(mockWorkflowId, createDtoWithSkip);
+
+      expect(mockExecutionRepository.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          skipPublishCheck: true,
+        }),
+      );
+      expect(result.skipPublishCheck).toBe(true);
     });
   });
 
@@ -282,9 +380,11 @@ describe('WorkflowExecutionService', () => {
   });
 
   describe('start', () => {
-    it('should start a pending execution', async () => {
+    it('should start a pending execution with published version', async () => {
       const mockExecution = createMockExecution();
+      const mockVersion = createMockVersion();
       mockExecutionRepository.findOne.mockResolvedValue(mockExecution);
+      mockVersionRepository.findOne.mockResolvedValue(mockVersion);
       mockExecutionRepository.save.mockResolvedValue({
         ...mockExecution,
         status: ExecutionStatus.RUNNING,
@@ -295,6 +395,13 @@ describe('WorkflowExecutionService', () => {
 
       expect(result.status).toBe(ExecutionStatus.RUNNING);
       expect(result.startTime).toBeDefined();
+      expect(mockVersionRepository.findOne).toHaveBeenCalledWith({
+        where: {
+          workflowId: mockExecution.workflowId,
+          versionNumber: mockExecution.versionNumber,
+        },
+      });
+      expect(mockEventEmitter.emit).toHaveBeenCalled();
     });
 
     it('should throw error if execution is not pending', async () => {
@@ -305,6 +412,88 @@ describe('WorkflowExecutionService', () => {
       await expect(service.start(mockExecutionId)).rejects.toThrow(
         'Cannot start execution with status running',
       );
+    });
+
+    it('should throw BadRequestException if version is not published', async () => {
+      const mockExecution = createMockExecution();
+      const mockVersion = createMockVersion({
+        status: WorkflowVersionStatus.DRAFT,
+      });
+      mockExecutionRepository.findOne.mockResolvedValue(mockExecution);
+      mockVersionRepository.findOne.mockResolvedValue(mockVersion);
+
+      await expect(service.start(mockExecutionId)).rejects.toThrow(
+        new BadRequestException(
+          `版本 ${mockExecution.versionNumber} 未发布，无法执行`,
+        ),
+      );
+    });
+
+    it('should throw BadRequestException if version not found', async () => {
+      const mockExecution = createMockExecution();
+      mockExecutionRepository.findOne.mockResolvedValue(mockExecution);
+      mockVersionRepository.findOne.mockResolvedValue(null);
+
+      await expect(service.start(mockExecutionId)).rejects.toThrow(
+        new BadRequestException(
+          `版本 ${mockExecution.versionNumber} 未发布，无法执行`,
+        ),
+      );
+    });
+
+    it('should skip publish check when skipPublishCheck is true even if version is not published', async () => {
+      const mockExecution = createMockExecution({ skipPublishCheck: true });
+      const mockVersion = createMockVersion({
+        status: WorkflowVersionStatus.DRAFT,
+      });
+      mockExecutionRepository.findOne.mockResolvedValue(mockExecution);
+      mockVersionRepository.findOne.mockResolvedValue(mockVersion);
+      mockExecutionRepository.save.mockResolvedValue({
+        ...mockExecution,
+        status: ExecutionStatus.RUNNING,
+        startTime: expect.any(Date),
+      });
+
+      const result = await service.start(mockExecutionId);
+
+      expect(result.status).toBe(ExecutionStatus.RUNNING);
+      expect(result.startTime).toBeDefined();
+      expect(mockVersionRepository.findOne).not.toHaveBeenCalled();
+    });
+
+    it('should throw BadRequestException when skipPublishCheck is false and version is not published', async () => {
+      const mockExecution = createMockExecution({ skipPublishCheck: false });
+      const mockVersion = createMockVersion({
+        status: WorkflowVersionStatus.DRAFT,
+      });
+      mockExecutionRepository.findOne.mockResolvedValue(mockExecution);
+      mockVersionRepository.findOne.mockResolvedValue(mockVersion);
+
+      await expect(service.start(mockExecutionId)).rejects.toThrow(
+        new BadRequestException(
+          `版本 ${mockExecution.versionNumber} 未发布，无法执行`,
+        ),
+      );
+    });
+
+    it('should start execution when skipPublishCheck is true and version is published', async () => {
+      const mockExecution = createMockExecution({ skipPublishCheck: true });
+      const mockVersion = createMockVersion({
+        status: WorkflowVersionStatus.PUBLISHED,
+      });
+      mockExecutionRepository.findOne.mockResolvedValue(mockExecution);
+      mockVersionRepository.findOne.mockResolvedValue(mockVersion);
+      mockExecutionRepository.save.mockResolvedValue({
+        ...mockExecution,
+        status: ExecutionStatus.RUNNING,
+        startTime: expect.any(Date),
+      });
+
+      const result = await service.start(mockExecutionId);
+
+      expect(result.status).toBe(ExecutionStatus.RUNNING);
+      expect(result.startTime).toBeDefined();
+      expect(mockVersionRepository.findOne).not.toHaveBeenCalled();
     });
   });
 

@@ -6,6 +6,7 @@ import {
   MaxLength,
   IsOptional,
   IsObject,
+  IsBoolean,
 } from 'class-validator';
 
 export class CreateWorkflowExecutionDto {
@@ -36,4 +37,13 @@ export class CreateWorkflowExecutionDto {
   @IsObject()
   @IsOptional()
   inputVariables?: Record<string, any>;
+
+  @ApiProperty({
+    description: '是否跳过发布检查',
+    required: false,
+    default: false,
+  })
+  @IsBoolean()
+  @IsOptional()
+  skipPublishCheck?: boolean;
 }
