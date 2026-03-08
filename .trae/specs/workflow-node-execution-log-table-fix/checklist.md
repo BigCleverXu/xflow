@@ -1,8 +1,0 @@
-- [x] 迁移文件中包含 workflow_node_execution_log 表的创建语句
-- [x] 表字段与 WorkflowNodeExecutionLog entity 定义完全匹配
-- [x] execution_id 索引已创建
-- [x] node_id 索引已创建
-- [x] status 索引已创建
-- [x] start_time 索引已创建
-- [x] 外键约束 FK_workflow_node_execution_log_execution 已创建
-- [x] down 方法中包含 dropTable 语句

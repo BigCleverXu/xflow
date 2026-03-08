@@ -6,7 +6,8 @@ import { toDate, toMillis } from '@/utils/dateUtils'
 export const executeDelayNode: NodeExecutor = async context => {
   const logs: NodeExecutionResult['logs'] = []
   const logStore = getLogStore()
-  const { timeout = 1000, units = 'milliseconds' } = context.properties
+  const { delay, timeout, units = 'milliseconds' } = context.properties
+  const delayValue = delay ?? timeout ?? 1000
   const startTime = toDate()
 
   let delayMs: number
@@ -14,16 +15,16 @@ export const executeDelayNode: NodeExecutor = async context => {
 
   switch (units) {
     case 'seconds':
-      delayMs = timeout * 1000
+      delayMs = delayValue * 1000
       unitLabel = '秒'
       break
     case 'minutes':
-      delayMs = timeout * 60000
+      delayMs = delayValue * 60000
       unitLabel = '分钟'
       break
     case 'milliseconds':
     default:
-      delayMs = timeout
+      delayMs = delayValue
       unitLabel = '毫秒'
   }
 
@@ -35,7 +36,7 @@ export const executeDelayNode: NodeExecutor = async context => {
   const outputType = typeof context.inputData
   const filteredInputData = filterNodeIdFromInputData(context.inputData)
 
-  const message = `延迟节点 ${nodeText}: 执行成功 | 延迟时间: ${timeout}${unitLabel} (${delayMs}ms)`
+  const message = `延迟节点 ${nodeText}: 执行成功 | 延迟时间: ${delayValue}${unitLabel} (${delayMs}ms)`
   const details = {
     nodeId: context.nodeId,
     nodeType: context.nodeType,
@@ -47,7 +48,7 @@ export const executeDelayNode: NodeExecutor = async context => {
     inputType,
     outputType,
     config: {
-      timeout,
+      delay: delayValue,
       unit: unitLabel,
       actualDelayMs: delayMs
     },

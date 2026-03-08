@@ -695,7 +695,16 @@ export class WorkflowService {
 
         const retries = properties.retries || 0;
         const retryDelay = properties.retryDelay || 1000;
-        const timeout = properties.timeout || 30000;
+
+        let timeout = properties.timeout || 30000;
+        if (nodeType === 'delay-node') {
+          const delayValue = properties.delay ?? properties.timeout ?? 1000;
+          const units = properties.units || 'milliseconds';
+          let delayMs = delayValue;
+          if (units === 'seconds') delayMs = delayValue * 1000;
+          if (units === 'minutes') delayMs = delayValue * 60000;
+          timeout = delayMs + 5000;
+        }
 
         let executionResult: NodeExecutionResult;
 

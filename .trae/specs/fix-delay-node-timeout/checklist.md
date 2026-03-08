@@ -1,0 +1,5 @@
+- [x] delay-node.executor.ts 优先读取 `delay` 属性作为延迟时间
+- [x] 向后兼容支持 `timeout` 属性，并发出警告日志
+- [x] 使用 `delay: 10, units: "seconds"` 配置时，节点能正确延迟10秒后成功完成
+- [x] 延迟时间超过节点执行超时时，节点正确失败并返回超时错误
+- [x] 代码通过 lint 检查

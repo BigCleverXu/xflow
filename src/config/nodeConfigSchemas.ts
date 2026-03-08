@@ -24,7 +24,7 @@ const nodeConfigSchemas: Record<string, NodeConfigSchema> = {
   ],
   'switch-node': [],
   'delay-node': [
-    { key: 'timeout', label: '延迟时间', type: 'number', required: false },
+    { key: 'delay', label: '延迟时间', type: 'number', required: false },
     { key: 'units', label: '单位', type: 'select', options: ['milliseconds', 'seconds', 'minutes'], required: false }
   ]
 }
