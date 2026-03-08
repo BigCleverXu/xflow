@@ -698,7 +698,7 @@ export class WorkflowService {
 
         let timeout = properties.timeout || 30000;
         if (nodeType === 'delay-node') {
-          const delayValue = properties.delay ?? properties.timeout ?? 1000;
+          const delayValue = properties.timeout ?? 1000;
           const units = properties.units || 'milliseconds';
           let delayMs = delayValue;
           if (units === 'seconds') delayMs = delayValue * 1000;

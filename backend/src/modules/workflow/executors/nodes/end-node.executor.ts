@@ -67,7 +67,11 @@ const convertValueToType = (
 
     switch (targetType) {
       case DataType.STRING:
-        convertedValue = String(value);
+        if (typeof value === 'object' && value !== null) {
+          convertedValue = JSON.stringify(value);
+        } else {
+          convertedValue = String(value);
+        }
         break;
       case DataType.NUMBER:
         convertedValue = Number(value);

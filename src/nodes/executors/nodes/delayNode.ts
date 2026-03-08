@@ -6,8 +6,8 @@ import { toDate, toMillis } from '@/utils/dateUtils'
 export const executeDelayNode: NodeExecutor = async context => {
   const logs: NodeExecutionResult['logs'] = []
   const logStore = getLogStore()
-  const { delay, timeout, units = 'milliseconds' } = context.properties
-  const delayValue = delay ?? timeout ?? 1000
+  const { timeout, units = 'milliseconds' } = context.properties
+  const delayValue = timeout ?? 1000
   const startTime = toDate()
 
   let delayMs: number
@@ -48,7 +48,7 @@ export const executeDelayNode: NodeExecutor = async context => {
     inputType,
     outputType,
     config: {
-      delay: delayValue,
+      timeout: delayValue,
       unit: unitLabel,
       actualDelayMs: delayMs
     },

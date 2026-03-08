@@ -22,7 +22,7 @@ const nodeUsageGuides: Record<string, string> = {
     '提示：禁用的条件不会生成输出端口。',
 
   'delay-node':
-    '延迟节点用于暂停流程执行指定的时间，适用于定时控制、限流等场景。\n\n• 延迟时间：数值，如 5000\n• 时间单位：\n  - milliseconds：毫秒\n  - seconds：秒\n  - minutes：分钟\n\n典型场景：API限流、等待异步操作、定时触发\n\n提示：延迟会阻塞当前分支，不影响其他并行分支；长时间等待建议使用消息队列。'
+    '延迟节点用于暂停流程执行指定的时间，适用于定时控制、限流等场景。\n\n• 延迟时间(timeout)：数值，如 5000\n• 时间单位：\n  - milliseconds：毫秒\n  - seconds：秒\n  - minutes：分钟\n\n典型场景：API限流、等待异步操作、定时触发\n\n提示：延迟会阻塞当前分支，不影响其他并行分支；长时间等待建议使用消息队列。'
 }
 
 export function getNodeUsageGuide(nodeType: string): string {
