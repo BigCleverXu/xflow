@@ -40,6 +40,10 @@ describe('WorkflowExecutionService', () => {
     executorName: 'Test User',
     resultSummary: undefined as unknown as string,
     errorMessage: undefined as unknown as string,
+    currentNodeId: undefined as unknown as string,
+    currentNodeText: undefined as unknown as string,
+    completedNodes: 0,
+    totalNodes: 0,
     createdAt: new Date(),
     workflow: createMockWorkflow(),
   });

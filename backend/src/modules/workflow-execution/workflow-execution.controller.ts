@@ -14,6 +14,10 @@ import {
 } from './workflow-execution.service';
 import { CreateWorkflowExecutionDto } from './dto/create-workflow-execution.dto';
 import { ExecutionStatus } from './entities/workflow-execution.entity';
+import {
+  QueryExecutionLogsDto,
+  NodeExecutionStatus,
+} from './dto/query-execution-logs.dto';
 
 @ApiTags('workflow-execution')
 @Controller('workflow-execution')
@@ -65,6 +69,49 @@ export class WorkflowExecutionController {
   @ApiResponse({ status: 404, description: '执行实例不存在' })
   async findOne(@Param('id') id: string) {
     return await this.executionService.findOne(id);
+  }
+
+  @Get(':id/progress')
+  @ApiOperation({ summary: '查询执行进度' })
+  @ApiResponse({ status: 200, description: '返回执行进度信息' })
+  @ApiResponse({ status: 404, description: '执行实例不存在' })
+  async getProgress(@Param('id') id: string) {
+    return await this.executionService.getProgress(id);
+  }
+
+  @Get(':id/logs')
+  @ApiOperation({ summary: '查询执行日志' })
+  @ApiResponse({ status: 200, description: '返回执行日志列表' })
+  @ApiResponse({ status: 404, description: '执行实例不存在' })
+  @ApiQuery({
+    name: 'page',
+    required: false,
+    type: Number,
+    description: '页码',
+  })
+  @ApiQuery({
+    name: 'limit',
+    required: false,
+    type: Number,
+    description: '每页数量',
+  })
+  @ApiQuery({
+    name: 'status',
+    required: false,
+    enum: NodeExecutionStatus,
+    description: '节点执行状态',
+  })
+  @ApiQuery({
+    name: 'nodeType',
+    required: false,
+    type: String,
+    description: '节点类型',
+  })
+  async getLogs(
+    @Param('id') id: string,
+    @Query() query: QueryExecutionLogsDto,
+  ) {
+    return await this.executionService.getLogs(id, query);
   }
 
   @Get('workflow/:workflowId')

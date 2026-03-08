@@ -208,3 +208,45 @@ export interface ExecutionInfoResponse {
   inputVariables: VariableDefinition[]
   outputVariables: VariableDefinition[]
 }
+
+export interface ExecutionProgressDto {
+  executionId: string
+  status: ExecutionStatus
+  currentNodeId?: string
+  currentNodeText?: string
+  completedNodes: number
+  totalNodes: number
+  percentage: number
+  startTime?: string
+  endTime?: string
+  errorMessage?: string
+}
+
+export interface NodeExecutionLogDto {
+  id: string
+  executionId: string
+  nodeId: string
+  nodeType: string
+  nodeText?: string
+  status: 'started' | 'completed' | 'error'
+  startTime: string
+  endTime?: string
+  inputData?: Record<string, any>
+  outputData?: Record<string, any>
+  errorMessage?: string
+  duration?: number
+}
+
+export interface QueryExecutionLogsParams {
+  page?: number
+  limit?: number
+  status?: 'started' | 'completed' | 'error'
+  nodeType?: string
+}
+
+export interface ExecutionLogsResponseDto {
+  items: NodeExecutionLogDto[]
+  total: number
+  page: number
+  limit: number
+}

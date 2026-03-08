@@ -1,6 +1,6 @@
 import { apiClient } from '@/api'
 import type { ApiResponse, PaginatedResult } from '@/api/types'
-import type { WorkflowExecution, CreateWorkflowExecutionDto, ExecutionStatus } from '@/types/api/index'
+import type { WorkflowExecution, CreateWorkflowExecutionDto, ExecutionStatus, ExecutionProgressDto, NodeExecutionLogDto, QueryExecutionLogsParams, ExecutionLogsResponseDto } from '@/types/api/index'
 
 const BASE_PATH = '/workflow-execution'
 
@@ -65,5 +65,24 @@ export const workflowExecutionApi = {
 
   cancel(id: string): Promise<ApiResponse<WorkflowExecution>> {
     return apiClient.post<WorkflowExecution>(`${BASE_PATH}/${id}/cancel`)
+  },
+
+  getProgress(id: string): Promise<ApiResponse<ExecutionProgressDto>> {
+    return apiClient.get<ExecutionProgressDto>(`${BASE_PATH}/${id}/progress`)
+  },
+
+  getLogs(id: string, params?: QueryExecutionLogsParams): Promise<ApiResponse<ExecutionLogsResponseDto>> {
+    const searchParams = new URLSearchParams()
+    if (params?.page) searchParams.append('page', String(params.page))
+    if (params?.limit) searchParams.append('limit', String(params.limit))
+    if (params?.status) searchParams.append('status', params.status)
+    if (params?.nodeType) searchParams.append('nodeType', params.nodeType)
+
+    const query = searchParams.toString()
+    return apiClient.get<ExecutionLogsResponseDto>(`${BASE_PATH}/${id}/logs${query ? `?${query}` : ''}`)
+  },
+
+  getNodeLog(executionId: string, nodeId: string): Promise<ApiResponse<NodeExecutionLogDto>> {
+    return apiClient.get<NodeExecutionLogDto>(`${BASE_PATH}/${executionId}/nodes/${nodeId}/log`)
   }
 }

@@ -7,6 +7,19 @@ import {
 } from './entities/workflow-execution.entity';
 import { CreateWorkflowExecutionDto } from './dto/create-workflow-execution.dto';
 import { Workflow } from '../workflow/entities/workflow.entity';
+import { ExecutionProgressDto } from './dto/execution-progress.dto';
+import {
+  QueryExecutionLogsDto,
+  NodeExecutionStatus,
+} from './dto/query-execution-logs.dto';
+import {
+  NodeExecutionLogDto,
+  ExecutionLogsResponseDto,
+} from './dto/node-execution-log.dto';
+import {
+  WorkflowExecutionLog,
+  LogLevel,
+} from '../workflow-execution-log/entities/workflow-execution-log.entity';
 
 export interface QueryWorkflowExecutionDto {
   page?: number;
@@ -22,6 +35,8 @@ export class WorkflowExecutionService {
     private readonly executionRepository: Repository<WorkflowExecution>,
     @InjectRepository(Workflow)
     private readonly workflowRepository: Repository<Workflow>,
+    @InjectRepository(WorkflowExecutionLog)
+    private readonly logRepository: Repository<WorkflowExecutionLog>,
   ) {}
 
   async create(
@@ -205,5 +220,113 @@ export class WorkflowExecutionService {
     execution.endTime = new Date();
 
     return await this.executionRepository.save(execution);
+  }
+
+  async getProgress(id: string): Promise<ExecutionProgressDto> {
+    const execution = await this.findOne(id);
+
+    const percentage =
+      execution.totalNodes > 0
+        ? Math.round((execution.completedNodes / execution.totalNodes) * 100)
+        : 0;
+
+    return {
+      executionId: execution.id,
+      status: execution.status,
+      currentNodeId: execution.currentNodeId,
+      currentNodeText: execution.currentNodeText,
+      completedNodes: execution.completedNodes,
+      totalNodes: execution.totalNodes,
+      percentage,
+      startTime: execution.startTime,
+      endTime: execution.endTime,
+      errorMessage: execution.errorMessage,
+    };
+  }
+
+  async getLogs(
+    id: string,
+    query: QueryExecutionLogsDto,
+  ): Promise<ExecutionLogsResponseDto> {
+    const execution = await this.findOne(id);
+
+    const { page = 1, limit = 10, status, nodeType } = query;
+    const skip = (page - 1) * limit;
+
+    const queryBuilder = this.logRepository
+      .createQueryBuilder('log')
+      .where('log.executionId = :executionId', { executionId: execution.id });
+
+    if (nodeType) {
+      queryBuilder.andWhere('log.nodeType = :nodeType', { nodeType });
+    }
+
+    if (status) {
+      const logLevel = this.mapStatusToLogLevel(status);
+      queryBuilder.andWhere('log.logLevel = :logLevel', { logLevel });
+    }
+
+    queryBuilder.orderBy('log.logTime', 'DESC').skip(skip).take(limit);
+
+    const [logs, total] = await queryBuilder.getManyAndCount();
+
+    const data: NodeExecutionLogDto[] = logs.map((log) =>
+      this.mapLogToDto(log),
+    );
+
+    return {
+      data,
+      total,
+      page,
+      limit,
+    };
+  }
+
+  private mapStatusToLogLevel(status: NodeExecutionStatus): LogLevel {
+    switch (status) {
+      case NodeExecutionStatus.STARTED:
+        return LogLevel.INFO;
+      case NodeExecutionStatus.COMPLETED:
+        return LogLevel.INFO;
+      case NodeExecutionStatus.ERROR:
+        return LogLevel.ERROR;
+      default:
+        return LogLevel.INFO;
+    }
+  }
+
+  private mapLogToDto(log: WorkflowExecutionLog): NodeExecutionLogDto {
+    const metadata = log.metadata || {};
+    const startTime = log.logTime;
+    const endTime = metadata.endTime ? new Date(metadata.endTime) : undefined;
+    const duration =
+      endTime && startTime
+        ? endTime.getTime() - startTime.getTime()
+        : undefined;
+
+    return {
+      id: log.id,
+      executionId: log.executionId,
+      nodeId: log.nodeId || '',
+      nodeType: log.nodeType || '',
+      nodeText: metadata.nodeText,
+      status: this.mapLogLevelToStatus(log.logLevel),
+      startTime,
+      endTime,
+      inputData: metadata.inputData,
+      outputData: metadata.outputData,
+      errorMessage: log.logLevel === LogLevel.ERROR ? log.message : undefined,
+      duration,
+    };
+  }
+
+  private mapLogLevelToStatus(logLevel: LogLevel): NodeExecutionStatus {
+    switch (logLevel) {
+      case LogLevel.ERROR:
+      case LogLevel.FATAL:
+        return NodeExecutionStatus.ERROR;
+      default:
+        return NodeExecutionStatus.COMPLETED;
+    }
   }
 }

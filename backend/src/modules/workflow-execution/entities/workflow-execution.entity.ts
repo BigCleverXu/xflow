@@ -105,6 +105,42 @@ export class WorkflowExecution {
   @IsOptional()
   errorMessage: string;
 
+  @ApiProperty({ description: '当前执行节点ID', required: false })
+  @Column({
+    type: 'varchar',
+    length: 100,
+    nullable: true,
+    name: 'current_node_id',
+  })
+  @IsString()
+  @IsOptional()
+  @MaxLength(100)
+  currentNodeId: string;
+
+  @ApiProperty({ description: '当前执行节点名称', required: false })
+  @Column({
+    type: 'varchar',
+    length: 255,
+    nullable: true,
+    name: 'current_node_text',
+  })
+  @IsString()
+  @IsOptional()
+  @MaxLength(255)
+  currentNodeText: string;
+
+  @ApiProperty({ description: '已完成节点数', default: 0 })
+  @Column({ type: 'int', default: 0, name: 'completed_nodes' })
+  @IsInt()
+  @IsOptional()
+  completedNodes: number;
+
+  @ApiProperty({ description: '总节点数', default: 0 })
+  @Column({ type: 'int', default: 0, name: 'total_nodes' })
+  @IsInt()
+  @IsOptional()
+  totalNodes: number;
+
   @ApiProperty({ description: '创建时间' })
   @CreateDateColumn({ name: 'created_at' })
   createdAt: Date;

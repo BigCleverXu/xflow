@@ -4,6 +4,7 @@ import { Workflow } from './entities/workflow.entity';
 import { WorkflowVersion } from '../workflow-version/entities/workflow-version.entity';
 import { WorkflowSnapshot } from '../workflow-snapshot/entities/workflow-snapshot.entity';
 import { WorkflowExecution } from '../workflow-execution/entities/workflow-execution.entity';
+import { WorkflowNodeExecutionLog } from '../workflow-execution/entities/workflow-node-execution-log.entity';
 import { WorkflowService } from './workflow.service';
 import { WorkflowController } from './workflow.controller';
 
@@ -14,6 +15,7 @@ import { WorkflowController } from './workflow.controller';
       WorkflowVersion,
       WorkflowSnapshot,
       WorkflowExecution,
+      WorkflowNodeExecutionLog,
     ]),
   ],
   controllers: [WorkflowController],

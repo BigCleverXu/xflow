@@ -343,6 +343,20 @@ export class CreateInitialTables1700000000000 implements MigrationInterface {
           { name: 'result_summary', type: 'text', isNullable: true },
           { name: 'error_message', type: 'text', isNullable: true },
           {
+            name: 'current_node_id',
+            type: 'varchar',
+            length: '100',
+            isNullable: true,
+          },
+          {
+            name: 'current_node_text',
+            type: 'varchar',
+            length: '255',
+            isNullable: true,
+          },
+          { name: 'completed_nodes', type: 'int', default: 0 },
+          { name: 'total_nodes', type: 'int', default: 0 },
+          {
             name: 'created_at',
             type: 'datetime',
             default: 'CURRENT_TIMESTAMP',
@@ -469,6 +483,127 @@ export class CreateInitialTables1700000000000 implements MigrationInterface {
 
     await queryRunner.createTable(
       new Table({
+        name: 'workflow_node_execution_log',
+        columns: [
+          {
+            name: 'id',
+            type: 'varchar',
+            length: '36',
+            isPrimary: true,
+          },
+          {
+            name: 'execution_id',
+            type: 'varchar',
+            length: '36',
+            isNullable: false,
+          },
+          {
+            name: 'node_id',
+            type: 'varchar',
+            length: '100',
+            isNullable: false,
+          },
+          {
+            name: 'node_type',
+            type: 'varchar',
+            length: '50',
+            isNullable: false,
+          },
+          {
+            name: 'node_text',
+            type: 'varchar',
+            length: '255',
+            isNullable: true,
+          },
+          {
+            name: 'status',
+            type: 'enum',
+            enum: ['started', 'completed', 'error'],
+            isNullable: false,
+          },
+          {
+            name: 'start_time',
+            type: 'datetime',
+            isNullable: false,
+          },
+          {
+            name: 'end_time',
+            type: 'datetime',
+            isNullable: true,
+          },
+          {
+            name: 'input_data',
+            type: 'json',
+            isNullable: true,
+          },
+          {
+            name: 'output_data',
+            type: 'json',
+            isNullable: true,
+          },
+          {
+            name: 'error_message',
+            type: 'text',
+            isNullable: true,
+          },
+          {
+            name: 'duration',
+            type: 'int',
+            isNullable: true,
+          },
+          {
+            name: 'created_at',
+            type: 'datetime',
+            default: 'CURRENT_TIMESTAMP',
+            isNullable: false,
+          },
+        ],
+      }),
+      true,
+    );
+
+    await queryRunner.createIndex(
+      'workflow_node_execution_log',
+      new TableIndex({
+        name: 'IDX_workflow_node_execution_log_execution_id',
+        columnNames: ['execution_id'],
+      }),
+    );
+    await queryRunner.createIndex(
+      'workflow_node_execution_log',
+      new TableIndex({
+        name: 'IDX_workflow_node_execution_log_node_id',
+        columnNames: ['node_id'],
+      }),
+    );
+    await queryRunner.createIndex(
+      'workflow_node_execution_log',
+      new TableIndex({
+        name: 'IDX_workflow_node_execution_log_status',
+        columnNames: ['status'],
+      }),
+    );
+    await queryRunner.createIndex(
+      'workflow_node_execution_log',
+      new TableIndex({
+        name: 'IDX_workflow_node_execution_log_start_time',
+        columnNames: ['start_time'],
+      }),
+    );
+
+    await queryRunner.createForeignKey(
+      'workflow_node_execution_log',
+      new TableForeignKey({
+        name: 'FK_workflow_node_execution_log_execution',
+        columnNames: ['execution_id'],
+        referencedTableName: 'workflow_execution',
+        referencedColumnNames: ['id'],
+        onDelete: 'CASCADE',
+      }),
+    );
+
+    await queryRunner.createTable(
+      new Table({
         name: 'workflow_status_history',
         columns: [
           {
@@ -548,6 +683,7 @@ export class CreateInitialTables1700000000000 implements MigrationInterface {
 
   public async down(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.dropTable('workflow_status_history', true);
+    await queryRunner.dropTable('workflow_node_execution_log', true);
     await queryRunner.dropTable('workflow_execution_log', true);
     await queryRunner.dropTable('workflow_execution', true);
     await queryRunner.dropTable('workflow_snapshot', true);
