@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import {
   WorkflowExecution,
   ExecutionStatus,
@@ -20,6 +21,10 @@ import {
   WorkflowExecutionLog,
   LogLevel,
 } from '../workflow-execution-log/entities/workflow-execution-log.entity';
+import {
+  WorkflowExecutionEvent,
+  ExecuteWorkflowEventData,
+} from './events/workflow-execution.events';
 
 export interface QueryWorkflowExecutionDto {
   page?: number;
@@ -37,6 +42,7 @@ export class WorkflowExecutionService {
     private readonly workflowRepository: Repository<Workflow>,
     @InjectRepository(WorkflowExecutionLog)
     private readonly logRepository: Repository<WorkflowExecutionLog>,
+    private readonly eventEmitter: EventEmitter2,
   ) {}
 
   async create(
@@ -165,7 +171,20 @@ export class WorkflowExecutionService {
     execution.status = ExecutionStatus.RUNNING;
     execution.startTime = new Date();
 
-    return await this.executionRepository.save(execution);
+    const savedExecution = await this.executionRepository.save(execution);
+
+    const eventData: ExecuteWorkflowEventData = {
+      executionId: savedExecution.id,
+      workflowId: savedExecution.workflowId,
+      versionNumber: savedExecution.versionNumber,
+      inputVariables: savedExecution.inputVariables,
+      executorId: savedExecution.executorId,
+      executorName: savedExecution.executorName,
+    };
+
+    this.eventEmitter.emit(WorkflowExecutionEvent.EXECUTE, eventData);
+
+    return savedExecution;
   }
 
   async complete(

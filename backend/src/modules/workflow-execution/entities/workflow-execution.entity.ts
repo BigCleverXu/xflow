@@ -16,6 +16,7 @@ import {
   IsEnum,
   IsDateString,
   MaxLength,
+  IsObject,
 } from 'class-validator';
 import { Workflow } from '../../workflow/entities/workflow.entity';
 
@@ -140,6 +141,12 @@ export class WorkflowExecution {
   @IsInt()
   @IsOptional()
   totalNodes: number;
+
+  @ApiProperty({ description: '输入变量', required: false })
+  @Column({ type: 'json', nullable: true, name: 'input_variables' })
+  @IsObject()
+  @IsOptional()
+  inputVariables: Record<string, any>;
 
   @ApiProperty({ description: '创建时间' })
   @CreateDateColumn({ name: 'created_at' })

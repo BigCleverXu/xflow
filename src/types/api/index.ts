@@ -142,6 +142,7 @@ export interface CreateWorkflowExecutionDto {
   versionNumber: number
   executorId: string
   executorName: string
+  inputVariables?: Record<string, any>
 }
 
 export interface CreateWorkflowExecutionLogDto {

@@ -1,4 +1,4 @@
-import { ref, type Ref, watch, computed } from 'vue'
+import { ref, type Ref, type ComputedRef, watch, computed, unref } from 'vue'
 import { useFlowAnimation, type LogicFlowInstance } from './useFlowAnimation'
 import { useLogStore } from '@/stores/log'
 import { useExecutionStore, type ExecutionPath } from '@/stores/execution'
@@ -86,8 +86,8 @@ interface FlowExecutorOptions {
   lf: Ref<LogicFlowInstance | null>
   animationDuration?: number
   traceId?: string
-  workflowId?: string
-  versionNumber?: number
+  workflowId?: string | Ref<string | undefined> | ComputedRef<string | undefined>
+  versionNumber?: number | Ref<number | undefined> | ComputedRef<number | undefined>
   executorId?: string
   executorName?: string
   pollInterval?: number
@@ -100,6 +100,19 @@ interface FlowExecutionResult {
   error?: string
 }
 
+interface InputVariableWithValue {
+  id: string
+  name: string
+  type: string
+  value?: any
+  required?: boolean
+  children?: InputVariableWithValue[]
+}
+
+const MAX_EXECUTION_TIME = 5 * 60 * 1000
+const MAX_POLL_COUNT = 300
+const LONG_EXECUTION_WARNING_TIME = 30 * 1000
+
 export function useFlowExecutor(options: FlowExecutorOptions) {
   const { lf, animationDuration = 300, workflowId, versionNumber, executorId, executorName, pollInterval = 1000 } = options
 
@@ -111,6 +124,11 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
   const currentExecutionId = ref<string | null>(null)
   const pollTimerId = ref<number | null>(null)
   const executionLogs = ref<NodeExecutionLogDto[]>([])
+  const executedNodeIds = ref<string[]>([])
+  const previousNodeId = ref<string | null>(null)
+  const executionStartTime = ref<number | null>(null)
+  const pollCount = ref<number>(0)
+  const hasShownLongExecutionWarning = ref<boolean>(false)
 
   const batchUpdater = new BatchUpdater(lf)
 
@@ -168,7 +186,66 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
     }
   }
 
+  const handleExecutionTimeout = async (executionId: string, reason: string): Promise<void> => {
+    execution('ERROR', `执行终止: ${reason}`, {
+      executionId,
+      traceId: currentTraceId.value || undefined,
+      executionStatus: 'error',
+      error: reason
+    })
+
+    clearPollTimer()
+
+    if (currentExecutionId.value) {
+      try {
+        await workflowExecutionApi.cancel(currentExecutionId.value)
+      } catch (err) {
+        console.error('取消执行失败:', err)
+      }
+    }
+
+    isRunning.value = false
+    currentNodeId.value = null
+    previousNodeId.value = null
+    executedNodeIds.value = []
+    executionStartTime.value = null
+    pollCount.value = 0
+    hasShownLongExecutionWarning.value = false
+    executionStore.setError(reason)
+    executionStore.stopExecution()
+    flowAnimation.clearAllAnimations()
+    batchUpdater.clear()
+    currentExecutionId.value = null
+    backendProgress.value = null
+  }
+
   const pollExecutionStatus = async (executionId: string): Promise<void> => {
+    pollCount.value++
+
+    if (executionStartTime.value === null) {
+      executionStartTime.value = Date.now()
+    }
+
+    const elapsed = Date.now() - executionStartTime.value
+    if (elapsed > MAX_EXECUTION_TIME) {
+      await handleExecutionTimeout(executionId, `执行超时: 已执行 ${Math.floor(elapsed / 1000)} 秒`)
+      return
+    }
+
+    if (pollCount.value > MAX_POLL_COUNT) {
+      await handleExecutionTimeout(executionId, `轮询次数超限: 已轮询 ${pollCount.value} 次`)
+      return
+    }
+
+    if (elapsed > LONG_EXECUTION_WARNING_TIME && !hasShownLongExecutionWarning.value) {
+      hasShownLongExecutionWarning.value = true
+      execution('WARNING', `执行时间较长，请耐心等待...`, {
+        executionId,
+        traceId: currentTraceId.value || undefined,
+        elapsed: Math.floor(elapsed / 1000)
+      })
+    }
+
     try {
       const response = await workflowExecutionApi.getProgress(executionId)
       const progressData = response.data
@@ -176,8 +253,28 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
       backendProgress.value = progressData
 
       if (progressData.currentNodeId) {
-        currentNodeId.value = progressData.currentNodeId
-        executionStore.setCurrentNode(progressData.currentNodeId)
+        if (progressData.currentNodeId !== currentNodeId.value) {
+          previousNodeId.value = currentNodeId.value
+          currentNodeId.value = progressData.currentNodeId
+          executionStore.setCurrentNode(progressData.currentNodeId)
+
+          if (!executedNodeIds.value.includes(progressData.currentNodeId)) {
+            executedNodeIds.value.push(progressData.currentNodeId)
+          }
+
+          if (lf.value && previousNodeId.value && progressData.currentNodeId) {
+            const edgeId = flowAnimation.highlightEdgeBetweenNodes(previousNodeId.value, progressData.currentNodeId)
+            if (edgeId) {
+              execution('DEBUG', `高亮连接线: ${previousNodeId.value} -> ${progressData.currentNodeId}`, {
+                executionId,
+                edgeId,
+                sourceNode: previousNodeId.value,
+                targetNode: progressData.currentNodeId,
+                traceId: currentTraceId.value || undefined
+              })
+            }
+          }
+        }
       }
 
       execution('DEBUG', `后端执行进度: ${progressData.percentage}% (${progressData.completedNodes}/${progressData.totalNodes})`, {
@@ -186,7 +283,9 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
         percentage: progressData.percentage,
         currentNodeId: progressData.currentNodeId,
         currentNodeText: progressData.currentNodeText,
-        traceId: currentTraceId.value || undefined
+        traceId: currentTraceId.value || undefined,
+        pollCount: pollCount.value,
+        elapsed: Math.floor(elapsed / 1000)
       })
 
       if (lf.value && progressData.currentNodeId) {
@@ -220,6 +319,10 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
         executionStore.stopExecution()
         currentExecutionId.value = null
         currentNodeId.value = null
+        previousNodeId.value = null
+        executionStartTime.value = null
+        pollCount.value = 0
+        hasShownLongExecutionWarning.value = false
         return
       }
 
@@ -237,6 +340,10 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
         executionStore.setError(progressData.errorMessage || `执行${progressData.status}`)
         currentExecutionId.value = null
         currentNodeId.value = null
+        previousNodeId.value = null
+        executionStartTime.value = null
+        pollCount.value = 0
+        hasShownLongExecutionWarning.value = false
         return
       }
 
@@ -260,8 +367,11 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
     }
   }
 
-  const executeFlow = async (): Promise<FlowExecutionResult> => {
-    if (!workflowId || !versionNumber || !executorId || !executorName) {
+  const executeFlow = async (inputVariables?: InputVariableWithValue[]): Promise<FlowExecutionResult> => {
+    const currentWorkflowId = unref(workflowId)
+    const currentVersionNumber = unref(versionNumber)
+
+    if (!currentWorkflowId || !currentVersionNumber || !executorId || !executorName) {
       return {
         success: false,
         executedNodes: [],
@@ -287,6 +397,9 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
     isRunning.value = true
     executionPath.value = []
     executionLogs.value = []
+    executedNodeIds.value = []
+    previousNodeId.value = null
+    currentNodeId.value = null
     executionStore.startExecution()
     flowAnimation.clearAllAnimations()
     backendProgress.value = null
@@ -295,16 +408,32 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
       traceId,
       executionStatus: 'started',
       executeMode: 'backend',
-      workflowId,
-      versionNumber
+      workflowId: currentWorkflowId,
+      versionNumber: currentVersionNumber
     })
 
     try {
+      const variablesMap: Record<string, any> = {}
+      if (inputVariables && inputVariables.length > 0) {
+        const processVariables = (vars: InputVariableWithValue[]) => {
+          for (const v of vars) {
+            if (v.value !== undefined && v.value !== '') {
+              variablesMap[v.name] = v.value
+            }
+            if (v.children && v.children.length > 0) {
+              processVariables(v.children)
+            }
+          }
+        }
+        processVariables(inputVariables)
+      }
+
       const createResponse = await workflowExecutionApi.create({
-        workflowId,
-        versionNumber,
+        workflowId: currentWorkflowId,
+        versionNumber: currentVersionNumber,
         executorId,
-        executorName
+        executorName,
+        inputVariables: Object.keys(variablesMap).length > 0 ? variablesMap : undefined
       })
 
       const executionRecord = createResponse.data
@@ -386,6 +515,11 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
 
     isRunning.value = false
     currentNodeId.value = null
+    previousNodeId.value = null
+    executedNodeIds.value = []
+    executionStartTime.value = null
+    pollCount.value = 0
+    hasShownLongExecutionWarning.value = false
     executionStore.stopExecution()
     flowAnimation.clearAllAnimations()
     batchUpdater.clear()
@@ -403,6 +537,11 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
   const resetExecution = () => {
     executionPath.value = []
     currentNodeId.value = null
+    previousNodeId.value = null
+    executedNodeIds.value = []
+    executionStartTime.value = null
+    pollCount.value = 0
+    hasShownLongExecutionWarning.value = false
     executionStore.resetExecution()
     flowAnimation.clearAllAnimations()
     batchUpdater.clear()
@@ -416,6 +555,8 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
   return {
     isRunning,
     currentNodeId,
+    previousNodeId,
+    executedNodeIds,
     executionPath,
     currentTraceId,
     backendProgress,

@@ -45,6 +45,7 @@ describe('WorkflowExecutionService', () => {
     currentNodeText: undefined as unknown as string,
     completedNodes: 0,
     totalNodes: 0,
+    inputVariables: undefined as unknown as Record<string, any>,
     createdAt: new Date(),
     workflow: createMockWorkflow(),
   });

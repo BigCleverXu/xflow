@@ -11,11 +11,14 @@
   import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
   import FlowEditor from '@/components/FlowEditor.vue'
   import NodeConfig from '@/components/NodeConfig.vue'
+  import InputVariablesDialog from '@/components/InputVariablesDialog.vue'
   import { useFlowStore } from '@/stores/flow'
+  import { useFlowExecutor } from '@/composables/useFlowExecutor'
   import { workflowApi } from '@/api/workflow'
   import { workflowVersionApi } from '@/api/workflow-version'
   import { workflowSnapshotApi } from '@/api/workflow-snapshot'
   import type { Workflow, WorkflowVersion, WorkflowSnapshot } from '@/types/api/index'
+  import type { InputVariable } from '@/types/model/node'
 
   const route = useRoute()
   const router = useRouter()
@@ -44,9 +47,20 @@
     onConfirm: () => {}
   })
 
+  const showInputDialog = ref(false)
+  const startNodeInputVariables = ref<InputVariable[]>([])
+
   const lfInstance = ref<any>(null)
 
   const { selectedNode, graphData } = storeToRefs(flowStore)
+
+  const { isRunning, executeFlow, stopExecution, currentExecutionId, backendProgress } = useFlowExecutor({
+    lf: lfInstance,
+    workflowId,
+    versionNumber: computed(() => currentVersion.value?.versionNumber),
+    executorId: 'system',
+    executorName: 'System User'
+  })
 
   const workflowStatusMap: Record<string, { label: string; variant: 'default' | 'secondary' | 'outline' | 'destructive' }> = {
     draft: { label: '草稿', variant: 'secondary' },
@@ -305,8 +319,63 @@
     hasUnsavedChanges.value = true
   }
 
-  const handleFlowRun = () => {
-    toast.info('执行流程功能开发中')
+  const getStartNodeInputVariables = (): InputVariable[] => {
+    if (!lfInstance.value) return []
+
+    const graphData = lfInstance.value.getGraphData() as any
+    const nodes = graphData.nodes || []
+
+    const startNode = nodes.find((node: any) => node.type === 'start-node')
+
+    if (!startNode) {
+      return []
+    }
+
+    return startNode.properties?.inputVariables || []
+  }
+
+  const handleFlowRun = async () => {
+    if (!workflowId.value) {
+      toast.error('执行失败', { description: '工作流ID不存在' })
+      return
+    }
+
+    if (!currentVersion.value) {
+      toast.error('执行失败', { description: '当前版本不存在' })
+      return
+    }
+
+    const inputVariables = getStartNodeInputVariables()
+
+    if (inputVariables.length > 0) {
+      startNodeInputVariables.value = inputVariables
+      showInputDialog.value = true
+    } else {
+      const result = await executeFlow()
+
+      if (!result.success) {
+        toast.error('执行失败', { description: result.error || '未知错误' })
+      }
+    }
+  }
+
+  const handleInputVariablesConfirm = async (variables: InputVariable[]) => {
+    showInputDialog.value = false
+
+    const result = await executeFlow(variables)
+
+    if (!result.success) {
+      toast.error('执行失败', { description: result.error || '未知错误' })
+    }
+  }
+
+  const handleInputVariablesCancel = () => {
+    showInputDialog.value = false
+  }
+
+  const handleStopExecution = async () => {
+    await stopExecution()
+    toast.info('执行已停止')
   }
 
   const formatDate = (date: Date | string) => {
@@ -420,7 +489,7 @@
           <AlertDescription> 当前版本（v{{ currentVersion?.versionNumber }}）已发布，无法编辑。如需修改，请点击右上角"复制版本"按钮创建新草稿。 </AlertDescription>
         </Alert>
 
-        <FlowEditor :disabled="isReadOnly" @lf-ready="handleLfReady" @flow-save="handleFlowSave" @flow-run="handleFlowRun" />
+        <FlowEditor :disabled="isReadOnly" :is-running="isRunning" @lf-ready="handleLfReady" @flow-save="handleFlowSave" @flow-run="handleFlowRun" @flow-stop="handleStopExecution" />
       </main>
 
       <NodeConfig v-if="selectedNode && lfInstance" :node="selectedNode" :lf="lfInstance" :open="!!selectedNode" :disabled="isReadOnly" @close="handleNodeConfigClose" @update="handleNodeUpdate" />
@@ -446,5 +515,7 @@
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
+
+    <InputVariablesDialog :open="showInputDialog" :variables="startNodeInputVariables" @update:open="showInputDialog = $event" @confirm="handleInputVariablesConfirm" @cancel="handleInputVariablesCancel" />
   </div>
 </template>

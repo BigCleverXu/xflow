@@ -17,16 +17,19 @@
 
   interface FlowEditorProps {
     disabled?: boolean
+    isRunning?: boolean
   }
 
   const props = withDefaults(defineProps<FlowEditorProps>(), {
-    disabled: false
+    disabled: false,
+    isRunning: false
   })
 
   const emit = defineEmits<{
     'flow-save': [data: any]
     'flow-load': [callback: (data: any) => void]
     'flow-run': []
+    'flow-stop': []
     'lf-ready': [lf: any]
     'toggle-mini-map': []
   }>()
@@ -90,6 +93,10 @@
     emit('flow-run')
   }
 
+  const handleStop = () => {
+    emit('flow-stop')
+  }
+
   onMounted(() => {
     window.addEventListener('resize', handleResize)
   })
@@ -111,8 +118,10 @@
       :search-keyword="searchKeyword"
       :get-node-label="getNodeLabel"
       :get-node-icon="getNodeIcon"
+      :is-running="isRunning"
       @clear="handleClear"
-      @run="handleRun(onRun)"
+      @run="handleRun(props.isRunning ? handleStop : onRun)"
+      @stop="emit('flow-stop')"
       @zoom-in="handleZoomIn"
       @zoom-out="handleZoomOut"
       @fit-view="handleFitView"

@@ -2,7 +2,7 @@
   import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog'
   import { Button } from '@/components/ui/button'
   import FlowNodeLibraryPanel from './FlowNodeLibraryPanel.vue'
-  import { BrushCleaning, Eraser, FileText, Map, Maximize, Play, SquareDashedMousePointer, ZoomIn, ZoomOut } from 'lucide-vue-next'
+  import { BrushCleaning, Eraser, FileText, Map, Maximize, Play, Square, SquareDashedMousePointer, ZoomIn, ZoomOut } from 'lucide-vue-next'
   import type { Component } from 'vue'
 
   interface LogStats {
@@ -31,6 +31,7 @@
     nodeLibraryOpen?: boolean
     categories: NodeCategory[]
     searchKeyword?: string
+    isRunning?: boolean
     getNodeLabel: (type: string, description?: string) => string
     getNodeIcon: (type: string) => Component
   }>()
@@ -38,6 +39,7 @@
   const emit = defineEmits<{
     clear: []
     run: []
+    stop: []
     'zoom-in': []
     'zoom-out': []
     'fit-view': []
@@ -167,7 +169,25 @@
     </div>
 
     <div class="flex items-center gap-1">
-      <Button variant="default" size="sm" @click="emit('run')" class="h-9 px-4 gap-2 bg-green-600 hover:bg-green-700 text-white text-sm font-semibold transition-all" title="运行流程">
+      <Button
+        v-if="isRunning"
+        variant="default"
+        size="sm"
+        @click="emit('stop')"
+        class="h-9 px-4 gap-2 bg-red-600 hover:bg-red-700 text-white text-sm font-semibold transition-all"
+        title="停止流程"
+      >
+        <Square class="h-4 w-4 fill-current" />
+        <span>停止</span>
+      </Button>
+      <Button
+        v-else
+        variant="default"
+        size="sm"
+        @click="emit('run')"
+        class="h-9 px-4 gap-2 bg-green-600 hover:bg-green-700 text-white text-sm font-semibold transition-all"
+        title="运行流程"
+      >
         <Play class="h-4 w-4 fill-current" />
         <span>运行</span>
       </Button>

@@ -35,6 +35,8 @@ import {
   type NodeExecutionResult,
 } from './executors';
 import { WorkflowStatusHistoryService } from '../workflow-status-history/workflow-status-history.service';
+import { WorkflowExecutionLogService } from '../workflow-execution-log/workflow-execution-log.service';
+import { LogLevel } from '../workflow-execution-log/entities/workflow-execution-log.entity';
 import './executors/nodes';
 
 export interface QueryWorkflowDto {
@@ -98,6 +100,7 @@ export class WorkflowService {
     private readonly dataSource: DataSource,
     private readonly configService: ConfigService,
     private readonly statusHistoryService: WorkflowStatusHistoryService,
+    private readonly executionLogService: WorkflowExecutionLogService,
   ) {}
 
   async create(createWorkflowDto: CreateWorkflowDto): Promise<Workflow> {
@@ -438,13 +441,49 @@ export class WorkflowService {
     const execution = this.workflowExecutionRepository.create({
       workflowId: id,
       versionNumber: workflow.latestPublishedVersion,
-      status: ExecutionStatus.RUNNING,
-      startTime: new Date(),
+      status: ExecutionStatus.PENDING,
       executorId,
       executorName,
+      inputVariables: executeWorkflowDto.variables || {},
     });
     const savedExecution =
       await this.workflowExecutionRepository.save(execution);
+
+    savedExecution.status = ExecutionStatus.RUNNING;
+    savedExecution.startTime = new Date();
+    await this.workflowExecutionRepository.save(savedExecution);
+
+    await this.executionLogService.create(savedExecution.id, {
+      logLevel: LogLevel.INFO,
+      message: '工作流开始执行',
+      metadata: {
+        workflowId: id,
+        versionNumber: workflow.latestPublishedVersion,
+        inputVariables: executeWorkflowDto.variables,
+        executorId,
+        executorName,
+      },
+    });
+
+    const logExecution = async (
+      level: LogLevel,
+      message: string,
+      nodeId?: string,
+      nodeType?: string,
+      metadata?: Record<string, any>,
+    ) => {
+      try {
+        await this.executionLogService.create(savedExecution.id, {
+          logLevel: level,
+          message,
+          nodeId,
+          nodeType,
+          metadata,
+        });
+      } catch (err) {
+        console.error('记录执行日志失败:', err);
+      }
+    };
 
     const logNodeExecution = async (
       nodeId: string,
@@ -474,10 +513,38 @@ export class WorkflowService {
             : undefined,
       });
       await this.nodeExecutionLogRepository.save(log);
+
+      const logLevel =
+        status === NodeExecutionStatus.ERROR ? LogLevel.ERROR : LogLevel.INFO;
+      const logMessage =
+        status === NodeExecutionStatus.STARTED
+          ? `节点 "${nodeText}" 开始执行`
+          : status === NodeExecutionStatus.COMPLETED
+            ? `节点 "${nodeText}" 执行完成`
+            : `节点 "${nodeText}" 执行失败: ${errorMessage || '未知错误'}`;
+
+      await logExecution(logLevel, logMessage, nodeId, nodeType, {
+        nodeText,
+        status,
+        startTime,
+        endTime,
+        duration:
+          endTime && startTime
+            ? endTime.getTime() - startTime.getTime()
+            : undefined,
+        inputData,
+        outputData,
+        errorMessage,
+      });
     };
 
-    const updateProgress = async (currentNodeId: string, completed: number) => {
+    const updateProgress = async (
+      currentNodeId: string,
+      nodeText: string,
+      completed: number,
+    ) => {
       savedExecution.currentNodeId = currentNodeId;
+      savedExecution.currentNodeText = nodeText;
       savedExecution.completedNodes = completed;
       await this.workflowExecutionRepository.save(savedExecution);
     };
@@ -652,7 +719,7 @@ export class WorkflowService {
         const nodeText = getNodeText(node);
         const properties = node.properties || {};
 
-        await updateProgress(nodeId, completedNodes);
+        await updateProgress(nodeId, nodeText, completedNodes);
 
         const nodeStartTime = new Date();
         await logNodeExecution(
@@ -831,6 +898,19 @@ export class WorkflowService {
       savedExecution.resultSummary = JSON.stringify(endOutput);
       await this.workflowExecutionRepository.save(savedExecution);
 
+      await logExecution(
+        LogLevel.INFO,
+        '工作流执行完成',
+        undefined,
+        undefined,
+        {
+          status: ExecutionStatus.COMPLETED,
+          resultSummary: endOutput,
+          completedNodes: savedExecution.completedNodes,
+          totalNodes: savedExecution.totalNodes,
+        },
+      );
+
       return {
         executionId: savedExecution.id,
         status: ExecutionStatus.COMPLETED,
@@ -844,6 +924,554 @@ export class WorkflowService {
       savedExecution.errorMessage =
         error instanceof Error ? error.message : String(error);
       await this.workflowExecutionRepository.save(savedExecution);
+
+      await logExecution(
+        LogLevel.ERROR,
+        `工作流执行失败: ${error instanceof Error ? error.message : String(error)}`,
+        undefined,
+        undefined,
+        {
+          status: ExecutionStatus.FAILED,
+          errorMessage: error instanceof Error ? error.message : String(error),
+        },
+      );
+
+      throw new InternalServerErrorException(
+        `工作流执行失败: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+  }
+
+  async executeWithProgress(
+    workflowId: string,
+    versionNumber: number,
+    variables: Record<string, any>,
+    executionId: string,
+    executorId: string = 'system',
+    executorName: string = 'System',
+  ): Promise<{
+    executionId: string;
+    status: ExecutionStatus;
+    output: Record<string, any>;
+    startTime: Date;
+    endTime: Date;
+  }> {
+    const workflow = await this.workflowRepository.findOne({
+      where: { id: workflowId },
+    });
+
+    if (!workflow) {
+      throw new NotFoundException(`工作流不存在: ${workflowId}`);
+    }
+
+    const version = await this.workflowVersionRepository.findOne({
+      where: {
+        workflowId: workflowId,
+        versionNumber: versionNumber,
+      },
+    });
+
+    if (!version) {
+      throw new BadRequestException('版本不存在');
+    }
+
+    const snapshot = await this.workflowSnapshotRepository.findOne({
+      where: { versionId: version.id },
+    });
+
+    if (!snapshot) {
+      throw new BadRequestException('工作流快照不存在');
+    }
+
+    const execution = await this.workflowExecutionRepository.findOne({
+      where: { id: executionId },
+    });
+
+    if (!execution) {
+      throw new NotFoundException(`执行记录不存在: ${executionId}`);
+    }
+
+    await this.executionLogService.create(execution.id, {
+      logLevel: LogLevel.INFO,
+      message: '工作流开始执行',
+      metadata: {
+        workflowId,
+        versionNumber,
+        inputVariables: variables,
+        executorId,
+        executorName,
+      },
+    });
+
+    const logExecution = async (
+      level: LogLevel,
+      message: string,
+      nodeId?: string,
+      nodeType?: string,
+      metadata?: Record<string, any>,
+    ) => {
+      try {
+        await this.executionLogService.create(execution.id, {
+          logLevel: level,
+          message,
+          nodeId,
+          nodeType,
+          metadata,
+        });
+      } catch (err) {
+        console.error('记录执行日志失败:', err);
+      }
+    };
+
+    const logNodeExecution = async (
+      nodeId: string,
+      nodeType: string,
+      nodeText: string,
+      status: NodeExecutionStatus,
+      startTime?: Date,
+      endTime?: Date,
+      inputData?: any,
+      outputData?: any,
+      errorMessage?: string,
+    ) => {
+      const log = this.nodeExecutionLogRepository.create({
+        executionId: execution.id,
+        nodeId,
+        nodeType,
+        nodeText,
+        status,
+        startTime: startTime || new Date(),
+        endTime,
+        inputData,
+        outputData,
+        errorMessage,
+        duration:
+          endTime && startTime
+            ? endTime.getTime() - startTime.getTime()
+            : undefined,
+      });
+      await this.nodeExecutionLogRepository.save(log);
+
+      const logLevel =
+        status === NodeExecutionStatus.ERROR ? LogLevel.ERROR : LogLevel.INFO;
+      const logMessage =
+        status === NodeExecutionStatus.STARTED
+          ? `节点 "${nodeText}" 开始执行`
+          : status === NodeExecutionStatus.COMPLETED
+            ? `节点 "${nodeText}" 执行完成`
+            : `节点 "${nodeText}" 执行失败: ${errorMessage || '未知错误'}`;
+
+      await logExecution(logLevel, logMessage, nodeId, nodeType, {
+        nodeText,
+        status,
+        startTime,
+        endTime,
+        duration:
+          endTime && startTime
+            ? endTime.getTime() - startTime.getTime()
+            : undefined,
+        inputData,
+        outputData,
+        errorMessage,
+      });
+    };
+
+    const updateProgress = async (
+      currentNodeId: string,
+      nodeText: string,
+      completed: number,
+    ) => {
+      execution.currentNodeId = currentNodeId;
+      execution.currentNodeText = nodeText;
+      execution.completedNodes = completed;
+      await this.workflowExecutionRepository.save(execution);
+    };
+
+    let completedNodes = 0;
+    const totalNodes = new Set<string>();
+
+    try {
+      const definition = snapshot.definition;
+      const nodes = definition.nodes || [];
+      const edges = definition.edges || [];
+
+      const startNode = nodes.find((n: any) => n.type === 'start-node');
+      const endNode = nodes.find((n: any) => n.type === 'end-node');
+
+      if (!startNode) {
+        throw new BadRequestException('工作流缺少开始节点');
+      }
+
+      if (!endNode) {
+        throw new BadRequestException('工作流缺少结束节点');
+      }
+
+      const outputCache = new Map<string, any>();
+
+      const inputVariables = startNode.properties?.inputVariables || [];
+
+      const missingRequired: string[] = [];
+      for (const variable of inputVariables) {
+        if (variable.required) {
+          const varName = variable.name || variable.id;
+          if (
+            variables[varName] === undefined &&
+            variable.value === undefined
+          ) {
+            missingRequired.push(varName);
+          }
+        }
+      }
+
+      if (missingRequired.length > 0) {
+        throw new BadRequestException(
+          `必填变量未提供: ${missingRequired.join(', ')}`,
+        );
+      }
+
+      const startOutput: Record<string, any> = {};
+      for (const variable of inputVariables) {
+        const varName = variable.name || variable.id;
+        if (variables[varName] !== undefined) {
+          let value = variables[varName];
+          if (variable.type === 'string') {
+            value = String(value);
+          } else if (variable.type === 'number') {
+            value = Number(value);
+          } else if (variable.type === 'boolean') {
+            if (typeof value === 'string') {
+              value = value === 'true';
+            } else {
+              value = Boolean(value);
+            }
+          }
+          startOutput[varName] = value;
+        } else if (variable.value !== undefined) {
+          startOutput[varName] = variable.value;
+        }
+      }
+
+      outputCache.set(startNode.id, startOutput);
+
+      const nodeMap = new Map<string, any>();
+      nodes.forEach((node: any) => {
+        nodeMap.set(node.id, node);
+        totalNodes.add(node.id);
+      });
+
+      execution.totalNodes = totalNodes.size;
+      await this.workflowExecutionRepository.save(execution);
+
+      const edgeMap = new Map<string, any[]>();
+      edges.forEach((edge: any) => {
+        if (!edgeMap.has(edge.sourceNodeId)) {
+          edgeMap.set(edge.sourceNodeId, []);
+        }
+        edgeMap.get(edge.sourceNodeId)!.push(edge);
+      });
+
+      const nodeDependencies = new Map<string, string[]>();
+      edges.forEach((edge: any) => {
+        if (!nodeDependencies.has(edge.targetNodeId)) {
+          nodeDependencies.set(edge.targetNodeId, []);
+        }
+        nodeDependencies.get(edge.targetNodeId)!.push(edge.sourceNodeId);
+      });
+
+      const processedNodes = new Set<string>();
+
+      const checkDependencies = (nodeId: string): boolean => {
+        const deps = nodeDependencies.get(nodeId) || [];
+        return deps.every((depId) => processedNodes.has(depId));
+      };
+
+      const getNodeText = (node: any): string => {
+        if (!node) return '';
+        const text = node.text;
+        return typeof text === 'string' ? text : text?.value || '';
+      };
+
+      const executeWithRetry = async (
+        executor: NodeExecutor,
+        context: NodeExecutionContext,
+        retries: number,
+        retryDelay: number,
+      ): Promise<NodeExecutionResult> => {
+        let lastError: string | undefined;
+        let attempt = 0;
+
+        while (attempt <= retries) {
+          try {
+            const result = await executor(context);
+            if (result.success) {
+              return result;
+            }
+            lastError = result.error;
+            if (attempt < retries) {
+              await new Promise((resolve) => setTimeout(resolve, retryDelay));
+            }
+          } catch (error) {
+            lastError = error instanceof Error ? error.message : String(error);
+            if (attempt < retries) {
+              await new Promise((resolve) => setTimeout(resolve, retryDelay));
+            }
+          }
+          attempt++;
+        }
+
+        return {
+          success: false,
+          outputData: undefined,
+          error: lastError || '执行失败',
+          logs: [{ level: 'error', message: lastError || '执行失败' }],
+        };
+      };
+
+      const executeWithTimeout = async <T>(
+        promise: Promise<T>,
+        timeoutMs: number,
+      ): Promise<T> => {
+        return Promise.race([
+          promise,
+          new Promise<never>((_, reject) =>
+            setTimeout(
+              () => reject(new Error(`执行超时 (${timeoutMs}ms)`)),
+              timeoutMs,
+            ),
+          ),
+        ]);
+      };
+
+      const executeNode = async (nodeId: string): Promise<void> => {
+        if (processedNodes.has(nodeId)) return;
+
+        const node = nodeMap.get(nodeId);
+        if (!node) return;
+
+        if (!checkDependencies(nodeId)) return;
+
+        processedNodes.add(nodeId);
+
+        const nodeType = node.type;
+        const nodeText = getNodeText(node);
+        const properties = node.properties || {};
+
+        await updateProgress(nodeId, nodeText, completedNodes);
+
+        const nodeStartTime = new Date();
+        await logNodeExecution(
+          nodeId,
+          nodeType,
+          nodeText,
+          NodeExecutionStatus.STARTED,
+          nodeStartTime,
+        );
+
+        const prevEdges = edges.filter((e: any) => e.targetNodeId === nodeId);
+        let inputData: any = {};
+
+        if (nodeType === 'start-node') {
+          inputData = outputCache.get(nodeId) || {};
+        } else if (prevEdges.length > 0) {
+          const sourceNode = nodeMap.get(prevEdges[0].sourceNodeId);
+          if (sourceNode) {
+            inputData = outputCache.get(sourceNode.id) || {};
+          }
+        }
+
+        const executor = nodeRegistry.getExecutor(nodeType);
+
+        if (!executor) {
+          console.warn(`未找到节点类型 "${nodeType}" 的执行器，跳过执行`);
+          outputCache.set(nodeId, inputData);
+          const nodeEndTime = new Date();
+          await logNodeExecution(
+            nodeId,
+            nodeType,
+            nodeText,
+            NodeExecutionStatus.COMPLETED,
+            nodeStartTime,
+            nodeEndTime,
+            inputData,
+            inputData,
+          );
+          completedNodes++;
+          const nextEdges = edgeMap.get(nodeId) || [];
+          for (const edge of nextEdges) {
+            await executeNode(edge.targetNodeId);
+          }
+          return;
+        }
+
+        const context: NodeExecutionContext = {
+          nodeId: node.id,
+          nodeType: nodeType,
+          nodeText: nodeText,
+          properties: properties,
+          inputData: inputData,
+          outputCache: outputCache,
+        };
+
+        const retries = properties.retries || 0;
+        const retryDelay = properties.retryDelay || 1000;
+
+        let timeout = properties.timeout || 30000;
+        if (nodeType === 'delay-node') {
+          const delayValue = properties.timeout ?? 1000;
+          const units = properties.units || 'milliseconds';
+          let delayMs = delayValue;
+          if (units === 'seconds') delayMs = delayValue * 1000;
+          if (units === 'minutes') delayMs = delayValue * 60000;
+          timeout = delayMs + 5000;
+        }
+
+        let executionResult: NodeExecutionResult;
+
+        try {
+          executionResult = await executeWithTimeout(
+            executeWithRetry(executor, context, retries, retryDelay),
+            timeout,
+          );
+        } catch (error) {
+          executionResult = {
+            success: false,
+            outputData: undefined,
+            error: error instanceof Error ? error.message : String(error),
+            logs: [
+              {
+                level: 'error',
+                message: error instanceof Error ? error.message : String(error),
+              },
+            ],
+          };
+        }
+
+        if (!executionResult.success) {
+          const nodeEndTime = new Date();
+          await logNodeExecution(
+            nodeId,
+            nodeType,
+            nodeText,
+            NodeExecutionStatus.ERROR,
+            nodeStartTime,
+            nodeEndTime,
+            inputData,
+            undefined,
+            executionResult.error,
+          );
+          throw new BadRequestException(
+            `节点 "${nodeText}" 执行失败: ${executionResult.error || '未知错误'}`,
+          );
+        }
+
+        outputCache.set(nodeId, executionResult.outputData);
+
+        const nodeEndTime = new Date();
+        await logNodeExecution(
+          nodeId,
+          nodeType,
+          nodeText,
+          NodeExecutionStatus.COMPLETED,
+          nodeStartTime,
+          nodeEndTime,
+          inputData,
+          executionResult.outputData,
+        );
+        completedNodes++;
+
+        if (nodeType === 'condition-node') {
+          const conditionResult = executionResult.outputData?.result === true;
+          const nextEdges = edgeMap.get(nodeId) || [];
+          for (const edge of nextEdges) {
+            const sourceAnchorId = edge.sourceAnchorId || '';
+            if (conditionResult && sourceAnchorId.includes('_output_true')) {
+              await executeNode(edge.targetNodeId);
+            } else if (
+              !conditionResult &&
+              sourceAnchorId.includes('_output_false')
+            ) {
+              await executeNode(edge.targetNodeId);
+            }
+          }
+        } else if (nodeType === 'switch-node') {
+          const matchedIndex = executionResult.outputData?.matchedIndex;
+          const nextEdges = edgeMap.get(nodeId) || [];
+          let matched = false;
+
+          for (const edge of nextEdges) {
+            const sourceAnchorId = edge.sourceAnchorId || '';
+            if (
+              matchedIndex !== undefined &&
+              matchedIndex >= 0 &&
+              sourceAnchorId.includes(`_output_${matchedIndex}`)
+            ) {
+              await executeNode(edge.targetNodeId);
+              matched = true;
+            }
+          }
+
+          if (!matched) {
+            for (const edge of nextEdges) {
+              const sourceAnchorId = edge.sourceAnchorId || '';
+              if (sourceAnchorId.includes('_output_default')) {
+                await executeNode(edge.targetNodeId);
+              }
+            }
+          }
+        } else {
+          const nextEdges = edgeMap.get(nodeId) || [];
+          for (const edge of nextEdges) {
+            await executeNode(edge.targetNodeId);
+          }
+        }
+      };
+
+      await executeNode(startNode.id);
+
+      const endOutput = outputCache.get(endNode.id) || {};
+
+      execution.status = ExecutionStatus.COMPLETED;
+      execution.endTime = new Date();
+      execution.resultSummary = JSON.stringify(endOutput);
+      await this.workflowExecutionRepository.save(execution);
+
+      await logExecution(
+        LogLevel.INFO,
+        '工作流执行完成',
+        undefined,
+        undefined,
+        {
+          status: ExecutionStatus.COMPLETED,
+          resultSummary: endOutput,
+          completedNodes: execution.completedNodes,
+          totalNodes: execution.totalNodes,
+        },
+      );
+
+      return {
+        executionId: execution.id,
+        status: ExecutionStatus.COMPLETED,
+        output: endOutput,
+        startTime: execution.startTime,
+        endTime: execution.endTime,
+      };
+    } catch (error) {
+      execution.status = ExecutionStatus.FAILED;
+      execution.endTime = new Date();
+      execution.errorMessage =
+        error instanceof Error ? error.message : String(error);
+      await this.workflowExecutionRepository.save(execution);
+
+      await logExecution(
+        LogLevel.ERROR,
+        `工作流执行失败: ${error instanceof Error ? error.message : String(error)}`,
+        undefined,
+        undefined,
+        {
+          status: ExecutionStatus.FAILED,
+          errorMessage: error instanceof Error ? error.message : String(error),
+        },
+      );
 
       throw new InternalServerErrorException(
         `工作流执行失败: ${error instanceof Error ? error.message : String(error)}`,

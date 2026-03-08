@@ -1,5 +1,12 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsString, IsNotEmpty, IsInt, MaxLength } from 'class-validator';
+import {
+  IsString,
+  IsNotEmpty,
+  IsInt,
+  MaxLength,
+  IsOptional,
+  IsObject,
+} from 'class-validator';
 
 export class CreateWorkflowExecutionDto {
   @ApiProperty({ description: '工作流ID', maxLength: 36 })
@@ -24,4 +31,9 @@ export class CreateWorkflowExecutionDto {
   @IsNotEmpty()
   @MaxLength(100)
   executorName: string;
+
+  @ApiProperty({ description: '输入变量', required: false })
+  @IsObject()
+  @IsOptional()
+  inputVariables?: Record<string, any>;
 }

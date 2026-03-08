@@ -11,9 +11,9 @@ import { LogLevel } from '../entities/workflow-execution-log.entity';
 export class CreateWorkflowExecutionLogDto {
   @ApiProperty({ description: '执行ID', maxLength: 36 })
   @IsString()
-  @IsNotEmpty()
+  @IsOptional()
   @MaxLength(36)
-  executionId: string;
+  executionId?: string;
 
   @ApiProperty({ description: '日志级别', enum: LogLevel })
   @IsEnum(LogLevel)

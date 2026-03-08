@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { EventEmitterModule } from '@nestjs/event-emitter';
 import { getDatabaseConfig } from './config/database.config';
 import { WorkflowModule } from './modules/workflow/workflow.module';
 import { WorkflowVersionModule } from './modules/workflow-version/workflow-version.module';
@@ -15,6 +16,7 @@ import { WorkflowStatusHistoryModule } from './modules/workflow-status-history/w
       isGlobal: true,
       envFilePath: '.env',
     }),
+    EventEmitterModule.forRoot(),
     TypeOrmModule.forRootAsync({
       imports: [ConfigModule],
       useFactory: getDatabaseConfig,

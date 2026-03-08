@@ -8,6 +8,7 @@ import {
   Query,
   HttpCode,
   HttpStatus,
+  BadRequestException,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -40,6 +41,9 @@ export class WorkflowExecutionLogController {
   async create(
     @Body() createDto: CreateWorkflowExecutionLogDto,
   ): Promise<WorkflowExecutionLog> {
+    if (!createDto.executionId) {
+      throw new BadRequestException('executionId is required');
+    }
     return this.logService.create(createDto.executionId, createDto);
   }
 
