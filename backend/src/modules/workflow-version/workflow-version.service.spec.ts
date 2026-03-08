@@ -10,6 +10,7 @@ import {
 import { Workflow, WorkflowStatus } from '../workflow/entities/workflow.entity';
 import { WorkflowSnapshot } from '../workflow-snapshot/entities/workflow-snapshot.entity';
 import { CreateWorkflowVersionDto } from './dto/create-workflow-version.dto';
+import { WorkflowStatusHistoryService } from '../workflow-status-history/workflow-status-history.service';
 
 describe('WorkflowVersionService', () => {
   let service: WorkflowVersionService;
@@ -17,6 +18,7 @@ describe('WorkflowVersionService', () => {
   let workflowRepository: Repository<Workflow>;
   let workflowSnapshotRepository: Repository<WorkflowSnapshot>;
   let dataSource: DataSource;
+  let module: TestingModule;
 
   const mockWorkflowId = 'test-workflow-id';
   const mockVersionId = 'test-version-id';
@@ -62,7 +64,7 @@ describe('WorkflowVersionService', () => {
   };
 
   beforeEach(async () => {
-    const module: TestingModule = await Test.createTestingModule({
+    module = await Test.createTestingModule({
       providers: [
         WorkflowVersionService,
         {
@@ -102,6 +104,15 @@ describe('WorkflowVersionService', () => {
                 save: jest.fn(),
               },
             }),
+          },
+        },
+        {
+          provide: WorkflowStatusHistoryService,
+          useValue: {
+            create: jest.fn(),
+            findByWorkflow: jest.fn(),
+            findOne: jest.fn(),
+            findLatest: jest.fn(),
           },
         },
       ],
@@ -559,6 +570,11 @@ describe('WorkflowVersionService', () => {
         .mockResolvedValueOnce(draftVersion)
         .mockResolvedValueOnce(publishedWorkflow);
 
+      const statusHistoryService = module.get<WorkflowStatusHistoryService>(
+        WorkflowStatusHistoryService,
+      );
+      jest.spyOn(statusHistoryService, 'create').mockResolvedValue({} as any);
+
       const result = await service.publishVersion(
         mockWorkflowId,
         versionNumber,
@@ -567,6 +583,7 @@ describe('WorkflowVersionService', () => {
       expect(result.status).toBe(WorkflowStatus.PUBLISHED);
       expect(result.currentVersion).toBe(versionNumber);
       expect(queryRunner.commitTransaction).toHaveBeenCalled();
+      expect(statusHistoryService.create).toHaveBeenCalled();
     });
 
     it('发布新版本时应将当前发布版本转为历史状态', async () => {

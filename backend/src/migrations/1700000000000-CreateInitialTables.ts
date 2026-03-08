@@ -158,87 +158,6 @@ export class CreateInitialTables1700000000000 implements MigrationInterface {
 
     await queryRunner.createTable(
       new Table({
-        name: 'workflow_node',
-        columns: [
-          {
-            name: 'id',
-            type: 'varchar',
-            length: '36',
-            isPrimary: true,
-          },
-          {
-            name: 'version_id',
-            type: 'varchar',
-            length: '36',
-            isNullable: false,
-          },
-          {
-            name: 'node_type',
-            type: 'varchar',
-            length: '50',
-            isNullable: false,
-          },
-          {
-            name: 'node_name',
-            type: 'varchar',
-            length: '255',
-            isNullable: false,
-          },
-          { name: 'node_config', type: 'json', isNullable: true },
-          { name: 'node_order', type: 'int', isNullable: false },
-          {
-            name: 'position_x',
-            type: 'decimal',
-            precision: 10,
-            scale: 2,
-            isNullable: false,
-          },
-          {
-            name: 'position_y',
-            type: 'decimal',
-            precision: 10,
-            scale: 2,
-            isNullable: false,
-          },
-          {
-            name: 'created_at',
-            type: 'datetime',
-            default: 'CURRENT_TIMESTAMP',
-            isNullable: false,
-          },
-        ],
-      }),
-      true,
-    );
-
-    await queryRunner.createIndex(
-      'workflow_node',
-      new TableIndex({
-        name: 'IDX_workflow_node_version_id',
-        columnNames: ['version_id'],
-      }),
-    );
-    await queryRunner.createIndex(
-      'workflow_node',
-      new TableIndex({
-        name: 'IDX_workflow_node_node_type',
-        columnNames: ['node_type'],
-      }),
-    );
-
-    await queryRunner.createForeignKey(
-      'workflow_node',
-      new TableForeignKey({
-        name: 'FK_workflow_node_version',
-        columnNames: ['version_id'],
-        referencedTableName: 'workflow_version',
-        referencedColumnNames: ['id'],
-        onDelete: 'CASCADE',
-      }),
-    );
-
-    await queryRunner.createTable(
-      new Table({
         name: 'workflow_snapshot',
         columns: [
           {
@@ -687,7 +606,6 @@ export class CreateInitialTables1700000000000 implements MigrationInterface {
     await queryRunner.dropTable('workflow_execution_log', true);
     await queryRunner.dropTable('workflow_execution', true);
     await queryRunner.dropTable('workflow_snapshot', true);
-    await queryRunner.dropTable('workflow_node', true);
     await queryRunner.dropTable('workflow_version', true);
     await queryRunner.dropTable('workflow', true);
   }

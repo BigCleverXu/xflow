@@ -16,6 +16,7 @@ import {
 } from '../workflow/entities/workflow.entity';
 import { WorkflowSnapshot } from '../workflow-snapshot/entities/workflow-snapshot.entity';
 import { CreateWorkflowVersionDto } from './dto/create-workflow-version.dto';
+import { WorkflowStatusHistoryService } from '../workflow-status-history/workflow-status-history.service';
 
 @Injectable()
 export class WorkflowVersionService {
@@ -27,6 +28,7 @@ export class WorkflowVersionService {
     @InjectRepository(WorkflowSnapshot)
     private readonly workflowSnapshotRepository: Repository<WorkflowSnapshot>,
     private readonly dataSource: DataSource,
+    private readonly statusHistoryService: WorkflowStatusHistoryService,
   ) {}
 
   async create(
@@ -335,12 +337,25 @@ export class WorkflowVersionService {
       targetVersion.status = WorkflowVersionStatus.PUBLISHED;
       await queryRunner.manager.save(targetVersion);
 
+      const previousStatus = workflow.status;
       workflow.status = WorkflowStatus.PUBLISHED;
       workflow.currentVersion = versionNumber;
       workflow.currentVersionStatus = CurrentVersionStatus.PUBLISHED;
       workflow.latestPublishedVersion = versionNumber;
       workflow.latestPublishedAt = new Date();
       await queryRunner.manager.save(workflow);
+
+      await this.statusHistoryService.create(
+        workflowId,
+        {
+          fromStatus: previousStatus,
+          toStatus: WorkflowStatus.PUBLISHED,
+          changedById: targetVersion.creatorId,
+          changedByName: targetVersion.creatorName,
+          reason: `发布版本 ${versionNumber}`,
+        } as any,
+        queryRunner.manager,
+      );
 
       await queryRunner.commitTransaction();
       return workflow;

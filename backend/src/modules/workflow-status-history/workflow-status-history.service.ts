@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Repository, EntityManager } from 'typeorm';
 import { WorkflowStatusHistory } from './entities/workflow-status-history.entity';
 import { CreateWorkflowStatusHistoryDto } from './dto/create-workflow-status-history.dto';
 
@@ -14,12 +14,20 @@ export class WorkflowStatusHistoryService {
   async create(
     workflowId: string,
     createDto: CreateWorkflowStatusHistoryDto,
+    entityManager?: EntityManager,
   ): Promise<WorkflowStatusHistory> {
-    const statusHistory = this.statusHistoryRepository.create({
-      ...createDto,
-      workflowId,
-    });
-    return await this.statusHistoryRepository.save(statusHistory);
+    const statusHistory = entityManager
+      ? entityManager.create(WorkflowStatusHistory, {
+          ...createDto,
+          workflowId,
+        })
+      : this.statusHistoryRepository.create({
+          ...createDto,
+          workflowId,
+        });
+    return entityManager
+      ? entityManager.save(statusHistory)
+      : this.statusHistoryRepository.save(statusHistory);
   }
 
   async findByWorkflow(workflowId: string): Promise<WorkflowStatusHistory[]> {

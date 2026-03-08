@@ -7,6 +7,7 @@ import { WorkflowExecution } from '../workflow-execution/entities/workflow-execu
 import { WorkflowNodeExecutionLog } from '../workflow-execution/entities/workflow-node-execution-log.entity';
 import { WorkflowService } from './workflow.service';
 import { WorkflowController } from './workflow.controller';
+import { WorkflowStatusHistoryModule } from '../workflow-status-history/workflow-status-history.module';
 
 @Module({
   imports: [
@@ -17,6 +18,7 @@ import { WorkflowController } from './workflow.controller';
       WorkflowExecution,
       WorkflowNodeExecutionLog,
     ]),
+    WorkflowStatusHistoryModule,
   ],
   controllers: [WorkflowController],
   providers: [WorkflowService],

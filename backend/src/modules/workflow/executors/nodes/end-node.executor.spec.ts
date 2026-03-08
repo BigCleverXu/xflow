@@ -20,7 +20,12 @@ describe('executeEndNode', () => {
       const outputCache = new Map<string, any>();
       outputCache.set('http-node-1', {
         status: 200,
-        data: { userId: 1, id: 1, title: 'delectus aut autem', completed: false },
+        data: {
+          userId: 1,
+          id: 1,
+          title: 'delectus aut autem',
+          completed: false,
+        },
       });
 
       const context = createMockContext(

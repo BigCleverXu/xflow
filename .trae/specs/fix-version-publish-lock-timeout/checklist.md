@@ -1,0 +1,5 @@
+- [x] WorkflowStatusHistoryService.create() 方法接受可选的 EntityManager 参数
+- [x] WorkflowStatusHistoryService.create() 在传入 EntityManager 时使用它执行操作
+- [x] WorkflowVersionService.publishVersion() 调用 statusHistoryService.create() 时传入 queryRunner.manager
+- [x] WorkflowService.publish() 调用 statusHistoryService.create() 时传入 queryRunner.manager
+- [x] 版本发布功能正常工作，不再出现锁超时错误

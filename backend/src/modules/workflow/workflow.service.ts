@@ -34,6 +34,7 @@ import {
   type NodeExecutionContext,
   type NodeExecutionResult,
 } from './executors';
+import { WorkflowStatusHistoryService } from '../workflow-status-history/workflow-status-history.service';
 import './executors/nodes';
 
 export interface QueryWorkflowDto {
@@ -96,6 +97,7 @@ export class WorkflowService {
     private nodeExecutionLogRepository: Repository<WorkflowNodeExecutionLog>,
     private readonly dataSource: DataSource,
     private readonly configService: ConfigService,
+    private readonly statusHistoryService: WorkflowStatusHistoryService,
   ) {}
 
   async create(createWorkflowDto: CreateWorkflowDto): Promise<Workflow> {
@@ -360,11 +362,24 @@ export class WorkflowService {
       currentVersion.status = WorkflowVersionStatus.PUBLISHED;
       await queryRunner.manager.save(currentVersion);
 
+      const previousStatus = workflow.status;
       workflow.status = WorkflowStatus.PUBLISHED;
       workflow.currentVersionStatus = CurrentVersionStatus.PUBLISHED;
       workflow.latestPublishedVersion = workflow.currentVersion;
       workflow.latestPublishedAt = new Date();
       await queryRunner.manager.save(workflow);
+
+      await this.statusHistoryService.create(
+        id,
+        {
+          fromStatus: previousStatus,
+          toStatus: WorkflowStatus.PUBLISHED,
+          changedById: currentVersion.creatorId,
+          changedByName: currentVersion.creatorName,
+          reason: `发布版本 ${workflow.currentVersion}`,
+        } as any,
+        queryRunner.manager,
+      );
 
       await queryRunner.commitTransaction();
       return workflow;

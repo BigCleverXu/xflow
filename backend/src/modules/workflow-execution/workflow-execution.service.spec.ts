@@ -7,6 +7,7 @@ import {
   ExecutionStatus,
 } from './entities/workflow-execution.entity';
 import { Workflow } from '../workflow/entities/workflow.entity';
+import { WorkflowExecutionLog } from '../workflow-execution-log/entities/workflow-execution-log.entity';
 import { CreateWorkflowExecutionDto } from './dto/create-workflow-execution.dto';
 
 describe('WorkflowExecutionService', () => {
@@ -66,6 +67,12 @@ describe('WorkflowExecutionService', () => {
     findOne: jest.fn(),
   };
 
+  const mockLogRepository = {
+    create: jest.fn(),
+    save: jest.fn(),
+    find: jest.fn(),
+  };
+
   const mockQueryBuilder = {
     andWhere: jest.fn().mockReturnThis(),
     orderBy: jest.fn().mockReturnThis(),
@@ -86,6 +93,10 @@ describe('WorkflowExecutionService', () => {
         {
           provide: getRepositoryToken(Workflow),
           useValue: mockWorkflowRepository,
+        },
+        {
+          provide: getRepositoryToken(WorkflowExecutionLog),
+          useValue: mockLogRepository,
         },
       ],
     }).compile();

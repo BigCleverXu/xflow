@@ -2,11 +2,11 @@ import { ApiProperty } from '@nestjs/swagger';
 import { IsString, IsNotEmpty, IsOptional, MaxLength } from 'class-validator';
 
 export class CreateWorkflowStatusHistoryDto {
-  @ApiProperty({ description: '工作流ID', maxLength: 36 })
+  @ApiProperty({ description: '工作流ID', maxLength: 36, required: false })
   @IsString()
-  @IsNotEmpty()
+  @IsOptional()
   @MaxLength(36)
-  workflowId: string;
+  workflowId?: string;
 
   @ApiProperty({ description: '原状态', maxLength: 50, required: false })
   @IsString()

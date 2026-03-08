@@ -22,7 +22,10 @@ export class WorkflowStatusHistoryController {
   create(
     @Body() createDto: CreateWorkflowStatusHistoryDto,
   ): Promise<WorkflowStatusHistory> {
-    return this.statusHistoryService.create(createDto.workflowId, createDto);
+    return this.statusHistoryService.create(
+      createDto.workflowId || '',
+      createDto,
+    );
   }
 
   @Get('workflow/:workflowId')
