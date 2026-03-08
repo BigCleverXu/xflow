@@ -55,8 +55,9 @@ export const workflowApi = {
     return apiClient.delete<void>(`/workflow/${id}`)
   },
 
-  publish(id: string): Promise<ApiResponse<Workflow>> {
-    return apiClient.post<Workflow>(`/workflow/${id}/publish`)
+  publish(id: string, versionNumber?: number): Promise<ApiResponse<Workflow>> {
+    const params = versionNumber ? `?versionNumber=${versionNumber}` : ''
+    return apiClient.post<Workflow>(`/workflow/${id}/publish${params}`)
   },
 
   execute(id: string, data: ExecuteWorkflowDto): Promise<ApiResponse<ExecuteWorkflowResponse>> {

@@ -159,8 +159,17 @@ export class WorkflowController {
     type: Workflow,
   })
   @ApiResponse({ status: HttpStatus.NOT_FOUND, description: '工作流不存在' })
-  async publish(@Param('id') id: string): Promise<Workflow> {
-    return await this.workflowService.publish(id);
+  @ApiQuery({
+    name: 'versionNumber',
+    required: false,
+    type: Number,
+    description: '要发布的版本号，不传则发布当前最新版本',
+  })
+  async publish(
+    @Param('id') id: string,
+    @Query('versionNumber') versionNumber?: number,
+  ): Promise<Workflow> {
+    return await this.workflowService.publish(id, versionNumber);
   }
 
   @Post(':id/execute')

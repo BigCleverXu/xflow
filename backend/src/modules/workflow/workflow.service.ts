@@ -325,7 +325,7 @@ export class WorkflowService {
     });
   }
 
-  async publish(id: string): Promise<Workflow> {
+  async publish(id: string, versionNumber?: number): Promise<Workflow> {
     const workflow = await this.workflowRepository.findOne({
       where: { id },
     });
@@ -334,15 +334,23 @@ export class WorkflowService {
       throw new NotFoundException(`Workflow with ID "${id}" not found`);
     }
 
-    const currentVersion = await this.workflowVersionRepository.findOne({
+    const targetVersionNumber = versionNumber ?? workflow.currentVersion;
+
+    const targetVersion = await this.workflowVersionRepository.findOne({
       where: {
         workflowId: id,
-        versionNumber: workflow.currentVersion,
+        versionNumber: targetVersionNumber,
       },
     });
 
-    if (!currentVersion) {
-      throw new NotFoundException(`当前版本不存在`);
+    if (!targetVersion) {
+      throw new NotFoundException(`版本 ${targetVersionNumber} 不存在`);
+    }
+
+    if (targetVersion.status === WorkflowVersionStatus.PUBLISHED) {
+      throw new BadRequestException(
+        `版本 ${targetVersionNumber} 已发布，无需重复发布`,
+      );
     }
 
     const queryRunner = this.dataSource.createQueryRunner();
@@ -362,13 +370,13 @@ export class WorkflowService {
         await queryRunner.manager.save(currentPublishedVersion);
       }
 
-      currentVersion.status = WorkflowVersionStatus.PUBLISHED;
-      await queryRunner.manager.save(currentVersion);
+      targetVersion.status = WorkflowVersionStatus.PUBLISHED;
+      await queryRunner.manager.save(targetVersion);
 
       const previousStatus = workflow.status;
       workflow.status = WorkflowStatus.PUBLISHED;
       workflow.currentVersionStatus = CurrentVersionStatus.PUBLISHED;
-      workflow.latestPublishedVersion = workflow.currentVersion;
+      workflow.latestPublishedVersion = targetVersion.versionNumber;
       workflow.latestPublishedAt = new Date();
       await queryRunner.manager.save(workflow);
 
@@ -377,9 +385,9 @@ export class WorkflowService {
         {
           fromStatus: previousStatus,
           toStatus: WorkflowStatus.PUBLISHED,
-          changedById: currentVersion.creatorId,
-          changedByName: currentVersion.creatorName,
-          reason: `发布版本 ${workflow.currentVersion}`,
+          changedById: targetVersion.creatorId,
+          changedByName: targetVersion.creatorName,
+          reason: `发布版本 ${targetVersion.versionNumber}`,
         } as any,
         queryRunner.manager,
       );

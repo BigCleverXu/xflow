@@ -62,38 +62,40 @@
         <TableHeader>
           <TableRow>
             <TableHead>名称</TableHead>
-            <TableHead>版本</TableHead>
-            <TableHead>创建者</TableHead>
+            <TableHead>描述</TableHead>
+            <TableHead>最新版本</TableHead>
+            <TableHead>发布版本</TableHead>
             <TableHead>创建时间</TableHead>
+            <TableHead>更新时间</TableHead>
+            <TableHead>发布时间</TableHead>
             <TableHead class="text-right">操作</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           <TableRow v-if="loading">
-            <TableCell colspan="6" class="text-center"> 加载中... </TableCell>
+            <TableCell colspan="8" class="text-center"> 加载中... </TableCell>
           </TableRow>
           <TableRow v-else-if="workflows.length === 0">
-            <TableCell colspan="6" class="text-center"> 暂无数据 </TableCell>
+            <TableCell colspan="8" class="text-center"> 暂无数据 </TableCell>
           </TableRow>
           <TableRow v-for="workflow in workflows" :key="workflow.id">
             <TableCell class="font-medium">{{ workflow.name }}</TableCell>
-
+            <TableCell class="max-w-xs truncate">{{ workflow.description || '-' }}</TableCell>
             <TableCell>
-              <div class="flex flex-col gap-1">
-                <div class="flex items-center gap-2">
-                  <span>v{{ workflow.currentVersion }}</span>
-                  <Badge :variant="getVersionStatusBadgeVariant(workflow.currentVersionStatus)" class="text-xs">
-                    {{ getVersionStatusText(workflow.currentVersionStatus) }}
-                  </Badge>
-                </div>
-                <div v-if="workflow.latestPublishedVersion" class="text-xs text-muted-foreground">
-                  发布版本: v{{ workflow.latestPublishedVersion }}
-                  <span v-if="workflow.latestPublishedAt"> ({{ formatDate(workflow.latestPublishedAt) }})</span>
-                </div>
+              <div class="flex items-center gap-2">
+                <span>v{{ workflow.currentVersion }}</span>
               </div>
             </TableCell>
-            <TableCell>{{ workflow.creatorName }}</TableCell>
+            <TableCell>
+              <span v-if="workflow.latestPublishedVersion">v{{ workflow.latestPublishedVersion }}</span>
+              <span v-else class="text-muted-foreground">-</span>
+            </TableCell>
             <TableCell>{{ formatDate(workflow.createdAt) }}</TableCell>
+            <TableCell>{{ formatDate(workflow.updatedAt) }}</TableCell>
+            <TableCell>
+              <span v-if="workflow.latestPublishedAt">{{ formatDate(workflow.latestPublishedAt) }}</span>
+              <span v-else class="text-muted-foreground">-</span>
+            </TableCell>
             <TableCell class="text-right">
               <div class="flex justify-end gap-2">
                 <Button variant="outline" size="sm" @click="handleEdit(workflow.id)"> 编辑 </Button>

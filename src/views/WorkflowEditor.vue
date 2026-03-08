@@ -37,8 +37,10 @@
   const isPublishing = ref(false)
   const isCopying = ref(false)
   const isVersionsLoading = ref(false)
+  const isSnapshotLoading = ref(false)
   const hasUnsavedChanges = ref(false)
   const isInitialized = ref(false)
+  const previousVersionNumber = ref<number | null>(null)
 
   const showConfirmDialog = ref(false)
   const confirmDialogConfig = ref({
@@ -87,6 +89,14 @@
     return currentVersion.value?.status === 'published'
   })
 
+  const canPublish = computed(() => {
+    return currentVersion.value?.status === 'draft' || currentVersion.value?.status === 'history'
+  })
+
+  const canCopyVersion = computed(() => {
+    return currentVersion.value?.status === 'published' || currentVersion.value?.status === 'history'
+  })
+
   const sortedVersions = computed(() => {
     return [...versions.value].sort((a, b) => b.versionNumber - a.versionNumber)
   })
@@ -99,7 +109,6 @@
       const response = await workflowApi.getById(workflowId.value)
       if (response.code === 0 && response.data) {
         workflow.value = response.data
-        selectedVersionNumber.value = response.data.currentVersion
       } else {
         toast.error('加载工作流失败', { description: response.message })
         router.push('/workflows')
@@ -131,6 +140,7 @@
   const loadInitialSnapshot = async () => {
     if (!workflowId.value) return
 
+    isSnapshotLoading.value = true
     try {
       const publishedResponse = await workflowVersionApi.getPublished(workflowId.value)
 
@@ -148,6 +158,7 @@
       if (targetVersion) {
         currentVersion.value = targetVersion
         selectedVersionNumber.value = targetVersion.versionNumber
+        previousVersionNumber.value = targetVersion.versionNumber
 
         const snapshotResponse = await workflowSnapshotApi.getByVersionId(targetVersion.id)
         if (snapshotResponse.code === 0 && snapshotResponse.data) {
@@ -156,10 +167,17 @@
             lfInstance.value.render(snapshotResponse.data.definition)
             flowStore.updateGraphData()
           }
+        } else {
+          toast.error('加载工作流快照失败', { description: snapshotResponse.message || '请稍后重试' })
         }
+      } else {
+        toast.error('加载工作流版本失败', { description: '未找到可用版本' })
       }
     } catch (error) {
       console.error('加载初始快照失败:', error)
+      toast.error('加载工作流失败', { description: '网络错误，请稍后重试' })
+    } finally {
+      isSnapshotLoading.value = false
     }
   }
 
@@ -167,7 +185,16 @@
     if (!workflowId.value) return
 
     const version = versions.value.find(v => v.versionNumber === versionNum)
-    if (!version) return
+    if (!version) {
+      toast.error('版本不存在', { description: `未找到版本 v${versionNum}` })
+      if (previousVersionNumber.value !== null) {
+        selectedVersionNumber.value = previousVersionNumber.value
+      }
+      return
+    }
+
+    isSnapshotLoading.value = true
+    previousVersionNumber.value = currentVersion.value?.versionNumber || null
 
     try {
       const snapshotResponse = await workflowSnapshotApi.getByVersionId(version.id)
@@ -180,9 +207,19 @@
           hasUnsavedChanges.value = false
           toast.success(`已切换到版本 ${versionNum}`)
         }
+      } else {
+        toast.error('加载版本快照失败', { description: snapshotResponse.message || '请稍后重试' })
+        if (previousVersionNumber.value !== null) {
+          selectedVersionNumber.value = previousVersionNumber.value
+        }
       }
     } catch (error) {
-      toast.error('加载版本快照失败', { description: '请稍后重试' })
+      toast.error('加载版本快照失败', { description: '网络错误，请稍后重试' })
+      if (previousVersionNumber.value !== null) {
+        selectedVersionNumber.value = previousVersionNumber.value
+      }
+    } finally {
+      isSnapshotLoading.value = false
     }
   }
 
@@ -212,18 +249,29 @@
   const handlePublish = async () => {
     if (!workflowId.value || !lfInstance.value || isPublishing.value) return
 
+    if (!currentVersion.value) {
+      toast.error('发布失败', { description: '当前版本不存在' })
+      return
+    }
+
+    if (currentVersion.value.status === 'published') {
+      toast.info('提示', { description: '当前版本已发布，无需重复发布' })
+      return
+    }
+
     isPublishing.value = true
     try {
       const graphData = lfInstance.value.getGraphData()
       await workflowSnapshotApi.saveDraft(workflowId.value, graphData)
 
-      const response = await workflowApi.publish(workflowId.value)
+      const response = await workflowApi.publish(workflowId.value, currentVersion.value.versionNumber)
 
       if (response.code === 0) {
         workflow.value = response.data
         await loadVersions()
+        await loadSnapshotByVersion(currentVersion.value.versionNumber)
         hasUnsavedChanges.value = false
-        toast.success('发布成功', { description: '工作流已发布' })
+        toast.success('发布成功', { description: `版本 v${currentVersion.value.versionNumber} 已发布` })
       } else {
         toast.error('发布失败', { description: response.message })
       }
@@ -434,25 +482,33 @@
       <div class="flex items-center gap-3">
         <div class="flex items-center gap-2">
           <GitBranch class="h-4 w-4 text-gray-500" />
-          <Select :model-value="selectedVersionNumber" @update:model-value="handleVersionChange" :disabled="isVersionsLoading || sortedVersions.length === 0">
-            <SelectTrigger class="w-36 h-8 text-sm">
-              <SelectValue placeholder="选择版本"> v{{ selectedVersionNumber }} </SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem v-for="v in sortedVersions" :key="v.id" :value="v.versionNumber">
-                <div class="flex flex-col gap-0.5">
-                  <div class="flex items-center gap-2">
-                    <span class="font-medium">v{{ v.versionNumber }}</span>
-                    <Badge :variant="getVersionStatus(v).variant" class="text-xs px-1.5 py-0">
-                      {{ getVersionStatus(v).label }}
-                    </Badge>
-                    <span v-if="v.versionNumber === workflow?.currentVersion" class="text-xs text-green-600 font-medium">最新</span>
+          <div class="relative">
+            <Select :model-value="selectedVersionNumber" @update:model-value="handleVersionChange" :disabled="isVersionsLoading || isSnapshotLoading || sortedVersions.length === 0">
+              <SelectTrigger class="w-36 h-8 text-sm">
+                <SelectValue placeholder="选择版本">
+                  <span v-if="isSnapshotLoading" class="flex items-center gap-2">
+                    <Loader2 class="h-3 w-3 animate-spin" />
+                    加载中...
+                  </span>
+                  <span v-else>v{{ selectedVersionNumber }}</span>
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem v-for="v in sortedVersions" :key="v.id" :value="v.versionNumber">
+                  <div class="flex flex-col gap-0.5">
+                    <div class="flex items-center gap-2">
+                      <span class="font-medium">v{{ v.versionNumber }}</span>
+                      <Badge :variant="getVersionStatus(v).variant" class="text-xs px-1.5 py-0">
+                        {{ getVersionStatus(v).label }}
+                      </Badge>
+                      <span v-if="v.versionNumber === workflow?.currentVersion" class="text-xs text-green-600 font-medium">最新</span>
+                    </div>
+                    <span class="text-xs text-gray-500">{{ formatDate(v.createdAt) }}</span>
                   </div>
-                  <span class="text-xs text-gray-500">{{ formatDate(v.createdAt) }}</span>
-                </div>
-              </SelectItem>
-            </SelectContent>
-          </Select>
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
         </div>
 
         <Button size="sm" @click="handleSave" :disabled="isReadOnly || isSaving || isLoading" class="gap-2">
@@ -461,13 +517,13 @@
           {{ isSaving ? '保存中...' : '保存' }}
         </Button>
 
-        <Button v-if="workflow?.status === 'draft'" size="sm" @click="handlePublish" :disabled="isPublishing || isLoading" class="gap-2 bg-green-600 hover:bg-green-700">
+        <Button v-if="canPublish" size="sm" @click="handlePublish" :disabled="isPublishing || isLoading || isSnapshotLoading" class="gap-2 bg-green-600 hover:bg-green-700">
           <Loader2 v-if="isPublishing" class="h-4 w-4 animate-spin" />
           <Upload v-else class="h-4 w-4" />
           {{ isPublishing ? '发布中...' : '发布' }}
         </Button>
 
-        <Button v-if="workflow?.status === 'published'" variant="outline" size="sm" @click="handleCopyVersion" :disabled="isCopying || isLoading" class="gap-2">
+        <Button v-if="canCopyVersion" variant="outline" size="sm" @click="handleCopyVersion" :disabled="isCopying || isLoading" class="gap-2">
           <Loader2 v-if="isCopying" class="h-4 w-4 animate-spin" />
           <Copy v-else class="h-4 w-4" />
           {{ isCopying ? '复制中...' : '复制版本' }}
