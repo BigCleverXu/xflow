@@ -122,6 +122,7 @@ class SwitchNodeModel extends BaseHtmlNodeModel {
   private static readonly BOTTOM_MARGIN_FOR_DEFAULT = 12
 
   private _preSwitchRulesLength: number = 0
+  private edgeUpdateTimeout: ReturnType<typeof setTimeout> | null = null
 
   getDefaultText(): string {
     return '开关'
@@ -143,30 +144,40 @@ class SwitchNodeModel extends BaseHtmlNodeModel {
   }
 
   onHeightChange(newHeight: number): void {
-    this.height = newHeight
-    this.updateConnectedEdges()
+    // 只有当高度真正变化时才更新
+    if (this.height !== newHeight) {
+      this.height = newHeight
+      // 延迟更新边缘，避免频繁触发
+      this.updateConnectedEdges()
+    }
   }
 
   private updateConnectedEdges(): void {
-    const allEdges = this.graphModel.edges
-    const nodeId = this.id
+    if (this.edgeUpdateTimeout) {
+      clearTimeout(this.edgeUpdateTimeout)
+    }
+    
+    this.edgeUpdateTimeout = setTimeout(() => {
+      const allEdges = this.graphModel.edges
+      const nodeId = this.id
 
-    allEdges.forEach((edge: any) => {
-      if (edge.sourceNodeId === nodeId) {
-        const anchorId = edge.sourceAnchorId
-        const newAnchor = this.anchors.find(a => a.id === anchorId)
-        if (newAnchor) {
-          edge.updateStartPoint({ x: newAnchor.x, y: newAnchor.y })
+      allEdges.forEach((edge: any) => {
+        if (edge.sourceNodeId === nodeId) {
+          const anchorId = edge.sourceAnchorId
+          const newAnchor = this.anchors.find(a => a.id === anchorId)
+          if (newAnchor) {
+            edge.updateStartPoint({ x: newAnchor.x, y: newAnchor.y })
+          }
         }
-      }
-      if (edge.targetNodeId === nodeId) {
-        const anchorId = edge.targetAnchorId
-        const newAnchor = this.anchors.find(a => a.id === anchorId)
-        if (newAnchor) {
-          edge.updateEndPoint({ x: newAnchor.x, y: newAnchor.y })
+        if (edge.targetNodeId === nodeId) {
+          const anchorId = edge.targetAnchorId
+          const newAnchor = this.anchors.find(a => a.id === anchorId)
+          if (newAnchor) {
+            edge.updateEndPoint({ x: newAnchor.x, y: newAnchor.y })
+          }
         }
-      }
-    })
+      })
+    }, 16) // 约60fps，减少抖动
   }
 
   get anchors() {

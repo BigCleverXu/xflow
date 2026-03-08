@@ -59,9 +59,12 @@ export function useFlowAnimation(options: FlowAnimationOptions) {
     try {
       const edgeModel = lf.value.getEdgeModelById(edgeId)
       if (edgeModel) {
-        lf.value.openEdgeAnimation(edgeId)
-        activeEdges.value.add(edgeId)
-        startFPSMonitor()
+        // 避免频繁触发动画，检查是否已经在激活状态
+        if (!activeEdges.value.has(edgeId)) {
+          lf.value.openEdgeAnimation(edgeId)
+          activeEdges.value.add(edgeId)
+          startFPSMonitor()
+        }
         return true
       }
     } catch (error) {
@@ -89,9 +92,7 @@ export function useFlowAnimation(options: FlowAnimationOptions) {
     const graphData = lf.value.getGraphData() as any
     const edges = graphData.edges || []
 
-    const edge = edges.find((e: any) =>
-      e.sourceNodeId === sourceNodeId && e.targetNodeId === targetNodeId
-    )
+    const edge = edges.find((e: any) => e.sourceNodeId === sourceNodeId && e.targetNodeId === targetNodeId)
 
     if (edge && edge.id) {
       highlightEdge(edge.id)
@@ -106,19 +107,21 @@ export function useFlowAnimation(options: FlowAnimationOptions) {
     try {
       const edgeModel = lf.value.getEdgeModelById(edgeId)
       if (edgeModel) {
-        const dashSize = ANIMATION.EDGE_FLOW_DASH_SIZE || 10
-        const gapSize = ANIMATION.EDGE_FLOW_GAP_SIZE || 5
+        if (!flowingEdges.value.has(edgeId)) {
+          const dashSize = ANIMATION.EDGE_FLOW_DASH_SIZE || 10
+          const gapSize = ANIMATION.EDGE_FLOW_GAP_SIZE || 5
 
-        edgeModel.setStyles({
-          stroke: COLORS.edgeFlow || COLORS.primary,
-          strokeWidth: 3,
-          strokeDasharray: `${dashSize} ${gapSize}`,
-          strokeDashoffset: 0
-        })
+          edgeModel.setStyles({
+            stroke: COLORS.edgeFlow || COLORS.primary,
+            strokeWidth: 2,
+            strokeDasharray: `${dashSize} ${gapSize}`,
+            strokeDashoffset: 0
+          })
 
-        lf.value.openEdgeAnimation(edgeId)
-        flowingEdges.value.add(edgeId)
-        startFPSMonitor()
+          lf.value.openEdgeAnimation(edgeId)
+          flowingEdges.value.add(edgeId)
+          startFPSMonitor()
+        }
         return true
       }
     } catch (error) {
@@ -131,19 +134,22 @@ export function useFlowAnimation(options: FlowAnimationOptions) {
     if (!lf.value) return false
 
     try {
-      lf.value.closeEdgeAnimation(edgeId)
+      // 避免频繁触发动画停止，检查是否在流动状态
+      if (flowingEdges.value.has(edgeId)) {
+        lf.value.closeEdgeAnimation(edgeId)
 
-      const edgeModel = lf.value.getEdgeModelById(edgeId)
-      if (edgeModel) {
-        edgeModel.setStyles({
-          stroke: '#bfbfbf',
-          strokeWidth: 2,
-          strokeDasharray: '',
-          strokeDashoffset: 0
-        })
+        const edgeModel = lf.value.getEdgeModelById(edgeId)
+        if (edgeModel) {
+          edgeModel.setStyles({
+            stroke: '#bfbfbf',
+            strokeWidth: 2,
+            strokeDasharray: '',
+            strokeDashoffset: 0
+          })
+        }
+
+        flowingEdges.value.delete(edgeId)
       }
-
-      flowingEdges.value.delete(edgeId)
       return true
     } catch (error) {
       console.warn(`Failed to stop flow animation for edge ${edgeId}:`, error)
@@ -157,9 +163,7 @@ export function useFlowAnimation(options: FlowAnimationOptions) {
     const graphData = lf.value.getGraphData() as any
     const edges = graphData.edges || []
 
-    const edge = edges.find((e: any) =>
-      e.sourceNodeId === sourceNodeId && e.targetNodeId === targetNodeId
-    )
+    const edge = edges.find((e: any) => e.sourceNodeId === sourceNodeId && e.targetNodeId === targetNodeId)
 
     if (edge && edge.id) {
       startFlowAnimation(edge.id)
@@ -201,11 +205,7 @@ export function useFlowAnimation(options: FlowAnimationOptions) {
     isAnimating.value = false
   }
 
-  const animateEdgeWithCallback = async (
-    edgeId: string,
-    callback?: () => Promise<void> | void,
-    duration?: number
-  ): Promise<void> => {
+  const animateEdgeWithCallback = async (edgeId: string, callback?: () => Promise<void> | void, duration?: number): Promise<void> => {
     if (!appStore.enableAnimations) {
       if (callback) {
         await callback()
@@ -232,11 +232,14 @@ export function useFlowAnimation(options: FlowAnimationOptions) {
     return Array.from(activeEdges.value)
   }
 
-  const setEdgeAnimationStyle = (edgeId: string, style: {
-    stroke?: string
-    strokeDasharray?: string
-    animationDuration?: string
-  }): boolean => {
+  const setEdgeAnimationStyle = (
+    edgeId: string,
+    style: {
+      stroke?: string
+      strokeDasharray?: string
+      animationDuration?: string
+    }
+  ): boolean => {
     if (!lf.value) return false
 
     try {
@@ -244,7 +247,7 @@ export function useFlowAnimation(options: FlowAnimationOptions) {
       if (edgeModel && edgeModel.setStyles) {
         edgeModel.setStyles({
           stroke: style.stroke || animationColor,
-          strokeDasharray: style.strokeDasharray || '5 5',
+          strokeDasharray: style.strokeDasharray || '5 5'
         })
         return true
       }
@@ -275,6 +278,6 @@ export function useFlowAnimation(options: FlowAnimationOptions) {
     getActiveEdges,
     setEdgeAnimationStyle,
     startFPSMonitor,
-    stopFPSMonitor,
+    stopFPSMonitor
   }
 }

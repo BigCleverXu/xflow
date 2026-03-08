@@ -41,12 +41,12 @@ export class HttpNodeView extends BaseNodeView {
       })
       .join('')
 
-    return `<div style="display: flex; flex-direction: column; gap: 4px;">
+    return `<div style="display: flex; flex-direction: column; gap: 6px; padding-bottom: 6px;">
       <div style="display: flex; align-items: flex-start; gap: 6px;">
         <span style="background: ${HTTP_METHOD_COLORS[method] || '#8c8c8c'}; color: #fff; padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: 600; white-space: nowrap;">${method}</span>
         <span style="color: #595959; font-size: 12px; word-break: break-all; overflow: visible; flex: 1; line-height: 1.5;">${parsedUrl || '未配置URL'}</span>
       </div>
-      <div style="display: flex; flex-wrap: wrap; gap: 2px; border-top: 1px solid #e8e8e8; padding-top: 4px; margin-top: 2px;">
+      <div style="display: flex; flex-wrap: wrap; gap: 4px; border-top: 1px solid #e8e8e8; padding-top: 6px; margin-top: 2px;">
         <span style="color: #8c8c8c; font-size: 12px; margin-right: 4px;">输出:</span>
         ${outputPropsHtml || '<span style="color: #8c8c8c; font-size: 12px;">无输出属性</span>'}
       </div>

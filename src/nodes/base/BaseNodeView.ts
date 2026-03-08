@@ -8,6 +8,7 @@ import type { Component } from 'vue'
 
 export abstract class BaseNodeView extends HtmlNode {
   private resizeObserver: ResizeObserver | null = null
+  private resizeTimeout: ReturnType<typeof setTimeout> | null = null
   private menuElement: HTMLElement | null = null
   private menuVisible: boolean = false
   private menuEnterHandler: ((e: Event) => void) | null = null
@@ -210,7 +211,7 @@ export abstract class BaseNodeView extends HtmlNode {
         </div>
         ${!isProtected ? this.getDropdownMenuIcon() : ''}
         <div class="node-content" style="
-          padding: 8px 12px;
+          padding: 8px 12px 12px;
           font-size: 12px;
           color: #595959;
           overflow: visible;
@@ -233,16 +234,23 @@ export abstract class BaseNodeView extends HtmlNode {
     }
 
     this.resizeObserver = new ResizeObserver(entries => {
-      const newHeight = entries[0].contentRect.height + 40
-      const model = this.props.model as any
-      const clampedHeight = Math.max(NODE_SIZE.MIN_HEIGHT, Math.min(NODE_SIZE.MAX_HEIGHT, newHeight))
-
-      if (model.height !== clampedHeight) {
-        model.height = clampedHeight
-        if (model.onHeightChange) {
-          model.onHeightChange(clampedHeight)
-        }
+      if (this.resizeTimeout) {
+        clearTimeout(this.resizeTimeout)
       }
+      
+      this.resizeTimeout = setTimeout(() => {
+        const newHeight = entries[0].contentRect.height + 48
+        const model = this.props.model as any
+        const clampedHeight = Math.max(NODE_SIZE.MIN_HEIGHT, Math.min(NODE_SIZE.MAX_HEIGHT, newHeight))
+        const heightDiff = Math.abs(model.height - clampedHeight)
+
+        if (heightDiff > 2 && model.height !== clampedHeight) {
+          model.height = clampedHeight
+          if (model.onHeightChange) {
+            model.onHeightChange(clampedHeight)
+          }
+        }
+      }, 50)
     })
 
     const nodeCard = el.querySelector('.node-card')
@@ -425,6 +433,10 @@ export abstract class BaseNodeView extends HtmlNode {
     if (this.resizeObserver) {
       this.resizeObserver.disconnect()
       this.resizeObserver = null
+    }
+    if (this.resizeTimeout) {
+      clearTimeout(this.resizeTimeout)
+      this.resizeTimeout = null
     }
     if (this.menuElement) {
       if (this.menuItemEnterHandler) {

@@ -360,14 +360,20 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
         const currentNode = graphData.nodes?.find((n: any) => n.id === progressData.currentNodeId)
 
         if (currentNode) {
-          batchUpdater.addUpdate(
-            progressData.currentNodeId,
-            {
-              ...currentNode.properties,
-              _executionStatus: progressData.status
-            },
-            progressData.currentNodeText
-          )
+          const currentStatus = currentNode.properties?._executionStatus
+          const newStatus = progressData.status
+          const currentText = typeof currentNode.text === 'string' ? currentNode.text : currentNode.text?.value || ''
+          
+          if (currentStatus !== newStatus || currentText !== progressData.currentNodeText) {
+            batchUpdater.addUpdate(
+              progressData.currentNodeId,
+              {
+                ...currentNode.properties,
+                _executionStatus: newStatus
+              },
+              progressData.currentNodeText
+            )
+          }
         }
       }
 
