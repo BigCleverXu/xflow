@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, shallowRef, computed } from 'vue'
 import type { ExecutionPath as StoreExecutionPath, ExecutionBreakpoint as StoreExecutionBreakpoint } from '@/types/model/execution'
-import { toDate, toMillis } from '@/utils/dateUtils'
+import { toDate, toMillis, toTimestamp17 } from '@/utils/dateUtils'
 
 export type ExecutionPath = StoreExecutionPath
 export type ExecutionBreakpoint = StoreExecutionBreakpoint
@@ -94,7 +94,7 @@ export const useExecutionStore = defineStore('execution', () => {
       {
         nodeId,
         edgeId,
-        timestamp: toDate(),
+        timestamp: toTimestamp17(),
         status
       }
     ]

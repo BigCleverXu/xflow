@@ -4,7 +4,7 @@ import { ReplayProtection } from '@/nodes/auth'
 import type { AuthParamMapping } from '@/types/model/node'
 import { filterNodeIdFromInputData } from '@/utils/logFilterUtils'
 import { HTTP_DEFAULTS } from '@/config/httpConfig'
-import { toDate, toMillis } from '@/utils/dateUtils'
+import { toDate, toMillis, toTimestamp17 } from '@/utils/dateUtils'
 
 export const executeHttpNode: NodeExecutor = async context => {
   const logs: NodeExecutionResult['logs'] = []
@@ -368,7 +368,7 @@ export const executeHttpNode: NodeExecutor = async context => {
       nodeId: context.nodeId,
       nodeType: context.nodeType,
       executionStatus,
-      startTime: startTime.toISOString(),
+      startTime: toTimestamp17(startTime),
       duration,
       inputData: actualInputData,
       outputData: result,
@@ -409,7 +409,7 @@ export const executeHttpNode: NodeExecutor = async context => {
       nodeId: context.nodeId,
       nodeType: context.nodeType,
       executionStatus: 'error' as const,
-      startTime: startTime.toISOString(),
+      startTime: toTimestamp17(startTime),
       duration,
       inputData: actualInputData,
       outputData: { error: errorMessage },

@@ -9,7 +9,7 @@
   import { AlertCircle, AlertTriangle, Calendar, ChevronDown, ChevronLeft, ChevronRight, Copy, Filter, Info, Trash2 } from 'lucide-vue-next'
   import { storeToRefs } from 'pinia'
   import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
-  import { toDate, subtract } from '@/utils/dateUtils'
+  import { toDate, subtract, formatTimestamp17, toTimestamp17 } from '@/utils/dateUtils'
 
   const logStore = useLogStore()
 
@@ -131,8 +131,13 @@
     autoScroll.value = true
   }
 
-  const formatTime = (timestamp: Date): string => {
-    return formatTimestamp(timestamp)
+  const formatTime = (timestamp: string): string => {
+    if (!timestamp) return '-'
+    try {
+      return formatTimestamp17(timestamp)
+    } catch {
+      return '-'
+    }
   }
 
   const formatDetails = (details: any): string => {
@@ -218,7 +223,7 @@
         return
     }
 
-    setTimeRangeFilter(startTime, now)
+    setTimeRangeFilter(toTimestamp17(startTime), toTimestamp17(now))
     await applyFilters()
   }
 

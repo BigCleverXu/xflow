@@ -9,6 +9,7 @@
   import { onMounted, ref, watch } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
   import { toast } from 'vue-sonner'
+  import { formatTimestamp17 } from '@/utils/dateUtils'
 
   const route = useRoute()
   const router = useRouter()
@@ -76,16 +77,13 @@
     router.push({ name: 'WorkflowList' })
   }
 
-  const formatDateTime = (date: string | undefined) => {
-    if (!date) return '-'
-    return new Date(date).toLocaleString('zh-CN', {
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit'
-    })
+  const formatDateTime = (timestamp: string | undefined | null) => {
+    if (!timestamp) return '-'
+    try {
+      return formatTimestamp17(timestamp)
+    } catch {
+      return '-'
+    }
   }
 
   watch(

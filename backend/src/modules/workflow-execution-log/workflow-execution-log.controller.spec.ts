@@ -22,7 +22,7 @@ describe('WorkflowExecutionLogController', () => {
     id: mockLogId,
     instanceId: 'wf_instance_123',
     executionId: mockExecutionId,
-    logTime: new Date(),
+    logTime: '20240101120000000',
     logLevel: LogLevel.INFO,
     message: 'Test log message',
     nodeId: mockNodeId,
@@ -179,7 +179,11 @@ describe('WorkflowExecutionLogController', () => {
         logs,
       });
 
-      expect(service.createBatch).toHaveBeenCalledWith(mockExecutionId, logs, undefined);
+      expect(service.createBatch).toHaveBeenCalledWith(
+        mockExecutionId,
+        logs,
+        undefined,
+      );
       expect(result).toHaveLength(2);
       expect(result[0].message).toBe('Log 1');
       expect(result[1].message).toBe('Log 2');
@@ -194,7 +198,11 @@ describe('WorkflowExecutionLogController', () => {
         logs,
       });
 
-      expect(service.createBatch).toHaveBeenCalledWith(mockExecutionId, logs, undefined);
+      expect(service.createBatch).toHaveBeenCalledWith(
+        mockExecutionId,
+        logs,
+        undefined,
+      );
       expect(result).toHaveLength(0);
     });
 

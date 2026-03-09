@@ -6,6 +6,7 @@ import type {
   NodeExecutionLogDetails,
 } from '../node-executor.interface';
 import { nodeRegistry } from '../node-executor.registry';
+import { toTimestamp17 } from '../../../../common/utils/timestamp.util';
 
 const HTTP_DEFAULTS = {
   url: 'https://api.example.com',
@@ -210,7 +211,7 @@ export const executeHttpNode: NodeExecutor = async (
       nodeId: context.nodeId,
       nodeType: context.nodeType,
       executionStatus,
-      startTime: new Date(startTime).toISOString(),
+      startTime: toTimestamp17(new Date(startTime)),
       duration,
       inputData: context.inputData,
       outputData: result,
@@ -256,7 +257,7 @@ export const executeHttpNode: NodeExecutor = async (
       nodeId: context.nodeId,
       nodeType: context.nodeType,
       executionStatus: 'error',
-      startTime: new Date(startTime).toISOString(),
+      startTime: toTimestamp17(new Date(startTime)),
       duration,
       inputData: context.inputData,
       outputData: { error: errorMessage },

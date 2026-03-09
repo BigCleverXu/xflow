@@ -6,6 +6,7 @@ import type {
   NodeExecutionLogDetails,
 } from '../node-executor.interface';
 import { nodeRegistry } from '../node-executor.registry';
+import { toTimestamp17 } from '../../../../common/utils/timestamp.util';
 
 type DelayUnit = 'milliseconds' | 'seconds' | 'minutes';
 
@@ -46,7 +47,7 @@ export const executeDelayNode: NodeExecutor = async (
     nodeId: context.nodeId,
     nodeType: context.nodeType,
     executionStatus: 'completed',
-    startTime: new Date(startTime).toISOString(),
+    startTime: toTimestamp17(new Date(startTime)),
     duration,
     inputData: context.inputData,
     outputData: context.inputData,

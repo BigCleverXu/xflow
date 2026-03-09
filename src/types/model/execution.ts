@@ -1,7 +1,7 @@
 export interface ExecutionPath {
   nodeId: string
   edgeId?: string
-  timestamp: Date
+  timestamp: string
   status: 'started' | 'completed' | 'error'
 }
 

@@ -4,7 +4,7 @@ import { getExecutionStore, getFlowStore, getNodeText, createResult } from '@/no
 import { formatConditionRulesToChinese } from '@/nodes/executors/ruleFormatters'
 import { evaluateConditionRule, getConditionRuleInputData } from '@/nodes/executors/utils/evaluation'
 import { filterNodeIdFromInputData } from '@/utils/logFilterUtils'
-import { toDate, toMillis } from '@/utils/dateUtils'
+import { toDate, toMillis, toTimestamp17 } from '@/utils/dateUtils'
 
 export const executeConditionNode: NodeExecutor = async context => {
   const logs: NodeExecutionResult['logs'] = []
@@ -104,7 +104,7 @@ export const executeConditionNode: NodeExecutor = async context => {
       nodeId: context.nodeId,
       nodeType: context.nodeType,
       executionStatus,
-      startTime: startTime.toISOString(),
+      startTime: toTimestamp17(startTime),
       duration,
       inputData: filteredInputData,
       outputData: filteredInputData,
@@ -153,7 +153,7 @@ export const executeConditionNode: NodeExecutor = async context => {
     nodeId: context.nodeId,
     nodeType: context.nodeType,
     executionStatus,
-    startTime: startTime.toISOString(),
+    startTime: toTimestamp17(startTime),
     duration,
     inputData: ruleInputData,
     outputData: { condition: conditionDescription || condition, result, outputPort, payload: context.inputData },

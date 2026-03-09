@@ -13,7 +13,6 @@ import {
   IsNotEmpty,
   IsOptional,
   IsEnum,
-  IsDateString,
   MaxLength,
   IsInt,
 } from 'class-validator';
@@ -81,15 +80,15 @@ export class WorkflowNodeExecutionLog {
   status: NodeExecutionStatus;
 
   @ApiProperty({ description: '开始时间' })
-  @Column({ type: 'datetime', nullable: false, name: 'start_time' })
-  @IsDateString()
-  startTime: Date;
+  @Column({ type: 'varchar', length: 17, nullable: false, name: 'start_time' })
+  @IsString()
+  startTime: string;
 
   @ApiProperty({ description: '结束时间', required: false })
-  @Column({ type: 'datetime', nullable: true, name: 'end_time' })
+  @Column({ type: 'varchar', length: 17, nullable: true, name: 'end_time' })
   @IsOptional()
-  @IsDateString()
-  endTime: Date;
+  @IsString()
+  endTime: string;
 
   @ApiProperty({ description: '输入数据', required: false })
   @Column({ type: 'json', nullable: true, name: 'input_data' })

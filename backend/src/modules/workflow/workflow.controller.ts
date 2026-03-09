@@ -200,8 +200,8 @@ export class WorkflowController {
         executionId: result.executionId,
         status: result.status,
         output: result.output,
-        startTime: result.startTime.toISOString(),
-        endTime: result.endTime.toISOString(),
+        startTime: result.startTime,
+        endTime: result.endTime,
       },
     };
   }
@@ -238,8 +238,8 @@ export class WorkflowController {
         executionId: result.executionId,
         status: result.status,
         output: result.output,
-        startTime: result.startTime.toISOString(),
-        endTime: result.endTime.toISOString(),
+        startTime: result.startTime,
+        endTime: result.endTime,
       },
     };
   }

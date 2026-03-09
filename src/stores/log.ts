@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import type { LogEntry, LogLevel, LogFilter, LogStats, LogEntryDetails, LogCategory } from '@/types/model/log'
 import { logConfigManager, DEFAULT_LOG_CONFIG, type LogConfig } from '@/config/logConfig'
-import { toDate, toMillis, subtract, isBefore, isAfter, parse, format } from '@/utils/dateUtils'
+import { toDate, toMillis, subtract, isBefore, isAfter, parse, format, toTimestamp17 } from '@/utils/dateUtils'
 import { getLogsByExecution, getLogsByTraceId, getLogsByInstanceId } from '@/api/log'
 
 const LOG_LEVEL_PRIORITY: Record<LogLevel, number> = {
@@ -62,7 +62,7 @@ export const useLogStore = defineStore('log', () => {
       for (const item of itemsToFlush) {
         const entry: LogEntry = {
           id: toMillis().toString() + Math.random().toString(36).substr(2, 9),
-          timestamp: toDate(),
+          timestamp: toTimestamp17(),
           level: item.level,
           message: item.message,
           details: item.details,
@@ -211,7 +211,7 @@ export const useLogStore = defineStore('log', () => {
       if (response.code === 0 || response.code === 200) {
         logs.value = response.data.map(log => ({
           ...log,
-          timestamp: toDate(log.timestamp)
+          timestamp: toTimestamp17(log.timestamp)
         }))
       } else {
         errorMessage.value = response.message || 'Failed to fetch logs'
@@ -232,7 +232,7 @@ export const useLogStore = defineStore('log', () => {
       if (response.code === 0 || response.code === 200) {
         logs.value = response.data.map(log => ({
           ...log,
-          timestamp: toDate(log.timestamp)
+          timestamp: toTimestamp17(log.timestamp)
         }))
       } else {
         errorMessage.value = response.message || 'Failed to fetch logs by trace ID'
@@ -254,8 +254,8 @@ export const useLogStore = defineStore('log', () => {
       limit?: number
       logLevel?: LogLevel
       category?: LogCategory
-      startTime?: Date
-      endTime?: Date
+      startTime?: string
+      endTime?: string
     }
   ) => {
     currentInstanceId.value = instanceId
@@ -273,7 +273,7 @@ export const useLogStore = defineStore('log', () => {
       if (response.code === 0 || response.code === 200) {
         logs.value = response.data.data.map(log => ({
           id: log.id,
-          timestamp: toDate(log.logTime),
+          timestamp: toTimestamp17(log.logTime),
           level: log.logLevel,
           message: log.message,
           category: log.category,
@@ -429,7 +429,7 @@ export const useLogStore = defineStore('log', () => {
     filter.value.categories = categories
   }
 
-  const setTimeRangeFilter = (startTime?: Date, endTime?: Date) => {
+  const setTimeRangeFilter = (startTime?: string, endTime?: string) => {
     filter.value.startTime = startTime
     filter.value.endTime = endTime
   }

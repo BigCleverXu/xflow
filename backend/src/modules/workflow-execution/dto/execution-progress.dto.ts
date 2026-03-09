@@ -24,10 +24,10 @@ export class ExecutionProgressDto {
   percentage: number;
 
   @ApiProperty({ description: '开始时间', required: false })
-  startTime?: Date;
+  startTime?: string;
 
   @ApiProperty({ description: '结束时间', required: false })
-  endTime?: Date;
+  endTime?: string;
 
   @ApiProperty({ description: '错误信息', required: false })
   errorMessage?: string;

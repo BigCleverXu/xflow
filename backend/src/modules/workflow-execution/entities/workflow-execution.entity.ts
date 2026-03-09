@@ -14,7 +14,6 @@ import {
   IsOptional,
   IsInt,
   IsEnum,
-  IsDateString,
   MaxLength,
   IsObject,
   IsBoolean,
@@ -65,16 +64,16 @@ export class WorkflowExecution {
   status: ExecutionStatus;
 
   @ApiProperty({ description: '开始时间', required: false })
-  @Column({ type: 'datetime', nullable: true, name: 'start_time' })
+  @Column({ type: 'varchar', length: 17, nullable: true, name: 'start_time' })
   @IsOptional()
-  @IsDateString()
-  startTime: Date;
+  @IsString()
+  startTime: string;
 
   @ApiProperty({ description: '结束时间', required: false })
-  @Column({ type: 'datetime', nullable: true, name: 'end_time' })
+  @Column({ type: 'varchar', length: 17, nullable: true, name: 'end_time' })
   @IsOptional()
-  @IsDateString()
-  endTime: Date;
+  @IsString()
+  endTime: string;
 
   @ApiProperty({ description: '执行者ID', maxLength: 36 })
   @Column({ type: 'varchar', length: 36, nullable: false, name: 'executor_id' })

@@ -1,16 +1,12 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import {
-  MemoryStorageAdapter,
-  HybridStorageAdapter,
-  type LogRotationConfig
-} from '../src/stores/logStorage'
+import { MemoryStorageAdapter, HybridStorageAdapter, type LogRotationConfig } from '../src/stores/logStorage'
 import type { LogEntry, LogFilter } from '../src/types/model/log'
 import { DEFAULT_LOG_CONFIG, type LogConfig } from '../src/config/logConfig'
 
 function createMockLog(overrides: Partial<LogEntry> = {}): LogEntry {
   return {
     id: `log-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
-    timestamp: new Date(),
+    timestamp: '20240101120000000',
     level: 'INFO',
     message: 'Test log message',
     ...overrides
@@ -58,10 +54,9 @@ describe('MemoryStorageAdapter', () => {
 
   describe('getAll', () => {
     it('should return all logs sorted by timestamp descending', async () => {
-      const now = Date.now()
-      const log1 = createMockLog({ id: 'log-1', timestamp: new Date(now - 2000) })
-      const log2 = createMockLog({ id: 'log-2', timestamp: new Date(now - 1000) })
-      const log3 = createMockLog({ id: 'log-3', timestamp: new Date(now) })
+      const log1 = createMockLog({ id: 'log-1', timestamp: '20240101115800000' })
+      const log2 = createMockLog({ id: 'log-2', timestamp: '20240101115900000' })
+      const log3 = createMockLog({ id: 'log-3', timestamp: '20240101120000000' })
 
       await adapter.add(log1)
       await adapter.add(log2)
@@ -120,19 +115,18 @@ describe('MemoryStorageAdapter', () => {
 
   describe('getByRange', () => {
     it('should return logs within date range', async () => {
-      const now = Date.now()
-      const log1 = createMockLog({ id: 'log-1', timestamp: new Date(now - 3000) })
-      const log2 = createMockLog({ id: 'log-2', timestamp: new Date(now - 2000) })
-      const log3 = createMockLog({ id: 'log-3', timestamp: new Date(now - 1000) })
-      const log4 = createMockLog({ id: 'log-4', timestamp: new Date(now) })
+      const log1 = createMockLog({ id: 'log-1', timestamp: '20240101115700000' })
+      const log2 = createMockLog({ id: 'log-2', timestamp: '20240101115800000' })
+      const log3 = createMockLog({ id: 'log-3', timestamp: '20240101115900000' })
+      const log4 = createMockLog({ id: 'log-4', timestamp: '20240101120000000' })
 
       await adapter.add(log1)
       await adapter.add(log2)
       await adapter.add(log3)
       await adapter.add(log4)
 
-      const start = new Date(now - 2500)
-      const end = new Date(now - 500)
+      const start = new Date('2024-01-01T11:57:30.000Z')
+      const end = new Date('2024-01-01T11:59:30.000Z')
       const logs = await adapter.getByRange(start, end)
 
       expect(logs).toHaveLength(2)
@@ -140,11 +134,10 @@ describe('MemoryStorageAdapter', () => {
     })
 
     it('should return empty array when no logs in range', async () => {
-      const now = Date.now()
-      await adapter.add(createMockLog({ timestamp: new Date(now) }))
+      await adapter.add(createMockLog({ timestamp: '20240101120000000' }))
 
-      const start = new Date(now - 5000)
-      const end = new Date(now - 4000)
+      const start = new Date('2024-01-01T11:55:00.000Z')
+      const end = new Date('2024-01-01T11:56:00.000Z')
       const logs = await adapter.getByRange(start, end)
 
       expect(logs).toEqual([])
@@ -153,32 +146,37 @@ describe('MemoryStorageAdapter', () => {
 
   describe('filter', () => {
     beforeEach(async () => {
-      const now = Date.now()
-      await adapter.add(createMockLog({
-        id: 'log-1',
-        level: 'ERROR',
-        message: 'Error occurred',
-        category: 'SYSTEM',
-        source: 'AuthService',
-        timestamp: new Date(now - 3000)
-      }))
-      await adapter.add(createMockLog({
-        id: 'log-2',
-        level: 'INFO',
-        message: 'Info message',
-        category: 'EXECUTION',
-        source: 'TaskRunner',
-        details: { nodeId: 'node-1', nodeType: 'task' },
-        timestamp: new Date(now - 2000)
-      }))
-      await adapter.add(createMockLog({
-        id: 'log-3',
-        level: 'WARNING',
-        message: 'Warning message',
-        category: 'PERFORMANCE',
-        source: 'PerformanceMonitor',
-        timestamp: new Date(now - 1000)
-      }))
+      await adapter.add(
+        createMockLog({
+          id: 'log-1',
+          level: 'ERROR',
+          message: 'Error occurred',
+          category: 'SYSTEM',
+          source: 'AuthService',
+          timestamp: '20240101115700000'
+        })
+      )
+      await adapter.add(
+        createMockLog({
+          id: 'log-2',
+          level: 'INFO',
+          message: 'Info message',
+          category: 'EXECUTION',
+          source: 'TaskRunner',
+          details: { nodeId: 'node-1', nodeType: 'task' },
+          timestamp: '20240101115800000'
+        })
+      )
+      await adapter.add(
+        createMockLog({
+          id: 'log-3',
+          level: 'WARNING',
+          message: 'Warning message',
+          category: 'PERFORMANCE',
+          source: 'PerformanceMonitor',
+          timestamp: '20240101115900000'
+        })
+      )
     })
 
     it('should filter by level', async () => {
@@ -230,10 +228,9 @@ describe('MemoryStorageAdapter', () => {
     })
 
     it('should filter by time range', async () => {
-      const now = Date.now()
       const filter: LogFilter = {
-        startTime: new Date(now - 2500),
-        endTime: new Date(now - 500)
+        startTime: new Date('2024-01-01T11:57:30.000Z'),
+        endTime: new Date('2024-01-01T11:58:30.000Z')
       }
       const logs = await adapter.filter(filter)
       expect(logs).toHaveLength(2)
@@ -254,10 +251,12 @@ describe('MemoryStorageAdapter', () => {
       const smallAdapter = new MemoryStorageAdapter({ maxLogs: 3, retentionDays: 7 })
 
       for (let i = 0; i < 5; i++) {
-        await smallAdapter.add(createMockLog({
-          id: `log-${i}`,
-          timestamp: new Date(Date.now() - i * 1000)
-        }))
+        await smallAdapter.add(
+          createMockLog({
+            id: `log-${i}`,
+            timestamp: `2024010112000000${i}`
+          })
+        )
       }
 
       const count = await smallAdapter.count()
@@ -267,23 +266,26 @@ describe('MemoryStorageAdapter', () => {
     it('should delete old logs based on retention days', async () => {
       const smallAdapter = new MemoryStorageAdapter({ maxLogs: 5, retentionDays: 1 })
 
-      const oldDate = new Date()
-      oldDate.setDate(oldDate.getDate() - 3)
-
-      await smallAdapter.add(createMockLog({
-        id: 'old-log',
-        timestamp: oldDate
-      }))
-      await smallAdapter.add(createMockLog({
-        id: 'new-log',
-        timestamp: new Date()
-      }))
+      await smallAdapter.add(
+        createMockLog({
+          id: 'old-log',
+          timestamp: '20231201120000000'
+        })
+      )
+      await smallAdapter.add(
+        createMockLog({
+          id: 'new-log',
+          timestamp: '20240101120000000'
+        })
+      )
 
       for (let i = 0; i < 5; i++) {
-        await smallAdapter.add(createMockLog({
-          id: `trigger-${i}`,
-          timestamp: new Date()
-        }))
+        await smallAdapter.add(
+          createMockLog({
+            id: `trigger-${i}`,
+            timestamp: '20240101120001000'
+          })
+        )
       }
 
       const oldLog = await smallAdapter.get('old-log')
@@ -384,10 +386,12 @@ describe('HybridStorageAdapter', () => {
       const smallAdapter = new HybridStorageAdapter(smallConfig)
 
       for (let i = 0; i < 5; i++) {
-        await smallAdapter.add(createMockLog({
-          id: `log-${i}`,
-          timestamp: new Date(Date.now() - i * 1000)
-        }))
+        await smallAdapter.add(
+          createMockLog({
+            id: `log-${i}`,
+            timestamp: `2024010112000000${i}`
+          })
+        )
       }
 
       const count = await smallAdapter.count()
@@ -415,14 +419,10 @@ describe('HybridStorageAdapter', () => {
     })
 
     it('should get logs by range', async () => {
-      const now = Date.now()
-      await adapter.add(createMockLog({ id: 'log-1', timestamp: new Date(now - 1000) }))
-      await adapter.add(createMockLog({ id: 'log-2', timestamp: new Date(now) }))
+      await adapter.add(createMockLog({ id: 'log-1', timestamp: '20240101115900000' }))
+      await adapter.add(createMockLog({ id: 'log-2', timestamp: '20240101120000000' }))
 
-      const logs = await adapter.getByRange(
-        new Date(now - 500),
-        new Date(now + 100)
-      )
+      const logs = await adapter.getByRange(new Date('2024-01-01T11:59:30.000Z'), new Date('2024-01-01T12:00:30.000Z'))
       expect(logs).toHaveLength(1)
     })
 

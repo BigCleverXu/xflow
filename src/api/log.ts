@@ -30,8 +30,8 @@ export function getLogsByInstanceId(
     limit?: number
     logLevel?: string
     category?: string
-    startTime?: Date | string
-    endTime?: Date | string
+    startTime?: string
+    endTime?: string
   }
 ): Promise<ApiResponse<{ data: WorkflowExecutionLog[]; total: number; page: number; limit: number }>> {
   const searchParams = new URLSearchParams()
@@ -40,12 +40,10 @@ export function getLogsByInstanceId(
   if (params?.logLevel) searchParams.set('logLevel', params.logLevel)
   if (params?.category) searchParams.set('category', params.category)
   if (params?.startTime) {
-    const startTimeStr = params.startTime instanceof Date ? params.startTime.toISOString() : params.startTime
-    searchParams.set('startTime', startTimeStr)
+    searchParams.set('startTime', params.startTime)
   }
   if (params?.endTime) {
-    const endTimeStr = params.endTime instanceof Date ? params.endTime.toISOString() : params.endTime
-    searchParams.set('endTime', endTimeStr)
+    searchParams.set('endTime', params.endTime)
   }
   const queryString = searchParams.toString()
   const url = queryString ? `/workflow-execution-log/instance/${instanceId}?${queryString}` : `/workflow-execution-log/instance/${instanceId}`

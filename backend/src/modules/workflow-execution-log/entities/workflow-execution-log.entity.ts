@@ -69,12 +69,12 @@ export class WorkflowExecutionLog {
 
   @ApiProperty({ description: '日志时间' })
   @Column({
-    type: 'datetime',
+    type: 'varchar',
+    length: 17,
     nullable: false,
-    default: () => 'CURRENT_TIMESTAMP',
     name: 'log_time',
   })
-  logTime: Date;
+  logTime: string;
 
   @ApiProperty({ description: '日志级别', enum: LogLevel })
   @Column({ type: 'enum', enum: LogLevel, nullable: false, name: 'log_level' })

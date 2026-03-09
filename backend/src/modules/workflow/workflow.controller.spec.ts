@@ -28,8 +28,8 @@ describe('WorkflowController', () => {
     latestPublishedAt: null,
     creatorId: 'user-uuid-1234',
     creatorName: 'Test User',
-    createdAt: new Date('2024-01-01T00:00:00.000Z'),
-    updatedAt: new Date('2024-01-01T00:00:00.000Z'),
+    createdAt: '20240101120000000',
+    updatedAt: '20240101120000000',
     deletedAt: null,
   } as unknown as Workflow;
 
@@ -38,7 +38,7 @@ describe('WorkflowController', () => {
     id: 'published-uuid-1234',
     status: WorkflowStatus.PUBLISHED,
     latestPublishedVersion: 1,
-    latestPublishedAt: new Date('2024-01-02T00:00:00.000Z'),
+    latestPublishedAt: '20240102120000000',
   } as unknown as Workflow;
 
   const mockExecutionInfo: ExecutionInfoResult = {
@@ -54,8 +54,8 @@ describe('WorkflowController', () => {
     executionId: 'exec-uuid-1234',
     status: 'completed',
     output: { result: 'success' },
-    startTime: new Date('2024-01-01T00:00:00.000Z'),
-    endTime: new Date('2024-01-01T00:00:01.000Z'),
+    startTime: '20240101120000000',
+    endTime: '20240101120001000',
   };
 
   const mockWorkflowService = {
@@ -444,12 +444,8 @@ describe('WorkflowController', () => {
 
       const result = await controller.execute('test-uuid-1234', executeDto);
 
-      expect(result.data.startTime).toBe(
-        mockExecutionResult.startTime.toISOString(),
-      );
-      expect(result.data.endTime).toBe(
-        mockExecutionResult.endTime.toISOString(),
-      );
+      expect(result.data.startTime).toBe('20240101120000000');
+      expect(result.data.endTime).toBe('20240101120001000');
     });
 
     it('should execute workflow with empty variables', async () => {

@@ -10,15 +10,15 @@ export interface Workflow {
   description?: string
   status: WorkflowStatus
   version: number
-  createdAt: Date
-  updatedAt: Date
+  createdAt: string
+  updatedAt: string
 }
 
 export interface WorkflowVersion {
   id: string
   workflowId: string
   version: number
-  createdAt: Date
+  createdAt: string
 }
 
 export interface WorkflowSnapshot {
@@ -26,7 +26,7 @@ export interface WorkflowSnapshot {
   workflowId: string
   versionId: string
   data: Record<string, unknown>
-  createdAt: Date
+  createdAt: string
 }
 
 export interface WorkflowNode {
@@ -35,8 +35,8 @@ export interface WorkflowNode {
   type: string
   position: { x: number; y: number }
   config: Record<string, unknown>
-  createdAt: Date
-  updatedAt: Date
+  createdAt: string
+  updatedAt: string
 }
 
 export interface WorkflowExecution {
@@ -44,22 +44,30 @@ export interface WorkflowExecution {
   workflowId: string
   versionNumber: number
   status: ExecutionStatus
-  startTime: Date | null
-  endTime: Date | null
+  startTime: string | null
+  endTime: string | null
   executorId: string
   executorName: string
   resultSummary: string | null
   errorMessage: string | null
-  createdAt: Date
+  createdAt: string
 }
 
 export interface WorkflowExecutionLog {
   id: string
   executionId: string
-  nodeId: string
-  level: LogLevel
+  instanceId?: string
+  nodeId?: string
+  nodeType?: string
+  logLevel: string
+  logTime: string
   message: string
-  timestamp: Date
+  category?: string
+  source?: string
+  traceId?: string
+  tags?: string[]
+  executionTime?: number
+  metadata?: Record<string, any>
 }
 
 export interface WorkflowStatusHistory {
@@ -67,7 +75,7 @@ export interface WorkflowStatusHistory {
   workflowId: string
   fromStatus: WorkflowStatus
   toStatus: WorkflowStatus
-  changedAt: Date
+  changedAt: string
   changedBy?: string
 }
 

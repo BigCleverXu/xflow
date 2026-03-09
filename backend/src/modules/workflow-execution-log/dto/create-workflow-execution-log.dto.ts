@@ -8,9 +8,7 @@ import {
   IsNumber,
   IsArray,
   Min,
-  IsDate,
 } from 'class-validator';
-import { Type } from 'class-transformer';
 import {
   LogLevel,
   LogCategory,
@@ -31,9 +29,9 @@ export class CreateWorkflowExecutionLogDto {
 
   @ApiProperty({ description: '日志时间', required: false })
   @IsOptional()
-  @IsDate()
-  @Type(() => Date)
-  logTime?: Date;
+  @IsString()
+  @MaxLength(17)
+  logTime?: string;
 
   @ApiProperty({ description: '日志级别', enum: LogLevel })
   @IsEnum(LogLevel)

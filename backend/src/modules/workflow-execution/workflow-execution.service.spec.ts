@@ -58,8 +58,8 @@ describe('WorkflowExecutionService', () => {
     workflowId: mockWorkflowId,
     versionNumber: 1,
     status: ExecutionStatus.PENDING,
-    startTime: undefined as unknown as Date,
-    endTime: undefined as unknown as Date,
+    startTime: undefined as unknown as string,
+    endTime: undefined as unknown as string,
     executorId: 'user-123',
     executorName: 'Test User',
     resultSummary: undefined as unknown as string,
@@ -70,7 +70,7 @@ describe('WorkflowExecutionService', () => {
     totalNodes: 0,
     inputVariables: undefined as unknown as Record<string, any>,
     skipPublishCheck: false,
-    createdAt: new Date(),
+    createdAt: new Date('2024-01-01T12:00:00.000Z'),
     workflow: createMockWorkflow(),
     ...overrides,
   });
@@ -388,7 +388,7 @@ describe('WorkflowExecutionService', () => {
       mockExecutionRepository.save.mockResolvedValue({
         ...mockExecution,
         status: ExecutionStatus.RUNNING,
-        startTime: expect.any(Date),
+        startTime: expect.any(String),
       });
 
       const result = await service.start(mockExecutionId);
@@ -451,7 +451,7 @@ describe('WorkflowExecutionService', () => {
       mockExecutionRepository.save.mockResolvedValue({
         ...mockExecution,
         status: ExecutionStatus.RUNNING,
-        startTime: expect.any(Date),
+        startTime: expect.any(String),
       });
 
       const result = await service.start(mockExecutionId);
@@ -486,7 +486,7 @@ describe('WorkflowExecutionService', () => {
       mockExecutionRepository.save.mockResolvedValue({
         ...mockExecution,
         status: ExecutionStatus.RUNNING,
-        startTime: expect.any(Date),
+        startTime: expect.any(String),
       });
 
       const result = await service.start(mockExecutionId);
@@ -505,7 +505,7 @@ describe('WorkflowExecutionService', () => {
       mockExecutionRepository.save.mockResolvedValue({
         ...mockExecution,
         status: ExecutionStatus.COMPLETED,
-        endTime: expect.any(Date),
+        endTime: expect.any(String),
         resultSummary: 'Completed successfully',
       });
 
@@ -537,7 +537,7 @@ describe('WorkflowExecutionService', () => {
       mockExecutionRepository.save.mockResolvedValue({
         ...mockExecution,
         status: ExecutionStatus.FAILED,
-        endTime: expect.any(Date),
+        endTime: expect.any(String),
         errorMessage: 'Something went wrong',
       });
 
@@ -557,7 +557,7 @@ describe('WorkflowExecutionService', () => {
       mockExecutionRepository.save.mockResolvedValue({
         ...mockExecution,
         status: ExecutionStatus.FAILED,
-        endTime: expect.any(Date),
+        endTime: expect.any(String),
         errorMessage: 'Failed before start',
       });
 
@@ -584,7 +584,7 @@ describe('WorkflowExecutionService', () => {
       mockExecutionRepository.save.mockResolvedValue({
         ...mockExecution,
         status: ExecutionStatus.CANCELLED,
-        endTime: expect.any(Date),
+        endTime: expect.any(String),
       });
 
       const result = await service.cancel(mockExecutionId);
@@ -600,7 +600,7 @@ describe('WorkflowExecutionService', () => {
       mockExecutionRepository.save.mockResolvedValue({
         ...mockExecution,
         status: ExecutionStatus.CANCELLED,
-        endTime: expect.any(Date),
+        endTime: expect.any(String),
       });
 
       const result = await service.cancel(mockExecutionId);

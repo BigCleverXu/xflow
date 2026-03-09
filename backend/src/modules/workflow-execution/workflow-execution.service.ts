@@ -33,6 +33,7 @@ import {
   WorkflowVersion,
   WorkflowVersionStatus,
 } from '../workflow-version/entities/workflow-version.entity';
+import { toTimestamp17 } from '../../common/utils/timestamp.util';
 
 export interface QueryWorkflowExecutionDto {
   page?: number;
@@ -213,7 +214,7 @@ export class WorkflowExecutionService {
     }
 
     execution.status = ExecutionStatus.RUNNING;
-    execution.startTime = new Date();
+    execution.startTime = toTimestamp17(new Date());
 
     const savedExecution = await this.executionRepository.save(execution);
 
@@ -244,7 +245,7 @@ export class WorkflowExecutionService {
     }
 
     execution.status = ExecutionStatus.COMPLETED;
-    execution.endTime = new Date();
+    execution.endTime = toTimestamp17(new Date());
     execution.resultSummary = resultSummary;
 
     return await this.executionRepository.save(execution);
@@ -261,7 +262,7 @@ export class WorkflowExecutionService {
     }
 
     execution.status = ExecutionStatus.FAILED;
-    execution.endTime = new Date();
+    execution.endTime = toTimestamp17(new Date());
     execution.errorMessage = errorMessage;
 
     return await this.executionRepository.save(execution);
@@ -280,7 +281,7 @@ export class WorkflowExecutionService {
     }
 
     execution.status = ExecutionStatus.CANCELLED;
-    execution.endTime = new Date();
+    execution.endTime = toTimestamp17(new Date());
 
     return await this.executionRepository.save(execution);
   }
@@ -361,10 +362,10 @@ export class WorkflowExecutionService {
   private mapLogToDto(log: WorkflowExecutionLog): NodeExecutionLogDto {
     const metadata = log.metadata || {};
     const startTime = log.logTime;
-    const endTime = metadata.endTime ? new Date(metadata.endTime) : undefined;
+    const endTime = metadata.endTime ? String(metadata.endTime) : undefined;
     const duration =
       endTime && startTime
-        ? endTime.getTime() - startTime.getTime()
+        ? this.calculateDurationFromTimestamps(startTime, endTime)
         : undefined;
 
     return {
@@ -381,6 +382,23 @@ export class WorkflowExecutionService {
       errorMessage: log.logLevel === LogLevel.ERROR ? log.message : undefined,
       duration,
     };
+  }
+
+  private calculateDurationFromTimestamps(start: string, end: string): number {
+    const startDate = this.parseTimestamp17(start);
+    const endDate = this.parseTimestamp17(end);
+    return endDate.getTime() - startDate.getTime();
+  }
+
+  private parseTimestamp17(timestamp: string): Date {
+    const year = parseInt(timestamp.substring(0, 4), 10);
+    const month = parseInt(timestamp.substring(4, 6), 10) - 1;
+    const day = parseInt(timestamp.substring(6, 8), 10);
+    const hour = parseInt(timestamp.substring(8, 10), 10);
+    const minute = parseInt(timestamp.substring(10, 12), 10);
+    const second = parseInt(timestamp.substring(12, 14), 10);
+    const ms = parseInt(timestamp.substring(14, 17), 10);
+    return new Date(year, month, day, hour, minute, second, ms);
   }
 
   private mapLogLevelToStatus(logLevel: LogLevel): NodeExecutionStatus {

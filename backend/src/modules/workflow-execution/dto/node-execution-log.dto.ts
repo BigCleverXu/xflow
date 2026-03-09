@@ -24,10 +24,10 @@ export class NodeExecutionLogDto {
   status: NodeExecutionStatus;
 
   @ApiProperty({ description: '开始时间' })
-  startTime: Date;
+  startTime: string;
 
   @ApiProperty({ description: '结束时间', required: false })
-  endTime?: Date;
+  endTime?: string;
 
   @ApiProperty({ description: '输入数据', required: false })
   inputData?: Record<string, any>;

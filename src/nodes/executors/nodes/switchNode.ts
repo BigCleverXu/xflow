@@ -4,7 +4,7 @@ import { getExecutionStore, getFlowStore, getNodeText, createResult } from '@/no
 import { formatSwitchRulesToChinese } from '@/nodes/executors/ruleFormatters'
 import { evaluateSwitchRule, evaluateConditionGroup, getSwitchRuleInputData } from '@/nodes/executors/utils/evaluation'
 import { filterNodeIdFromInputData } from '@/utils/logFilterUtils'
-import { toDate, toMillis } from '@/utils/dateUtils'
+import { toDate, toMillis, toTimestamp17 } from '@/utils/dateUtils'
 
 export const executeSwitchNode: NodeExecutor = async context => {
   const logs: NodeExecutionResult['logs'] = []
@@ -111,7 +111,7 @@ export const executeSwitchNode: NodeExecutor = async context => {
     nodeId: context.nodeId,
     nodeType: context.nodeType,
     executionStatus: 'completed' as const,
-    startTime: startTime.toISOString(),
+    startTime: toTimestamp17(startTime),
     duration,
     inputData: ruleInputData,
     outputData,

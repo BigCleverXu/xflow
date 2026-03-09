@@ -1,7 +1,7 @@
 import type { NodeExecutionContext, NodeExecutor, NodeExecutionResult } from '@/types/executor'
 import { DataType } from '@/types/model/node'
 import { getNodeText, createResult } from '@/nodes/executors/utils'
-import { toDate, toMillis } from '@/utils/dateUtils'
+import { toDate, toMillis, toTimestamp17 } from '@/utils/dateUtils'
 
 export const executeStartNode: NodeExecutor = async context => {
   const logs: NodeExecutionResult['logs'] = []
@@ -63,7 +63,7 @@ export const executeStartNode: NodeExecutor = async context => {
     nodeId: context.nodeId,
     nodeType: context.nodeType,
     executionStatus: 'completed' as const,
-    startTime: startTime.toISOString(),
+    startTime: toTimestamp17(startTime),
     duration,
     inputData: inputVariables,
     outputData: outputData,

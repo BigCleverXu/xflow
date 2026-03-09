@@ -15,7 +15,7 @@ export interface LogEntryDetails {
 
 export interface LogEntry {
   id: string
-  timestamp: Date
+  timestamp: string
   level: LogLevel
   message: string
   details?: LogEntryDetails
@@ -45,8 +45,8 @@ export interface LogFilter {
   categories?: LogCategory[]
   source?: string
   traceId?: string
-  startTime?: Date
-  endTime?: Date
+  startTime?: string
+  endTime?: string
 }
 
 export interface LogStats {

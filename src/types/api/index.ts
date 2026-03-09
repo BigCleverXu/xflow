@@ -83,6 +83,11 @@ export interface WorkflowExecutionLog {
   operatorId?: string
   metadata?: Record<string, any>
   instanceId?: string
+  category?: LogCategory
+  source?: string
+  traceId?: string
+  tags?: string[]
+  executionTime?: number
 }
 
 export interface WorkflowStatusHistory {

@@ -3,7 +3,7 @@ import { useFlowAnimation, type LogicFlowInstance } from './useFlowAnimation'
 import { useExecutionStore, type ExecutionPath } from '@/stores/execution'
 import { useAppStore } from '@/stores/app'
 import { performanceMonitor } from '@/utils/performanceMonitor'
-import { toMillis, toDate } from '@/utils/dateUtils'
+import { toMillis, toDate, toTimestamp17 } from '@/utils/dateUtils'
 import { workflowExecutionApi } from '@/api/workflow-execution'
 import type { WorkflowExecution, ExecutionStatus, ExecutionProgressDto, NodeExecutionLogDto } from '@/types/api/index'
 
@@ -158,7 +158,7 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
     executionPath.value.push({
       nodeId,
       edgeId,
-      timestamp: toDate(),
+      timestamp: toTimestamp17(),
       status
     })
     executionStore.recordExecution(nodeId, status, edgeId)

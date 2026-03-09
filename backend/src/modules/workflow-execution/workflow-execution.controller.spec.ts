@@ -23,8 +23,8 @@ describe('WorkflowExecutionController', () => {
     workflowId: mockWorkflowId,
     versionNumber: 1,
     status: ExecutionStatus.PENDING,
-    startTime: undefined as unknown as Date,
-    endTime: undefined as unknown as Date,
+    startTime: undefined as unknown as string,
+    endTime: undefined as unknown as string,
     executorId: 'user-123',
     executorName: 'Test User',
     resultSummary: undefined as unknown as string,
@@ -33,7 +33,7 @@ describe('WorkflowExecutionController', () => {
     currentNodeText: undefined as unknown as string,
     completedNodes: 0,
     totalNodes: 0,
-    createdAt: new Date(),
+    createdAt: '20240101120000000',
   });
 
   const createMockProgress = () => ({
@@ -514,7 +514,7 @@ describe('WorkflowExecutionController', () => {
       const mockExecution = {
         ...createMockExecution(),
         status: ExecutionStatus.RUNNING,
-        startTime: new Date(),
+        startTime: '20240101120000000',
       };
       mockService.start.mockResolvedValue(mockExecution);
 
@@ -572,7 +572,7 @@ describe('WorkflowExecutionController', () => {
       const mockExecution = {
         ...createMockExecution(),
         status: ExecutionStatus.FAILED,
-        endTime: new Date(),
+        endTime: '20240101120001000',
         errorMessage: 'Something went wrong',
       };
       mockService.fail.mockResolvedValue(mockExecution);
@@ -635,7 +635,7 @@ describe('WorkflowExecutionController', () => {
       const mockExecution = {
         ...createMockExecution(),
         status: ExecutionStatus.CANCELLED,
-        endTime: new Date(),
+        endTime: '20240101120001000',
       };
       mockService.cancel.mockResolvedValue(mockExecution);
 
