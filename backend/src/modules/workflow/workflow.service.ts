@@ -7,6 +7,7 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, Like, DataSource } from 'typeorm';
 import { ConfigService } from '@nestjs/config';
+import { v4 as uuidv4 } from 'uuid';
 import {
   Workflow,
   WorkflowStatus,
@@ -461,9 +462,16 @@ export class WorkflowService {
     savedExecution.startTime = new Date();
     await this.workflowExecutionRepository.save(savedExecution);
 
+    const traceId = uuidv4();
+
     await this.executionLogService.create(savedExecution.id, {
       logLevel: LogLevel.INFO,
       message: '工作流开始执行',
+      instanceId: workflow.instanceId,
+      operatorId: executorId,
+      source: 'workflow-engine',
+      traceId,
+      tags: ['workflow-start', 'execution'],
       metadata: {
         workflowId: id,
         versionNumber: workflow.latestPublishedVersion,
@@ -479,6 +487,11 @@ export class WorkflowService {
       nodeId?: string,
       nodeType?: string,
       metadata?: Record<string, any>,
+      options?: {
+        executionTime?: number;
+        source?: string;
+        tags?: string[];
+      },
     ) => {
       try {
         await this.executionLogService.create(savedExecution.id, {
@@ -487,6 +500,12 @@ export class WorkflowService {
           nodeId,
           nodeType,
           metadata,
+          instanceId: workflow.instanceId,
+          operatorId: executorId,
+          source: options?.source || nodeType || 'workflow',
+          traceId,
+          executionTime: options?.executionTime,
+          tags: options?.tags || ['workflow-execution'],
         });
       } catch (err) {
         console.error('记录执行日志失败:', err);
@@ -531,19 +550,32 @@ export class WorkflowService {
             ? `节点 "${nodeText}" 执行完成`
             : `节点 "${nodeText}" 执行失败: ${errorMessage || '未知错误'}`;
 
-      await logExecution(logLevel, logMessage, nodeId, nodeType, {
-        nodeText,
-        status,
-        startTime,
-        endTime,
-        duration:
-          endTime && startTime
-            ? endTime.getTime() - startTime.getTime()
-            : undefined,
-        inputData,
-        outputData,
-        errorMessage,
-      });
+      const executionTime =
+        endTime && startTime
+          ? endTime.getTime() - startTime.getTime()
+          : undefined;
+
+      await logExecution(
+        logLevel,
+        logMessage,
+        nodeId,
+        nodeType,
+        {
+          nodeText,
+          status,
+          startTime,
+          endTime,
+          duration: executionTime,
+          inputData,
+          outputData,
+          errorMessage,
+        },
+        {
+          executionTime,
+          source: nodeType,
+          tags: ['node-execution', nodeType],
+        },
+      );
     };
 
     const updateProgress = async (
@@ -1018,9 +1050,16 @@ export class WorkflowService {
       throw new NotFoundException(`执行记录不存在: ${executionId}`);
     }
 
+    const traceId = uuidv4();
+
     await this.executionLogService.create(execution.id, {
       logLevel: LogLevel.INFO,
       message: '工作流开始执行',
+      instanceId: workflow.instanceId,
+      operatorId: executorId,
+      source: 'workflow-engine',
+      traceId,
+      tags: ['workflow-start', 'execution'],
       metadata: {
         workflowId,
         versionNumber,
@@ -1036,6 +1075,11 @@ export class WorkflowService {
       nodeId?: string,
       nodeType?: string,
       metadata?: Record<string, any>,
+      options?: {
+        executionTime?: number;
+        source?: string;
+        tags?: string[];
+      },
     ) => {
       try {
         await this.executionLogService.create(execution.id, {
@@ -1044,6 +1088,12 @@ export class WorkflowService {
           nodeId,
           nodeType,
           metadata,
+          instanceId: workflow.instanceId,
+          operatorId: executorId,
+          source: options?.source || nodeType || 'workflow',
+          traceId,
+          executionTime: options?.executionTime,
+          tags: options?.tags || ['workflow-execution'],
         });
       } catch (err) {
         console.error('记录执行日志失败:', err);
@@ -1088,19 +1138,32 @@ export class WorkflowService {
             ? `节点 "${nodeText}" 执行完成`
             : `节点 "${nodeText}" 执行失败: ${errorMessage || '未知错误'}`;
 
-      await logExecution(logLevel, logMessage, nodeId, nodeType, {
-        nodeText,
-        status,
-        startTime,
-        endTime,
-        duration:
-          endTime && startTime
-            ? endTime.getTime() - startTime.getTime()
-            : undefined,
-        inputData,
-        outputData,
-        errorMessage,
-      });
+      const executionTime =
+        endTime && startTime
+          ? endTime.getTime() - startTime.getTime()
+          : undefined;
+
+      await logExecution(
+        logLevel,
+        logMessage,
+        nodeId,
+        nodeType,
+        {
+          nodeText,
+          status,
+          startTime,
+          endTime,
+          duration: executionTime,
+          inputData,
+          outputData,
+          errorMessage,
+        },
+        {
+          executionTime,
+          source: nodeType,
+          tags: ['node-execution', nodeType],
+        },
+      );
     };
 
     const updateProgress = async (

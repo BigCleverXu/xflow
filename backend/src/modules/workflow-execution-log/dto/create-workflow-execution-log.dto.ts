@@ -17,6 +17,12 @@ import {
 } from '../entities/workflow-execution-log.entity';
 
 export class CreateWorkflowExecutionLogDto {
+  @ApiProperty({ description: '工作流实例ID', maxLength: 32, required: false })
+  @IsString()
+  @IsOptional()
+  @MaxLength(32)
+  instanceId?: string;
+
   @ApiProperty({ description: '执行ID', maxLength: 36 })
   @IsString()
   @IsOptional()

@@ -82,6 +82,7 @@ export interface WorkflowExecutionLog {
   nodeType?: string
   operatorId?: string
   metadata?: Record<string, any>
+  instanceId?: string
 }
 
 export interface WorkflowStatusHistory {
@@ -157,6 +158,7 @@ export interface CreateWorkflowExecutionLogDto {
   nodeType?: string
   operatorId?: string
   metadata?: Record<string, any>
+  instanceId?: string
 }
 
 export interface CreateWorkflowStatusHistoryDto {

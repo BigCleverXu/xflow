@@ -41,10 +41,18 @@ export enum LogCategory {
 @Index(['traceId'])
 @Index(['category'])
 @Index(['executionId', 'traceId'])
+@Index(['instanceId'])
 export class WorkflowExecutionLog {
   @ApiProperty({ description: '日志ID', example: 'uuid-string' })
   @PrimaryGeneratedColumn('uuid')
   id: string;
+
+  @ApiProperty({ description: '工作流实例ID', maxLength: 32, required: false })
+  @Column({ type: 'varchar', length: 32, nullable: true, name: 'instance_id' })
+  @IsString()
+  @IsOptional()
+  @MaxLength(32)
+  instanceId?: string;
 
   @ApiProperty({ description: '执行ID', maxLength: 36 })
   @Column({

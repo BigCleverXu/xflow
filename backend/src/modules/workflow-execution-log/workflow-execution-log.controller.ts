@@ -64,7 +64,11 @@ export class WorkflowExecutionLogController {
   async createBatch(
     @Body() batchDto: BatchCreateLogDto,
   ): Promise<WorkflowExecutionLog[]> {
-    return this.logService.createBatch(batchDto.executionId, batchDto.logs);
+    return this.logService.createBatch(
+      batchDto.executionId,
+      batchDto.logs,
+      batchDto.instanceId,
+    );
   }
 
   @Get('execution/:executionId')
@@ -102,6 +106,43 @@ export class WorkflowExecutionLogController {
     limit: number;
   }> {
     return this.logService.findByExecution(executionId, query);
+  }
+
+  @Get('instance/:instanceId')
+  @ApiOperation({
+    summary: '按工作流实例ID查询日志',
+    description: '分页查询指定工作流实例的日志，支持按日志级别筛选',
+  })
+  @ApiParam({ name: 'instanceId', description: '工作流实例ID', type: String })
+  @ApiQuery({
+    name: 'page',
+    required: false,
+    description: '页码',
+    type: Number,
+  })
+  @ApiQuery({
+    name: 'limit',
+    required: false,
+    description: '每页数量',
+    type: Number,
+  })
+  @ApiQuery({
+    name: 'logLevel',
+    required: false,
+    description: '日志级别',
+    enum: LogLevel,
+  })
+  @ApiResponse({ status: HttpStatus.OK, description: '查询成功' })
+  async findByInstanceId(
+    @Param('instanceId') instanceId: string,
+    @Query() query: PaginationDto & { logLevel?: LogLevel },
+  ): Promise<{
+    data: WorkflowExecutionLog[];
+    total: number;
+    page: number;
+    limit: number;
+  }> {
+    return this.logService.findByInstanceId(instanceId, query);
   }
 
   @Get(':id')

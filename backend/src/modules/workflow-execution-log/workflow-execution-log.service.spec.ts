@@ -26,6 +26,7 @@ describe('WorkflowExecutionLogService', () => {
 
   const mockLog: WorkflowExecutionLog = {
     id: logId,
+    instanceId: 'wf_instance_123',
     executionId,
     logTime: new Date(),
     logLevel: LogLevel.INFO,

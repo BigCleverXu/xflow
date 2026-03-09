@@ -1,5 +1,5 @@
 import { apiClient } from '@/api'
-import type { ApiResponse, CreateLogDto, LogEntry, LogLevel } from '@/types/api/index'
+import type { ApiResponse, CreateLogDto, LogEntry, LogLevel, WorkflowExecutionLog } from '@/types/api/index'
 
 const BASE_PATH = '/log'
 
@@ -21,4 +21,17 @@ export function getLogsByTraceId(traceId: string): Promise<ApiResponse<LogEntry[
 
 export function getLogsByLevel(level: LogLevel): Promise<ApiResponse<LogEntry[]>> {
   return apiClient.get<LogEntry[]>(`${BASE_PATH}/level/${level}`)
+}
+
+export function getLogsByInstanceId(
+  instanceId: string,
+  params?: { page?: number; limit?: number; logLevel?: string }
+): Promise<ApiResponse<{ data: WorkflowExecutionLog[]; total: number; page: number; limit: number }>> {
+  const searchParams = new URLSearchParams()
+  if (params?.page !== undefined) searchParams.set('page', String(params.page))
+  if (params?.limit !== undefined) searchParams.set('limit', String(params.limit))
+  if (params?.logLevel) searchParams.set('logLevel', params.logLevel)
+  const queryString = searchParams.toString()
+  const url = queryString ? `/workflow-execution-log/instance/${instanceId}?${queryString}` : `/workflow-execution-log/instance/${instanceId}`
+  return apiClient.get<{ data: WorkflowExecutionLog[]; total: number; page: number; limit: number }>(url)
 }

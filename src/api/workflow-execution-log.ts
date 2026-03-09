@@ -30,3 +30,16 @@ export function getByNode(executionId: string, nodeId: string): Promise<ApiRespo
 export function removeByExecution(executionId: string): Promise<ApiResponse<void>> {
   return apiClient.delete<void>(`${BASE_PATH}/execution/${executionId}`)
 }
+
+export function getByInstanceId(
+  instanceId: string,
+  params?: { page?: number; limit?: number; logLevel?: string }
+): Promise<ApiResponse<{ data: WorkflowExecutionLog[]; total: number; page: number; limit: number }>> {
+  const searchParams = new URLSearchParams()
+  if (params?.page !== undefined) searchParams.set('page', String(params.page))
+  if (params?.limit !== undefined) searchParams.set('limit', String(params.limit))
+  if (params?.logLevel) searchParams.set('logLevel', params.logLevel)
+  const queryString = searchParams.toString()
+  const url = queryString ? `${BASE_PATH}/instance/${instanceId}?${queryString}` : `${BASE_PATH}/instance/${instanceId}`
+  return apiClient.get<{ data: WorkflowExecutionLog[]; total: number; page: number; limit: number }>(url)
+}

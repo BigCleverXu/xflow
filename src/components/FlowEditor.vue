@@ -18,6 +18,7 @@
   interface FlowEditorProps {
     disabled?: boolean
     isRunning?: boolean
+    instanceId?: string
   }
 
   const props = withDefaults(defineProps<FlowEditorProps>(), {
@@ -134,7 +135,7 @@
       @node-dragstart="handleDragStart"
     />
 
-    <LogDrawer :open="showLogPanel" @close="toggleLogPanel">
+    <LogDrawer :open="showLogPanel" :instance-id="instanceId" @close="toggleLogPanel">
       <template #header>
         <div class="flex items-center gap-2">
           <FileText class="h-5 w-5 text-gray-600" />
@@ -146,7 +147,9 @@
           <span v-if="stats.warning > 0" class="px-2 py-0.5 text-xs rounded-full bg-yellow-100 text-yellow-600"> {{ stats.warning }} 警告 </span>
         </div>
       </template>
-      <LogPanel />
+      <template #default="{ instanceId: drawerInstanceId }">
+        <LogPanel :instance-id="drawerInstanceId" />
+      </template>
     </LogDrawer>
 
     <div class="flex flex-1 overflow-hidden">

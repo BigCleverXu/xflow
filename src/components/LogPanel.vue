@@ -6,15 +6,19 @@
   import { cn } from '@/lib/utils'
   import { useLogStore } from '@/stores/log'
   import type { LogCategory, LogLevel } from '@/types/model/log'
-  import { AlertCircle, AlertTriangle, Calendar, ChevronDown, ChevronRight, Copy, Filter, Info, Trash2 } from 'lucide-vue-next'
+  import { AlertCircle, AlertTriangle, Calendar, ChevronDown, ChevronLeft, ChevronRight, ChevronRight as ChevronRightIcon, Copy, Filter, Info, Trash2 } from 'lucide-vue-next'
   import { storeToRefs } from 'pinia'
   import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
   import { parse, isBefore, isAfter, toDate, subtract } from '@/utils/dateUtils'
 
   const logStore = useLogStore()
 
-  const { logs, stats, filter, categoryStats } = storeToRefs(logStore)
-  const { clearLogs, setLevelFilter, setSearchFilter, setCategoryFilter, setTimeRangeFilter, clearFilter, formatTimestamp } = logStore
+  const { logs, stats, filter, categoryStats, pagination, loading } = storeToRefs(logStore)
+  const { clearLogs, setLevelFilter, setSearchFilter, setCategoryFilter, setTimeRangeFilter, clearFilter, formatTimestamp, fetchLogsByInstanceId } = logStore
+
+  const props = defineProps<{
+    instanceId?: string
+  }>()
 
   const logContainerRef = ref<HTMLElement | null>(null)
   const autoScroll = ref(true)
@@ -277,6 +281,23 @@
     clearFilter()
   }
 
+  const totalPages = computed(() => Math.ceil(pagination.value.total / pagination.value.limit))
+
+  const handlePageChange = (page: number) => {
+    if (page < 1 || page > totalPages.value) return
+    if (props.instanceId) {
+      fetchLogsByInstanceId(props.instanceId, page, pagination.value.limit)
+    }
+  }
+
+  const handleLimitChange = (limit: unknown) => {
+    if (limit === null || limit === undefined) return
+    const newLimit = typeof limit === 'string' ? parseInt(limit, 10) : Number(limit)
+    if (props.instanceId && !isNaN(newLimit)) {
+      fetchLogsByInstanceId(props.instanceId, 1, newLimit)
+    }
+  }
+
   const resizeObserver = ref<ResizeObserver | null>(null)
 
   onMounted(() => {
@@ -452,6 +473,47 @@
           </div>
         </div>
       </template>
+    </div>
+
+    <div v-if="pagination.total > 0" class="border-t bg-gray-50/80 shrink-0 px-3 py-2">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2 text-xs text-muted-foreground">
+          <span>第 {{ pagination.page }} / {{ totalPages }} 页</span>
+          <span>|</span>
+          <span>共 {{ pagination.total }} 条</span>
+          <span>|</span>
+          <span>每页</span>
+          <Select :model-value="String(pagination.limit)" @update:model-value="handleLimitChange">
+            <SelectTrigger class="h-6 w-16 text-xs">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="10">10</SelectItem>
+              <SelectItem value="20">20</SelectItem>
+              <SelectItem value="50">50</SelectItem>
+              <SelectItem value="100">100</SelectItem>
+            </SelectContent>
+          </Select>
+          <span>条</span>
+        </div>
+        <div class="flex items-center gap-1">
+          <Button variant="outline" size="sm" class="h-6 w-6 p-0" :disabled="pagination.page <= 1 || loading" @click="handlePageChange(1)">
+            <ChevronLeft class="w-3 h-3" />
+            <ChevronLeft class="w-3 h-3 -ml-2" />
+          </Button>
+          <Button variant="outline" size="sm" class="h-6 w-6 p-0" :disabled="pagination.page <= 1 || loading" @click="handlePageChange(pagination.page - 1)">
+            <ChevronLeft class="w-3 h-3" />
+          </Button>
+          <span class="px-2 text-xs min-w-[60px] text-center">{{ pagination.page }} / {{ totalPages }}</span>
+          <Button variant="outline" size="sm" class="h-6 w-6 p-0" :disabled="pagination.page >= totalPages || loading" @click="handlePageChange(pagination.page + 1)">
+            <ChevronRight class="w-3 h-3" />
+          </Button>
+          <Button variant="outline" size="sm" class="h-6 w-6 p-0" :disabled="pagination.page >= totalPages || loading" @click="handlePageChange(totalPages)">
+            <ChevronRight class="w-3 h-3" />
+            <ChevronRight class="w-3 h-3 -ml-2" />
+          </Button>
+        </div>
+      </div>
     </div>
 
     <div class="border-t bg-gray-50/80 shrink-0">

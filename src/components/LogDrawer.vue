@@ -1,20 +1,44 @@
 <script setup lang="ts">
   import { Sheet, SheetClose, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
   import { X } from 'lucide-vue-next'
+  import { useLogStore } from '@/stores/log'
+  import { watch } from 'vue'
 
   const props = defineProps<{
     open: boolean
+    instanceId?: string
   }>()
 
   const emit = defineEmits<{
     close: []
   }>()
 
+  const logStore = useLogStore()
+
   const handleOpenChange = (isOpen: boolean) => {
     if (!isOpen) {
       emit('close')
     }
   }
+
+  watch(
+    () => props.instanceId,
+    newInstanceId => {
+      if (newInstanceId && props.open) {
+        logStore.fetchLogsByInstanceId(newInstanceId)
+      }
+    },
+    { immediate: true }
+  )
+
+  watch(
+    () => props.open,
+    newOpen => {
+      if (newOpen && props.instanceId) {
+        logStore.fetchLogsByInstanceId(props.instanceId)
+      }
+    }
+  )
 </script>
 
 <template>
@@ -34,7 +58,7 @@
       </SheetHeader>
 
       <div class="flex-1 overflow-hidden">
-        <slot></slot>
+        <slot :instance-id="instanceId"></slot>
       </div>
 
       <div v-if="$slots.footer" class="p-4 border-t border-gray-200 bg-gray-50 flex-shrink-0">

@@ -23,7 +23,10 @@ export class WorkflowExecutionLogService {
     const log = this.logRepository.create({
       ...createDto,
       executionId,
-      logTime: new Date(),
+      logTime: createDto.logTime || new Date(),
+      category: createDto.category || LogCategory.EXECUTION,
+      source: createDto.source || 'system',
+      tags: createDto.tags || [],
     });
     return this.logRepository.save(log);
   }
@@ -31,11 +34,13 @@ export class WorkflowExecutionLogService {
   async createBatch(
     executionId: string,
     logs: CreateWorkflowExecutionLogDto[],
+    instanceId?: string,
   ): Promise<WorkflowExecutionLog[]> {
     const logEntities = logs.map((log) =>
       this.logRepository.create({
         ...log,
         executionId,
+        instanceId: instanceId || log.instanceId,
         logTime: log.logTime || new Date(),
         category: log.category || LogCategory.EXECUTION,
       }),
@@ -73,6 +78,40 @@ export class WorkflowExecutionLogService {
     const queryBuilder = this.logRepository
       .createQueryBuilder('log')
       .where('log.executionId = :executionId', { executionId })
+      .orderBy('log.logTime', 'DESC');
+
+    if (logLevel) {
+      queryBuilder.andWhere('log.logLevel = :logLevel', { logLevel });
+    }
+
+    const [data, total] = await queryBuilder
+      .skip(skip)
+      .take(limit)
+      .getManyAndCount();
+
+    return {
+      data,
+      total,
+      page,
+      limit,
+    };
+  }
+
+  async findByInstanceId(
+    instanceId: string,
+    query: PaginationDto & { logLevel?: LogLevel },
+  ): Promise<{
+    data: WorkflowExecutionLog[];
+    total: number;
+    page: number;
+    limit: number;
+  }> {
+    const { page = 1, limit = 10, logLevel } = query;
+    const skip = (page - 1) * limit;
+
+    const queryBuilder = this.logRepository
+      .createQueryBuilder('log')
+      .where('log.instanceId = :instanceId', { instanceId })
       .orderBy('log.logTime', 'DESC');
 
     if (logLevel) {

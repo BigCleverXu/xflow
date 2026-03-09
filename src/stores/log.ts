@@ -3,7 +3,7 @@ import { ref, computed } from 'vue'
 import type { LogEntry, LogLevel, LogFilter, LogStats, LogEntryDetails, LogCategory } from '@/types/model/log'
 import { logConfigManager, DEFAULT_LOG_CONFIG, type LogConfig } from '@/config/logConfig'
 import { toDate, toMillis, subtract, isBefore, isAfter, parse, format } from '@/utils/dateUtils'
-import { getLogsByExecution, getLogsByTraceId } from '@/api/log'
+import { getLogsByExecution, getLogsByTraceId, getLogsByInstanceId } from '@/api/log'
 
 const LOG_LEVEL_PRIORITY: Record<LogLevel, number> = {
   DEBUG: 0,
@@ -31,6 +31,11 @@ export const useLogStore = defineStore('log', () => {
   const config = ref<LogConfig>(logConfigManager.getConfig())
   const loading = ref(false)
   const errorMessage = ref<string | null>(null)
+  const pagination = ref({
+    page: 1,
+    limit: 20,
+    total: 0
+  })
 
   let writeQueue: WriteQueueItem[] = []
   let flushTimer: ReturnType<typeof setInterval> | null = null
@@ -240,6 +245,45 @@ export const useLogStore = defineStore('log', () => {
     }
   }
 
+  const fetchLogsByInstanceId = async (
+    instanceId: string,
+    page: number = 1,
+    limit: number = 20,
+    logLevel?: LogLevel
+  ) => {
+    loading.value = true
+    errorMessage.value = null
+    try {
+      const response = await getLogsByInstanceId(instanceId, { page, limit, logLevel })
+      if (response.code === 0 || response.code === 200) {
+        logs.value = response.data.data.map(log => ({
+          id: log.id,
+          timestamp: toDate(log.logTime),
+          level: log.logLevel,
+          message: log.message,
+          details: log.metadata ? {
+            nodeId: log.nodeId,
+            nodeType: log.nodeType,
+            ...log.metadata
+          } : undefined,
+          metadata: log.metadata
+        }))
+        pagination.value = {
+          page: response.data.page,
+          limit: response.data.limit,
+          total: response.data.total
+        }
+      } else {
+        errorMessage.value = response.message || 'Failed to fetch logs by instance ID'
+      }
+    } catch (err) {
+      errorMessage.value = err instanceof Error ? err.message : 'Failed to fetch logs by instance ID'
+      console.error('Failed to fetch logs by instance ID:', err)
+    } finally {
+      loading.value = false
+    }
+  }
+
   const refreshLogs = async () => {
     if (filter.value.traceId) {
       await fetchLogsByTraceId(filter.value.traceId)
@@ -429,6 +473,7 @@ export const useLogStore = defineStore('log', () => {
     config,
     loading,
     errorMessage,
+    pagination,
     filteredLogs,
     stats,
     categoryStats,
@@ -446,6 +491,7 @@ export const useLogStore = defineStore('log', () => {
     clearLogs,
     fetchLogs,
     fetchLogsByTraceId,
+    fetchLogsByInstanceId,
     refreshLogs,
     setFilter,
     setLevelFilter,

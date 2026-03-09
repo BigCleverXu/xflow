@@ -545,7 +545,7 @@
           <AlertDescription> 当前版本（v{{ currentVersion?.versionNumber }}）已发布，无法编辑。如需修改，请点击右上角"复制版本"按钮创建新草稿。 </AlertDescription>
         </Alert>
 
-        <FlowEditor :disabled="isReadOnly" :is-running="isRunning" @lf-ready="handleLfReady" @flow-save="handleFlowSave" @flow-run="handleFlowRun" @flow-stop="handleStopExecution" />
+        <FlowEditor :disabled="isReadOnly" :is-running="isRunning" :instance-id="workflow?.instanceId" @lf-ready="handleLfReady" @flow-save="handleFlowSave" @flow-run="handleFlowRun" @flow-stop="handleStopExecution" />
       </main>
 
       <NodeConfig v-if="selectedNode && lfInstance" :node="selectedNode" :lf="lfInstance" :open="!!selectedNode" :disabled="isReadOnly" @close="handleNodeConfigClose" @update="handleNodeUpdate" />

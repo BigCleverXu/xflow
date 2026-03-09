@@ -20,6 +20,7 @@ describe('WorkflowExecutionLogController', () => {
     overrides?: Partial<WorkflowExecutionLog>,
   ): WorkflowExecutionLog => ({
     id: mockLogId,
+    instanceId: 'wf_instance_123',
     executionId: mockExecutionId,
     logTime: new Date(),
     logLevel: LogLevel.INFO,
