@@ -1,5 +1,19 @@
 export type ExecutorLogLevel = 'info' | 'warning' | 'error' | 'debug';
 
+export type ExecutionStatus = 'completed' | 'error' | 'running';
+
+export interface NodeExecutionLogDetails {
+  nodeId: string;
+  nodeType: string;
+  executionStatus: ExecutionStatus;
+  startTime: string;
+  duration: number;
+  inputData: any;
+  outputData: any;
+  traceId?: string;
+  [key: string]: any;
+}
+
 export interface NodeExecutionContext {
   nodeId: string;
   nodeType: string;
@@ -8,6 +22,12 @@ export interface NodeExecutionContext {
   inputData: any;
   traceId?: string;
   outputCache: Map<string, any>;
+  logExecution?: (
+    level: ExecutorLogLevel,
+    message: string,
+    details: NodeExecutionLogDetails,
+    duration?: number,
+  ) => Promise<void>;
 }
 
 export interface NodeExecutionLog {

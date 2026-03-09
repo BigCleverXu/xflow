@@ -1,11 +1,10 @@
 import type { NodeExecutionContext, NodeExecutor, NodeExecutionResult } from '@/types/executor'
 import { DataType } from '@/types/model/node'
-import { getLogStore, getNodeText, createResult } from '@/nodes/executors/utils'
+import { getNodeText, createResult } from '@/nodes/executors/utils'
 import { toDate, toMillis } from '@/utils/dateUtils'
 
 export const executeStartNode: NodeExecutor = async context => {
   const logs: NodeExecutionResult['logs'] = []
-  const logStore = getLogStore()
   const { inputVariables } = context.properties
   const startTime = toDate()
 
@@ -23,7 +22,6 @@ export const executeStartNode: NodeExecutor = async context => {
     if (missingRequired.length > 0) {
       const errorMessage = `必填变量未填值: ${missingRequired.join(', ')}`
       logs.push({ level: 'error', message: errorMessage })
-      logStore.execution('ERROR', errorMessage, { nodeId: context.nodeId, missingRequired, traceId: context.traceId })
       return createResult(false, {}, logs, errorMessage)
     }
 
@@ -73,7 +71,6 @@ export const executeStartNode: NodeExecutor = async context => {
   }
 
   logs.push({ level: 'info', message })
-  logStore.execution('INFO', message, details, duration)
 
   return createResult(true, outputData, logs)
 }

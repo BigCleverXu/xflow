@@ -1,6 +1,6 @@
 import type { NodeExecutionContext, NodeExecutionResult, NodeExecutor } from '@/types/executor'
 import { SwitchRuleItem, isSwitchRule, isSwitchConditionGroup } from '@/types/model/node'
-import { getLogStore, getExecutionStore, getFlowStore, getNodeText, createResult } from '@/nodes/executors/utils'
+import { getExecutionStore, getFlowStore, getNodeText, createResult } from '@/nodes/executors/utils'
 import { formatSwitchRulesToChinese } from '@/nodes/executors/ruleFormatters'
 import { evaluateSwitchRule, evaluateConditionGroup, getSwitchRuleInputData } from '@/nodes/executors/utils/evaluation'
 import { filterNodeIdFromInputData } from '@/utils/logFilterUtils'
@@ -8,7 +8,6 @@ import { toDate, toMillis } from '@/utils/dateUtils'
 
 export const executeSwitchNode: NodeExecutor = async context => {
   const logs: NodeExecutionResult['logs'] = []
-  const logStore = getLogStore()
   const executionStore = getExecutionStore()
   const { switchRules = [], switchRulesLogic = 'OR' } = context.properties
   const startTime = toDate()
@@ -18,7 +17,6 @@ export const executeSwitchNode: NodeExecutor = async context => {
     const nodeText = getNodeText(context)
     const message = `开关节点 ${nodeText}: 无规则配置`
     logs.push({ level: 'warning', message })
-    logStore.execution('WARNING', message, { nodeId: context.nodeId, nodeType: context.nodeType, traceId: context.traceId }, duration)
 
     return createResult(
       true,
@@ -131,7 +129,6 @@ export const executeSwitchNode: NodeExecutor = async context => {
   }
 
   logs.push({ level: 'info', message })
-  logStore.execution('INFO', message, details, duration)
 
   return createResult(true, outputData, logs)
 }

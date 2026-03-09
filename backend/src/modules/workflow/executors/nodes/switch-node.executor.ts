@@ -3,6 +3,7 @@ import type {
   NodeExecutionContext,
   NodeExecutionResult,
   NodeExecutionLog,
+  NodeExecutionLogDetails,
 } from '../node-executor.interface';
 import { nodeRegistry } from '../node-executor.registry';
 
@@ -270,11 +271,32 @@ export const executeSwitchNode: NodeExecutor = async (
 ): Promise<NodeExecutionResult> => {
   const logs: NodeExecutionLog[] = [];
   const { switchRules = [], switchRulesLogic = 'OR' } = context.properties;
+  const startTime = Date.now();
 
   if (!switchRules || switchRules.length === 0) {
     const nodeText = context.nodeText || context.nodeId;
+    const duration = Date.now() - startTime;
     const message = `开关节点 ${nodeText}: 无规则配置`;
     logs.push({ level: 'warning', message, timestamp: new Date() });
+
+    const details: NodeExecutionLogDetails = {
+      nodeId: context.nodeId,
+      nodeType: context.nodeType,
+      executionStatus: 'completed',
+      startTime: new Date(startTime).toISOString(),
+      duration,
+      inputData: context.inputData,
+      outputData: {
+        matchedIndex: -1,
+        matchedLabel: '默认',
+        payload: context.inputData,
+      },
+      traceId: context.traceId,
+    };
+
+    if (context.logExecution) {
+      await context.logExecution('warning', message, details, duration);
+    }
 
     return {
       success: true,
@@ -386,6 +408,7 @@ export const executeSwitchNode: NodeExecutor = async (
   }
 
   const nodeText = context.nodeText || context.nodeId;
+  const duration = Date.now() - startTime;
 
   const outputData = {
     matchedIndex,
@@ -396,12 +419,33 @@ export const executeSwitchNode: NodeExecutor = async (
 
   const matchedPathDisplay = matchedLabel ? `[${matchedLabel}]` : '无';
   const message = `开关节点 ${nodeText}: 执行成功 | 逻辑: ${switchRulesLogic} | 匹配: ${matchedPathDisplay}`;
+  const details: NodeExecutionLogDetails = {
+    nodeId: context.nodeId,
+    nodeType: context.nodeType,
+    executionStatus: 'completed',
+    startTime: new Date(startTime).toISOString(),
+    duration,
+    inputData: context.inputData,
+    outputData,
+    traceId: context.traceId,
+    config: {
+      rulesCount: switchRules.length,
+      switchRulesLogic,
+    },
+    matchedIndex,
+    matchedLabel,
+    errors: allErrors.length > 0 ? allErrors : undefined,
+  };
 
   logs.push({
     level: 'info',
     message,
     timestamp: new Date(),
   });
+
+  if (context.logExecution) {
+    await context.logExecution('info', message, details, duration);
+  }
 
   if (allErrors.length > 0) {
     logs.push({

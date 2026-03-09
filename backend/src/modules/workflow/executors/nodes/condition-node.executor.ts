@@ -3,6 +3,7 @@ import type {
   NodeExecutionContext,
   NodeExecutionResult,
   NodeExecutionLog,
+  NodeExecutionLogDetails,
 } from '../node-executor.interface';
 import { nodeRegistry } from '../node-executor.registry';
 
@@ -199,6 +200,7 @@ export const executeConditionNode: NodeExecutor = async (
 ): Promise<NodeExecutionResult> => {
   const logs: NodeExecutionLog[] = [];
   const { conditionRules, condition = 'msg.payload' } = context.properties;
+  const startTime = Date.now();
 
   let result: boolean;
   let conditionDescription: string = condition;
@@ -273,6 +275,31 @@ export const executeConditionNode: NodeExecutor = async (
     } else {
       const errorMessage = '条件判断节点需要配置 conditionRules';
       logs.push({ level: 'error', message: errorMessage });
+
+      const duration = Date.now() - startTime;
+      const nodeText = context.nodeText || context.nodeId;
+      const message = `条件判断节点 ${nodeText}: 执行错误 | 条件: "${conditionDescription || condition}" | 错误: ${errorMessage}`;
+      const details: NodeExecutionLogDetails = {
+        nodeId: context.nodeId,
+        nodeType: context.nodeType,
+        executionStatus: 'error',
+        startTime: new Date(startTime).toISOString(),
+        duration,
+        inputData: context.inputData,
+        outputData: {
+          condition: conditionDescription || condition,
+          result: false,
+          outputPort: 'false',
+          payload: context.inputData,
+        },
+        traceId: context.traceId,
+        error: errorMessage,
+      };
+
+      if (context.logExecution) {
+        await context.logExecution('error', message, details, duration);
+      }
+
       return {
         success: false,
         outputData: {
@@ -287,10 +314,32 @@ export const executeConditionNode: NodeExecutor = async (
     }
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : String(error);
-    logs.push({
-      level: 'error',
-      message: `条件判断节点 ${context.nodeText || context.nodeId}: 执行错误 | 条件: "${conditionDescription || condition}" | 错误: ${errorMessage}`,
-    });
+    const duration = Date.now() - startTime;
+    const nodeText = context.nodeText || context.nodeId;
+
+    const message = `条件判断节点 ${nodeText}: 执行错误 | 条件: "${conditionDescription || condition}" | 错误: ${errorMessage}`;
+    const details: NodeExecutionLogDetails = {
+      nodeId: context.nodeId,
+      nodeType: context.nodeType,
+      executionStatus: 'error',
+      startTime: new Date(startTime).toISOString(),
+      duration,
+      inputData: context.inputData,
+      outputData: {
+        condition: conditionDescription || condition,
+        result: false,
+        outputPort: 'false',
+        payload: context.inputData,
+      },
+      traceId: context.traceId,
+      error: errorMessage,
+    };
+
+    logs.push({ level: 'error', message });
+
+    if (context.logExecution) {
+      await context.logExecution('error', message, details, duration);
+    }
 
     return {
       success: false,
@@ -305,13 +354,35 @@ export const executeConditionNode: NodeExecutor = async (
     };
   }
 
+  const duration = Date.now() - startTime;
   const outputPort = result ? 'true' : 'false';
   const portMessage = result ? '输出到 true 端口' : '输出到 false 端口';
+  const nodeText = context.nodeText || context.nodeId;
 
-  logs.push({
-    level: 'info',
-    message: `条件判断节点 ${context.nodeText || context.nodeId}: 执行成功 | ${portMessage}`,
-  });
+  const message = `条件判断节点 ${nodeText}: 执行成功 | ${portMessage}`;
+  const details: NodeExecutionLogDetails = {
+    nodeId: context.nodeId,
+    nodeType: context.nodeType,
+    executionStatus: 'completed',
+    startTime: new Date(startTime).toISOString(),
+    duration,
+    inputData: context.inputData,
+    outputData: {
+      condition: conditionDescription || condition,
+      result,
+      outputPort,
+      payload: context.inputData,
+    },
+    traceId: context.traceId,
+    result,
+    outputPort,
+  };
+
+  logs.push({ level: 'info', message });
+
+  if (context.logExecution) {
+    await context.logExecution('info', message, details, duration);
+  }
 
   return {
     success: true,

@@ -29,6 +29,10 @@ export const createResult = (
   error
 })
 
+/**
+ * @deprecated 不再推荐直接使用 getLogStore
+ * 日志数据改为收集后批量发送到后端，请使用 logs.push() 收集日志数据
+ */
 export const getLogStore = () => {
   return useLogStore()
 }

@@ -2,6 +2,7 @@ import type {
   NodeExecutor,
   NodeExecutionContext,
   NodeExecutionResult,
+  NodeExecutionLogDetails,
 } from '../node-executor.interface';
 import { nodeRegistry } from '../node-executor.registry';
 
@@ -193,22 +194,25 @@ export const executeEndNode: NodeExecutor = async (
   const nodeText = context.nodeText || context.nodeId;
 
   const message = `结束节点 ${nodeText}: 执行成功`;
-  const details = {
+  const details: NodeExecutionLogDetails = {
     nodeId: context.nodeId,
     nodeType: context.nodeType,
-    executionStatus: 'completed' as const,
+    executionStatus: 'completed',
     startTime: new Date(startTime).toISOString(),
     duration,
     inputData: context.inputData,
     outputData: outputData,
+    traceId: context.traceId,
     outputFormat,
     outputVariables: outputVariables ? outputVariables.length : 0,
-    traceId: context.traceId,
     typeConversions: conversionLogs.length > 0 ? conversionLogs : undefined,
   };
 
   logs.push({ level: 'info', message });
-  console.log('[EndNode]', message, details);
+
+  if (context.logExecution) {
+    await context.logExecution('info', message, details, duration);
+  }
 
   return createResult(true, outputData, logs);
 };

@@ -19,9 +19,11 @@ import {
 } from '@nestjs/swagger';
 import { WorkflowExecutionLogService } from './workflow-execution-log.service';
 import { CreateWorkflowExecutionLogDto } from './dto/create-workflow-execution-log.dto';
+import { BatchCreateLogDto } from './dto/batch-create-log.dto';
 import {
   WorkflowExecutionLog,
   LogLevel,
+  LogCategory,
 } from './entities/workflow-execution-log.entity';
 import { PaginationDto } from '../../common/dto/pagination.dto';
 
@@ -60,13 +62,9 @@ export class WorkflowExecutionLogController {
   })
   @ApiResponse({ status: HttpStatus.BAD_REQUEST, description: '请求参数错误' })
   async createBatch(
-    @Body()
-    body: {
-      executionId: string;
-      logs: CreateWorkflowExecutionLogDto[];
-    },
+    @Body() batchDto: BatchCreateLogDto,
   ): Promise<WorkflowExecutionLog[]> {
-    return this.logService.createBatch(body.executionId, body.logs);
+    return this.logService.createBatch(batchDto.executionId, batchDto.logs);
   }
 
   @Get('execution/:executionId')
@@ -158,6 +156,72 @@ export class WorkflowExecutionLogController {
     @Param('nodeId') nodeId: string,
   ): Promise<WorkflowExecutionLog[]> {
     return this.logService.findByNode(executionId, nodeId);
+  }
+
+  @Get('trace/:traceId')
+  @ApiOperation({
+    summary: '按traceId查询日志',
+    description: '根据追踪ID查询相关日志，支持分页和筛选',
+  })
+  @ApiParam({ name: 'traceId', description: '追踪ID', type: String })
+  @ApiQuery({
+    name: 'page',
+    required: false,
+    description: '页码',
+    type: Number,
+  })
+  @ApiQuery({
+    name: 'limit',
+    required: false,
+    description: '每页数量',
+    type: Number,
+  })
+  @ApiQuery({
+    name: 'logLevel',
+    required: false,
+    description: '日志级别',
+    enum: LogLevel,
+  })
+  @ApiQuery({
+    name: 'category',
+    required: false,
+    description: '日志分类',
+    enum: LogCategory,
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: '查询成功',
+  })
+  async findByTraceId(
+    @Param('traceId') traceId: string,
+    @Query()
+    query: PaginationDto & { logLevel?: LogLevel; category?: LogCategory },
+  ): Promise<{
+    data: WorkflowExecutionLog[];
+    total: number;
+    page: number;
+    limit: number;
+  }> {
+    return this.logService.findByTraceId(traceId, query);
+  }
+
+  @Get('execution/:executionId/category/:category')
+  @ApiOperation({
+    summary: '按分类查询日志',
+    description: '查询指定执行实例中特定分类的日志',
+  })
+  @ApiParam({ name: 'executionId', description: '执行ID', type: String })
+  @ApiParam({ name: 'category', description: '日志分类', enum: LogCategory })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: '查询成功',
+    type: [WorkflowExecutionLog],
+  })
+  async findByCategory(
+    @Param('executionId') executionId: string,
+    @Param('category') category: LogCategory,
+  ): Promise<WorkflowExecutionLog[]> {
+    return this.logService.findByCategory(executionId, category);
   }
 
   @Delete('execution/:executionId')

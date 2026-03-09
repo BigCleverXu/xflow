@@ -1,6 +1,5 @@
 import { ref, type Ref, type ComputedRef, watch, computed, unref } from 'vue'
 import { useFlowAnimation, type LogicFlowInstance } from './useFlowAnimation'
-import { useLogStore } from '@/stores/log'
 import { useExecutionStore, type ExecutionPath } from '@/stores/execution'
 import { useAppStore } from '@/stores/app'
 import { performanceMonitor } from '@/utils/performanceMonitor'
@@ -140,10 +139,8 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
     animationDuration
   })
 
-  const logStore = useLogStore()
   const executionStore = useExecutionStore()
   const appStore = useAppStore()
-  const { execution } = logStore
 
   const generateTraceId = (): string => {
     const timestamp = toMillis().toString(36)
@@ -181,21 +178,12 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
       })
       executionLogs.value = response.data.items
     } catch (err) {
-      execution('ERROR', `获取执行日志失败: ${err}`, {
-        executionId,
-        traceId: currentTraceId.value || undefined,
-        error: String(err)
-      })
+      console.error('获取执行日志失败:', err)
     }
   }
 
   const handleExecutionTimeout = async (executionId: string, reason: string): Promise<void> => {
-    execution('ERROR', `执行终止: ${reason}`, {
-      executionId,
-      traceId: currentTraceId.value || undefined,
-      executionStatus: 'error',
-      error: reason
-    })
+    console.error('执行终止:', reason)
 
     clearPollTimer()
 
@@ -243,11 +231,7 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
 
     if (elapsed > LONG_EXECUTION_WARNING_TIME && !hasShownLongExecutionWarning.value) {
       hasShownLongExecutionWarning.value = true
-      execution('WARNING', `执行时间较长，请耐心等待...`, {
-        executionId,
-        traceId: currentTraceId.value || undefined,
-        elapsed: Math.floor(elapsed / 1000)
-      })
+      console.warn('执行时间较长，请耐心等待...')
     }
 
     try {
@@ -301,13 +285,6 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
                   const edgeId = flowAnimation.startFlowAnimationBetweenNodes(sourceNodeId, progressData.currentNodeId)
                   if (edgeId) {
                     currentFlowingEdgeId.value = edgeId
-                    execution('DEBUG', `启动流动动画: ${sourceNodeId} -> ${progressData.currentNodeId}`, {
-                      executionId,
-                      edgeId,
-                      sourceNode: sourceNodeId,
-                      targetNode: progressData.currentNodeId,
-                      traceId: currentTraceId.value || undefined
-                    })
                   }
                 }
               }
@@ -330,13 +307,6 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
                 const edgeId = flowAnimation.startFlowAnimationBetweenNodes(sourceNodeId, progressData.currentNodeId)
                 if (edgeId) {
                   currentFlowingEdgeId.value = edgeId
-                  execution('DEBUG', `启动流动动画: ${sourceNodeId} -> ${progressData.currentNodeId}`, {
-                    executionId,
-                    edgeId,
-                    sourceNode: sourceNodeId,
-                    targetNode: progressData.currentNodeId,
-                    traceId: currentTraceId.value || undefined
-                  })
                 }
               }
             }
@@ -344,49 +314,32 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
         }
       }
 
-      execution('DEBUG', `后端执行进度: ${progressData.percentage}% (${progressData.completedNodes}/${progressData.totalNodes})`, {
-        executionId,
-        status: progressData.status,
-        percentage: progressData.percentage,
-        currentNodeId: progressData.currentNodeId,
-        currentNodeText: progressData.currentNodeText,
-        traceId: currentTraceId.value || undefined,
-        pollCount: pollCount.value,
-        elapsed: Math.floor(elapsed / 1000)
-      })
-
-      if (lf.value && progressData.currentNodeId) {
-        const graphData = lf.value.getGraphData() as any
-        const currentNode = graphData.nodes?.find((n: any) => n.id === progressData.currentNodeId)
-
-        if (currentNode) {
-          const currentStatus = currentNode.properties?._executionStatus
-          const newStatus = progressData.status
-          const currentText = typeof currentNode.text === 'string' ? currentNode.text : currentNode.text?.value || ''
-          
-          if (currentStatus !== newStatus || currentText !== progressData.currentNodeText) {
-            batchUpdater.addUpdate(
-              progressData.currentNodeId,
-              {
-                ...currentNode.properties,
-                _executionStatus: newStatus
-              },
-              progressData.currentNodeText
-            )
-          }
-        }
-      }
-
       if (progressData.status === 'completed') {
-        execution('INFO', `后端执行完成`, {
-          executionId,
-          traceId: currentTraceId.value || undefined,
-          executionStatus: 'completed',
-          completedNodes: progressData.completedNodes,
-          totalNodes: progressData.totalNodes
-        })
+        console.log('后端执行完成')
 
         await fetchExecutionLogs(executionId)
+
+        if (lf.value && progressData.currentNodeId) {
+          const graphData = lf.value.getGraphData() as any
+          const currentNode = graphData.nodes?.find((n: any) => n.id === progressData.currentNodeId)
+
+          if (currentNode) {
+            const currentStatus = currentNode.properties?._executionStatus
+            const newStatus = progressData.status
+            const currentText = typeof currentNode.text === 'string' ? currentNode.text : currentNode.text?.value || ''
+            
+            if (currentStatus !== newStatus || currentText !== progressData.currentNodeText) {
+              batchUpdater.addUpdate(
+                progressData.currentNodeId,
+                {
+                  ...currentNode.properties,
+                  _executionStatus: newStatus
+                },
+                progressData.currentNodeText
+              )
+            }
+          }
+        }
 
         if (currentFlowingEdgeId.value) {
           flowAnimation.stopFlowAnimation(currentFlowingEdgeId.value)
@@ -405,12 +358,7 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
       }
 
       if (progressData.status === 'failed' || progressData.status === 'cancelled') {
-        execution('ERROR', `后端执行${progressData.status === 'failed' ? '失败' : '已取消'}: ${progressData.errorMessage || '未知错误'}`, {
-          executionId,
-          traceId: currentTraceId.value || undefined,
-          executionStatus: 'error',
-          error: progressData.errorMessage
-        })
+        console.error(`后端执行${progressData.status === 'failed' ? '失败' : '已取消'}: ${progressData.errorMessage || '未知错误'}`)
 
         await fetchExecutionLogs(executionId)
 
@@ -438,12 +386,7 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
     } catch (err) {
       consecutiveErrors.value++
       
-      execution('ERROR', `轮询执行状态失败 (${consecutiveErrors.value}/${MAX_CONSECUTIVE_ERRORS}): ${err}`, {
-        executionId,
-        traceId: currentTraceId.value || undefined,
-        executionStatus: 'error',
-        error: String(err)
-      })
+      console.error(`轮询执行状态失败 (${consecutiveErrors.value}/${MAX_CONSECUTIVE_ERRORS}):`, err)
       
       if (consecutiveErrors.value >= MAX_CONSECUTIVE_ERRORS) {
         await handleExecutionTimeout(executionId, `连续请求失败 ${MAX_CONSECUTIVE_ERRORS} 次`)
@@ -510,24 +453,12 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
           const edgeId = flowAnimation.startFlowAnimationBetweenNodes(startNode.id, outgoingEdge.targetNodeId)
           if (edgeId) {
             currentFlowingEdgeId.value = edgeId
-            execution('DEBUG', `启动开始节点动画: ${startNode.id} -> ${outgoingEdge.targetNodeId}`, {
-              traceId,
-              edgeId,
-              sourceNode: startNode.id,
-              targetNode: outgoingEdge.targetNodeId
-            })
           }
         }
       }
     }
 
-    execution('INFO', `后端执行开始 | traceId: ${traceId}`, {
-      traceId,
-      executionStatus: 'started',
-      executeMode: 'backend',
-      workflowId: currentWorkflowId,
-      versionNumber: currentVersionNumber
-    })
+    console.log(`后端执行开始 | traceId: ${traceId}`)
 
     try {
       const variablesMap: Record<string, any> = {}
@@ -566,11 +497,7 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
         startTime: executionRecord.startTime
       }
 
-      execution('INFO', `已创建执行记录: ${executionRecord.id}`, {
-        executionId: executionRecord.id,
-        traceId,
-        executionStatus: 'started'
-      })
+      console.log(`已创建执行记录: ${executionRecord.id}`)
 
       const startResponse = await workflowExecutionApi.start(executionRecord.id)
       const startedExecution = startResponse.data
@@ -578,11 +505,7 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
       backendProgress.value.status = startedExecution.status
       backendProgress.value.startTime = startedExecution.startTime
 
-      execution('INFO', `后端执行已启动`, {
-        executionId: executionRecord.id,
-        traceId,
-        executionStatus: 'started'
-      })
+      console.log('后端执行已启动')
 
       pollExecutionStatus(executionRecord.id)
 
@@ -596,11 +519,7 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
       isRunning.value = false
       currentExecutionId.value = null
       performanceMonitor.endOperation('flow:execute:backend', { error: String(error) })
-      execution('ERROR', `后端执行失败: ${error}`, {
-        traceId,
-        executionStatus: 'error',
-        error: String(error)
-      })
+      console.error('后端执行失败:', error)
       return {
         success: false,
         executedNodes: [],
@@ -616,18 +535,9 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
     if (currentExecutionId.value) {
       try {
         await workflowExecutionApi.cancel(currentExecutionId.value)
-        execution('INFO', '后端执行已取消', {
-          executionId: currentExecutionId.value,
-          traceId: currentTraceId.value || undefined,
-          executionStatus: 'error'
-        })
+        console.log('后端执行已取消')
       } catch (err) {
-        execution('ERROR', `取消后端执行失败: ${err}`, {
-          executionId: currentExecutionId.value,
-          traceId: currentTraceId.value || undefined,
-          executionStatus: 'error',
-          error: String(err)
-        })
+        console.error('取消后端执行失败:', err)
       }
     }
 
@@ -644,10 +554,7 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
     currentFlowingEdgeId.value = null
     batchUpdater.clear()
     performanceMonitor.clear()
-    execution('WARNING', '流程执行已停止', {
-      traceId: currentTraceId.value || undefined,
-      executionStatus: 'error'
-    })
+    console.warn('流程执行已停止')
     currentTraceId.value = null
     currentExecutionId.value = null
     backendProgress.value = null

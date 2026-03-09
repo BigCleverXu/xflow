@@ -4,6 +4,7 @@ import { Repository } from 'typeorm';
 import {
   WorkflowExecutionLog,
   LogLevel,
+  LogCategory,
 } from './entities/workflow-execution-log.entity';
 import { CreateWorkflowExecutionLogDto } from './dto/create-workflow-execution-log.dto';
 import { PaginationDto } from '../../common/dto/pagination.dto';
@@ -35,10 +36,26 @@ export class WorkflowExecutionLogService {
       this.logRepository.create({
         ...log,
         executionId,
-        logTime: new Date(),
+        logTime: log.logTime || new Date(),
+        category: log.category || LogCategory.EXECUTION,
       }),
     );
-    return this.logRepository.save(logEntities);
+
+    if (logEntities.length === 0) {
+      return [];
+    }
+
+    const savedLogs = await this.logRepository
+      .createQueryBuilder()
+      .insert()
+      .into(WorkflowExecutionLog)
+      .values(logEntities)
+      .execute();
+
+    return logEntities.map((entity, index) => ({
+      ...entity,
+      id: savedLogs.identifiers[index]?.id,
+    })) as WorkflowExecutionLog[];
   }
 
   async findByExecution(
@@ -108,5 +125,66 @@ export class WorkflowExecutionLogService {
   async removeByExecution(executionId: string): Promise<{ deleted: number }> {
     const result = await this.logRepository.delete({ executionId });
     return { deleted: result.affected || 0 };
+  }
+
+  async findByTraceId(
+    traceId: string,
+    query?: PaginationDto & {
+      logLevel?: LogLevel;
+      category?: LogCategory;
+    },
+  ): Promise<{
+    data: WorkflowExecutionLog[];
+    total: number;
+    page: number;
+    limit: number;
+  }> {
+    const { page = 1, limit = 10, logLevel, category } = query || {};
+    const skip = (page - 1) * limit;
+
+    const queryBuilder = this.logRepository
+      .createQueryBuilder('log')
+      .where('log.traceId = :traceId', { traceId })
+      .orderBy('log.logTime', 'DESC');
+
+    if (logLevel) {
+      queryBuilder.andWhere('log.logLevel = :logLevel', { logLevel });
+    }
+
+    if (category) {
+      queryBuilder.andWhere('log.category = :category', { category });
+    }
+
+    const [data, total] = await queryBuilder
+      .skip(skip)
+      .take(limit)
+      .getManyAndCount();
+
+    return {
+      data,
+      total,
+      page,
+      limit,
+    };
+  }
+
+  async findByCategory(
+    executionId: string,
+    category: LogCategory,
+  ): Promise<WorkflowExecutionLog[]> {
+    return this.logRepository.find({
+      where: { executionId, category },
+      order: { logTime: 'DESC' },
+    });
+  }
+
+  async findBySource(
+    executionId: string,
+    source: string,
+  ): Promise<WorkflowExecutionLog[]> {
+    return this.logRepository.find({
+      where: { executionId, source },
+      order: { logTime: 'DESC' },
+    });
   }
 }

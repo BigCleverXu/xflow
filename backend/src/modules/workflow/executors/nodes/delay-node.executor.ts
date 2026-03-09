@@ -3,6 +3,7 @@ import type {
   NodeExecutionContext,
   NodeExecutionResult,
   NodeExecutionLog,
+  NodeExecutionLogDetails,
 } from '../node-executor.interface';
 import { nodeRegistry } from '../node-executor.registry';
 
@@ -38,13 +39,34 @@ export const executeDelayNode: NodeExecutor = async (
   await new Promise((resolve) => setTimeout(resolve, delayMs));
 
   const duration = Date.now() - startTime;
-  const message = `延迟节点 ${context.nodeText}: 执行成功 | 延迟时间: ${delayValue}${unitLabel} (${delayMs}ms) | 实际耗时: ${duration}ms`;
+  const nodeText = context.nodeText || context.nodeId;
+
+  const message = `延迟节点 ${nodeText}: 执行成功 | 延迟时间: ${delayValue}${unitLabel} (${delayMs}ms)`;
+  const details: NodeExecutionLogDetails = {
+    nodeId: context.nodeId,
+    nodeType: context.nodeType,
+    executionStatus: 'completed',
+    startTime: new Date(startTime).toISOString(),
+    duration,
+    inputData: context.inputData,
+    outputData: context.inputData,
+    traceId: context.traceId,
+    config: {
+      timeout: delayValue,
+      unit: unitLabel,
+      actualDelayMs: delayMs,
+    },
+  };
 
   logs.push({
     level: 'info',
     message,
     timestamp: new Date(),
   });
+
+  if (context.logExecution) {
+    await context.logExecution('info', message, details, duration);
+  }
 
   return {
     success: true,

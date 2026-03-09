@@ -1,6 +1,6 @@
 import type { NodeExecutionContext, NodeExecutionResult, NodeExecutor } from '@/types/executor'
 import { LogicRelation, ConditionRule } from '@/types/model/node'
-import { getLogStore, getExecutionStore, getFlowStore, getNodeText, createResult } from '@/nodes/executors/utils'
+import { getExecutionStore, getFlowStore, getNodeText, createResult } from '@/nodes/executors/utils'
 import { formatConditionRulesToChinese } from '@/nodes/executors/ruleFormatters'
 import { evaluateConditionRule, getConditionRuleInputData } from '@/nodes/executors/utils/evaluation'
 import { filterNodeIdFromInputData } from '@/utils/logFilterUtils'
@@ -8,7 +8,6 @@ import { toDate, toMillis } from '@/utils/dateUtils'
 
 export const executeConditionNode: NodeExecutor = async context => {
   const logs: NodeExecutionResult['logs'] = []
-  const logStore = getLogStore()
   const executionStore = getExecutionStore()
   const { condition = 'msg.payload', conditionRules, trueOutput, falseOutput } = context.properties
   const startTime = toDate()
@@ -83,13 +82,6 @@ export const executeConditionNode: NodeExecutor = async context => {
         规则结果: r.ruleResult,
         累积结果: r.accumulatedResult
       }))
-
-      logStore.execution('DEBUG', '条件规则评估详情', {
-        nodeId: context.nodeId,
-        evaluationSteps: detailedSteps,
-        finalResult: result,
-        traceId: context.traceId
-      })
     } else {
       conditionDescription = condition
       const msg = {
@@ -129,7 +121,6 @@ export const executeConditionNode: NodeExecutor = async context => {
     }
 
     logs.push({ level: 'error', message })
-    logStore.execution('ERROR', message, details, duration)
 
     return createResult(false, context.inputData, logs, message)
   }
@@ -181,7 +172,6 @@ export const executeConditionNode: NodeExecutor = async context => {
   }
 
   logs.push({ level: 'info', message })
-  logStore.execution('INFO', message, details, duration)
 
   return createResult(true, { condition: conditionDescription || condition, result, outputPort, payload: context.inputData }, logs)
 }

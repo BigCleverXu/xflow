@@ -4,7 +4,9 @@ export type VersionStatus = 'draft' | 'published' | 'history'
 
 export type ExecutionStatus = 'pending' | 'running' | 'completed' | 'failed' | 'cancelled'
 
-export type LogLevel = 'DEBUG' | 'INFO' | 'WARN' | 'ERROR' | 'FATAL'
+export type LogLevel = 'DEBUG' | 'INFO' | 'WARNING' | 'ERROR' | 'FATAL'
+
+export type LogCategory = 'SYSTEM' | 'EXECUTION' | 'PERFORMANCE' | 'AUDIT'
 
 export type DataType = 'any' | 'string' | 'number' | 'boolean' | 'object' | 'array' | 'null' | 'undefined'
 
@@ -252,4 +254,33 @@ export interface ExecutionLogsResponseDto {
   total: number
   page: number
   limit: number
+}
+
+export interface CreateLogDto {
+  level: LogLevel
+  message: string
+  category?: LogCategory
+  source?: string
+  traceId?: string
+  executionId?: string
+  nodeId?: string
+  nodeType?: string
+  tags?: string[]
+  metadata?: Record<string, any>
+}
+
+export interface LogEntry {
+  id: string
+  timestamp: string
+  level: LogLevel
+  message: string
+  category?: LogCategory
+  source?: string
+  traceId?: string
+  executionId?: string
+  nodeId?: string
+  nodeType?: string
+  tags?: string[]
+  metadata?: Record<string, any>
+  createdAt: string
 }

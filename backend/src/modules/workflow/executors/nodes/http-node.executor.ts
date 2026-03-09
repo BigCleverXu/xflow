@@ -3,6 +3,7 @@ import type {
   NodeExecutionContext,
   NodeExecutionResult,
   NodeExecutionLog,
+  NodeExecutionLogDetails,
 } from '../node-executor.interface';
 import { nodeRegistry } from '../node-executor.registry';
 
@@ -203,16 +204,41 @@ export const executeHttpNode: NodeExecutor = async (
 
     clearTimeout(timeoutId);
 
+    const executionStatus = response.ok ? 'completed' : 'error';
+    const message = `HTTP请求节点 ${nodeText}: ${response.status} ${response.statusText} | ${method} ${url}`;
+    const details: NodeExecutionLogDetails = {
+      nodeId: context.nodeId,
+      nodeType: context.nodeType,
+      executionStatus,
+      startTime: new Date(startTime).toISOString(),
+      duration,
+      inputData: context.inputData,
+      outputData: result,
+      traceId: context.traceId,
+      request: {
+        method,
+        url,
+        headers: resolvedHeaders,
+        body: requestBody || undefined,
+      },
+      response: {
+        status: response.status,
+        statusText: response.statusText,
+        headers: headersObj,
+        data: responseData,
+      },
+    };
+
     if (response.ok) {
-      logs.push({
-        level: 'info',
-        message: `HTTP请求节点 ${nodeText}: ${response.status} ${response.statusText} | ${method} ${url}`,
-      });
+      logs.push({ level: 'info', message });
+      if (context.logExecution) {
+        await context.logExecution('info', message, details, duration);
+      }
     } else {
-      logs.push({
-        level: 'error',
-        message: `HTTP请求节点 ${nodeText}: ${response.status} ${response.statusText} | ${method} ${url}`,
-      });
+      logs.push({ level: 'error', message });
+      if (context.logExecution) {
+        await context.logExecution('error', message, details, duration);
+      }
     }
 
     return {
@@ -223,11 +249,31 @@ export const executeHttpNode: NodeExecutor = async (
   } catch (error) {
     clearTimeout(timeoutId);
     const errorMessage = error instanceof Error ? error.message : String(error);
+    const duration = Date.now() - startTime;
 
-    logs.push({
-      level: 'error',
-      message: `HTTP请求节点 ${nodeText}: 请求失败 | ${method} ${url} | 错误: ${errorMessage}`,
-    });
+    const message = `HTTP请求节点 ${nodeText}: 请求失败 | ${method} ${url} | 错误: ${errorMessage}`;
+    const details: NodeExecutionLogDetails = {
+      nodeId: context.nodeId,
+      nodeType: context.nodeType,
+      executionStatus: 'error',
+      startTime: new Date(startTime).toISOString(),
+      duration,
+      inputData: context.inputData,
+      outputData: { error: errorMessage },
+      traceId: context.traceId,
+      request: {
+        method,
+        url,
+        headers: resolvedHeaders,
+        body: requestBody || undefined,
+      },
+    };
+
+    logs.push({ level: 'error', message });
+
+    if (context.logExecution) {
+      await context.logExecution('error', message, details, duration);
+    }
 
     return {
       success: false,

@@ -2,6 +2,7 @@ import type {
   NodeExecutor,
   NodeExecutionContext,
   NodeExecutionResult,
+  NodeExecutionLogDetails,
 } from '../node-executor.interface';
 import { nodeRegistry } from '../node-executor.registry';
 
@@ -62,7 +63,7 @@ export const executeStartNode: NodeExecutor = async (
           variable.type === DataType.ARRAY
         ) {
           try {
-            outputData[varName] =
+            outputData =
               typeof variable.value === 'string'
                 ? JSON.parse(variable.value)
                 : variable.value;
@@ -80,6 +81,27 @@ export const executeStartNode: NodeExecutor = async (
     if (missingRequired.length > 0) {
       const errorMessage = `必填变量未填值: ${missingRequired.join(', ')}`;
       logs.push({ level: 'error', message: errorMessage });
+
+      const duration = Date.now() - startTime;
+      const nodeText = context.nodeText || context.nodeId;
+      const message = `开始节点 ${nodeText}: 执行失败`;
+      const details: NodeExecutionLogDetails = {
+        nodeId: context.nodeId,
+        nodeType: context.nodeType,
+        executionStatus: 'error',
+        startTime: new Date(startTime).toISOString(),
+        duration,
+        inputData: inputVariables,
+        outputData: {},
+        traceId: context.traceId,
+        error: errorMessage,
+        missingRequired,
+      };
+
+      if (context.logExecution) {
+        await context.logExecution('error', message, details, duration);
+      }
+
       return createResult(false, {}, logs, errorMessage);
     }
   } else if (Object.keys(outputData).length === 0) {
@@ -98,10 +120,10 @@ export const executeStartNode: NodeExecutor = async (
   const nodeText = context.nodeText || context.nodeId;
 
   const message = `开始节点 ${nodeText}: 执行成功`;
-  const details = {
+  const details: NodeExecutionLogDetails = {
     nodeId: context.nodeId,
     nodeType: context.nodeType,
-    executionStatus: 'completed' as const,
+    executionStatus: 'completed',
     startTime: new Date(startTime).toISOString(),
     duration,
     inputData: inputVariables,
@@ -110,7 +132,10 @@ export const executeStartNode: NodeExecutor = async (
   };
 
   logs.push({ level: 'info', message });
-  console.log('[StartNode]', message, details);
+
+  if (context.logExecution) {
+    await context.logExecution('info', message, details, duration);
+  }
 
   return createResult(true, outputData, logs);
 };

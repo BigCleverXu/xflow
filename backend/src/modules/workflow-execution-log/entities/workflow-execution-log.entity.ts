@@ -13,6 +13,9 @@ import {
   IsOptional,
   IsEnum,
   MaxLength,
+  IsNumber,
+  IsArray,
+  Min,
 } from 'class-validator';
 import { WorkflowExecution } from '../../workflow-execution/entities/workflow-execution.entity';
 
@@ -24,10 +27,20 @@ export enum LogLevel {
   FATAL = 'FATAL',
 }
 
+export enum LogCategory {
+  SYSTEM = 'SYSTEM',
+  EXECUTION = 'EXECUTION',
+  PERFORMANCE = 'PERFORMANCE',
+  AUDIT = 'AUDIT',
+}
+
 @Entity('workflow_execution_log')
 @Index(['executionId'])
 @Index(['logLevel'])
 @Index(['logTime'])
+@Index(['traceId'])
+@Index(['category'])
+@Index(['executionId', 'traceId'])
 export class WorkflowExecutionLog {
   @ApiProperty({ description: '日志ID', example: 'uuid-string' })
   @PrimaryGeneratedColumn('uuid')
@@ -91,6 +104,45 @@ export class WorkflowExecutionLog {
   @Column({ type: 'json', nullable: true })
   @IsOptional()
   metadata: Record<string, any>;
+
+  @ApiProperty({ description: '执行耗时(毫秒)', required: false })
+  @Column({ type: 'int', nullable: true, name: 'execution_time' })
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  executionTime: number;
+
+  @ApiProperty({ description: '日志分类', enum: LogCategory, required: false })
+  @Column({
+    type: 'enum',
+    enum: LogCategory,
+    nullable: true,
+    default: LogCategory.EXECUTION,
+  })
+  @IsOptional()
+  @IsEnum(LogCategory)
+  category: LogCategory;
+
+  @ApiProperty({ description: '日志来源', maxLength: 100, required: false })
+  @Column({ type: 'varchar', length: 100, nullable: true })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  source: string;
+
+  @ApiProperty({ description: '追踪ID', maxLength: 64, required: false })
+  @Column({ type: 'varchar', length: 64, nullable: true, name: 'trace_id' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  traceId: string;
+
+  @ApiProperty({ description: '标签数组', required: false })
+  @Column({ type: 'json', nullable: true })
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  tags: string[];
 
   @ApiProperty({ description: '所属执行记录' })
   @ManyToOne(() => WorkflowExecution, { onDelete: 'CASCADE' })

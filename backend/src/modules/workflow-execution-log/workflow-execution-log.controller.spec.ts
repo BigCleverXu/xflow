@@ -5,6 +5,7 @@ import { CreateWorkflowExecutionLogDto } from './dto/create-workflow-execution-l
 import {
   WorkflowExecutionLog,
   LogLevel,
+  LogCategory,
 } from './entities/workflow-execution-log.entity';
 
 describe('WorkflowExecutionLogController', () => {
@@ -27,6 +28,11 @@ describe('WorkflowExecutionLogController', () => {
     nodeType: 'http-node',
     operatorId: 'user-123',
     metadata: { key: 'value' },
+    executionTime: 100,
+    category: LogCategory.EXECUTION,
+    source: 'test-source',
+    traceId: 'trace-123',
+    tags: ['test'],
     execution: undefined as unknown as WorkflowExecutionLog['execution'],
     ...overrides,
   });

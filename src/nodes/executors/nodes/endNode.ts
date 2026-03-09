@@ -1,12 +1,11 @@
 import type { NodeExecutionContext, NodeExecutionResult, NodeExecutor } from '@/types/executor'
 import { DataType } from '@/types/model/node'
-import { getLogStore, getExecutionStore, getFlowStore, getNodeText, createResult, getNestedValue, convertValueToType } from '@/nodes/executors/utils'
+import { getExecutionStore, getFlowStore, getNodeText, createResult, getNestedValue, convertValueToType } from '@/nodes/executors/utils'
 import { filterNodeIdFromInputData } from '@/utils/logFilterUtils'
 import { toDate, toMillis } from '@/utils/dateUtils'
 
 export const executeEndNode: NodeExecutor = async context => {
   const logs: NodeExecutionResult['logs'] = []
-  const logStore = getLogStore()
   const executionStore = getExecutionStore()
   const flowStore = getFlowStore()
   const { outputFormat = 'json', outputVariables } = context.properties
@@ -102,24 +101,9 @@ export const executeEndNode: NodeExecutor = async context => {
           if (conversionResult.success) {
             const convMessage = `变量 "${varName}" 类型转换成功: ${conversionResult.originalType} -> ${conversionResult.convertedType}`
             logs.push({ level: 'info', message: convMessage })
-            logStore.execution('INFO', convMessage, {
-              nodeId: context.nodeId,
-              varName,
-              originalType: conversionResult.originalType,
-              convertedType: conversionResult.convertedType,
-              originalValue: conversionResult.originalValue,
-              convertedValue: conversionResult.value
-            })
           } else {
             const convMessage = `变量 "${varName}" 类型转换失败: 无法将 ${conversionResult.originalType} 转换为 ${variable.type}`
             logs.push({ level: 'warning', message: convMessage })
-            logStore.execution('WARNING', convMessage, {
-              nodeId: context.nodeId,
-              varName,
-              originalType: conversionResult.originalType,
-              targetType: variable.type,
-              value
-            })
           }
         }
       }
@@ -167,7 +151,6 @@ export const executeEndNode: NodeExecutor = async context => {
   }
 
   logs.push({ level: 'info', message })
-  logStore.execution('INFO', message, details, duration)
 
   return createResult(true, outputData, logs)
 }

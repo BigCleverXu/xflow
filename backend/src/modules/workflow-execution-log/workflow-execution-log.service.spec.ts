@@ -5,6 +5,7 @@ import { WorkflowExecutionLogService } from './workflow-execution-log.service';
 import {
   WorkflowExecutionLog,
   LogLevel,
+  LogCategory,
 } from './entities/workflow-execution-log.entity';
 import { CreateWorkflowExecutionLogDto } from './dto/create-workflow-execution-log.dto';
 
@@ -33,6 +34,11 @@ describe('WorkflowExecutionLogService', () => {
     nodeType: 'start',
     operatorId: 'operator-1',
     metadata: { key: 'value' },
+    executionTime: 100,
+    category: LogCategory.EXECUTION,
+    source: 'test-source',
+    traceId: 'trace-123',
+    tags: ['test'],
     execution: null as any,
   };
 
@@ -87,30 +93,36 @@ describe('WorkflowExecutionLogService', () => {
     it('should create multiple logs successfully', async () => {
       const logs = [createDto, { ...createDto, message: 'Second log' }];
       const mockLogs = [
-        mockLog,
+        { ...mockLog, id: 'log-1' },
         { ...mockLog, id: 'log-2', message: 'Second log' },
       ];
 
       mockRepository.create
         .mockReturnValueOnce(mockLogs[0])
         .mockReturnValueOnce(mockLogs[1]);
-      mockRepository.save.mockResolvedValue(mockLogs);
+
+      const mockInsertQueryBuilder = {
+        insert: jest.fn().mockReturnThis(),
+        into: jest.fn().mockReturnThis(),
+        values: jest.fn().mockReturnThis(),
+        execute: jest.fn().mockResolvedValue({
+          identifiers: [{ id: 'log-1' }, { id: 'log-2' }],
+        }),
+      };
+
+      mockRepository.createQueryBuilder.mockReturnValue(mockInsertQueryBuilder);
 
       const result = await service.createBatch(executionId, logs);
 
       expect(mockRepository.create).toHaveBeenCalledTimes(2);
-      expect(mockRepository.save).toHaveBeenCalledWith(mockLogs);
-      expect(result).toEqual(mockLogs);
+      expect(result).toHaveLength(2);
+      expect(result[0].id).toBe('log-1');
+      expect(result[1].id).toBe('log-2');
     });
 
     it('should handle empty batch', async () => {
-      mockRepository.create.mockReturnValue([]);
-      mockRepository.save.mockResolvedValue([]);
-
       const result = await service.createBatch(executionId, []);
 
-      expect(mockRepository.create).not.toHaveBeenCalled();
-      expect(mockRepository.save).toHaveBeenCalledWith([]);
       expect(result).toEqual([]);
     });
 
@@ -127,11 +139,21 @@ describe('WorkflowExecutionLogService', () => {
       }));
 
       mockRepository.create.mockImplementation((log) => log);
-      mockRepository.save.mockResolvedValue(mockLargeBatch);
+
+      const mockInsertQueryBuilder = {
+        insert: jest.fn().mockReturnThis(),
+        into: jest.fn().mockReturnThis(),
+        values: jest.fn().mockReturnThis(),
+        execute: jest.fn().mockResolvedValue({
+          identifiers: mockLargeBatch.map((log) => ({ id: log.id })),
+        }),
+      };
+
+      mockRepository.createQueryBuilder.mockReturnValue(mockInsertQueryBuilder);
 
       const result = await service.createBatch(executionId, largeBatch);
 
-      expect(mockRepository.save).toHaveBeenCalled();
+      expect(mockRepository.create).toHaveBeenCalled();
       expect(result.length).toBe(100);
     });
   });

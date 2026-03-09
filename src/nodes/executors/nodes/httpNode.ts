@@ -1,5 +1,5 @@
 import type { NodeExecutionContext, NodeExecutionResult, NodeExecutor } from '@/types/executor'
-import { getLogStore, getExecutionStore, getFlowStore, getNodeText, createResult, getNestedValue } from '@/nodes/executors/utils'
+import { getExecutionStore, getFlowStore, getNodeText, createResult, getNestedValue } from '@/nodes/executors/utils'
 import { ReplayProtection } from '@/nodes/auth'
 import type { AuthParamMapping } from '@/types/model/node'
 import { filterNodeIdFromInputData } from '@/utils/logFilterUtils'
@@ -8,7 +8,6 @@ import { toDate, toMillis } from '@/utils/dateUtils'
 
 export const executeHttpNode: NodeExecutor = async context => {
   const logs: NodeExecutionResult['logs'] = []
-  const logStore = getLogStore()
   const executionStore = getExecutionStore()
   const flowStore = getFlowStore()
   const { method = 'GET', url: rawUrl = HTTP_DEFAULTS.url, headers = '{}', timeout = HTTP_DEFAULTS.timeout, bodyParams, headerParams } = context.properties
@@ -393,10 +392,8 @@ export const executeHttpNode: NodeExecutor = async context => {
 
     if (response.ok) {
       logs.push({ level: 'info', message })
-      logStore.execution('INFO', message, details, duration)
     } else {
       logs.push({ level: 'error', message })
-      logStore.execution('ERROR', message, details, duration)
     }
 
     return createResult(response.ok, result, logs)
@@ -429,7 +426,6 @@ export const executeHttpNode: NodeExecutor = async context => {
     }
 
     logs.push({ level: 'error', message })
-    logStore.execution('ERROR', message, details, duration)
 
     return createResult(false, undefined, logs, errorMessage)
   }

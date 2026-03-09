@@ -781,6 +781,25 @@ export class WorkflowService {
           properties: properties,
           inputData: inputData,
           outputCache: outputCache,
+          logExecution: async (level, message, details, duration) => {
+            const logLevelMap: Record<string, LogLevel> = {
+              info: LogLevel.INFO,
+              warning: LogLevel.WARN,
+              error: LogLevel.ERROR,
+              debug: LogLevel.DEBUG,
+            };
+            await logExecution(
+              logLevelMap[level] || LogLevel.INFO,
+              message,
+              nodeId,
+              nodeType,
+              {
+                ...details,
+                nodeText,
+                duration,
+              },
+            );
+          },
         };
 
         const retries = properties.retries || 0;
@@ -1318,6 +1337,25 @@ export class WorkflowService {
           properties: properties,
           inputData: inputData,
           outputCache: outputCache,
+          logExecution: async (level, message, details, duration) => {
+            const logLevelMap: Record<string, LogLevel> = {
+              info: LogLevel.INFO,
+              warning: LogLevel.WARN,
+              error: LogLevel.ERROR,
+              debug: LogLevel.DEBUG,
+            };
+            await logExecution(
+              logLevelMap[level] || LogLevel.INFO,
+              message,
+              nodeId,
+              nodeType,
+              {
+                ...details,
+                nodeText,
+                duration,
+              },
+            );
+          },
         };
 
         const retries = properties.retries || 0;

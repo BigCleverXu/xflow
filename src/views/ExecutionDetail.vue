@@ -42,7 +42,7 @@
     { value: 'all', label: '全部级别' },
     { value: 'DEBUG', label: '调试' },
     { value: 'INFO', label: '信息' },
-    { value: 'WARN', label: '警告' },
+    { value: 'WARNING', label: '警告' },
     { value: 'ERROR', label: '错误' },
     { value: 'FATAL', label: '致命' }
   ]
@@ -50,7 +50,7 @@
   const levelColorClass: Record<LogLevel, string> = {
     DEBUG: 'text-gray-600 bg-gray-100',
     INFO: 'text-blue-600 bg-blue-100',
-    WARN: 'text-yellow-600 bg-yellow-100',
+    WARNING: 'text-yellow-600 bg-yellow-100',
     ERROR: 'text-red-600 bg-red-100',
     FATAL: 'text-purple-600 bg-purple-100'
   }
