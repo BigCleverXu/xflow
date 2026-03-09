@@ -301,31 +301,4 @@ describe('WorkflowExecutionLogService', () => {
       expect(result).toEqual([]);
     });
   });
-
-  describe('removeByExecution', () => {
-    it('should delete all logs for an execution', async () => {
-      mockRepository.delete.mockResolvedValue({ affected: 5 });
-
-      const result = await service.removeByExecution(executionId);
-
-      expect(mockRepository.delete).toHaveBeenCalledWith({ executionId });
-      expect(result).toEqual({ deleted: 5 });
-    });
-
-    it('should return 0 when no logs deleted', async () => {
-      mockRepository.delete.mockResolvedValue({ affected: 0 });
-
-      const result = await service.removeByExecution('non-existent-execution');
-
-      expect(result).toEqual({ deleted: 0 });
-    });
-
-    it('should handle null affected value', async () => {
-      mockRepository.delete.mockResolvedValue({ affected: null });
-
-      const result = await service.removeByExecution(executionId);
-
-      expect(result).toEqual({ deleted: 0 });
-    });
-  });
 });

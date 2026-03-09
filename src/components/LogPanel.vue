@@ -1,12 +1,11 @@
 <script setup lang="ts">
-  import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
   import { Button } from '@/components/ui/button'
   import { Input } from '@/components/ui/input'
   import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
   import { cn } from '@/lib/utils'
   import { useLogStore } from '@/stores/log'
   import type { LogCategory, LogLevel } from '@/types/model/log'
-  import { AlertCircle, AlertTriangle, Calendar, ChevronDown, ChevronLeft, ChevronRight, Copy, Filter, Info, Trash2 } from 'lucide-vue-next'
+  import { AlertCircle, AlertTriangle, Calendar, ChevronDown, ChevronLeft, ChevronRight, Copy, Filter, Info } from 'lucide-vue-next'
   import { storeToRefs } from 'pinia'
   import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
   import { toDate, subtract, formatTimestamp17, toTimestamp17 } from '@/utils/dateUtils'
@@ -14,16 +13,15 @@
   const logStore = useLogStore()
 
   const { logs, stats, filter, categoryStats, pagination, loading } = storeToRefs(logStore)
-  const { clearLogs, setLevelFilter, setSearchFilter, setCategoryFilter, setTimeRangeFilter, clearFilter, formatTimestamp, fetchLogsByInstanceId, applyFilters } = logStore
+const { setLevelFilter, setSearchFilter, setCategoryFilter, setTimeRangeFilter, clearFilter, formatTimestamp, fetchLogsByInstanceId, applyFilters } = logStore
 
   const props = defineProps<{
     instanceId?: string
   }>()
 
   const logContainerRef = ref<HTMLElement | null>(null)
-  const autoScroll = ref(true)
-  const showClearConfirm = ref(false)
-  const expandedLogs = ref<Set<string>>(new Set())
+const autoScroll = ref(true)
+const expandedLogs = ref<Set<string>>(new Set())
   const copiedLogId = ref<string | null>(null)
 
   const VIRTUAL_SCROLL_THRESHOLD = 100
@@ -227,11 +225,6 @@
     await applyFilters()
   }
 
-  const handleClearConfirm = () => {
-    clearLogs()
-    showClearConfirm.value = false
-  }
-
   const toggleLogExpand = (logId: string) => {
     if (expandedLogs.value.has(logId)) {
       expandedLogs.value.delete(logId)
@@ -344,24 +337,8 @@
         <Button variant="ghost" size="icon-sm" class="h-7 w-7" title="滚动到最新" @click="scrollToLatest">
           <ChevronDown class="w-4 h-4" />
         </Button>
-        <Button variant="ghost" size="icon-sm" class="h-7 w-7 text-muted-foreground hover:text-destructive" title="清空日志" @click="showClearConfirm = true">
-          <Trash2 class="w-4 h-4" />
-        </Button>
       </div>
     </div>
-
-    <AlertDialog :open="showClearConfirm" @update:open="showClearConfirm = $event">
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>确认清空日志</AlertDialogTitle>
-          <AlertDialogDescription> 确定要清空所有日志记录吗？此操作不可撤销。 </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>取消</AlertDialogCancel>
-          <AlertDialogAction @click="handleClearConfirm">确认清空</AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
 
     <div ref="logContainerRef" class="flex-1 overflow-y-auto p-2" :class="enableVirtualScroll ? 'relative' : 'space-y-1'" @scroll="handleScroll">
       <div v-if="logs.length === 0" class="flex flex-col items-center justify-center h-full text-muted-foreground">

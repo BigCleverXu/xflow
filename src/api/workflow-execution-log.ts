@@ -27,10 +27,6 @@ export function getByNode(executionId: string, nodeId: string): Promise<ApiRespo
   return apiClient.get<WorkflowExecutionLog[]>(`${BASE_PATH}/execution/${executionId}/node/${nodeId}`)
 }
 
-export function removeByExecution(executionId: string): Promise<ApiResponse<void>> {
-  return apiClient.delete<void>(`${BASE_PATH}/execution/${executionId}`)
-}
-
 export function getByInstanceId(
   instanceId: string,
   params?: { page?: number; limit?: number; logLevel?: string }

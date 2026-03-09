@@ -198,11 +198,6 @@ export const useLogStore = defineStore('log', () => {
     logWithCategory(level, message, 'AUDIT', details, { executionTime })
   }
 
-  const clearLogs = async () => {
-    logs.value = []
-    writeQueue = []
-  }
-
   const fetchLogs = async (executionId: string) => {
     loading.value = true
     errorMessage.value = null
@@ -486,7 +481,8 @@ export const useLogStore = defineStore('log', () => {
   }
 
   const $reset = async () => {
-    await clearLogs()
+    logs.value = []
+    writeQueue = []
     filter.value = {}
     config.value = logConfigManager.getConfig()
     errorMessage.value = null
@@ -526,7 +522,6 @@ export const useLogStore = defineStore('log', () => {
     execution,
     performance,
     audit,
-    clearLogs,
     fetchLogs,
     fetchLogsByTraceId,
     fetchLogsByInstanceId,

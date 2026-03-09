@@ -222,11 +222,6 @@ export class WorkflowExecutionLogService {
     });
   }
 
-  async removeByExecution(executionId: string): Promise<{ deleted: number }> {
-    const result = await this.logRepository.delete({ executionId });
-    return { deleted: result.affected || 0 };
-  }
-
   async findByTraceId(
     traceId: string,
     query?: PaginationDto & {

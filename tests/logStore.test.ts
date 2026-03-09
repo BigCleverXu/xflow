@@ -8,10 +8,18 @@ const localStorageMock = (() => {
   let store: Record<string, string> = {}
   return {
     getItem: vi.fn((key: string) => store[key] || null),
-    setItem: vi.fn((key: string, value: string) => { store[key] = value }),
-    removeItem: vi.fn((key: string) => { delete store[key] }),
-    clear: vi.fn(() => { store = {} }),
-    get store() { return store }
+    setItem: vi.fn((key: string, value: string) => {
+      store[key] = value
+    }),
+    removeItem: vi.fn((key: string) => {
+      delete store[key]
+    }),
+    clear: vi.fn(() => {
+      store = {}
+    }),
+    get store() {
+      return store
+    }
   }
 })()
 
@@ -19,10 +27,18 @@ const sessionStorageMock = (() => {
   let store: Record<string, string> = {}
   return {
     getItem: vi.fn((key: string) => store[key] || null),
-    setItem: vi.fn((key: string, value: string) => { store[key] = value }),
-    removeItem: vi.fn((key: string) => { delete store[key] }),
-    clear: vi.fn(() => { store = {} }),
-    get store() { return store }
+    setItem: vi.fn((key: string, value: string) => {
+      store[key] = value
+    }),
+    removeItem: vi.fn((key: string) => {
+      delete store[key]
+    }),
+    clear: vi.fn(() => {
+      store = {}
+    }),
+    get store() {
+      return store
+    }
   }
 })()
 
@@ -96,7 +112,7 @@ describe('useLogStore', () => {
 
     it('should respect minimum log level', async () => {
       const store = useLogStore()
-      await store.clearLogs()
+      store.logs = []
       store.updateConfig({ minLevel: 'ERROR' })
 
       store.debug('Debug message')
@@ -139,7 +155,7 @@ describe('useLogStore', () => {
 
     it('should skip performance log when disabled', async () => {
       const store = useLogStore()
-      await store.clearLogs()
+      store.logs = []
       store.updateConfig({ enablePerformanceLog: false })
       store.performance('INFO', 'Performance metric')
       await waitForFlush(store)
@@ -153,7 +169,7 @@ describe('useLogStore', () => {
 
     beforeEach(async () => {
       store = useLogStore()
-      await store.clearLogs()
+      store.logs = []
       store.updateConfig({ minLevel: 'DEBUG' })
 
       store.debug('Debug message')
@@ -171,9 +187,7 @@ describe('useLogStore', () => {
 
     it('should filter by level', async () => {
       store.setLevelFilter('ERROR')
-      expect(store.filteredLogs.every(l =>
-        ['ERROR', 'FATAL'].includes(l.level)
-      )).toBe(true)
+      expect(store.filteredLogs.every(l => ['ERROR', 'FATAL'].includes(l.level))).toBe(true)
     })
 
     it('should filter by category', async () => {
@@ -183,17 +197,12 @@ describe('useLogStore', () => {
 
     it('should filter by categories', async () => {
       store.setCategoriesFilter(['SYSTEM', 'EXECUTION'])
-      expect(store.filteredLogs.every(l =>
-        l.category === 'SYSTEM' || l.category === 'EXECUTION'
-      )).toBe(true)
+      expect(store.filteredLogs.every(l => l.category === 'SYSTEM' || l.category === 'EXECUTION')).toBe(true)
     })
 
     it('should filter by search keyword', async () => {
       store.setSearchFilter('Error')
-      expect(store.filteredLogs.every(l =>
-        l.message.toLowerCase().includes('error') ||
-        l.level.toLowerCase().includes('error')
-      )).toBe(true)
+      expect(store.filteredLogs.every(l => l.message.toLowerCase().includes('error') || l.level.toLowerCase().includes('error'))).toBe(true)
     })
 
     it('should filter by time range', async () => {
@@ -201,10 +210,12 @@ describe('useLogStore', () => {
       const start = new Date(now - 5000)
       const end = new Date(now + 5000)
       store.setTimeRangeFilter(start, end)
-      expect(store.filteredLogs.every(l => {
-        const logTime = new Date(l.timestamp)
-        return logTime >= start && logTime <= end
-      })).toBe(true)
+      expect(
+        store.filteredLogs.every(l => {
+          const logTime = new Date(l.timestamp)
+          return logTime >= start && logTime <= end
+        })
+      ).toBe(true)
     })
 
     it('should clear filter', async () => {
@@ -215,7 +226,7 @@ describe('useLogStore', () => {
 
     it('should filter by source', async () => {
       const testStore = useLogStore()
-      await testStore.clearLogs()
+      testStore.logs = []
       testStore.addLog('INFO', 'Message 1', undefined, { source: 'TestSource' })
       testStore.addLog('INFO', 'Message 2', undefined, { source: 'OtherSource' })
       await waitForFlush(testStore)
@@ -226,7 +237,7 @@ describe('useLogStore', () => {
 
     it('should filter by nodeId', async () => {
       const testStore = useLogStore()
-      await testStore.clearLogs()
+      testStore.logs = []
       testStore.info('Message 1', { nodeId: 'node-1' })
       testStore.info('Message 2', { nodeId: 'node-2' })
       await waitForFlush(testStore)
@@ -238,7 +249,7 @@ describe('useLogStore', () => {
 
     it('should filter by nodeType', async () => {
       const testStore = useLogStore()
-      await testStore.clearLogs()
+      testStore.logs = []
       testStore.info('Message 1', { nodeType: 'task' })
       testStore.info('Message 2', { nodeType: 'condition' })
       await waitForFlush(testStore)
@@ -250,7 +261,7 @@ describe('useLogStore', () => {
 
     it('should filter by traceId', async () => {
       const testStore = useLogStore()
-      await testStore.clearLogs()
+      testStore.logs = []
       testStore.addLog('INFO', 'Message 1', undefined, { traceId: 'trace-1' })
       testStore.addLog('INFO', 'Message 2', undefined, { traceId: 'trace-2' })
       await waitForFlush(testStore)
@@ -263,7 +274,7 @@ describe('useLogStore', () => {
   describe('统计功能', () => {
     it('should calculate level stats correctly', async () => {
       const store = useLogStore()
-      await store.clearLogs()
+      store.logs = []
       store.updateConfig({ minLevel: 'DEBUG' })
 
       store.debug('Debug 1')
@@ -289,7 +300,7 @@ describe('useLogStore', () => {
     it('should calculate category stats correctly', async () => {
       setActivePinia(createPinia())
       const categoryStore = useLogStore()
-      await categoryStore.clearLogs()
+      categoryStore.logs = []
       await categoryStore.flush()
 
       categoryStore.logWithCategory('INFO', 'System log 1', 'SYSTEM')
@@ -361,7 +372,7 @@ describe('useLogStore', () => {
 
     it('should get logs by nodeId', async () => {
       const store = useLogStore()
-      await store.clearLogs()
+      store.logs = []
       store.info('Message 1', { nodeId: 'node-1' })
       store.info('Message 2', { nodeId: 'node-2' })
       store.info('Message 3', { nodeId: 'node-1' })
@@ -373,7 +384,7 @@ describe('useLogStore', () => {
 
     it('should get logs by nodeType', async () => {
       const store = useLogStore()
-      await store.clearLogs()
+      store.logs = []
       store.info('Message 1', { nodeType: 'task' })
       store.info('Message 2', { nodeType: 'condition' })
       await waitForFlush(store)
@@ -384,7 +395,7 @@ describe('useLogStore', () => {
 
     it('should get logs by category', async () => {
       const store = useLogStore()
-      await store.clearLogs()
+      store.logs = []
       store.system('INFO', 'System log')
       store.execution('INFO', 'Execution log')
       await waitForFlush(store)
@@ -392,18 +403,6 @@ describe('useLogStore', () => {
       const logs = store.getLogsByCategory('SYSTEM')
       expect(logs.length).toBe(1)
       expect(logs[0].category).toBe('SYSTEM')
-    })
-  })
-
-  describe('clearLogs', () => {
-    it('should clear all logs', async () => {
-      const store = useLogStore()
-      store.info('Message 1')
-      store.info('Message 2')
-      await waitForFlush(store)
-
-      await store.clearLogs()
-      expect(store.logs.length).toBe(0)
     })
   })
 
