@@ -568,6 +568,12 @@ export class CreateInitialTables1700000000000 implements MigrationInterface {
             isNullable: true,
             comment: '标签数组',
           },
+          {
+            name: 'sequence',
+            type: 'int',
+            isNullable: true,
+            comment: '日志序列号，用于保证日志顺序',
+          },
         ],
       }),
       true,
@@ -620,6 +626,13 @@ export class CreateInitialTables1700000000000 implements MigrationInterface {
       new TableIndex({
         name: 'IDX_workflow_execution_log_execution_trace',
         columnNames: ['execution_id', 'trace_id'],
+      }),
+    );
+    await queryRunner.createIndex(
+      'workflow_execution_log',
+      new TableIndex({
+        name: 'IDX_workflow_execution_log_execution_sequence',
+        columnNames: ['execution_id', 'sequence'],
       }),
     );
 

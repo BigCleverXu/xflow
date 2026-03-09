@@ -1,0 +1,8 @@
+- [x] 数据库迁移文件已创建，添加了 sequence 字段
+- [x] WorkflowExecutionLog 实体已添加 sequence 属性
+- [x] CreateWorkflowExecutionLogDto 已添加 sequence 属性
+- [x] WorkflowExecutionLogService 已实现序列号管理
+- [x] 查询方法已按 sequence 字段排序
+- [x] WorkflowService 已更新以传递序列号
+- [x] 单元测试通过
+- [ ] 工作流执行日志按正确顺序显示

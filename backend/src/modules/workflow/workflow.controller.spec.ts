@@ -401,7 +401,7 @@ describe('WorkflowController', () => {
 
       const result = await controller.publish('test-uuid-1234');
 
-      expect(service.publish).toHaveBeenCalledWith('test-uuid-1234');
+      expect(service.publish).toHaveBeenCalledWith('test-uuid-1234', undefined);
       expect(result.status).toBe(WorkflowStatus.PUBLISHED);
       expect(result.latestPublishedVersion).toBe(1);
     });

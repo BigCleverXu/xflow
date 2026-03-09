@@ -34,6 +34,7 @@ describe('WorkflowExecutionLogController', () => {
     source: 'test-source',
     traceId: 'trace-123',
     tags: ['test'],
+    sequence: 1,
     execution: undefined as unknown as WorkflowExecutionLog['execution'],
     ...overrides,
   });
@@ -178,7 +179,7 @@ describe('WorkflowExecutionLogController', () => {
         logs,
       });
 
-      expect(service.createBatch).toHaveBeenCalledWith(mockExecutionId, logs);
+      expect(service.createBatch).toHaveBeenCalledWith(mockExecutionId, logs, undefined);
       expect(result).toHaveLength(2);
       expect(result[0].message).toBe('Log 1');
       expect(result[1].message).toBe('Log 2');
@@ -193,7 +194,7 @@ describe('WorkflowExecutionLogController', () => {
         logs,
       });
 
-      expect(service.createBatch).toHaveBeenCalledWith(mockExecutionId, logs);
+      expect(service.createBatch).toHaveBeenCalledWith(mockExecutionId, logs, undefined);
       expect(result).toHaveLength(0);
     });
 

@@ -40,6 +40,7 @@ describe('WorkflowExecutionLogService', () => {
     source: 'test-source',
     traceId: 'trace-123',
     tags: ['test'],
+    sequence: 1,
     execution: null as any,
   };
 
@@ -83,7 +84,11 @@ describe('WorkflowExecutionLogService', () => {
       expect(mockRepository.create).toHaveBeenCalledWith({
         ...createDto,
         executionId,
+        sequence: expect.any(Number),
         logTime: expect.any(Date),
+        category: expect.any(String),
+        source: expect.any(String),
+        tags: expect.any(Array),
       });
       expect(mockRepository.save).toHaveBeenCalledWith(mockLog);
       expect(result).toEqual(mockLog);
@@ -164,6 +169,7 @@ describe('WorkflowExecutionLogService', () => {
       where: jest.fn().mockReturnThis(),
       andWhere: jest.fn().mockReturnThis(),
       orderBy: jest.fn().mockReturnThis(),
+      addOrderBy: jest.fn().mockReturnThis(),
       skip: jest.fn().mockReturnThis(),
       take: jest.fn().mockReturnThis(),
       getManyAndCount: jest.fn(),
@@ -183,8 +189,12 @@ describe('WorkflowExecutionLogService', () => {
         { executionId },
       );
       expect(mockQueryBuilder.orderBy).toHaveBeenCalledWith(
+        'log.sequence',
+        'ASC',
+      );
+      expect(mockQueryBuilder.addOrderBy).toHaveBeenCalledWith(
         'log.logTime',
-        'DESC',
+        'ASC',
       );
       expect(mockQueryBuilder.skip).toHaveBeenCalledWith(0);
       expect(mockQueryBuilder.take).toHaveBeenCalledWith(10);
