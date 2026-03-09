@@ -6,15 +6,15 @@
   import { cn } from '@/lib/utils'
   import { useLogStore } from '@/stores/log'
   import type { LogCategory, LogLevel } from '@/types/model/log'
-  import { AlertCircle, AlertTriangle, Calendar, ChevronDown, ChevronLeft, ChevronRight, ChevronRight as ChevronRightIcon, Copy, Filter, Info, Trash2 } from 'lucide-vue-next'
+  import { AlertCircle, AlertTriangle, Calendar, ChevronDown, ChevronLeft, ChevronRight, Copy, Filter, Info, Trash2 } from 'lucide-vue-next'
   import { storeToRefs } from 'pinia'
   import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
-  import { parse, isBefore, isAfter, toDate, subtract } from '@/utils/dateUtils'
+  import { toDate, subtract } from '@/utils/dateUtils'
 
   const logStore = useLogStore()
 
   const { logs, stats, filter, categoryStats, pagination, loading } = storeToRefs(logStore)
-  const { clearLogs, setLevelFilter, setSearchFilter, setCategoryFilter, setTimeRangeFilter, clearFilter, formatTimestamp, fetchLogsByInstanceId } = logStore
+  const { clearLogs, setLevelFilter, setSearchFilter, setCategoryFilter, setTimeRangeFilter, clearFilter, formatTimestamp, fetchLogsByInstanceId, applyFilters } = logStore
 
   const props = defineProps<{
     instanceId?: string
@@ -68,58 +68,29 @@
     AUDIT: { label: '审计', colorClass: 'text-indigo-600 bg-indigo-100' }
   }
 
-  const filteredLogs = computed(() => {
-    let result = logs.value
-
-    if (filter.value.level) {
-      result = result.filter(log => log.level === filter.value.level)
-    }
-
-    if (filter.value.category) {
-      result = result.filter(log => log.category === filter.value.category)
-    }
-
-    if (filter.value.search && filter.value.search.trim()) {
-      const keyword = filter.value.search.toLowerCase()
-      result = result.filter(log => log.message.toLowerCase().includes(keyword) || (log.details && JSON.stringify(log.details).toLowerCase().includes(keyword)))
-    }
-
-    if (filter.value.startTime) {
-      const startTime = parse(filter.value.startTime)
-      result = result.filter(log => !isBefore(parse(log.timestamp), startTime))
-    }
-
-    if (filter.value.endTime) {
-      const endTime = parse(filter.value.endTime)
-      result = result.filter(log => !isAfter(parse(log.timestamp), endTime))
-    }
-
-    return result
-  })
-
-  const enableVirtualScroll = computed(() => filteredLogs.value.length > VIRTUAL_SCROLL_THRESHOLD)
+  const enableVirtualScroll = computed(() => logs.value.length > VIRTUAL_SCROLL_THRESHOLD)
 
   const visibleRange = computed(() => {
     if (!enableVirtualScroll.value) {
-      return { start: 0, end: filteredLogs.value.length }
+      return { start: 0, end: logs.value.length }
     }
 
     const start = Math.max(0, Math.floor(scrollTop.value / ITEM_HEIGHT) - BUFFER_SIZE)
     const visibleCount = Math.ceil(containerHeight.value / ITEM_HEIGHT) + BUFFER_SIZE * 2
-    const end = Math.min(filteredLogs.value.length, start + visibleCount)
+    const end = Math.min(logs.value.length, start + visibleCount)
 
     return { start, end }
   })
 
   const visibleLogs = computed(() => {
     if (!enableVirtualScroll.value) {
-      return filteredLogs.value
+      return logs.value
     }
-    return filteredLogs.value.slice(visibleRange.value.start, visibleRange.value.end)
+    return logs.value.slice(visibleRange.value.start, visibleRange.value.end)
   })
 
   const totalHeight = computed(() => {
-    return filteredLogs.value.length * ITEM_HEIGHT
+    return logs.value.length * ITEM_HEIGHT
   })
 
   const offsetY = computed(() => {
@@ -198,29 +169,32 @@
     { value: '7d', label: '最近7天' }
   ]
 
-  const handleLevelChange = (value: unknown) => {
+  const handleLevelChange = async (value: unknown) => {
     if (value === 'all' || value === null) {
       setLevelFilter(undefined)
     } else {
       setLevelFilter(String(value) as LogLevel)
     }
+    await applyFilters()
   }
 
-  const handleCategoryChange = (value: unknown) => {
+  const handleCategoryChange = async (value: unknown) => {
     if (value === 'all' || value === null) {
       setCategoryFilter(undefined)
     } else {
       setCategoryFilter(String(value) as LogCategory)
     }
+    await applyFilters()
   }
 
   const handleSearchChange = (value: string | number) => {
     setSearchFilter(String(value) || undefined)
   }
 
-  const handleTimeRangeChange = (value: unknown) => {
+  const handleTimeRangeChange = async (value: unknown) => {
     if (value === 'all' || value === null) {
       setTimeRangeFilter(undefined, undefined)
+      await applyFilters()
       return
     }
 
@@ -245,6 +219,7 @@
     }
 
     setTimeRangeFilter(startTime, now)
+    await applyFilters()
   }
 
   const handleClearConfirm = () => {
@@ -286,7 +261,7 @@
   const handlePageChange = (page: number) => {
     if (page < 1 || page > totalPages.value) return
     if (props.instanceId) {
-      fetchLogsByInstanceId(props.instanceId, page, pagination.value.limit)
+      fetchLogsByInstanceId(props.instanceId, { page, limit: pagination.value.limit })
     }
   }
 
@@ -294,7 +269,7 @@
     if (limit === null || limit === undefined) return
     const newLimit = typeof limit === 'string' ? parseInt(limit, 10) : Number(limit)
     if (props.instanceId && !isNaN(newLimit)) {
-      fetchLogsByInstanceId(props.instanceId, 1, newLimit)
+      fetchLogsByInstanceId(props.instanceId, { page: 1, limit: newLimit })
     }
   }
 
@@ -384,7 +359,7 @@
     </AlertDialog>
 
     <div ref="logContainerRef" class="flex-1 overflow-y-auto p-2" :class="enableVirtualScroll ? 'relative' : 'space-y-1'" @scroll="handleScroll">
-      <div v-if="filteredLogs.length === 0" class="flex flex-col items-center justify-center h-full text-muted-foreground">
+      <div v-if="logs.length === 0" class="flex flex-col items-center justify-center h-full text-muted-foreground">
         <Info class="w-8 h-8 mb-2 opacity-50" />
         <p class="text-sm">暂无日志记录</p>
       </div>
@@ -439,7 +414,7 @@
       </template>
 
       <template v-else>
-        <div v-for="log in filteredLogs" :key="log.id" :class="cn('p-2 rounded-lg text-xs transition-colors cursor-pointer hover:brightness-[0.97]', LOG_LEVEL_CONFIG[log.level].bgClass, isLogExpanded(log.id) && 'ring-1 ring-gray-300')" @click="toggleLogExpand(log.id)">
+        <div v-for="log in logs" :key="log.id" :class="cn('p-2 rounded-lg text-xs transition-colors cursor-pointer hover:brightness-[0.97]', LOG_LEVEL_CONFIG[log.level].bgClass, isLogExpanded(log.id) && 'ring-1 ring-gray-300')" @click="toggleLogExpand(log.id)">
           <div class="flex items-start gap-2">
             <component :is="LOG_LEVEL_CONFIG[log.level].icon" :class="cn('w-4 h-4 mt-0.5 shrink-0', LOG_LEVEL_CONFIG[log.level].colorClass)" />
             <div class="flex-1 min-w-0">
@@ -558,7 +533,6 @@
         </div>
         <div class="flex items-center gap-2 text-xs text-muted-foreground">
           <span>共 {{ logs.length }} 条日志</span>
-          <span v-if="filteredLogs.length !== logs.length"> | 已过滤: {{ filteredLogs.length }} 条 </span>
           <span v-if="enableVirtualScroll" class="text-green-600"> | 虚拟滚动已启用 </span>
         </div>
       </div>

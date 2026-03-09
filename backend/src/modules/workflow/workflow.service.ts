@@ -491,6 +491,7 @@ export class WorkflowService {
         executionTime?: number;
         source?: string;
         tags?: string[];
+        logTime?: Date;
       },
     ) => {
       try {
@@ -506,6 +507,7 @@ export class WorkflowService {
           traceId,
           executionTime: options?.executionTime,
           tags: options?.tags || ['workflow-execution'],
+          logTime: options?.logTime,
         });
       } catch (err) {
         console.error('记录执行日志失败:', err);
@@ -574,6 +576,7 @@ export class WorkflowService {
           executionTime,
           source: nodeType,
           tags: ['node-execution', nodeType],
+          logTime: startTime,
         },
       );
     };
@@ -829,6 +832,9 @@ export class WorkflowService {
                 ...details,
                 nodeText,
                 duration,
+              },
+              {
+                logTime: nodeStartTime,
               },
             );
           },
@@ -1416,6 +1422,9 @@ export class WorkflowService {
                 ...details,
                 nodeText,
                 duration,
+              },
+              {
+                logTime: nodeStartTime,
               },
             );
           },

@@ -245,27 +245,49 @@ export const useLogStore = defineStore('log', () => {
     }
   }
 
+  const currentInstanceId = ref<string | null>(null)
+
   const fetchLogsByInstanceId = async (
     instanceId: string,
-    page: number = 1,
-    limit: number = 20,
-    logLevel?: LogLevel
+    options?: {
+      page?: number
+      limit?: number
+      logLevel?: LogLevel
+      category?: LogCategory
+      startTime?: Date
+      endTime?: Date
+    }
   ) => {
+    currentInstanceId.value = instanceId
     loading.value = true
     errorMessage.value = null
     try {
-      const response = await getLogsByInstanceId(instanceId, { page, limit, logLevel })
+      const response = await getLogsByInstanceId(instanceId, {
+        page: options?.page ?? 1,
+        limit: options?.limit ?? 20,
+        logLevel: options?.logLevel,
+        category: options?.category,
+        startTime: options?.startTime,
+        endTime: options?.endTime
+      })
       if (response.code === 0 || response.code === 200) {
         logs.value = response.data.data.map(log => ({
           id: log.id,
           timestamp: toDate(log.logTime),
           level: log.logLevel,
           message: log.message,
-          details: log.metadata ? {
-            nodeId: log.nodeId,
-            nodeType: log.nodeType,
-            ...log.metadata
-          } : undefined,
+          category: log.category,
+          source: log.source,
+          traceId: log.traceId,
+          tags: log.tags,
+          executionTime: log.executionTime,
+          details: log.metadata
+            ? {
+                nodeId: log.nodeId,
+                nodeType: log.nodeType,
+                ...log.metadata
+              }
+            : undefined,
           metadata: log.metadata
         }))
         pagination.value = {
@@ -282,6 +304,21 @@ export const useLogStore = defineStore('log', () => {
     } finally {
       loading.value = false
     }
+  }
+
+  const applyFilters = async () => {
+    if (!currentInstanceId.value) {
+      console.warn('No current instance ID available for applying filters')
+      return
+    }
+    await fetchLogsByInstanceId(currentInstanceId.value, {
+      page: pagination.value.page,
+      limit: pagination.value.limit,
+      logLevel: filter.value.level,
+      category: filter.value.category,
+      startTime: filter.value.startTime,
+      endTime: filter.value.endTime
+    })
   }
 
   const refreshLogs = async () => {
@@ -474,6 +511,7 @@ export const useLogStore = defineStore('log', () => {
     loading,
     errorMessage,
     pagination,
+    currentInstanceId,
     filteredLogs,
     stats,
     categoryStats,
@@ -492,6 +530,7 @@ export const useLogStore = defineStore('log', () => {
     fetchLogs,
     fetchLogsByTraceId,
     fetchLogsByInstanceId,
+    applyFilters,
     refreshLogs,
     setFilter,
     setLevelFilter,

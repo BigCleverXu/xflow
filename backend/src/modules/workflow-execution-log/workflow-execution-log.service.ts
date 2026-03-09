@@ -99,14 +99,26 @@ export class WorkflowExecutionLogService {
 
   async findByInstanceId(
     instanceId: string,
-    query: PaginationDto & { logLevel?: LogLevel },
+    query: PaginationDto & {
+      logLevel?: LogLevel;
+      category?: LogCategory;
+      startTime?: string;
+      endTime?: string;
+    },
   ): Promise<{
     data: WorkflowExecutionLog[];
     total: number;
     page: number;
     limit: number;
   }> {
-    const { page = 1, limit = 10, logLevel } = query;
+    const {
+      page = 1,
+      limit = 10,
+      logLevel,
+      category,
+      startTime,
+      endTime,
+    } = query;
     const skip = (page - 1) * limit;
 
     const queryBuilder = this.logRepository
@@ -116,6 +128,22 @@ export class WorkflowExecutionLogService {
 
     if (logLevel) {
       queryBuilder.andWhere('log.logLevel = :logLevel', { logLevel });
+    }
+
+    if (category) {
+      queryBuilder.andWhere('log.category = :category', { category });
+    }
+
+    if (startTime) {
+      queryBuilder.andWhere('log.logTime >= :startTime', {
+        startTime: new Date(startTime),
+      });
+    }
+
+    if (endTime) {
+      queryBuilder.andWhere('log.logTime <= :endTime', {
+        endTime: new Date(endTime),
+      });
     }
 
     const [data, total] = await queryBuilder

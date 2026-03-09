@@ -111,7 +111,8 @@ export class WorkflowExecutionLogController {
   @Get('instance/:instanceId')
   @ApiOperation({
     summary: '按工作流实例ID查询日志',
-    description: '分页查询指定工作流实例的日志，支持按日志级别筛选',
+    description:
+      '分页查询指定工作流实例的日志，支持按日志级别、分类和时间范围筛选',
   })
   @ApiParam({ name: 'instanceId', description: '工作流实例ID', type: String })
   @ApiQuery({
@@ -132,10 +133,34 @@ export class WorkflowExecutionLogController {
     description: '日志级别',
     enum: LogLevel,
   })
+  @ApiQuery({
+    name: 'category',
+    required: false,
+    description: '日志分类',
+    enum: LogCategory,
+  })
+  @ApiQuery({
+    name: 'startTime',
+    required: false,
+    description: '开始时间（ISO 8601格式）',
+    type: String,
+  })
+  @ApiQuery({
+    name: 'endTime',
+    required: false,
+    description: '结束时间（ISO 8601格式）',
+    type: String,
+  })
   @ApiResponse({ status: HttpStatus.OK, description: '查询成功' })
   async findByInstanceId(
     @Param('instanceId') instanceId: string,
-    @Query() query: PaginationDto & { logLevel?: LogLevel },
+    @Query()
+    query: PaginationDto & {
+      logLevel?: LogLevel;
+      category?: LogCategory;
+      startTime?: string;
+      endTime?: string;
+    },
   ): Promise<{
     data: WorkflowExecutionLog[];
     total: number;
