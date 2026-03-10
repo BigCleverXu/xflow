@@ -91,6 +91,85 @@ describe('WorkflowExecutionLogService', () => {
       expect(mockRepository.save).toHaveBeenCalledWith(mockLog);
       expect(result).toEqual(mockLog);
     });
+
+    it('should set executionTime to 1 when executionTime is 0', async () => {
+      const consoleWarnSpy = jest.spyOn(console, 'warn').mockImplementation();
+      const dtoWithZeroTime = { ...createDto, executionTime: 0 };
+      const expectedLog = { ...mockLog, executionTime: 1 };
+
+      mockRepository.create.mockReturnValue(expectedLog);
+      mockRepository.save.mockResolvedValue(expectedLog);
+
+      const result = await service.create(executionId, dtoWithZeroTime);
+
+      expect(consoleWarnSpy).toHaveBeenCalledWith(
+        `Execution time is 0 for execution ${executionId}, setting minimum value 1`,
+      );
+      expect(mockRepository.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          executionTime: 1,
+        }),
+      );
+      expect(result.executionTime).toBe(1);
+
+      consoleWarnSpy.mockRestore();
+    });
+
+    it('should set executionTime to null when executionTime is negative', async () => {
+      const consoleWarnSpy = jest.spyOn(console, 'warn').mockImplementation();
+      const dtoWithNegativeTime = { ...createDto, executionTime: -10 };
+      const expectedLog = { ...mockLog, executionTime: null };
+
+      mockRepository.create.mockReturnValue(expectedLog);
+      mockRepository.save.mockResolvedValue(expectedLog);
+
+      const result = await service.create(executionId, dtoWithNegativeTime);
+
+      expect(consoleWarnSpy).toHaveBeenCalledWith(
+        `Invalid executionTime: -10 for execution ${executionId}, setting to null`,
+      );
+      expect(mockRepository.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          executionTime: undefined,
+        }),
+      );
+
+      consoleWarnSpy.mockRestore();
+    });
+
+    it('should keep normal executionTime value unchanged', async () => {
+      const dtoWithNormalTime = { ...createDto, executionTime: 100 };
+      const expectedLog = { ...mockLog, executionTime: 100 };
+
+      mockRepository.create.mockReturnValue(expectedLog);
+      mockRepository.save.mockResolvedValue(expectedLog);
+
+      const result = await service.create(executionId, dtoWithNormalTime);
+
+      expect(mockRepository.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          executionTime: 100,
+        }),
+      );
+      expect(result.executionTime).toBe(100);
+    });
+
+    it('should keep executionTime as 1 when executionTime is 1', async () => {
+      const dtoWithOneMs = { ...createDto, executionTime: 1 };
+      const expectedLog = { ...mockLog, executionTime: 1 };
+
+      mockRepository.create.mockReturnValue(expectedLog);
+      mockRepository.save.mockResolvedValue(expectedLog);
+
+      const result = await service.create(executionId, dtoWithOneMs);
+
+      expect(mockRepository.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          executionTime: 1,
+        }),
+      );
+      expect(result.executionTime).toBe(1);
+    });
   });
 
   describe('createBatch', () => {

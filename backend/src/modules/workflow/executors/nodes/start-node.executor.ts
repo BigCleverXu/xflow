@@ -64,7 +64,7 @@ export const executeStartNode: NodeExecutor = async (
           variable.type === DataType.ARRAY
         ) {
           try {
-            outputData =
+            outputData[varName] =
               typeof variable.value === 'string'
                 ? JSON.parse(variable.value)
                 : variable.value;

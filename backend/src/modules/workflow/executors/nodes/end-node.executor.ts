@@ -1,225 +1,197 @@
-import type {
-  NodeExecutor,
-  NodeExecutionContext,
-  NodeExecutionResult,
-  NodeExecutionLogDetails,
-} from '../node-executor.interface';
-import { nodeRegistry } from '../node-executor.registry';
-import { toTimestamp17 } from '../../../../common/utils/timestamp.util';
+import type { NodeExecutor, NodeExecutionContext, NodeExecutionResult, NodeExecutionLogDetails } from '../node-executor.interface'
+import { nodeRegistry } from '../node-executor.registry'
+import { toTimestamp17 } from '../../../../common/utils/timestamp.util'
 
 enum DataType {
   STRING = 'string',
   NUMBER = 'number',
   BOOLEAN = 'boolean',
   OBJECT = 'object',
-  ARRAY = 'array',
+  ARRAY = 'array'
 }
 
-const createResult = (
-  success: boolean,
-  outputData: any,
-  logs: NodeExecutionResult['logs'],
-  error?: string,
-): NodeExecutionResult => ({
+const createResult = (success: boolean, outputData: any, logs: NodeExecutionResult['logs'], error?: string): NodeExecutionResult => ({
   success,
   outputData,
   logs,
-  error,
-});
+  error
+})
 
 const getNestedValue = (obj: any, path: string): any => {
-  if (!path || !obj) return obj;
-  const keys = path.split('.');
-  let current = obj;
+  if (!path || !obj) return obj
+  const keys = path.split('.')
+  let current = obj
   for (const key of keys) {
-    if (current === null || current === undefined) return undefined;
+    if (current === null || current === undefined) return undefined
     if (key.includes('[')) {
-      const match = key.match(/^(\w+)\[(\d+)\]$/);
+      const match = key.match(/^(\w+)\[(\d+)\]$/)
       if (match) {
-        const [, arrayKey, index] = match;
-        current = current[arrayKey]?.[parseInt(index, 10)];
+        const [, arrayKey, index] = match
+        current = current[arrayKey]?.[parseInt(index, 10)]
       } else {
-        current = current[key];
+        current = current[key]
       }
     } else {
-      current = current[key];
+      current = current[key]
     }
   }
-  return current;
-};
+  return current
+}
 
 const convertValueToType = (
   value: any,
   targetType: DataType,
-  _varName: string,
+  _varName: string
 ): {
-  value: any;
-  success: boolean;
-  originalType: string;
-  convertedType: string;
+  value: any
+  success: boolean
+  originalType: string
+  convertedType: string
 } => {
-  const originalType = Array.isArray(value) ? 'array' : typeof value;
+  const originalType = Array.isArray(value) ? 'array' : typeof value
 
   if (originalType === targetType) {
-    return { value, success: true, originalType, convertedType: targetType };
+    return { value, success: true, originalType, convertedType: targetType }
   }
 
   try {
-    let convertedValue: any = value;
+    let convertedValue: any = value
 
     switch (targetType) {
       case DataType.STRING:
         if (typeof value === 'object' && value !== null) {
-          convertedValue = JSON.stringify(value);
+          convertedValue = JSON.stringify(value)
         } else {
-          convertedValue = String(value);
+          convertedValue = String(value)
         }
-        break;
+        break
       case DataType.NUMBER:
-        convertedValue = Number(value);
+        convertedValue = Number(value)
         if (isNaN(convertedValue)) {
           return {
             value,
             success: false,
             originalType,
-            convertedType: targetType,
-          };
+            convertedType: targetType
+          }
         }
-        break;
+        break
       case DataType.BOOLEAN:
-        convertedValue = Boolean(value);
-        break;
+        convertedValue = Boolean(value)
+        break
       case DataType.OBJECT:
         if (typeof value === 'string') {
-          convertedValue = JSON.parse(value);
+          convertedValue = JSON.parse(value)
         } else {
-          convertedValue = Object(value);
+          convertedValue = Object(value)
         }
-        break;
+        break
       case DataType.ARRAY:
         if (typeof value === 'string') {
-          convertedValue = JSON.parse(value);
+          convertedValue = JSON.parse(value)
         } else if (!Array.isArray(value)) {
-          convertedValue = [value];
+          convertedValue = [value]
         }
-        break;
+        break
     }
 
     return {
       value: convertedValue,
       success: true,
       originalType,
-      convertedType: targetType,
-    };
+      convertedType: targetType
+    }
   } catch {
-    return { value, success: false, originalType, convertedType: targetType };
+    return { value, success: false, originalType, convertedType: targetType }
   }
-};
+}
 
-export const executeEndNode: NodeExecutor = async (
-  context: NodeExecutionContext,
-): Promise<NodeExecutionResult> => {
-  const logs: NodeExecutionResult['logs'] = [];
-  const { outputFormat = 'json', outputVariables } = context.properties;
-  const startTime = Date.now();
+export const executeEndNode: NodeExecutor = async (context: NodeExecutionContext): Promise<NodeExecutionResult> => {
+  const logs: NodeExecutionResult['logs'] = []
+  const { outputFormat = 'json', outputVariables } = context.properties
+  const startTime = Date.now()
 
-  let outputData: any = context.inputData;
-  const conversionLogs: Array<{ varName: string; result: any }> = [];
+  let outputData: any = {}
+  const conversionLogs: Array<{ varName: string; result: any }> = []
 
-  if (
-    outputVariables &&
-    Array.isArray(outputVariables) &&
-    outputVariables.length > 0
-  ) {
-    outputData = {};
+  if (outputVariables && Array.isArray(outputVariables) && outputVariables.length > 0) {
+    outputData = {}
 
     for (const variable of outputVariables) {
-      const varName = variable.name || variable.id;
-      let value: any = undefined;
+      const varName = variable.name || variable.id
+      let value: any = undefined
 
       if (variable.isFixedValue) {
-        value = variable.fixedValue;
-        if (
-          variable.type === DataType.OBJECT ||
-          variable.type === DataType.ARRAY
-        ) {
+        value = variable.fixedValue
+        if (variable.type === DataType.OBJECT || variable.type === DataType.ARRAY) {
           try {
-            value =
-              typeof variable.fixedValue === 'string'
-                ? JSON.parse(variable.fixedValue)
-                : variable.fixedValue;
+            value = typeof variable.fixedValue === 'string' ? JSON.parse(variable.fixedValue) : variable.fixedValue
           } catch {
-            value = variable.fixedValue;
+            value = variable.fixedValue
           }
         } else if (variable.type === DataType.NUMBER) {
-          value = Number(variable.fixedValue);
+          value = Number(variable.fixedValue)
         } else if (variable.type === DataType.BOOLEAN) {
-          value =
-            variable.fixedValue === 'true' || variable.fixedValue === true;
+          value = variable.fixedValue === 'true' || variable.fixedValue === true
         }
       } else if (variable.sourceNodeId) {
-        const nodeOutput = context.outputCache.get(variable.sourceNodeId);
+        const nodeOutput = context.outputCache.get(variable.sourceNodeId)
         if (nodeOutput !== undefined) {
-          value = variable.sourceFieldPath
-            ? getNestedValue(nodeOutput, variable.sourceFieldPath)
-            : nodeOutput;
+          value = variable.sourceFieldPath ? getNestedValue(nodeOutput, variable.sourceFieldPath) : nodeOutput
         }
       } else {
-        value = variable.sourceFieldPath
-          ? getNestedValue(context.inputData, variable.sourceFieldPath)
-          : context.inputData;
+        value = variable.sourceFieldPath ? getNestedValue(context.inputData, variable.sourceFieldPath) : context.inputData
       }
 
       if (variable.type && value !== undefined && value !== null) {
-        const conversionResult = convertValueToType(
-          value,
-          variable.type,
-          varName,
-        );
-        value = conversionResult.value;
+        const conversionResult = convertValueToType(value, variable.type, varName)
+        value = conversionResult.value
 
         if (conversionResult.success) {
-          const convMessage = `变量 "${varName}" 类型转换成功: ${conversionResult.originalType} -> ${conversionResult.convertedType}`;
-          logs.push({ level: 'info', message: convMessage });
+          const convMessage = `变量 "${varName}" 类型转换成功: ${conversionResult.originalType} -> ${conversionResult.convertedType}`
+          logs.push({ level: 'info', message: convMessage })
         } else {
-          const convMessage = `变量 "${varName}" 类型转换失败: 无法将 ${conversionResult.originalType} 转换为 ${variable.type}`;
-          logs.push({ level: 'warning', message: convMessage });
+          const convMessage = `变量 "${varName}" 类型转换失败: 无法将 ${conversionResult.originalType} 转换为 ${variable.type}`
+          logs.push({ level: 'warning', message: convMessage })
         }
       }
 
-      outputData[varName] = value;
+      outputData[varName] = value
     }
   }
 
-  const duration = Date.now() - startTime;
-  const nodeText = context.nodeText || context.nodeId;
+  const duration = Date.now() - startTime
+  const nodeText = context.nodeText || context.nodeId
 
-  const message = `结束节点 ${nodeText}: 执行成功`;
+  const hasOutputVariables = outputVariables && Array.isArray(outputVariables) && outputVariables.length > 0
+  const logInputData = hasOutputVariables ? context.inputData : {}
+
+  const message = `结束节点 ${nodeText}: 执行成功`
   const details: NodeExecutionLogDetails = {
     nodeId: context.nodeId,
     nodeType: context.nodeType,
     executionStatus: 'completed',
     startTime: toTimestamp17(new Date(startTime)),
     duration,
-    inputData: context.inputData,
+    inputData: logInputData,
     outputData: outputData,
     traceId: context.traceId,
     outputFormat,
     outputVariables: outputVariables ? outputVariables.length : 0,
-    typeConversions: conversionLogs.length > 0 ? conversionLogs : undefined,
-  };
-
-  logs.push({ level: 'info', message });
-
-  if (context.logExecution) {
-    await context.logExecution('info', message, details, duration);
+    typeConversions: conversionLogs.length > 0 ? conversionLogs : undefined
   }
 
-  return createResult(true, outputData, logs);
-};
+  logs.push({ level: 'info', message })
+
+  if (context.logExecution) {
+    await context.logExecution('info', message, details, duration)
+  }
+
+  return createResult(true, outputData, logs)
+}
 
 nodeRegistry.register({
   type: 'end-node',
   executor: executeEndNode,
-  description: '结束节点执行器 - 处理输出变量并返回工作流结果',
-});
+  description: '结束节点执行器 - 处理输出变量并返回工作流结果'
+})

@@ -149,7 +149,7 @@ describe('executeDelayNode', () => {
       expect(result.logs[0].message).toContain('自定义延迟节点');
     });
 
-    it('应该记录实际耗时', async () => {
+    it('应该记录延迟时间信息', async () => {
       const context = createMockContext({ timeout: 100 });
 
       const resultPromise = executeDelayNode(context);
@@ -157,7 +157,8 @@ describe('executeDelayNode', () => {
       jest.advanceTimersByTime(100);
       const result = await resultPromise;
 
-      expect(result.logs[0].message).toMatch(/实际耗时: \d+ms/);
+      expect(result.logs[0].message).toMatch(/延迟时间: 100毫秒/);
+      expect(result.logs[0].message).toMatch(/\d+ms/);
     });
   });
 });

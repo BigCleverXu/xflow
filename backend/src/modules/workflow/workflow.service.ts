@@ -547,42 +547,6 @@ export class WorkflowService {
             : undefined,
       });
       await this.nodeExecutionLogRepository.save(log);
-
-      const logLevel =
-        status === NodeExecutionStatus.ERROR ? LogLevel.ERROR : LogLevel.INFO;
-      const logMessage =
-        status === NodeExecutionStatus.COMPLETED
-          ? `节点 "${nodeText}" 执行完成`
-          : `节点 "${nodeText}" 执行失败: ${errorMessage || '未知错误'}`;
-
-      const executionTime =
-        endTime && startTime
-          ? fromTimestamp17(endTime).getTime() -
-            fromTimestamp17(startTime).getTime()
-          : undefined;
-
-      await logExecution(
-        logLevel,
-        logMessage,
-        nodeId,
-        nodeType,
-        {
-          nodeText,
-          status,
-          startTime,
-          endTime,
-          duration: executionTime,
-          inputData,
-          outputData,
-          errorMessage,
-        },
-        {
-          executionTime,
-          source: nodeType,
-          tags: ['node-execution', nodeType],
-          logTime: startTime,
-        },
-      );
     };
 
     const updateProgress = async (
@@ -1135,41 +1099,6 @@ export class WorkflowService {
             : undefined,
       });
       await this.nodeExecutionLogRepository.save(log);
-
-      const logLevel =
-        status === NodeExecutionStatus.ERROR ? LogLevel.ERROR : LogLevel.INFO;
-      const logMessage =
-        status === NodeExecutionStatus.COMPLETED
-          ? `节点 "${nodeText}" 执行完成`
-          : `节点 "${nodeText}" 执行失败: ${errorMessage || '未知错误'}`;
-
-      const executionTime =
-        endTime && startTime
-          ? fromTimestamp17(endTime).getTime() -
-            fromTimestamp17(startTime).getTime()
-          : undefined;
-
-      await logExecution(
-        logLevel,
-        logMessage,
-        nodeId,
-        nodeType,
-        {
-          nodeText,
-          status,
-          startTime,
-          endTime,
-          duration: executionTime,
-          inputData,
-          outputData,
-          errorMessage,
-        },
-        {
-          executionTime,
-          source: nodeType,
-          tags: ['node-execution', nodeType],
-        },
-      );
     };
 
     const updateProgress = async (

@@ -22,11 +22,18 @@ export class WorkflowExecutionLogService {
     createDto: CreateWorkflowExecutionLogDto,
   ): Promise<WorkflowExecutionLog> {
     let executionTime = createDto.executionTime;
-    if (executionTime !== undefined && executionTime < 0) {
-      console.warn(
-        `Invalid executionTime: ${executionTime} for execution ${executionId}, setting to null`,
-      );
-      executionTime = undefined;
+    if (executionTime !== undefined) {
+      if (executionTime < 0) {
+        console.warn(
+          `Invalid executionTime: ${executionTime} for execution ${executionId}, setting to null`,
+        );
+        executionTime = undefined;
+      } else if (executionTime === 0) {
+        console.warn(
+          `Execution time is 0 for execution ${executionId}, setting minimum value 1`,
+        );
+        executionTime = 1;
+      }
     }
 
     const log = this.logRepository.create({
