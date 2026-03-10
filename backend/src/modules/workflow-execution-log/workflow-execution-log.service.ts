@@ -12,34 +12,15 @@ import { toTimestamp17 } from '../../common/utils/timestamp.util';
 
 @Injectable()
 export class WorkflowExecutionLogService {
-  private sequenceCache: Map<string, number> = new Map();
-
   constructor(
     @InjectRepository(WorkflowExecutionLog)
     private readonly logRepository: Repository<WorkflowExecutionLog>,
   ) {}
 
-  private getNextSequence(executionId: string): number {
-    const current = this.sequenceCache.get(executionId) || 0;
-    const next = current + 1;
-    this.sequenceCache.set(executionId, next);
-    return next;
-  }
-
-  getSequence(executionId: string): number {
-    return this.getNextSequence(executionId);
-  }
-
-  resetSequence(executionId: string): void {
-    this.sequenceCache.delete(executionId);
-  }
-
   async create(
     executionId: string,
     createDto: CreateWorkflowExecutionLogDto,
   ): Promise<WorkflowExecutionLog> {
-    const sequence = createDto.sequence ?? this.getNextSequence(executionId);
-
     let executionTime = createDto.executionTime;
     if (executionTime !== undefined && executionTime < 0) {
       console.warn(
@@ -51,7 +32,6 @@ export class WorkflowExecutionLogService {
     const log = this.logRepository.create({
       ...createDto,
       executionId,
-      sequence,
       executionTime,
       logTime: createDto.logTime || toTimestamp17(new Date()),
       category: createDto.category || LogCategory.EXECUTION,
@@ -70,7 +50,6 @@ export class WorkflowExecutionLogService {
       this.logRepository.create({
         ...log,
         executionId,
-        sequence: log.sequence ?? this.getNextSequence(executionId),
         instanceId: instanceId || log.instanceId,
         logTime: log.logTime || toTimestamp17(new Date()),
         category: log.category || LogCategory.EXECUTION,
@@ -109,8 +88,8 @@ export class WorkflowExecutionLogService {
     const queryBuilder = this.logRepository
       .createQueryBuilder('log')
       .where('log.executionId = :executionId', { executionId })
-      .orderBy('log.sequence', 'ASC')
-      .addOrderBy('log.logTime', 'ASC');
+      .orderBy('log.logTime', 'DESC')
+      .addOrderBy('log.id', 'DESC');
 
     if (logLevel) {
       queryBuilder.andWhere('log.logLevel = :logLevel', { logLevel });
@@ -156,8 +135,8 @@ export class WorkflowExecutionLogService {
     const queryBuilder = this.logRepository
       .createQueryBuilder('log')
       .where('log.instanceId = :instanceId', { instanceId })
-      .orderBy('log.sequence', 'ASC')
-      .addOrderBy('log.logTime', 'ASC');
+      .orderBy('log.logTime', 'DESC')
+      .addOrderBy('log.id', 'DESC');
 
     if (logLevel) {
       queryBuilder.andWhere('log.logLevel = :logLevel', { logLevel });
@@ -240,8 +219,8 @@ export class WorkflowExecutionLogService {
     const queryBuilder = this.logRepository
       .createQueryBuilder('log')
       .where('log.traceId = :traceId', { traceId })
-      .orderBy('log.sequence', 'ASC')
-      .addOrderBy('log.logTime', 'ASC');
+      .orderBy('log.logTime', 'DESC')
+      .addOrderBy('log.id', 'DESC');
 
     if (logLevel) {
       queryBuilder.andWhere('log.logLevel = :logLevel', { logLevel });

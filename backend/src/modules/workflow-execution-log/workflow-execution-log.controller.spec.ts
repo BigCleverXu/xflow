@@ -28,7 +28,6 @@ describe('WorkflowExecutionLogController', () => {
     source: 'test-source',
     traceId: 'trace-123',
     tags: ['test'],
-    sequence: 1,
     execution: undefined as unknown as WorkflowExecutionLog['execution'],
     ...overrides
   })

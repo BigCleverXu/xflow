@@ -42,7 +42,6 @@ export enum LogCategory {
 @Index(['category'])
 @Index(['executionId', 'traceId'])
 @Index(['instanceId'])
-@Index(['executionId', 'sequence'])
 export class WorkflowExecutionLog {
   @ApiProperty({ description: '日志ID', example: 'uuid-string' })
   @PrimaryGeneratedColumn('uuid')
@@ -145,13 +144,6 @@ export class WorkflowExecutionLog {
   @IsString()
   @MaxLength(64)
   traceId: string;
-
-  @ApiProperty({ description: '日志序列号', required: false })
-  @Column({ type: 'int', nullable: true, name: 'sequence' })
-  @IsOptional()
-  @IsNumber()
-  @Min(0)
-  sequence: number;
 
   @ApiProperty({ description: '标签数组', required: false })
   @Column({ type: 'json', nullable: true })

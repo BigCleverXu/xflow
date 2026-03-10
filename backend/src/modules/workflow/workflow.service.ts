@@ -468,8 +468,6 @@ export class WorkflowService {
 
     const traceId = uuidv4();
 
-    this.executionLogService.resetSequence(savedExecution.id);
-
     await this.executionLogService.create(savedExecution.id, {
       logLevel: LogLevel.INFO,
       message: '工作流开始执行',
@@ -553,11 +551,9 @@ export class WorkflowService {
       const logLevel =
         status === NodeExecutionStatus.ERROR ? LogLevel.ERROR : LogLevel.INFO;
       const logMessage =
-        status === NodeExecutionStatus.STARTED
-          ? `节点 "${nodeText}" 开始执行`
-          : status === NodeExecutionStatus.COMPLETED
-            ? `节点 "${nodeText}" 执行完成`
-            : `节点 "${nodeText}" 执行失败: ${errorMessage || '未知错误'}`;
+        status === NodeExecutionStatus.COMPLETED
+          ? `节点 "${nodeText}" 执行完成`
+          : `节点 "${nodeText}" 执行失败: ${errorMessage || '未知错误'}`;
 
       const executionTime =
         endTime && startTime
@@ -773,13 +769,6 @@ export class WorkflowService {
         await updateProgress(nodeId, nodeText, completedNodes);
 
         const nodeStartTime = toTimestamp17(new Date());
-        await logNodeExecution(
-          nodeId,
-          nodeType,
-          nodeText,
-          NodeExecutionStatus.STARTED,
-          nodeStartTime,
-        );
 
         const prevEdges = edges.filter((e: any) => e.targetNodeId === nodeId);
         let inputData: any = {};
@@ -1067,8 +1056,6 @@ export class WorkflowService {
 
     const traceId = uuidv4();
 
-    this.executionLogService.resetSequence(execution.id);
-
     await this.executionLogService.create(execution.id, {
       logLevel: LogLevel.INFO,
       message: '工作流开始执行',
@@ -1152,11 +1139,9 @@ export class WorkflowService {
       const logLevel =
         status === NodeExecutionStatus.ERROR ? LogLevel.ERROR : LogLevel.INFO;
       const logMessage =
-        status === NodeExecutionStatus.STARTED
-          ? `节点 "${nodeText}" 开始执行`
-          : status === NodeExecutionStatus.COMPLETED
-            ? `节点 "${nodeText}" 执行完成`
-            : `节点 "${nodeText}" 执行失败: ${errorMessage || '未知错误'}`;
+        status === NodeExecutionStatus.COMPLETED
+          ? `节点 "${nodeText}" 执行完成`
+          : `节点 "${nodeText}" 执行失败: ${errorMessage || '未知错误'}`;
 
       const executionTime =
         endTime && startTime
@@ -1370,13 +1355,6 @@ export class WorkflowService {
         await updateProgress(nodeId, nodeText, completedNodes);
 
         const nodeStartTime = toTimestamp17(new Date());
-        await logNodeExecution(
-          nodeId,
-          nodeType,
-          nodeText,
-          NodeExecutionStatus.STARTED,
-          nodeStartTime,
-        );
 
         const prevEdges = edges.filter((e: any) => e.targetNodeId === nodeId);
         let inputData: any = {};

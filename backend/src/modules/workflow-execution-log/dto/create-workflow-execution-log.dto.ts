@@ -88,12 +88,6 @@ export class CreateWorkflowExecutionLogDto {
   @MaxLength(64)
   traceId?: string;
 
-  @ApiProperty({ description: '日志序列号', required: false })
-  @IsOptional()
-  @IsNumber()
-  @Min(0)
-  sequence?: number;
-
   @ApiProperty({ description: '标签数组', required: false })
   @IsOptional()
   @IsArray()

@@ -40,7 +40,6 @@ describe('WorkflowExecutionLogService', () => {
     source: 'test-source',
     traceId: 'trace-123',
     tags: ['test'],
-    sequence: 1,
     execution: null as any,
   };
 
@@ -84,7 +83,6 @@ describe('WorkflowExecutionLogService', () => {
       expect(mockRepository.create).toHaveBeenCalledWith({
         ...createDto,
         executionId,
-        sequence: expect.any(Number),
         logTime: expect.any(String),
         category: expect.any(String),
         source: expect.any(String),
@@ -189,12 +187,12 @@ describe('WorkflowExecutionLogService', () => {
         { executionId },
       );
       expect(mockQueryBuilder.orderBy).toHaveBeenCalledWith(
-        'log.sequence',
-        'ASC',
+        'log.logTime',
+        'DESC',
       );
       expect(mockQueryBuilder.addOrderBy).toHaveBeenCalledWith(
-        'log.logTime',
-        'ASC',
+        'log.id',
+        'DESC',
       );
       expect(mockQueryBuilder.skip).toHaveBeenCalledWith(0);
       expect(mockQueryBuilder.take).toHaveBeenCalledWith(10);
