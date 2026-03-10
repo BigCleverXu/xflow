@@ -76,6 +76,7 @@ export const useLogStore = defineStore('log', () => {
       category?: LogCategory
       startTime?: string
       endTime?: string
+      search?: string
     }
   ) => {
     currentInstanceId.value = instanceId
@@ -88,10 +89,11 @@ export const useLogStore = defineStore('log', () => {
         logLevel: options?.logLevel,
         category: options?.category,
         startTime: options?.startTime,
-        endTime: options?.endTime
+        endTime: options?.endTime,
+        search: options?.search
       })
       if (response.code === 0 || response.code === 200) {
-        logs.value = response.data.data.map((log: any) => ({
+        logs.value = response.data.items.map((log: any) => ({
           id: log.id,
           timestamp: toTimestamp17(log.logTime),
           level: log.logLevel,
@@ -137,7 +139,8 @@ export const useLogStore = defineStore('log', () => {
       logLevel: filter.value.level,
       category: filter.value.category,
       startTime: filter.value.startTime,
-      endTime: filter.value.endTime
+      endTime: filter.value.endTime,
+      search: filter.value.search
     })
   }
 

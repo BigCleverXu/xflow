@@ -150,6 +150,12 @@ export class WorkflowExecutionLogController {
     description: '结束时间（ISO 8601格式）',
     type: String,
   })
+  @ApiQuery({
+    name: 'search',
+    required: false,
+    description: '搜索关键词',
+    type: String,
+  })
   @ApiResponse({ status: HttpStatus.OK, description: '查询成功' })
   async findByInstanceId(
     @Param('instanceId') instanceId: string,
@@ -159,6 +165,7 @@ export class WorkflowExecutionLogController {
       category?: LogCategory;
       startTime?: string;
       endTime?: string;
+      search?: string;
     },
   ): Promise<{
     items: WorkflowExecutionLog[];

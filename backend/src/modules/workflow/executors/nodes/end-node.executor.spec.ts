@@ -311,6 +311,26 @@ describe('executeEndNode', () => {
       expect(result.success).toBe(true);
       expect(result.outputData).toEqual({});
     });
+
+    it('无输出变量时inputData字段应为空对象', async () => {
+      const inputData = { message: 'hello', count: 42 };
+      const context = createMockContext({}, inputData);
+
+      const result = await executeEndNode(context);
+
+      expect(result.success).toBe(true);
+      expect(result.inputData).toEqual({});
+    });
+
+    it('outputVariables为空数组时inputData字段应为空对象', async () => {
+      const inputData = { status: 200, data: { userId: 1 } };
+      const context = createMockContext({ outputVariables: [] }, inputData);
+
+      const result = await executeEndNode(context);
+
+      expect(result.success).toBe(true);
+      expect(result.inputData).toEqual({});
+    });
   });
 
   describe('固定值输出', () => {
@@ -350,6 +370,107 @@ describe('executeEndNode', () => {
 
       expect(result.success).toBe(true);
       expect(result.outputData.count).toBe(42);
+    });
+
+    it('有输出变量时inputData字段应记录上游节点数据', async () => {
+      const inputData = { status: 200, data: { userId: 1 } };
+      const context = createMockContext(
+        {
+          outputVariables: [
+            {
+              id: 'var-1',
+              name: 'result',
+              type: 'object',
+              sourceFieldPath: 'data',
+            },
+          ],
+        },
+        inputData,
+      );
+
+      const result = await executeEndNode(context);
+
+      expect(result.success).toBe(true);
+      expect(result.inputData).toEqual(inputData);
+    });
+
+    it('引用上游节点数据的输出变量时inputData应记录上游节点数据', async () => {
+      const outputCache = new Map<string, any>();
+      outputCache.set('http-node-1', { status: 200, data: { userId: 1 } });
+
+      const inputData = { previous: 'data' };
+      const context = createMockContext(
+        {
+          outputVariables: [
+            {
+              id: 'var-1',
+              name: 'result',
+              type: 'object',
+              sourceNodeId: 'http-node-1',
+              sourceFieldPath: 'data',
+            },
+          ],
+        },
+        inputData,
+        outputCache,
+      );
+
+      const result = await executeEndNode(context);
+
+      expect(result.success).toBe(true);
+      expect(result.inputData).toEqual(inputData);
+    });
+
+    it('仅固定值输出变量时inputData字段应为空对象', async () => {
+      const inputData = { status: 200, data: { userId: 1 } };
+      const context = createMockContext(
+        {
+          outputVariables: [
+            {
+              id: 'var-1',
+              name: 'message',
+              type: 'string',
+              isFixedValue: true,
+              fixedValue: 'Hello World',
+            },
+          ],
+        },
+        inputData,
+      );
+
+      const result = await executeEndNode(context);
+
+      expect(result.success).toBe(true);
+      expect(result.inputData).toEqual({});
+    });
+
+    it('混合固定值和引用输出变量时inputData应记录上游节点数据', async () => {
+      const inputData = { status: 200, data: { userId: 1 } };
+      const context = createMockContext(
+        {
+          outputVariables: [
+            {
+              id: 'var-1',
+              name: 'message',
+              type: 'string',
+              isFixedValue: true,
+              fixedValue: 'Hello World',
+            },
+            {
+              id: 'var-2',
+              name: 'result',
+              type: 'object',
+              sourceFieldPath: 'data',
+            },
+          ],
+        },
+        inputData,
+      );
+
+      const result = await executeEndNode(context);
+
+      expect(result.success).toBe(true);
+      expect(result.inputData).toEqual(inputData);
     });
   });
 

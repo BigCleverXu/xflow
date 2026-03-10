@@ -830,6 +830,10 @@ export class WorkflowService {
         outputCache.set(nodeId, executionResult.outputData);
 
         const nodeEndTime = toTimestamp17(new Date());
+        const logInputData =
+          executionResult.inputData !== undefined
+            ? executionResult.inputData
+            : inputData;
         await logNodeExecution(
           nodeId,
           nodeType,
@@ -837,7 +841,7 @@ export class WorkflowService {
           NodeExecutionStatus.COMPLETED,
           nodeStartTime,
           nodeEndTime,
-          inputData,
+          logInputData,
           executionResult.outputData,
         );
         completedNodes++;
@@ -1381,6 +1385,10 @@ export class WorkflowService {
         outputCache.set(nodeId, executionResult.outputData);
 
         const nodeEndTime = toTimestamp17(new Date());
+        const logInputData =
+          executionResult.inputData !== undefined
+            ? executionResult.inputData
+            : inputData;
         await logNodeExecution(
           nodeId,
           nodeType,
@@ -1388,7 +1396,7 @@ export class WorkflowService {
           NodeExecutionStatus.COMPLETED,
           nodeStartTime,
           nodeEndTime,
-          inputData,
+          logInputData,
           executionResult.outputData,
         );
         completedNodes++;

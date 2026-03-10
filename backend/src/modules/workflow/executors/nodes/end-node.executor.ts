@@ -20,11 +20,13 @@ const createResult = (
   outputData: any,
   logs: NodeExecutionResult['logs'],
   error?: string,
+  inputData?: any,
 ): NodeExecutionResult => ({
   success,
   outputData,
   logs,
   error,
+  inputData,
 });
 
 const getNestedValue = (obj: any, path: string): any => {
@@ -198,7 +200,16 @@ export const executeEndNode: NodeExecutor = async (
     outputVariables &&
     Array.isArray(outputVariables) &&
     outputVariables.length > 0;
-  const logInputData = hasOutputVariables ? context.inputData : {};
+
+  const hasReferenceToInputData =
+    hasOutputVariables &&
+    outputVariables.some(
+      (variable) =>
+        !variable.isFixedValue &&
+        (variable.sourceNodeId || variable.sourceFieldPath),
+    );
+
+  const logInputData = hasReferenceToInputData ? context.inputData : {};
 
   const message = `结束节点 ${nodeText}: 执行成功`;
   const details: NodeExecutionLogDetails = {
@@ -221,7 +232,7 @@ export const executeEndNode: NodeExecutor = async (
     await context.logExecution('info', message, details, duration);
   }
 
-  return createResult(true, outputData, logs);
+  return createResult(true, outputData, logs, undefined, logInputData);
 };
 
 nodeRegistry.register({

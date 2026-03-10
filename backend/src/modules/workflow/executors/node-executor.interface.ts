@@ -39,6 +39,7 @@ export interface NodeExecutionLog {
 export interface NodeExecutionResult {
   success: boolean;
   outputData: any;
+  inputData?: any;
   error?: string;
   logs: NodeExecutionLog[];
 }

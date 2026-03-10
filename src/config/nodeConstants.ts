@@ -1,4 +1,4 @@
-import { Cog, ArrowUpFromLine, HelpCircle } from 'lucide-vue-next'
+import { Play, Square, Globe, GitBranch, Share2, Clock, Circle } from 'lucide-vue-next'
 import type { Component } from 'vue'
 
 export { PROTECTED_NODE_TYPES, HIDDEN_NODE_TYPES, NODE_TYPE_LABELS, getNodeTypeLabel } from './nodeTypes'
@@ -6,10 +6,12 @@ export { PROTECTED_NODE_TYPES, HIDDEN_NODE_TYPES, NODE_TYPE_LABELS, getNodeTypeL
 import { NODE_TYPE_LABELS } from './nodeTypes'
 
 const NODE_ICON_MAP: Record<string, Component> = {
-  'http-node': ArrowUpFromLine,
-  'condition-node': HelpCircle,
-  'switch-node': HelpCircle,
-  'delay-node': HelpCircle
+  'start-node': Play,
+  'end-node': Square,
+  'http-node': Globe,
+  'condition-node': GitBranch,
+  'switch-node': Share2,
+  'delay-node': Clock
 }
 
 export const DEFAULT_NODE_PROPERTIES = {
@@ -28,7 +30,7 @@ export const DATA_TYPE_OPTIONS = [
 ]
 
 export function getNodeIcon(nodeType: string): Component {
-  return NODE_ICON_MAP[nodeType] || Cog
+  return NODE_ICON_MAP[nodeType] || Circle
 }
 
 export function getNodeLabel(nodeType: string, description?: string): string {

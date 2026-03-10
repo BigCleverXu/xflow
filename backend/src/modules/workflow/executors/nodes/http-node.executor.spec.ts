@@ -1299,7 +1299,9 @@ describe('executeHttpNode', () => {
 
         const fetchCall = mockFetch.mock.calls[0];
         expect(fetchCall[1].headers.Authorization).toBe('Bearer token123');
-        expect(fetchCall[0]).toBe('https://api.example.com/data?api_key=key456');
+        expect(fetchCall[0]).toBe(
+          'https://api.example.com/data?api_key=key456',
+        );
       });
     });
 

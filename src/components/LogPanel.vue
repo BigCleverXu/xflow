@@ -13,15 +13,15 @@
   const logStore = useLogStore()
 
   const { logs, stats, filter, categoryStats, pagination, loading } = storeToRefs(logStore)
-const { setLevelFilter, setSearchFilter, setCategoryFilter, setTimeRangeFilter, clearFilter, formatTimestamp, fetchLogsByInstanceId, applyFilters } = logStore
+  const { setLevelFilter, setSearchFilter, setCategoryFilter, setTimeRangeFilter, clearFilter, formatTimestamp, fetchLogsByInstanceId, applyFilters } = logStore
 
   const props = defineProps<{
     instanceId?: string
   }>()
 
   const logContainerRef = ref<HTMLElement | null>(null)
-const autoScroll = ref(true)
-const expandedLogs = ref<Set<string>>(new Set())
+  const autoScroll = ref(true)
+  const expandedLogs = ref<Set<string>>(new Set())
   const copiedLogId = ref<string | null>(null)
 
   const VIRTUAL_SCROLL_THRESHOLD = 100
@@ -65,6 +65,31 @@ const expandedLogs = ref<Set<string>>(new Set())
     PERFORMANCE: { label: '性能', colorClass: 'text-orange-600 bg-orange-100' },
     AUDIT: { label: '审计', colorClass: 'text-indigo-600 bg-indigo-100' }
   }
+
+  const currentTimeRange = computed(() => {
+    if (!filter.value.startTime && !filter.value.endTime) {
+      return 'all'
+    }
+
+    const now = toDate()
+    const startTime = filter.value.startTime ? toDate(filter.value.startTime) : null
+
+    if (!startTime) {
+      return 'all'
+    }
+
+    const diffMs = now.getTime() - startTime.getTime()
+    const diffHours = diffMs / (1000 * 60 * 60)
+
+    if (Math.abs(diffHours - 1) < 0.1) return '1h'
+    if (Math.abs(diffHours - 6) < 0.1) return '6h'
+    if (Math.abs(diffHours - 24) < 0.1) return '24h'
+
+    const diffDays = diffHours / 24
+    if (Math.abs(diffDays - 7) < 0.1) return '7d'
+
+    return 'all'
+  })
 
   const enableVirtualScroll = computed(() => logs.value.length > VIRTUAL_SCROLL_THRESHOLD)
 
@@ -190,8 +215,9 @@ const expandedLogs = ref<Set<string>>(new Set())
     await applyFilters()
   }
 
-  const handleSearchChange = (value: string | number) => {
+  const handleSearchChange = async (value: string | number) => {
     setSearchFilter(String(value) || undefined)
+    await applyFilters()
   }
 
   const handleTimeRangeChange = async (value: unknown) => {
@@ -250,8 +276,11 @@ const expandedLogs = ref<Set<string>>(new Set())
     }
   }
 
-  const handleClearFilters = () => {
+  const handleClearFilters = async () => {
     clearFilter()
+    if (props.instanceId) {
+      await fetchLogsByInstanceId(props.instanceId, { page: 1, limit: pagination.value.limit })
+    }
   }
 
   const totalPages = computed(() => Math.ceil(pagination.value.total / pagination.value.limit))
@@ -319,7 +348,7 @@ const expandedLogs = ref<Set<string>>(new Set())
             </SelectItem>
           </SelectContent>
         </Select>
-        <Select model-value="all" @update:model-value="handleTimeRangeChange">
+        <Select :model-value="currentTimeRange" @update:model-value="handleTimeRangeChange">
           <SelectTrigger class="h-8 w-28 text-xs">
             <Calendar class="w-3 h-3 mr-1" />
             <SelectValue placeholder="时间范围" />
