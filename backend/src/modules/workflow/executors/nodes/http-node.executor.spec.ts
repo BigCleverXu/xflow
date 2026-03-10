@@ -1037,4 +1037,443 @@ describe('executeHttpNode', () => {
       expect(fetchCall[1].headers['X-Empty']).toBe('');
     });
   });
+
+  describe('鉴权参数 (authParams)', () => {
+    describe('Header 位置鉴权参数', () => {
+      it('应该正确处理固定值 Header 鉴权参数', async () => {
+        mockFetch.mockResolvedValue(createMockResponse(true, 200, 'OK', {}));
+
+        const context = createMockContext({
+          method: 'GET',
+          url: 'https://api.example.com/data',
+          authParams: [
+            {
+              id: 'auth-1',
+              key: 'Authorization',
+              location: 'header',
+              valueType: 'fixed',
+              fixedValue: 'Bearer token123',
+            },
+          ],
+        });
+
+        await executeHttpNode(context);
+
+        const fetchCall = mockFetch.mock.calls[0];
+        expect(fetchCall[1].headers.Authorization).toBe('Bearer token123');
+      });
+
+      it('应该正确处理动态值 Header 鉴权参数', async () => {
+        mockFetch.mockResolvedValue(createMockResponse(true, 200, 'OK', {}));
+
+        const outputCache = new Map();
+        outputCache.set('auth-node', { accessToken: 'dynamic-token-456' });
+
+        const context = createMockContext(
+          {
+            method: 'GET',
+            url: 'https://api.example.com/data',
+            authParams: [
+              {
+                id: 'auth-1',
+                key: 'Authorization',
+                location: 'header',
+                valueType: 'node',
+                sourceNodeId: 'auth-node',
+                sourceFieldPath: 'accessToken',
+              },
+            ],
+          },
+          outputCache,
+        );
+
+        await executeHttpNode(context);
+
+        const fetchCall = mockFetch.mock.calls[0];
+        expect(fetchCall[1].headers.Authorization).toBe('dynamic-token-456');
+      });
+
+      it('应该正确处理动态值 Header 鉴权参数的嵌套属性', async () => {
+        mockFetch.mockResolvedValue(createMockResponse(true, 200, 'OK', {}));
+
+        const outputCache = new Map();
+        outputCache.set('auth-node', {
+          credentials: { token: 'nested-token-789' },
+        });
+
+        const context = createMockContext(
+          {
+            method: 'GET',
+            url: 'https://api.example.com/data',
+            authParams: [
+              {
+                id: 'auth-1',
+                key: 'X-API-Key',
+                location: 'header',
+                valueType: 'node',
+                sourceNodeId: 'auth-node',
+                sourceFieldPath: 'credentials.token',
+              },
+            ],
+          },
+          outputCache,
+        );
+
+        await executeHttpNode(context);
+
+        const fetchCall = mockFetch.mock.calls[0];
+        expect(fetchCall[1].headers['X-API-Key']).toBe('nested-token-789');
+      });
+
+      it('应该正确处理固定值中的变量引用', async () => {
+        mockFetch.mockResolvedValue(createMockResponse(true, 200, 'OK', {}));
+
+        const outputCache = new Map();
+        outputCache.set('auth-node', { token: 'my-token' });
+
+        const context = createMockContext(
+          {
+            method: 'GET',
+            url: 'https://api.example.com/data',
+            authParams: [
+              {
+                id: 'auth-1',
+                key: 'Authorization',
+                location: 'header',
+                valueType: 'fixed',
+                fixedValue: 'Bearer {{auth-node.token}}',
+              },
+            ],
+          },
+          outputCache,
+        );
+
+        await executeHttpNode(context);
+
+        const fetchCall = mockFetch.mock.calls[0];
+        expect(fetchCall[1].headers.Authorization).toBe('Bearer my-token');
+      });
+    });
+
+    describe('Query 位置鉴权参数', () => {
+      it('应该正确处理固定值 Query 鉴权参数', async () => {
+        mockFetch.mockResolvedValue(createMockResponse(true, 200, 'OK', {}));
+
+        const context = createMockContext({
+          method: 'GET',
+          url: 'https://api.example.com/data',
+          authParams: [
+            {
+              id: 'auth-1',
+              key: 'api_key',
+              location: 'query',
+              valueType: 'fixed',
+              fixedValue: 'key123',
+            },
+          ],
+        });
+
+        await executeHttpNode(context);
+
+        expect(mockFetch).toHaveBeenCalledWith(
+          'https://api.example.com/data?api_key=key123',
+          expect.any(Object),
+        );
+      });
+
+      it('应该正确处理动态值 Query 鉴权参数', async () => {
+        mockFetch.mockResolvedValue(createMockResponse(true, 200, 'OK', {}));
+
+        const outputCache = new Map();
+        outputCache.set('auth-node', { apiKey: 'dynamic-key-456' });
+
+        const context = createMockContext(
+          {
+            method: 'GET',
+            url: 'https://api.example.com/data',
+            authParams: [
+              {
+                id: 'auth-1',
+                key: 'api_key',
+                location: 'query',
+                valueType: 'node',
+                sourceNodeId: 'auth-node',
+                sourceFieldPath: 'apiKey',
+              },
+            ],
+          },
+          outputCache,
+        );
+
+        await executeHttpNode(context);
+
+        expect(mockFetch).toHaveBeenCalledWith(
+          'https://api.example.com/data?api_key=dynamic-key-456',
+          expect.any(Object),
+        );
+      });
+
+      it('应该在 URL 已有查询参数时使用 & 连接', async () => {
+        mockFetch.mockResolvedValue(createMockResponse(true, 200, 'OK', {}));
+
+        const context = createMockContext({
+          method: 'GET',
+          url: 'https://api.example.com/data?foo=bar',
+          authParams: [
+            {
+              id: 'auth-1',
+              key: 'api_key',
+              location: 'query',
+              valueType: 'fixed',
+              fixedValue: 'key123',
+            },
+          ],
+        });
+
+        await executeHttpNode(context);
+
+        expect(mockFetch).toHaveBeenCalledWith(
+          'https://api.example.com/data?foo=bar&api_key=key123',
+          expect.any(Object),
+        );
+      });
+
+      it('应该正确处理多个 Query 鉴权参数', async () => {
+        mockFetch.mockResolvedValue(createMockResponse(true, 200, 'OK', {}));
+
+        const context = createMockContext({
+          method: 'GET',
+          url: 'https://api.example.com/data',
+          authParams: [
+            {
+              id: 'auth-1',
+              key: 'api_key',
+              location: 'query',
+              valueType: 'fixed',
+              fixedValue: 'key123',
+            },
+            {
+              id: 'auth-2',
+              key: 'access_token',
+              location: 'query',
+              valueType: 'fixed',
+              fixedValue: 'token456',
+            },
+          ],
+        });
+
+        await executeHttpNode(context);
+
+        const fetchCall = mockFetch.mock.calls[0];
+        expect(fetchCall[0]).toContain('api_key=key123');
+        expect(fetchCall[0]).toContain('access_token=token456');
+      });
+    });
+
+    describe('混合位置鉴权参数', () => {
+      it('应该同时处理 Header 和 Query 位置的鉴权参数', async () => {
+        mockFetch.mockResolvedValue(createMockResponse(true, 200, 'OK', {}));
+
+        const context = createMockContext({
+          method: 'GET',
+          url: 'https://api.example.com/data',
+          authParams: [
+            {
+              id: 'auth-1',
+              key: 'Authorization',
+              location: 'header',
+              valueType: 'fixed',
+              fixedValue: 'Bearer token123',
+            },
+            {
+              id: 'auth-2',
+              key: 'api_key',
+              location: 'query',
+              valueType: 'fixed',
+              fixedValue: 'key456',
+            },
+          ],
+        });
+
+        await executeHttpNode(context);
+
+        const fetchCall = mockFetch.mock.calls[0];
+        expect(fetchCall[1].headers.Authorization).toBe('Bearer token123');
+        expect(fetchCall[0]).toBe('https://api.example.com/data?api_key=key456');
+      });
+    });
+
+    describe('边界条件和异常场景', () => {
+      it('应该正确处理空 authParams 数组', async () => {
+        mockFetch.mockResolvedValue(createMockResponse(true, 200, 'OK', {}));
+
+        const context = createMockContext({
+          method: 'GET',
+          url: 'https://api.example.com/data',
+          authParams: [],
+        });
+
+        await executeHttpNode(context);
+
+        expect(mockFetch).toHaveBeenCalledWith(
+          'https://api.example.com/data',
+          expect.any(Object),
+        );
+      });
+
+      it('应该正确处理 undefined authParams', async () => {
+        mockFetch.mockResolvedValue(createMockResponse(true, 200, 'OK', {}));
+
+        const context = createMockContext({
+          method: 'GET',
+          url: 'https://api.example.com/data',
+        });
+
+        await executeHttpNode(context);
+
+        expect(mockFetch).toHaveBeenCalledWith(
+          'https://api.example.com/data',
+          expect.any(Object),
+        );
+      });
+
+      it('动态值来源节点不存在时应使用空字符串', async () => {
+        mockFetch.mockResolvedValue(createMockResponse(true, 200, 'OK', {}));
+
+        const context = createMockContext(
+          {
+            method: 'GET',
+            url: 'https://api.example.com/data',
+            authParams: [
+              {
+                id: 'auth-1',
+                key: 'Authorization',
+                location: 'header',
+                valueType: 'node',
+                sourceNodeId: 'non-existent-node',
+              },
+            ],
+          },
+          new Map(),
+        );
+
+        await executeHttpNode(context);
+
+        const fetchCall = mockFetch.mock.calls[0];
+        expect(fetchCall[1].headers.Authorization).toBe('');
+      });
+
+      it('动态值属性路径无效时应使用空字符串', async () => {
+        mockFetch.mockResolvedValue(createMockResponse(true, 200, 'OK', {}));
+
+        const outputCache = new Map();
+        outputCache.set('auth-node', { otherField: 'value' });
+
+        const context = createMockContext(
+          {
+            method: 'GET',
+            url: 'https://api.example.com/data',
+            authParams: [
+              {
+                id: 'auth-1',
+                key: 'Authorization',
+                location: 'header',
+                valueType: 'node',
+                sourceNodeId: 'auth-node',
+                sourceFieldPath: 'nonExistentPath',
+              },
+            ],
+          },
+          outputCache,
+        );
+
+        await executeHttpNode(context);
+
+        const fetchCall = mockFetch.mock.calls[0];
+        expect(fetchCall[1].headers.Authorization).toBe('');
+      });
+
+      it('应该正确处理空 key 的鉴权参数', async () => {
+        mockFetch.mockResolvedValue(createMockResponse(true, 200, 'OK', {}));
+
+        const context = createMockContext({
+          method: 'GET',
+          url: 'https://api.example.com/data',
+          authParams: [
+            {
+              id: 'auth-1',
+              key: '',
+              location: 'header',
+              valueType: 'fixed',
+              fixedValue: 'value',
+            },
+            {
+              id: 'auth-2',
+              key: 'X-Valid',
+              location: 'header',
+              valueType: 'fixed',
+              fixedValue: 'valid-value',
+            },
+          ],
+        });
+
+        await executeHttpNode(context);
+
+        const fetchCall = mockFetch.mock.calls[0];
+        expect(fetchCall[1].headers['X-Valid']).toBe('valid-value');
+      });
+
+      it('应该正确处理固定值为空的鉴权参数', async () => {
+        mockFetch.mockResolvedValue(createMockResponse(true, 200, 'OK', {}));
+
+        const context = createMockContext({
+          method: 'GET',
+          url: 'https://api.example.com/data',
+          authParams: [
+            {
+              id: 'auth-1',
+              key: 'Authorization',
+              location: 'header',
+              valueType: 'fixed',
+            },
+          ],
+        });
+
+        await executeHttpNode(context);
+
+        const fetchCall = mockFetch.mock.calls[0];
+        expect(fetchCall[1].headers.Authorization).toBe('');
+      });
+
+      it('变量引用节点不存在时应记录错误日志', async () => {
+        mockFetch.mockResolvedValue(createMockResponse(true, 200, 'OK', {}));
+
+        const context = createMockContext(
+          {
+            method: 'GET',
+            url: 'https://api.example.com/data',
+            authParams: [
+              {
+                id: 'auth-1',
+                key: 'Authorization',
+                location: 'header',
+                valueType: 'fixed',
+                fixedValue: 'Bearer {{non-existent.token}}',
+              },
+            ],
+          },
+          new Map(),
+        );
+
+        const result = await executeHttpNode(context);
+
+        expect(result.logs).toContainEqual(
+          expect.objectContaining({
+            level: 'error',
+            message: expect.stringContaining('无法解析变量引用'),
+          }),
+        );
+      });
+    });
+  });
 });
