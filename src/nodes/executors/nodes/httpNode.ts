@@ -1,17 +1,13 @@
-import type { NodeExecutionContext, NodeExecutionResult, NodeExecutor } from '@/types/executor'
-import { getExecutionStore, getFlowStore, getNodeText, createResult, getNestedValue } from '@/nodes/executors/utils'
+import type { NodeExecutionContext, NodeExecutor } from '@/types/executor'
+import { getExecutionStore, getFlowStore, getNodeText, getNestedValue } from '@/nodes/executors/utils'
 import { ReplayProtection } from '@/nodes/auth'
 import type { AuthParamMapping } from '@/types/model/node'
-import { filterNodeIdFromInputData } from '@/utils/logFilterUtils'
 import { HTTP_DEFAULTS } from '@/config/httpConfig'
-import { toDate, toMillis, toTimestamp17 } from '@/utils/dateUtils'
 
 export const executeHttpNode: NodeExecutor = async context => {
-  const logs: NodeExecutionResult['logs'] = []
   const executionStore = getExecutionStore()
   const flowStore = getFlowStore()
   const { method = 'GET', url: rawUrl = HTTP_DEFAULTS.url, headers = '{}', timeout = HTTP_DEFAULTS.timeout, bodyParams, headerParams } = context.properties
-  const startTime = toDate()
 
   let requestBody = ''
   if (bodyParams && Array.isArray(bodyParams) && bodyParams.length > 0) {
@@ -31,186 +27,6 @@ export const executeHttpNode: NodeExecutor = async context => {
     requestBody = JSON.stringify(paramsObj)
   }
 
-  const getNodeLabel = (nodeId: string): string => {
-    const node = flowStore.getNodeById(nodeId)
-    if (node) {
-      const nodeText = node.text
-      const text = typeof nodeText === 'string' ? nodeText : nodeText?.value || ''
-      return text ? `${text}(${nodeId})` : nodeId
-    }
-    return nodeId
-  }
-
-  const getUrlInputData = (): Array<Record<string, any>> => {
-    const inputData: Array<Record<string, any>> = []
-    const regex = /\{\{([^}]+)\}\}/g
-    let match
-
-    while ((match = regex.exec(rawUrl)) !== null) {
-      const ref = match[1].trim()
-      const [nodeId, ...propertyParts] = ref.split('.')
-      const propertyPath = propertyParts.join('.')
-      const nodeLabel = getNodeLabel(nodeId)
-      const fieldPath = propertyPath || '全部输出'
-
-      const nodeOutput = executionStore.getNodeOutput(nodeId)
-      let value: any = undefined
-      if (nodeOutput !== undefined) {
-        value = propertyPath ? getNestedValue(nodeOutput, propertyPath) : nodeOutput
-      }
-
-      const innerKey = `${nodeLabel}的${fieldPath}属性`
-      inputData.push({ URL: { [innerKey]: value } })
-    }
-
-    return inputData
-  }
-
-  const getHeadersInputData = (): Array<Record<string, any>> => {
-    const inputData: Array<Record<string, any>> = []
-
-    try {
-      const parsedHeaders = JSON.parse(headers)
-      if (parsedHeaders && typeof parsedHeaders === 'object') {
-        for (const [key, value] of Object.entries(parsedHeaders)) {
-          const regex = /\{\{([^}]+)\}\}/g
-          const match = regex.exec(String(value))
-
-          if (match) {
-            const ref = match[1].trim()
-            const [nodeId, ...propertyParts] = ref.split('.')
-            const propertyPath = propertyParts.join('.')
-            const nodeLabel = getNodeLabel(nodeId)
-            const fieldPath = propertyPath || '全部输出'
-
-            const nodeOutput = executionStore.getNodeOutput(nodeId)
-            let actualValue: any = undefined
-            if (nodeOutput !== undefined) {
-              actualValue = propertyPath ? getNestedValue(nodeOutput, propertyPath) : nodeOutput
-            }
-
-            const outerKey = `请求头-${key}`
-            const innerKey = `${nodeLabel}的${fieldPath}属性`
-            inputData.push({ [outerKey]: { [innerKey]: actualValue } })
-          } else {
-            const outerKey = `请求头-${key}`
-            inputData.push({ [outerKey]: { 固定值: value } })
-          }
-        }
-      }
-    } catch {}
-
-    if (headerParams && Array.isArray(headerParams)) {
-      for (const param of headerParams) {
-        if (param.key) {
-          if (param.valueType === 'fixed') {
-            const outerKey = `请求头-${param.key}`
-            inputData.push({ [outerKey]: { 固定值: param.fixedValue || '' } })
-          } else if (param.sourceNodeId) {
-            const nodeLabel = getNodeLabel(param.sourceNodeId)
-            const fieldPath = param.sourceFieldPath || '全部输出'
-
-            const nodeOutput = executionStore.getNodeOutput(param.sourceNodeId)
-            let actualValue: any = undefined
-            if (nodeOutput !== undefined) {
-              actualValue = param.sourceFieldPath ? getNestedValue(nodeOutput, param.sourceFieldPath) : nodeOutput
-            }
-
-            const outerKey = `请求头-${param.key}`
-            const innerKey = `${nodeLabel}的${fieldPath}属性`
-            inputData.push({ [outerKey]: { [innerKey]: actualValue } })
-          }
-        }
-      }
-    }
-
-    return inputData
-  }
-
-  const getBodyParamsInputData = (): Array<Record<string, any>> => {
-    const inputData: Array<Record<string, any>> = []
-
-    if (bodyParams && Array.isArray(bodyParams)) {
-      for (const param of bodyParams) {
-        if (param.key) {
-          if (param.valueType === 'fixed') {
-            const outerKey = `请求体-${param.key}`
-            inputData.push({ [outerKey]: { 固定值: param.fixedValue || '' } })
-          } else if (param.sourceNodeId) {
-            const nodeLabel = getNodeLabel(param.sourceNodeId)
-            const fieldPath = param.sourceFieldPath || '全部输出'
-
-            const nodeOutput = executionStore.getNodeOutput(param.sourceNodeId)
-            let actualValue: any = undefined
-            if (nodeOutput !== undefined) {
-              actualValue = param.sourceFieldPath ? getNestedValue(nodeOutput, param.sourceFieldPath) : nodeOutput
-            }
-
-            const outerKey = `请求体-${param.key}`
-            const innerKey = `${nodeLabel}的${fieldPath}属性`
-            inputData.push({ [outerKey]: { [innerKey]: actualValue } })
-          }
-        }
-      }
-    }
-
-    return inputData
-  }
-
-  const authParams = context.properties.authParams as AuthParamMapping[] | undefined
-  const getAuthParamsInputData = (): Array<Record<string, any>> => {
-    const inputData: Array<Record<string, any>> = []
-
-    if (authParams && Array.isArray(authParams)) {
-      for (const param of authParams) {
-        if (param.key) {
-          const locationLabel = param.location === 'query' ? 'Query' : 'Header'
-          const outerKey = `鉴权-${locationLabel}-${param.key}`
-
-          if (param.valueType === 'fixed') {
-            const regex = /\{\{([^}]+)\}\}/g
-            const matches = [...(param.fixedValue?.matchAll(regex) || [])]
-
-            if (matches.length > 0) {
-              for (const match of matches) {
-                const ref = match[1].trim()
-                const [nodeId, ...propertyParts] = ref.split('.')
-                const propertyPath = propertyParts.join('.')
-                const nodeLabel = getNodeLabel(nodeId)
-                const fieldPath = propertyPath || '全部输出'
-
-                const nodeOutput = executionStore.getNodeOutput(nodeId)
-                let actualValue: any = undefined
-                if (nodeOutput !== undefined) {
-                  actualValue = propertyPath ? getNestedValue(nodeOutput, propertyPath) : nodeOutput
-                }
-
-                const innerKey = `${nodeLabel}的${fieldPath}属性`
-                inputData.push({ [outerKey]: { [innerKey]: actualValue } })
-              }
-            } else {
-              inputData.push({ [outerKey]: { 固定值: param.fixedValue || '' } })
-            }
-          } else if (param.sourceNodeId) {
-            const nodeLabel = getNodeLabel(param.sourceNodeId)
-            const fieldPath = param.sourceFieldPath || '全部输出'
-
-            const nodeOutput = executionStore.getNodeOutput(param.sourceNodeId)
-            let actualValue: any = undefined
-            if (nodeOutput !== undefined) {
-              actualValue = param.sourceFieldPath ? getNestedValue(nodeOutput, param.sourceFieldPath) : nodeOutput
-            }
-
-            const innerKey = `${nodeLabel}的${fieldPath}属性`
-            inputData.push({ [outerKey]: { [innerKey]: actualValue } })
-          }
-        }
-      }
-    }
-
-    return inputData
-  }
-
   const resolveVariableReferences = (template: string): string => {
     const regex = /\{\{([^}]+)\}\}/g
     return template.replace(regex, (match, ref) => {
@@ -219,14 +35,12 @@ export const executeHttpNode: NodeExecutor = async context => {
 
       const nodeOutput = executionStore.getNodeOutput(nodeId)
       if (nodeOutput === undefined) {
-        logs.push({ level: 'warning', message: `无法解析变量引用 ${match}: 节点 ${nodeId} 的输出不存在` })
         return match
       }
 
       if (propertyPath) {
         const value = getNestedValue(nodeOutput, propertyPath)
         if (value === undefined) {
-          logs.push({ level: 'warning', message: `无法解析变量引用 ${match}: 属性 ${propertyPath} 不存在` })
           return match
         }
         return String(value)
@@ -237,11 +51,6 @@ export const executeHttpNode: NodeExecutor = async context => {
   }
 
   let url = resolveVariableReferences(rawUrl)
-  const urlInputData = getUrlInputData()
-  const headersInputData = getHeadersInputData()
-  const bodyParamsInputData = getBodyParamsInputData()
-  const authParamsInputData = getAuthParamsInputData()
-  const allInputData = [...urlInputData, ...headersInputData, ...bodyParamsInputData, ...authParamsInputData]
 
   const sanitizeHeaders = (headers: Record<string, string>): Record<string, string> => {
     return { ...headers }
@@ -276,6 +85,7 @@ export const executeHttpNode: NodeExecutor = async context => {
       }
     }
 
+    const authParams = context.properties.authParams as AuthParamMapping[] | undefined
     const authQueryParams: Record<string, string> = {}
     if (authParams && Array.isArray(authParams) && authParams.length > 0) {
       for (const param of authParams) {
@@ -347,88 +157,17 @@ export const executeHttpNode: NodeExecutor = async context => {
       headersObj[key] = value
     })
 
-    const duration = toMillis() - toMillis(startTime)
     const result = {
       status: response.status,
       headers: JSON.stringify(headersObj),
-      data: typeof responseData === 'string' ? responseData : JSON.stringify(responseData),
-      duration
+      data: typeof responseData === 'string' ? responseData : JSON.stringify(responseData)
     }
 
     clearTimeout(timeoutId)
 
-    const nodeText = getNodeText(context)
-    const actualInputData = filterNodeIdFromInputData(allInputData.length > 0 ? allInputData : context.inputData)
-    const inputType = typeof actualInputData
-    const outputType = typeof result
-    const executionStatus: 'completed' | 'error' = response.ok ? 'completed' : 'error'
-
-    const message = `HTTP请求节点 ${nodeText}: ${response.status} ${response.statusText} | ${method} ${url}`
-    const details = {
-      nodeId: context.nodeId,
-      nodeType: context.nodeType,
-      executionStatus,
-      startTime: toTimestamp17(startTime),
-      duration,
-      inputData: actualInputData,
-      outputData: result,
-      inputType,
-      outputType,
-      request: {
-        method,
-        url,
-        headers: sanitizeHeaders(resolvedHeaders),
-        body: requestBody || undefined,
-        bodyParams: bodyParams && Array.isArray(bodyParams) && bodyParams.length > 0 ? bodyParams : undefined
-      },
-      response: {
-        status: response.status,
-        statusText: response.statusText,
-        headers: headersObj,
-        data: responseData
-      },
-      traceId: context.traceId
-    }
-
-    if (response.ok) {
-      logs.push({ level: 'info', message })
-    } else {
-      logs.push({ level: 'error', message })
-    }
-
-    return createResult(response.ok, result, logs)
+    return { success: response.ok, outputData: result, error: response.ok ? undefined : `${response.status} ${response.statusText}` }
   } catch (error) {
-    const duration = toMillis() - toMillis(startTime)
-    const nodeText = getNodeText(context)
-    const actualInputData = filterNodeIdFromInputData(allInputData.length > 0 ? allInputData : context.inputData)
-    const inputType = typeof actualInputData
     const errorMessage = String(error instanceof Error ? error.message : error)
-
-    const message = `HTTP请求节点 ${nodeText}: 请求失败 | ${method} ${url} | 错误: ${errorMessage}`
-    const details = {
-      nodeId: context.nodeId,
-      nodeType: context.nodeType,
-      executionStatus: 'error' as const,
-      startTime: toTimestamp17(startTime),
-      duration,
-      inputData: actualInputData,
-      outputData: { error: errorMessage },
-      inputType,
-      outputType: 'object',
-      request: {
-        method,
-        url,
-        headers: sanitizeHeaders(resolvedHeaders),
-        body: requestBody || undefined,
-        bodyParams: bodyParams && Array.isArray(bodyParams) && bodyParams.length > 0 ? bodyParams : undefined
-      },
-      traceId: context.traceId
-    }
-
-    logs.push({ level: 'error', message })
-
-    return createResult(false, undefined, logs, errorMessage)
+    return { success: false, outputData: undefined, error: errorMessage }
   }
-
-  return createResult(true, context.inputData, logs)
 }

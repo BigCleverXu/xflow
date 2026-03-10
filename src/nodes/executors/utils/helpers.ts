@@ -1,7 +1,4 @@
-import { useLogStore } from '@/stores/log'
-import { useExecutionStore } from '@/stores/execution'
-import { useFlowStore } from '@/stores/flow'
-import type { NodeExecutionContext, NodeExecutionResult, ExecutorLogLevel } from '@/types/executor'
+import type { NodeExecutionContext, NodeExecutor } from '@/types/executor'
 import { DataType } from '@/types/model/node'
 
 export interface TypeConversionResult {
@@ -17,31 +14,13 @@ export const getNodeText = (context: NodeExecutionContext): string => {
   return context.nodeText || context.nodeId
 }
 
-export const createResult = (
-  success: boolean,
-  outputData: any,
-  logs: Array<{ level: ExecutorLogLevel; message: string }> = [],
-  error?: string
-): NodeExecutionResult => ({
-  success,
-  outputData,
-  logs,
-  error
-})
-
-/**
- * @deprecated 不再推荐直接使用 getLogStore
- * 日志数据改为收集后批量发送到后端，请使用 logs.push() 收集日志数据
- */
-export const getLogStore = () => {
-  return useLogStore()
-}
-
 export const getExecutionStore = () => {
+  const { useExecutionStore } = require('@/stores/execution')
   return useExecutionStore()
 }
 
 export const getFlowStore = () => {
+  const { useFlowStore } = require('@/stores/flow')
   return useFlowStore()
 }
 

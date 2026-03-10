@@ -6,7 +6,6 @@ import { DndPanel, SelectionSelect, MiniMap } from '@logicflow/extension'
 import { registerAllNodes } from '@/nodes'
 import { useAppStore } from '@/stores/app'
 import { useFlowStore } from '@/stores/flow'
-import { useLogStore } from '@/stores/log'
 import { toast } from 'vue-sonner'
 import { validateEdgeConnection, getNodeById, createDefaultFlowData, isProtectedNode } from '@/utils/flowUtils'
 import { getProtectedNodeName } from '@/config/nodeConstants'
@@ -24,7 +23,6 @@ export function useLogicFlow(options: UseLogicFlowOptions) {
 
   const appStore = useAppStore()
   const flowStore = useFlowStore()
-  const logStore = useLogStore()
 
   const lfInstance = shallowRef<LogicFlow | null>(null)
   const isProcessingNodeClick = ref(false)
@@ -37,7 +35,6 @@ export function useLogicFlow(options: UseLogicFlowOptions) {
 
   const { setStatusText } = appStore
   const { selectNode, updateGraphData } = flowStore
-  const { warning } = logStore
 
   const initLogicFlow = () => {
     if (!containerRef.value) return
@@ -181,7 +178,6 @@ export function useLogicFlow(options: UseLogicFlowOptions) {
 
         if (validation.warning) {
           toast.warning('数据类型警告', { description: validation.warning })
-          warning(validation.warning, { sourceNodeId: sourceNode.id, targetNodeId: targetNode.id })
           setStatusText(`警告: ${validation.warning}`)
         } else {
           setStatusText('连线已添加')

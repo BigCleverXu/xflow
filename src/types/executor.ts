@@ -1,5 +1,3 @@
-export type ExecutorLogLevel = 'info' | 'warning' | 'error' | 'debug'
-
 export interface NodeExecutionContext {
   nodeId: string
   nodeType: string
@@ -9,16 +7,10 @@ export interface NodeExecutionContext {
   traceId?: string
 }
 
-export interface NodeExecutionLog {
-  level: ExecutorLogLevel
-  message: string
-}
-
 export interface NodeExecutionResult {
   success: boolean
   outputData: any
   error?: string
-  logs: NodeExecutionLog[]
 }
 
 export type NodeExecutor = (context: NodeExecutionContext) => Promise<NodeExecutionResult>

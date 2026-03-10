@@ -1,12 +1,9 @@
-import type { NodeExecutionContext, NodeExecutor, NodeExecutionResult } from '@/types/executor'
+import type { NodeExecutionContext, NodeExecutor } from '@/types/executor'
 import { DataType } from '@/types/model/node'
-import { getNodeText, createResult } from '@/nodes/executors/utils'
-import { toDate, toMillis, toTimestamp17 } from '@/utils/dateUtils'
+import { getNodeText } from '@/nodes/executors/utils'
 
 export const executeStartNode: NodeExecutor = async context => {
-  const logs: NodeExecutionResult['logs'] = []
   const { inputVariables } = context.properties
-  const startTime = toDate()
 
   let outputData: any = {}
 
@@ -21,8 +18,7 @@ export const executeStartNode: NodeExecutor = async context => {
 
     if (missingRequired.length > 0) {
       const errorMessage = `必填变量未填值: ${missingRequired.join(', ')}`
-      logs.push({ level: 'error', message: errorMessage })
-      return createResult(false, {}, logs, errorMessage)
+      return { success: false, outputData: {}, error: errorMessage }
     }
 
     for (const variable of inputVariables) {
@@ -55,22 +51,5 @@ export const executeStartNode: NodeExecutor = async context => {
     }
   }
 
-  const nodeText = getNodeText(context)
-  const duration = toMillis() - toMillis(startTime)
-
-  const message = `开始节点 ${nodeText}: 执行成功`
-  const details = {
-    nodeId: context.nodeId,
-    nodeType: context.nodeType,
-    executionStatus: 'completed' as const,
-    startTime: toTimestamp17(startTime),
-    duration,
-    inputData: inputVariables,
-    outputData: outputData,
-    traceId: context.traceId
-  }
-
-  logs.push({ level: 'info', message })
-
-  return createResult(true, outputData, logs)
+  return { success: true, outputData }
 }
