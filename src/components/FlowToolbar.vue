@@ -1,9 +1,10 @@
 <script setup lang="ts">
+  import { Alert, AlertDescription } from '@/components/ui/alert'
   import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog'
   import { Button } from '@/components/ui/button'
-  import FlowNodeLibraryPanel from './FlowNodeLibraryPanel.vue'
   import { BrushCleaning, Eraser, FileText, Map, Maximize, Play, Square, SquareDashedMousePointer, ZoomIn, ZoomOut } from 'lucide-vue-next'
   import type { Component } from 'vue'
+  import FlowNodeLibraryPanel from './FlowNodeLibraryPanel.vue'
 
   interface LogStats {
     total: number
@@ -55,7 +56,7 @@
   const isClearDialogOpen = ref(false)
   const nodeLibraryOpen = computed({
     get: () => props.nodeLibraryOpen ?? false,
-    set: (value) => emit('update:nodeLibraryOpen', value)
+    set: value => emit('update:nodeLibraryOpen', value)
   })
 
   const handleClear = () => {
@@ -75,15 +76,7 @@
 <template>
   <div class="flex items-center justify-between px-4 py-2.5 bg-white border-b border-gray-200 flex-shrink-0">
     <div class="flex items-center gap-2">
-      <FlowNodeLibraryPanel
-        v-model:open="nodeLibraryOpen"
-        :categories="categories"
-        :search-keyword="searchKeyword"
-        :get-node-label="getNodeLabel"
-        :get-node-icon="getNodeIcon"
-        @update:search-keyword="handleSearchKeywordUpdate"
-        @node-dragstart="handleNodeDragStart"
-      />
+      <FlowNodeLibraryPanel v-model:open="nodeLibraryOpen" :categories="categories" :search-keyword="searchKeyword" :get-node-label="getNodeLabel" :get-node-icon="getNodeIcon" @update:search-keyword="handleSearchKeywordUpdate" @node-dragstart="handleNodeDragStart" />
 
       <div class="w-px h-6 bg-gray-200"></div>
 
@@ -168,26 +161,16 @@
       </div>
     </div>
 
-    <div class="flex items-center gap-1">
-      <Button
-        v-if="isRunning"
-        variant="default"
-        size="sm"
-        @click="emit('stop')"
-        class="h-9 px-4 gap-2 bg-red-600 hover:bg-red-700 text-white text-sm font-semibold transition-all"
-        title="停止流程"
-      >
+    <div class="flex items-center gap-3">
+      <Alert variant="warning" class="py-1.5 px-3 border-amber-300 bg-amber-50 max-w-md">
+        <AlertDescription class="text-xs text-amber-800 font-medium"> 执行前请先保存更改，然后点击"运行"按钮。 </AlertDescription>
+      </Alert>
+
+      <Button v-if="isRunning" variant="default" size="sm" @click="emit('stop')" class="h-9 px-4 gap-2 bg-red-600 hover:bg-red-700 text-white text-sm font-semibold transition-all" title="停止流程">
         <Square class="h-4 w-4 fill-current" />
         <span>停止</span>
       </Button>
-      <Button
-        v-else
-        variant="default"
-        size="sm"
-        @click="emit('run')"
-        class="h-9 px-4 gap-2 bg-green-600 hover:bg-green-700 text-white text-sm font-semibold transition-all"
-        title="运行流程"
-      >
+      <Button v-else variant="default" size="sm" @click="emit('run')" class="h-9 px-4 gap-2 bg-green-600 hover:bg-green-700 text-white text-sm font-semibold transition-all" title="运行流程">
         <Play class="h-4 w-4 fill-current" />
         <span>运行</span>
       </Button>

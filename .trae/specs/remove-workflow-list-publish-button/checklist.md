@@ -1,3 +1,0 @@
-- [x] WorkflowList.vue 中已删除发布按钮
-- [x] WorkflowList.vue 中已删除 handlePublish 函数
-- [x] WorkflowEditor.vue 中发布功能正常保留
