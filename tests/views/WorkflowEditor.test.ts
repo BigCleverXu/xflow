@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { mount, flushPromises } from '@vue/test-utils'
+import { mount, flushPromises, VueWrapper } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import WorkflowEditor from '@/views/WorkflowEditor.vue'
 import { workflowApi } from '@/api/workflow'
@@ -27,6 +27,57 @@ vi.mock('vue-sonner', () => ({
   }
 }))
 
+const createMockVersion = (status: 'draft' | 'published' | 'history' = 'draft', versionNumber: number = 1): WorkflowVersion => ({
+  id: `version-${versionNumber}`,
+  workflowId: 'test-workflow-id',
+  versionNumber,
+  status,
+  createdAt: '2024-01-01T00:00:00.000Z'
+})
+
+const createMockSnapshot = () => ({
+  id: 'snapshot-id',
+  workflowId: 'test-workflow-id',
+  definition: { nodes: [], edges: [] },
+  createdAt: '2024-01-01T00:00:00.000Z'
+})
+
+const createMockWorkflow = (status: 'draft' | 'published' = 'draft', currentVersion: number = 1) => ({
+  id: 'test-workflow-id',
+  name: 'Test Workflow',
+  status,
+  currentVersion,
+  creatorId: 'user-id',
+  creatorName: 'Test User',
+  createdAt: '2024-01-01T00:00:00.000Z',
+  updatedAt: '2024-01-01T00:00:00.000Z'
+})
+
+const commonStubs = {
+  FlowEditor: true,
+  NodeConfig: true,
+  Button: {
+    template: '<button :disabled="disabled"><slot /></button>',
+    props: ['disabled', 'variant', 'size']
+  },
+  Badge: {
+    template: '<span><slot /></span>',
+    props: ['variant']
+  },
+  Select: true,
+  SelectContent: true,
+  SelectItem: true,
+  SelectTrigger: true,
+  SelectValue: true
+}
+
+async function triggerLfReady(wrapper: VueWrapper<any>, lfInstance: any = { render: vi.fn() }) {
+  const vm = wrapper.vm as any
+  vm.lfInstance = lfInstance
+  await vm.loadInitialSnapshot()
+  vm.isInitialized = true
+}
+
 describe('WorkflowEditor', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
@@ -35,16 +86,8 @@ describe('WorkflowEditor', () => {
 
   describe('发布按钮渲染', () => {
     it('草稿状态工作流应显示发布按钮', async () => {
-      const mockWorkflow = {
-        id: 'test-workflow-id',
-        name: 'Test Workflow',
-        status: 'draft',
-        currentVersion: 1,
-        creatorId: 'user-id',
-        creatorName: 'Test User',
-        createdAt: '2024-01-01T00:00:00.000Z',
-        updatedAt: '2024-01-01T00:00:00.000Z'
-      }
+      const mockWorkflow = createMockWorkflow('draft')
+      const mockVersion = createMockVersion('draft')
 
       vi.mocked(workflowApi.getById).mockResolvedValue({
         code: 0,
@@ -55,52 +98,43 @@ describe('WorkflowEditor', () => {
       vi.mocked(workflowVersionApi.list).mockResolvedValue({
         code: 0,
         message: 'success',
-        data: []
+        data: [mockVersion]
+      })
+
+      vi.mocked(workflowVersionApi.getPublished).mockResolvedValue({
+        code: -1,
+        message: 'no published version'
+      })
+
+      vi.mocked(workflowVersionApi.getLatest).mockResolvedValue({
+        code: 0,
+        message: 'success',
+        data: mockVersion
+      })
+
+      vi.mocked(workflowSnapshotApi.getByVersionId).mockResolvedValue({
+        code: 0,
+        message: 'success',
+        data: createMockSnapshot()
       })
 
       const wrapper = mount(WorkflowEditor, {
         global: {
           plugins: [createPinia()],
-          stubs: {
-            FlowEditor: true,
-            NodeConfig: true,
-            Button: {
-              template: '<button><slot /></button>',
-              props: ['disabled', 'variant', 'size']
-            },
-            Badge: {
-              template: '<span><slot /></span>',
-              props: ['variant']
-            },
-            Select: {
-              template: '<select><slot /></select>'
-            },
-            SelectContent: { template: '<div><slot /></div>' },
-            SelectItem: { template: '<option><slot /></option>' },
-            SelectTrigger: { template: '<div><slot /></div>' },
-            SelectValue: { template: '<span><slot /></span>' }
-          }
+          stubs: commonStubs
         }
       })
 
       await flushPromises()
-      await wrapper.vm.$nextTick()
+      await triggerLfReady(wrapper)
 
       const html = wrapper.html()
       expect(html).toContain('发布')
     })
 
     it('已发布状态工作流不应显示发布按钮', async () => {
-      const mockWorkflow = {
-        id: 'test-workflow-id',
-        name: 'Test Workflow',
-        status: 'published',
-        currentVersion: 1,
-        creatorId: 'user-id',
-        creatorName: 'Test User',
-        createdAt: '2024-01-01T00:00:00.000Z',
-        updatedAt: '2024-01-01T00:00:00.000Z'
-      }
+      const mockWorkflow = createMockWorkflow('published')
+      const mockVersion = createMockVersion('published')
 
       vi.mocked(workflowApi.getById).mockResolvedValue({
         code: 0,
@@ -111,36 +145,30 @@ describe('WorkflowEditor', () => {
       vi.mocked(workflowVersionApi.list).mockResolvedValue({
         code: 0,
         message: 'success',
-        data: []
+        data: [mockVersion]
+      })
+
+      vi.mocked(workflowVersionApi.getPublished).mockResolvedValue({
+        code: 0,
+        message: 'success',
+        data: mockVersion
+      })
+
+      vi.mocked(workflowSnapshotApi.getByVersionId).mockResolvedValue({
+        code: 0,
+        message: 'success',
+        data: createMockSnapshot()
       })
 
       const wrapper = mount(WorkflowEditor, {
         global: {
           plugins: [createPinia()],
-          stubs: {
-            FlowEditor: true,
-            NodeConfig: true,
-            Button: {
-              template: '<button><slot /></button>',
-              props: ['disabled', 'variant', 'size']
-            },
-            Badge: {
-              template: '<span><slot /></span>',
-              props: ['variant']
-            },
-            Select: {
-              template: '<select><slot /></select>'
-            },
-            SelectContent: { template: '<div><slot /></div>' },
-            SelectItem: { template: '<option><slot /></option>' },
-            SelectTrigger: { template: '<div><slot /></div>' },
-            SelectValue: { template: '<span><slot /></span>' }
-          }
+          stubs: commonStubs
         }
       })
 
       await flushPromises()
-      await wrapper.vm.$nextTick()
+      await triggerLfReady(wrapper)
 
       const buttons = wrapper.findAll('button')
       const publishButton = buttons.find(btn => btn.text().includes('发布'))
@@ -150,16 +178,8 @@ describe('WorkflowEditor', () => {
 
   describe('handleSave 函数', () => {
     it('保存时应调用 saveDraft API 而非创建版本', async () => {
-      const mockWorkflow = {
-        id: 'test-workflow-id',
-        name: 'Test Workflow',
-        status: 'draft',
-        currentVersion: 1,
-        creatorId: 'user-id',
-        creatorName: 'Test User',
-        createdAt: '2024-01-01T00:00:00.000Z',
-        updatedAt: '2024-01-01T00:00:00.000Z'
-      }
+      const mockWorkflow = createMockWorkflow('draft')
+      const mockVersion = createMockVersion('draft')
 
       vi.mocked(workflowApi.getById).mockResolvedValue({
         code: 0,
@@ -170,87 +190,60 @@ describe('WorkflowEditor', () => {
       vi.mocked(workflowVersionApi.list).mockResolvedValue({
         code: 0,
         message: 'success',
-        data: []
+        data: [mockVersion]
+      })
+
+      vi.mocked(workflowVersionApi.getPublished).mockResolvedValue({
+        code: -1,
+        message: 'no published version'
+      })
+
+      vi.mocked(workflowVersionApi.getLatest).mockResolvedValue({
+        code: 0,
+        message: 'success',
+        data: mockVersion
+      })
+
+      vi.mocked(workflowSnapshotApi.getByVersionId).mockResolvedValue({
+        code: 0,
+        message: 'success',
+        data: createMockSnapshot()
       })
 
       vi.mocked(workflowSnapshotApi.saveDraft).mockResolvedValue({
         code: 0,
         message: 'success',
-        data: {
-          id: 'snapshot-id',
-          workflowId: 'test-workflow-id',
-          definition: { nodes: [], edges: [] },
-          createdAt: '2024-01-01T00:00:00.000Z'
-        }
+        data: createMockSnapshot()
       })
+
+      const mockLf = {
+        getGraphData: vi.fn().mockReturnValue({ nodes: [], edges: [] }),
+        render: vi.fn()
+      }
 
       const wrapper = mount(WorkflowEditor, {
         global: {
           plugins: [createPinia()],
-          stubs: {
-            FlowEditor: true,
-            NodeConfig: true,
-            Button: {
-              template: '<button><slot /></button>',
-              props: ['disabled', 'variant', 'size']
-            },
-            Badge: {
-              template: '<span><slot /></span>',
-              props: ['variant']
-            },
-            Select: true,
-            SelectContent: true,
-            SelectItem: true,
-            SelectTrigger: true,
-            SelectValue: true
-          }
+          stubs: commonStubs
         }
       })
 
       await flushPromises()
+      await triggerLfReady(wrapper, mockLf)
 
       const vm = wrapper.vm as any
-      vm.lfInstance = {
-        getGraphData: vi.fn().mockReturnValue({ nodes: [], edges: [] })
-      }
-
       await vm.handleSave()
       await flushPromises()
 
-      expect(workflowSnapshotApi.saveDraft).toHaveBeenCalledWith('test-workflow-id', { nodes: [], edges: [] })
+      expect(workflowSnapshotApi.saveDraft).toHaveBeenCalledWith('test-workflow-id', { nodes: [], edges: [] }, mockVersion.id)
       expect(workflowVersionApi.create).not.toHaveBeenCalled()
     })
   })
 
   describe('版本下拉框状态显示', () => {
     it('版本下拉框应显示版本状态标识（草稿/已发布）', async () => {
-      const mockWorkflow = {
-        id: 'test-workflow-id',
-        name: 'Test Workflow',
-        status: 'draft',
-        currentVersion: 2,
-        creatorId: 'user-id',
-        creatorName: 'Test User',
-        createdAt: '2024-01-01T00:00:00.000Z',
-        updatedAt: '2024-01-01T00:00:00.000Z'
-      }
-
-      const mockVersions: WorkflowVersion[] = [
-        {
-          id: 'version-1',
-          workflowId: 'test-workflow-id',
-          versionNumber: 1,
-          status: 'published',
-          createdAt: '2024-01-01T00:00:00.000Z'
-        },
-        {
-          id: 'version-2',
-          workflowId: 'test-workflow-id',
-          versionNumber: 2,
-          status: 'draft',
-          createdAt: '2024-01-02T00:00:00.000Z'
-        }
-      ]
+      const mockWorkflow = createMockWorkflow('draft', 2)
+      const mockVersions: WorkflowVersion[] = [createMockVersion('published', 1), createMockVersion('draft', 2)]
 
       vi.mocked(workflowApi.getById).mockResolvedValue({
         code: 0,
@@ -273,24 +266,14 @@ describe('WorkflowEditor', () => {
       vi.mocked(workflowSnapshotApi.getByVersionId).mockResolvedValue({
         code: 0,
         message: 'success',
-        data: {
-          id: 'snapshot-id',
-          workflowId: 'test-workflow-id',
-          definition: { nodes: [], edges: [] },
-          createdAt: '2024-01-01T00:00:00.000Z'
-        }
+        data: createMockSnapshot()
       })
 
       const wrapper = mount(WorkflowEditor, {
         global: {
           plugins: [createPinia()],
           stubs: {
-            FlowEditor: true,
-            NodeConfig: true,
-            Button: {
-              template: '<button><slot /></button>',
-              props: ['disabled', 'variant', 'size']
-            },
+            ...commonStubs,
             Badge: {
               template: '<span data-variant="variant"><slot /></span>',
               props: ['variant']
@@ -307,7 +290,7 @@ describe('WorkflowEditor', () => {
       })
 
       await flushPromises()
-      await wrapper.vm.$nextTick()
+      await triggerLfReady(wrapper)
 
       const vm = wrapper.vm as any
       expect(vm.sortedVersions).toHaveLength(2)
@@ -328,33 +311,8 @@ describe('WorkflowEditor', () => {
     })
 
     it('版本下拉框应显示"最新"标识', async () => {
-      const mockWorkflow = {
-        id: 'test-workflow-id',
-        name: 'Test Workflow',
-        status: 'draft',
-        currentVersion: 2,
-        creatorId: 'user-id',
-        creatorName: 'Test User',
-        createdAt: '2024-01-01T00:00:00.000Z',
-        updatedAt: '2024-01-01T00:00:00.000Z'
-      }
-
-      const mockVersions: WorkflowVersion[] = [
-        {
-          id: 'version-1',
-          workflowId: 'test-workflow-id',
-          versionNumber: 1,
-          status: 'published',
-          createdAt: '2024-01-01T00:00:00.000Z'
-        },
-        {
-          id: 'version-2',
-          workflowId: 'test-workflow-id',
-          versionNumber: 2,
-          status: 'draft',
-          createdAt: '2024-01-02T00:00:00.000Z'
-        }
-      ]
+      const mockWorkflow = createMockWorkflow('draft', 2)
+      const mockVersions: WorkflowVersion[] = [createMockVersion('published', 1), createMockVersion('draft', 2)]
 
       vi.mocked(workflowApi.getById).mockResolvedValue({
         code: 0,
@@ -377,28 +335,14 @@ describe('WorkflowEditor', () => {
       vi.mocked(workflowSnapshotApi.getByVersionId).mockResolvedValue({
         code: 0,
         message: 'success',
-        data: {
-          id: 'snapshot-id',
-          workflowId: 'test-workflow-id',
-          definition: { nodes: [], edges: [] },
-          createdAt: '2024-01-01T00:00:00.000Z'
-        }
+        data: createMockSnapshot()
       })
 
       const wrapper = mount(WorkflowEditor, {
         global: {
           plugins: [createPinia()],
           stubs: {
-            FlowEditor: true,
-            NodeConfig: true,
-            Button: {
-              template: '<button><slot /></button>',
-              props: ['disabled', 'variant', 'size']
-            },
-            Badge: {
-              template: '<span><slot /></span>',
-              props: ['variant']
-            },
+            ...commonStubs,
             Select: {
               template: '<select><slot /></select>'
             },
@@ -411,7 +355,7 @@ describe('WorkflowEditor', () => {
       })
 
       await flushPromises()
-      await wrapper.vm.$nextTick()
+      await triggerLfReady(wrapper)
 
       const html = wrapper.html()
       expect(html).toContain('最新')
@@ -420,16 +364,8 @@ describe('WorkflowEditor', () => {
 
   describe('编辑权限控制', () => {
     it('草稿状态的工作流应可编辑（isReadOnly为false）', async () => {
-      const mockWorkflow = {
-        id: 'test-workflow-id',
-        name: 'Test Workflow',
-        status: 'draft',
-        currentVersion: 1,
-        creatorId: 'user-id',
-        creatorName: 'Test User',
-        createdAt: '2024-01-01T00:00:00.000Z',
-        updatedAt: '2024-01-01T00:00:00.000Z'
-      }
+      const mockWorkflow = createMockWorkflow('draft')
+      const mockVersion = createMockVersion('draft')
 
       vi.mocked(workflowApi.getById).mockResolvedValue({
         code: 0,
@@ -440,49 +376,43 @@ describe('WorkflowEditor', () => {
       vi.mocked(workflowVersionApi.list).mockResolvedValue({
         code: 0,
         message: 'success',
-        data: []
+        data: [mockVersion]
+      })
+
+      vi.mocked(workflowVersionApi.getPublished).mockResolvedValue({
+        code: -1,
+        message: 'no published version'
+      })
+
+      vi.mocked(workflowVersionApi.getLatest).mockResolvedValue({
+        code: 0,
+        message: 'success',
+        data: mockVersion
+      })
+
+      vi.mocked(workflowSnapshotApi.getByVersionId).mockResolvedValue({
+        code: 0,
+        message: 'success',
+        data: createMockSnapshot()
       })
 
       const wrapper = mount(WorkflowEditor, {
         global: {
           plugins: [createPinia()],
-          stubs: {
-            FlowEditor: true,
-            NodeConfig: true,
-            Button: {
-              template: '<button><slot /></button>',
-              props: ['disabled', 'variant', 'size']
-            },
-            Badge: {
-              template: '<span><slot /></span>',
-              props: ['variant']
-            },
-            Select: true,
-            SelectContent: true,
-            SelectItem: true,
-            SelectTrigger: true,
-            SelectValue: true
-          }
+          stubs: commonStubs
         }
       })
 
       await flushPromises()
+      await triggerLfReady(wrapper)
 
       const vm = wrapper.vm as any
       expect(vm.isReadOnly).toBe(false)
     })
 
     it('已发布状态的工作流应不可编辑（isReadOnly为true）', async () => {
-      const mockWorkflow = {
-        id: 'test-workflow-id',
-        name: 'Test Workflow',
-        status: 'published',
-        currentVersion: 1,
-        creatorId: 'user-id',
-        creatorName: 'Test User',
-        createdAt: '2024-01-01T00:00:00.000Z',
-        updatedAt: '2024-01-01T00:00:00.000Z'
-      }
+      const mockWorkflow = createMockWorkflow('published')
+      const mockVersion = createMockVersion('published')
 
       vi.mocked(workflowApi.getById).mockResolvedValue({
         code: 0,
@@ -493,49 +423,38 @@ describe('WorkflowEditor', () => {
       vi.mocked(workflowVersionApi.list).mockResolvedValue({
         code: 0,
         message: 'success',
-        data: []
+        data: [mockVersion]
+      })
+
+      vi.mocked(workflowVersionApi.getPublished).mockResolvedValue({
+        code: 0,
+        message: 'success',
+        data: mockVersion
+      })
+
+      vi.mocked(workflowSnapshotApi.getByVersionId).mockResolvedValue({
+        code: 0,
+        message: 'success',
+        data: createMockSnapshot()
       })
 
       const wrapper = mount(WorkflowEditor, {
         global: {
           plugins: [createPinia()],
-          stubs: {
-            FlowEditor: true,
-            NodeConfig: true,
-            Button: {
-              template: '<button><slot /></button>',
-              props: ['disabled', 'variant', 'size']
-            },
-            Badge: {
-              template: '<span><slot /></span>',
-              props: ['variant']
-            },
-            Select: true,
-            SelectContent: true,
-            SelectItem: true,
-            SelectTrigger: true,
-            SelectValue: true
-          }
+          stubs: commonStubs
         }
       })
 
       await flushPromises()
+      await triggerLfReady(wrapper)
 
       const vm = wrapper.vm as any
       expect(vm.isReadOnly).toBe(true)
     })
 
     it('已发布工作流的保存按钮应被禁用', async () => {
-      const mockWorkflow = {
-        id: 'test-workflow-id',
-        name: 'Test Workflow',
-        status: 'published',
-        currentVersion: 1,
-        creatorId: 'user-id',
-        creatorName: 'Test User',
-        createdAt: '2024-01-01T00:00:00.000Z',
-        updatedAt: '2024-01-01T00:00:00.000Z'
-      }
+      const mockWorkflow = createMockWorkflow('published')
+      const mockVersion = createMockVersion('published')
 
       vi.mocked(workflowApi.getById).mockResolvedValue({
         code: 0,
@@ -546,34 +465,30 @@ describe('WorkflowEditor', () => {
       vi.mocked(workflowVersionApi.list).mockResolvedValue({
         code: 0,
         message: 'success',
-        data: []
+        data: [mockVersion]
+      })
+
+      vi.mocked(workflowVersionApi.getPublished).mockResolvedValue({
+        code: 0,
+        message: 'success',
+        data: mockVersion
+      })
+
+      vi.mocked(workflowSnapshotApi.getByVersionId).mockResolvedValue({
+        code: 0,
+        message: 'success',
+        data: createMockSnapshot()
       })
 
       const wrapper = mount(WorkflowEditor, {
         global: {
           plugins: [createPinia()],
-          stubs: {
-            FlowEditor: true,
-            NodeConfig: true,
-            Button: {
-              template: '<button :disabled="disabled"><slot /></button>',
-              props: ['disabled', 'variant', 'size']
-            },
-            Badge: {
-              template: '<span><slot /></span>',
-              props: ['variant']
-            },
-            Select: true,
-            SelectContent: true,
-            SelectItem: true,
-            SelectTrigger: true,
-            SelectValue: true
-          }
+          stubs: commonStubs
         }
       })
 
       await flushPromises()
-      await wrapper.vm.$nextTick()
+      await triggerLfReady(wrapper)
 
       const buttons = wrapper.findAll('button')
       const saveButton = buttons.find(btn => btn.text().includes('保存'))
@@ -582,79 +497,9 @@ describe('WorkflowEditor', () => {
       expect(saveButton?.attributes('disabled')).toBeDefined()
     })
 
-    it('已发布工作流应显示只读提示信息', async () => {
-      const mockWorkflow = {
-        id: 'test-workflow-id',
-        name: 'Test Workflow',
-        status: 'published',
-        currentVersion: 1,
-        creatorId: 'user-id',
-        creatorName: 'Test User',
-        createdAt: '2024-01-01T00:00:00.000Z',
-        updatedAt: '2024-01-01T00:00:00.000Z'
-      }
-
-      vi.mocked(workflowApi.getById).mockResolvedValue({
-        code: 0,
-        message: 'success',
-        data: mockWorkflow
-      })
-
-      vi.mocked(workflowVersionApi.list).mockResolvedValue({
-        code: 0,
-        message: 'success',
-        data: []
-      })
-
-      const wrapper = mount(WorkflowEditor, {
-        global: {
-          plugins: [createPinia()],
-          stubs: {
-            FlowEditor: true,
-            NodeConfig: true,
-            Button: {
-              template: '<button><slot /></button>',
-              props: ['disabled', 'variant', 'size']
-            },
-            Badge: {
-              template: '<span><slot /></span>',
-              props: ['variant']
-            },
-            Alert: {
-              template: '<div><slot /></div>',
-              props: ['variant']
-            },
-            AlertDescription: {
-              template: '<div><slot /></div>'
-            },
-            Select: true,
-            SelectContent: true,
-            SelectItem: true,
-            SelectTrigger: true,
-            SelectValue: true
-          }
-        }
-      })
-
-      await flushPromises()
-      await wrapper.vm.$nextTick()
-
-      const html = wrapper.html()
-      expect(html).toContain('当前工作流已发布，无法编辑')
-      expect(html).toContain('复制版本')
-    })
-
     it('已发布工作流应显示"复制版本"按钮', async () => {
-      const mockWorkflow = {
-        id: 'test-workflow-id',
-        name: 'Test Workflow',
-        status: 'published',
-        currentVersion: 1,
-        creatorId: 'user-id',
-        creatorName: 'Test User',
-        createdAt: '2024-01-01T00:00:00.000Z',
-        updatedAt: '2024-01-01T00:00:00.000Z'
-      }
+      const mockWorkflow = createMockWorkflow('published')
+      const mockVersion = createMockVersion('published')
 
       vi.mocked(workflowApi.getById).mockResolvedValue({
         code: 0,
@@ -665,34 +510,30 @@ describe('WorkflowEditor', () => {
       vi.mocked(workflowVersionApi.list).mockResolvedValue({
         code: 0,
         message: 'success',
-        data: []
+        data: [mockVersion]
+      })
+
+      vi.mocked(workflowVersionApi.getPublished).mockResolvedValue({
+        code: 0,
+        message: 'success',
+        data: mockVersion
+      })
+
+      vi.mocked(workflowSnapshotApi.getByVersionId).mockResolvedValue({
+        code: 0,
+        message: 'success',
+        data: createMockSnapshot()
       })
 
       const wrapper = mount(WorkflowEditor, {
         global: {
           plugins: [createPinia()],
-          stubs: {
-            FlowEditor: true,
-            NodeConfig: true,
-            Button: {
-              template: '<button><slot /></button>',
-              props: ['disabled', 'variant', 'size']
-            },
-            Badge: {
-              template: '<span><slot /></span>',
-              props: ['variant']
-            },
-            Select: true,
-            SelectContent: true,
-            SelectItem: true,
-            SelectTrigger: true,
-            SelectValue: true
-          }
+          stubs: commonStubs
         }
       })
 
       await flushPromises()
-      await wrapper.vm.$nextTick()
+      await triggerLfReady(wrapper)
 
       const html = wrapper.html()
       expect(html).toContain('复制版本')

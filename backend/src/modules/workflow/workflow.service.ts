@@ -47,7 +47,6 @@ import './executors/nodes';
 export interface QueryWorkflowDto {
   page?: number;
   limit?: number;
-  status?: WorkflowStatus;
   creatorId?: string;
   name?: string;
 }
@@ -179,13 +178,10 @@ export class WorkflowService {
   }
 
   async findAll(query: QueryWorkflowDto): Promise<PaginatedResult<Workflow>> {
-    const { page = 1, limit = 10, status, creatorId, name } = query;
+    const { page = 1, limit = 10, creatorId, name } = query;
     const skip = (page - 1) * limit;
 
     const whereCondition: any = {};
-    if (status) {
-      whereCondition.status = status;
-    }
     if (creatorId) {
       whereCondition.creatorId = creatorId;
     }

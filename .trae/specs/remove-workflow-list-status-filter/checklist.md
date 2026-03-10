@@ -1,0 +1,10 @@
+- [x] WorkflowList.vue 中状态筛选 Select 组件已删除
+- [x] WorkflowList.vue 中 filterStatus 状态变量已删除
+- [x] WorkflowList.vue 中 handleFilter 函数已删除
+- [x] WorkflowList.vue 中 Select 相关导入已删除
+- [x] 前端 API WorkflowListParams 接口中 status 字段已删除
+- [x] 后端 QueryWorkflowDto 接口中 status 字段已删除
+- [x] 后端 controller 中 status ApiQuery 装饰器已删除
+- [x] 后端 service 中 status 筛选逻辑已删除
+- [x] Lint 检查通过
+- [x] 所有测试通过

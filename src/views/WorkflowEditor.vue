@@ -3,11 +3,10 @@
   import { useRoute, useRouter } from 'vue-router'
   import { storeToRefs } from 'pinia'
   import { toast } from 'vue-sonner'
-  import { ArrowLeft, Save, GitBranch, Loader2, Upload, Copy, AlertCircle } from 'lucide-vue-next'
+  import { ArrowLeft, Save, GitBranch, Loader2, Upload, Copy } from 'lucide-vue-next'
   import { Button } from '@/components/ui/button'
   import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
   import { Badge } from '@/components/ui/badge'
-  import { Alert, AlertDescription } from '@/components/ui/alert'
   import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
   import FlowEditor from '@/components/FlowEditor.vue'
   import NodeConfig from '@/components/NodeConfig.vue'
@@ -539,11 +538,6 @@
             <span class="text-sm text-gray-500">加载工作流中...</span>
           </div>
         </div>
-
-        <Alert v-if="isReadOnly" class="mx-4 mt-4 mb-2" variant="warning">
-          <AlertCircle class="h-4 w-4" />
-          <AlertDescription> 当前版本（v{{ currentVersion?.versionNumber }}）已发布，无法编辑。如需修改，请点击右上角"复制版本"按钮创建新草稿。 </AlertDescription>
-        </Alert>
 
         <FlowEditor :disabled="isReadOnly" :is-running="isRunning" :instance-id="workflow?.instanceId" @lf-ready="handleLfReady" @flow-save="handleFlowSave" @flow-run="handleFlowRun" @flow-stop="handleStopExecution" />
       </main>

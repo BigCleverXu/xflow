@@ -1,28 +1,10 @@
-import {
-  Controller,
-  Get,
-  Post,
-  Body,
-  Patch,
-  Param,
-  Delete,
-  Query,
-  HttpStatus,
-} from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiQuery } from '@nestjs/swagger';
-import {
-  WorkflowService,
-  QueryWorkflowDto,
-  PaginatedResult,
-  ExecutionInfoResult,
-} from './workflow.service';
-import { CreateWorkflowDto } from './dto/create-workflow.dto';
-import { UpdateWorkflowDto } from './dto/update-workflow.dto';
-import {
-  ExecuteWorkflowDto,
-  ExecuteWorkflowResponseDto,
-} from './dto/execute-workflow.dto';
-import { Workflow, WorkflowStatus } from './entities/workflow.entity';
+import { Controller, Get, Post, Body, Patch, Param, Delete, Query, HttpStatus } from '@nestjs/common'
+import { ApiTags, ApiOperation, ApiResponse, ApiQuery } from '@nestjs/swagger'
+import { WorkflowService, QueryWorkflowDto, PaginatedResult, ExecutionInfoResult } from './workflow.service'
+import { CreateWorkflowDto } from './dto/create-workflow.dto'
+import { UpdateWorkflowDto } from './dto/update-workflow.dto'
+import { ExecuteWorkflowDto, ExecuteWorkflowResponseDto } from './dto/execute-workflow.dto'
+import { Workflow } from './entities/workflow.entity'
 
 @ApiTags('workflow')
 @Controller('workflow')
@@ -34,13 +16,11 @@ export class WorkflowController {
   @ApiResponse({
     status: HttpStatus.CREATED,
     description: '创建成功',
-    type: Workflow,
+    type: Workflow
   })
   @ApiResponse({ status: HttpStatus.BAD_REQUEST, description: '请求参数错误' })
-  async create(
-    @Body() createWorkflowDto: CreateWorkflowDto,
-  ): Promise<Workflow> {
-    return await this.workflowService.create(createWorkflowDto);
+  async create(@Body() createWorkflowDto: CreateWorkflowDto): Promise<Workflow> {
+    return await this.workflowService.create(createWorkflowDto)
   }
 
   @Get()
@@ -50,36 +30,28 @@ export class WorkflowController {
     name: 'page',
     required: false,
     type: Number,
-    description: '页码，默认1',
+    description: '页码，默认1'
   })
   @ApiQuery({
     name: 'limit',
     required: false,
     type: Number,
-    description: '每页数量，默认10',
-  })
-  @ApiQuery({
-    name: 'status',
-    required: false,
-    enum: WorkflowStatus,
-    description: '工作流状态',
+    description: '每页数量，默认10'
   })
   @ApiQuery({
     name: 'creatorId',
     required: false,
     type: String,
-    description: '创建者ID',
+    description: '创建者ID'
   })
   @ApiQuery({
     name: 'name',
     required: false,
     type: String,
-    description: '工作流名称（模糊搜索）',
+    description: '工作流名称（模糊搜索）'
   })
-  async findAll(
-    @Query() query: QueryWorkflowDto,
-  ): Promise<PaginatedResult<Workflow>> {
-    return await this.workflowService.findAll(query);
+  async findAll(@Query() query: QueryWorkflowDto): Promise<PaginatedResult<Workflow>> {
+    return await this.workflowService.findAll(query)
   }
 
   @Get(':id')
@@ -87,24 +59,22 @@ export class WorkflowController {
   @ApiResponse({
     status: HttpStatus.OK,
     description: '查询成功',
-    type: Workflow,
+    type: Workflow
   })
   @ApiResponse({ status: HttpStatus.NOT_FOUND, description: '工作流不存在' })
   async findOne(@Param('id') id: string): Promise<Workflow> {
-    return await this.workflowService.findOne(id);
+    return await this.workflowService.findOne(id)
   }
 
   @Get(':id/execution-info')
   @ApiOperation({ summary: '获取工作流执行信息' })
   @ApiResponse({
     status: HttpStatus.OK,
-    description: '查询成功',
+    description: '查询成功'
   })
   @ApiResponse({ status: HttpStatus.NOT_FOUND, description: '工作流不存在' })
-  async getExecutionInfo(
-    @Param('id') id: string,
-  ): Promise<ExecutionInfoResult> {
-    return await this.workflowService.getExecutionInfo(id);
+  async getExecutionInfo(@Param('id') id: string): Promise<ExecutionInfoResult> {
+    return await this.workflowService.getExecutionInfo(id)
   }
 
   @Patch(':id')
@@ -112,15 +82,12 @@ export class WorkflowController {
   @ApiResponse({
     status: HttpStatus.OK,
     description: '更新成功',
-    type: Workflow,
+    type: Workflow
   })
   @ApiResponse({ status: HttpStatus.NOT_FOUND, description: '工作流不存在' })
   @ApiResponse({ status: HttpStatus.BAD_REQUEST, description: '请求参数错误' })
-  async update(
-    @Param('id') id: string,
-    @Body() updateWorkflowDto: UpdateWorkflowDto,
-  ): Promise<Workflow> {
-    return await this.workflowService.update(id, updateWorkflowDto);
+  async update(@Param('id') id: string, @Body() updateWorkflowDto: UpdateWorkflowDto): Promise<Workflow> {
+    return await this.workflowService.update(id, updateWorkflowDto)
   }
 
   @Delete(':id')
@@ -128,8 +95,8 @@ export class WorkflowController {
   @ApiResponse({ status: HttpStatus.OK, description: '删除成功' })
   @ApiResponse({ status: HttpStatus.NOT_FOUND, description: '工作流不存在' })
   async remove(@Param('id') id: string): Promise<null> {
-    await this.workflowService.remove(id);
-    return null;
+    await this.workflowService.remove(id)
+    return null
   }
 
   @Post(':id/copy')
@@ -137,18 +104,11 @@ export class WorkflowController {
   @ApiResponse({
     status: HttpStatus.CREATED,
     description: '复制成功',
-    type: Workflow,
+    type: Workflow
   })
   @ApiResponse({ status: HttpStatus.NOT_FOUND, description: '工作流不存在' })
-  async copy(
-    @Param('id') id: string,
-    @Body() body: { creatorId: string; creatorName: string },
-  ): Promise<Workflow> {
-    return await this.workflowService.copy(
-      id,
-      body.creatorId,
-      body.creatorName,
-    );
+  async copy(@Param('id') id: string, @Body() body: { creatorId: string; creatorName: string }): Promise<Workflow> {
+    return await this.workflowService.copy(id, body.creatorId, body.creatorName)
   }
 
   @Post(':id/publish')
@@ -156,20 +116,17 @@ export class WorkflowController {
   @ApiResponse({
     status: HttpStatus.OK,
     description: '发布成功',
-    type: Workflow,
+    type: Workflow
   })
   @ApiResponse({ status: HttpStatus.NOT_FOUND, description: '工作流不存在' })
   @ApiQuery({
     name: 'versionNumber',
     required: false,
     type: Number,
-    description: '要发布的版本号，不传则发布当前最新版本',
+    description: '要发布的版本号，不传则发布当前最新版本'
   })
-  async publish(
-    @Param('id') id: string,
-    @Query('versionNumber') versionNumber?: number,
-  ): Promise<Workflow> {
-    return await this.workflowService.publish(id, versionNumber);
+  async publish(@Param('id') id: string, @Query('versionNumber') versionNumber?: number): Promise<Workflow> {
+    return await this.workflowService.publish(id, versionNumber)
   }
 
   @Post(':id/execute')
@@ -177,22 +134,19 @@ export class WorkflowController {
   @ApiResponse({
     status: HttpStatus.OK,
     description: '执行成功',
-    type: ExecuteWorkflowResponseDto,
+    type: ExecuteWorkflowResponseDto
   })
   @ApiResponse({ status: HttpStatus.NOT_FOUND, description: '工作流不存在' })
   @ApiResponse({
     status: HttpStatus.BAD_REQUEST,
-    description: '工作流未发布或参数错误',
+    description: '工作流未发布或参数错误'
   })
   @ApiResponse({
     status: HttpStatus.INTERNAL_SERVER_ERROR,
-    description: '执行失败',
+    description: '执行失败'
   })
-  async execute(
-    @Param('id') id: string,
-    @Body() executeWorkflowDto: ExecuteWorkflowDto,
-  ): Promise<ExecuteWorkflowResponseDto> {
-    const result = await this.workflowService.execute(id, executeWorkflowDto);
+  async execute(@Param('id') id: string, @Body() executeWorkflowDto: ExecuteWorkflowDto): Promise<ExecuteWorkflowResponseDto> {
+    const result = await this.workflowService.execute(id, executeWorkflowDto)
     return {
       code: HttpStatus.OK,
       message: '执行成功',
@@ -201,9 +155,9 @@ export class WorkflowController {
         status: result.status,
         output: result.output,
         startTime: result.startTime,
-        endTime: result.endTime,
-      },
-    };
+        endTime: result.endTime
+      }
+    }
   }
 
   @Post('instance/:instanceId/execute')
@@ -211,26 +165,20 @@ export class WorkflowController {
   @ApiResponse({
     status: HttpStatus.OK,
     description: '执行成功',
-    type: ExecuteWorkflowResponseDto,
+    type: ExecuteWorkflowResponseDto
   })
   @ApiResponse({ status: HttpStatus.NOT_FOUND, description: '工作流不存在' })
   @ApiResponse({
     status: HttpStatus.BAD_REQUEST,
-    description: '工作流未发布或参数错误',
+    description: '工作流未发布或参数错误'
   })
   @ApiResponse({
     status: HttpStatus.INTERNAL_SERVER_ERROR,
-    description: '执行失败',
+    description: '执行失败'
   })
-  async executeByInstanceId(
-    @Param('instanceId') instanceId: string,
-    @Body() executeWorkflowDto: ExecuteWorkflowDto,
-  ): Promise<ExecuteWorkflowResponseDto> {
-    const workflow = await this.workflowService.findByInstanceId(instanceId);
-    const result = await this.workflowService.execute(
-      workflow.id,
-      executeWorkflowDto,
-    );
+  async executeByInstanceId(@Param('instanceId') instanceId: string, @Body() executeWorkflowDto: ExecuteWorkflowDto): Promise<ExecuteWorkflowResponseDto> {
+    const workflow = await this.workflowService.findByInstanceId(instanceId)
+    const result = await this.workflowService.execute(workflow.id, executeWorkflowDto)
     return {
       code: HttpStatus.OK,
       message: '执行成功',
@@ -239,22 +187,20 @@ export class WorkflowController {
         status: result.status,
         output: result.output,
         startTime: result.startTime,
-        endTime: result.endTime,
-      },
-    };
+        endTime: result.endTime
+      }
+    }
   }
 
   @Get('instance/:instanceId/execution-info')
   @ApiOperation({ summary: '通过实例ID获取工作流执行信息' })
   @ApiResponse({
     status: HttpStatus.OK,
-    description: '查询成功',
+    description: '查询成功'
   })
   @ApiResponse({ status: HttpStatus.NOT_FOUND, description: '工作流不存在' })
-  async getExecutionInfoByInstanceId(
-    @Param('instanceId') instanceId: string,
-  ): Promise<ExecutionInfoResult> {
-    const workflow = await this.workflowService.findByInstanceId(instanceId);
-    return await this.workflowService.getExecutionInfo(workflow.id);
+  async getExecutionInfoByInstanceId(@Param('instanceId') instanceId: string): Promise<ExecutionInfoResult> {
+    const workflow = await this.workflowService.findByInstanceId(instanceId)
+    return await this.workflowService.getExecutionInfo(workflow.id)
   }
 }

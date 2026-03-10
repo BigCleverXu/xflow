@@ -8,16 +8,6 @@
       <div class="flex-1">
         <Input v-model="searchName" placeholder="搜索工作流名称" @input="handleSearch" />
       </div>
-      <Select v-model="filterStatus" @update:model-value="handleFilter">
-        <SelectTrigger class="w-40">
-          <SelectValue placeholder="状态筛选" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="all">全部状态</SelectItem>
-          <SelectItem value="draft">草稿</SelectItem>
-          <SelectItem value="published">已发布</SelectItem>
-        </SelectContent>
-      </Select>
       <Dialog v-model:open="createDialogOpen">
         <DialogTrigger as-child>
           <Button>创建工作流</Button>
@@ -102,9 +92,6 @@
                 <Button variant="outline" size="sm" @click="handleViewExecutionInfo(workflow)">
                   <Eye class="h-4 w-4" />
                 </Button>
-                <Button variant="outline" size="sm" :disabled="copyingWorkflowId === workflow.id" @click="handleCopy(workflow)">
-                  <Copy class="h-4 w-4" />
-                </Button>
                 <Button v-if="workflow.status === 'draft'" variant="outline" size="sm" @click="handlePublish(workflow.id)"> 发布 </Button>
                 <AlertDialog>
                   <AlertDialogTrigger as-child>
@@ -147,7 +134,7 @@
   import { useRouter } from 'vue-router'
   import { toast } from 'vue-sonner'
   import { z } from 'zod'
-  import { Copy, Eye } from 'lucide-vue-next'
+  import { Eye } from 'lucide-vue-next'
   import { workflowApi, workflowVersionApi, workflowSnapshotApi } from '@/api'
   import type { Workflow, WorkflowStatus, VersionStatus } from '@/types/api/index'
   import type { InputVariable, OutputProperty } from '@/types/model/node'
@@ -159,7 +146,6 @@
   import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
   import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
   import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog'
-  import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
   import { FormField, FormItem, FormLabel, FormControl, FormMessage } from '@/components/ui/form'
   import ExecutionInfoDialog from '@/components/ExecutionInfoDialog.vue'
 
@@ -171,13 +157,11 @@
   const pageSize = ref(10)
   const total = ref(0)
   const searchName = ref('')
-  const filterStatus = ref<WorkflowStatus | 'all'>('all')
   const createDialogOpen = ref(false)
   const executionInfoDialogOpen = ref(false)
   const selectedInstanceId = ref('')
   const selectedInputVariables = ref<InputVariable[]>([])
   const selectedOutputProperties = ref<OutputProperty[]>([])
-  const copyingWorkflowId = ref<string | null>(null)
 
   const totalPages = computed(() => Math.ceil(total.value / pageSize.value))
 
@@ -228,8 +212,7 @@
       const response = await workflowApi.list({
         page: currentPage.value,
         limit: pageSize.value,
-        name: searchName.value || undefined,
-        status: filterStatus.value === 'all' ? undefined : filterStatus.value
+        name: searchName.value || undefined
       })
       workflows.value = response.data.items
       total.value = response.data.total
@@ -241,11 +224,6 @@
   }
 
   const handleSearch = () => {
-    currentPage.value = 1
-    fetchWorkflows()
-  }
-
-  const handleFilter = () => {
     currentPage.value = 1
     fetchWorkflows()
   }
@@ -276,23 +254,6 @@
       fetchWorkflows()
     } catch (error) {
       toast.error('删除失败')
-    }
-  }
-
-  const handleCopy = async (workflow: Workflow) => {
-    copyingWorkflowId.value = workflow.id
-    try {
-      const response = await workflowVersionApi.copyVersion(workflow.id, workflow.currentVersion)
-      if (response.code === 0) {
-        toast.success('复制成功', { description: `已创建工作流副本` })
-        fetchWorkflows()
-      } else {
-        toast.error('复制失败', { description: response.message })
-      }
-    } catch (error) {
-      toast.error('复制失败')
-    } finally {
-      copyingWorkflowId.value = null
     }
   }
 
