@@ -186,18 +186,7 @@ export class WorkflowController {
     @Param('id') id: string,
     @Body() executeWorkflowDto: ExecuteWorkflowDto,
   ): Promise<ExecuteWorkflowResponseDto> {
-    const result = await this.workflowService.execute(id, executeWorkflowDto);
-    return {
-      code: HttpStatus.OK,
-      message: '执行成功',
-      data: {
-        executionId: result.executionId,
-        status: result.status,
-        output: result.output,
-        startTime: result.startTime,
-        endTime: result.endTime,
-      },
-    };
+    return await this.workflowService.execute(id, executeWorkflowDto);
   }
 
   @Post('instance/:instanceId/execute')
@@ -221,21 +210,7 @@ export class WorkflowController {
     @Body() executeWorkflowDto: ExecuteWorkflowDto,
   ): Promise<ExecuteWorkflowResponseDto> {
     const workflow = await this.workflowService.findByInstanceId(instanceId);
-    const result = await this.workflowService.execute(
-      workflow.id,
-      executeWorkflowDto,
-    );
-    return {
-      code: HttpStatus.OK,
-      message: '执行成功',
-      data: {
-        executionId: result.executionId,
-        status: result.status,
-        output: result.output,
-        startTime: result.startTime,
-        endTime: result.endTime,
-      },
-    };
+    return await this.workflowService.execute(workflow.id, executeWorkflowDto);
   }
 
   @Get('instance/:instanceId/execution-info')

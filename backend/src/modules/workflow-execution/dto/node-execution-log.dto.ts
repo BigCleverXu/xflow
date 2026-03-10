@@ -44,7 +44,7 @@ export class NodeExecutionLogDto {
 
 export class ExecutionLogsResponseDto {
   @ApiProperty({ description: '日志列表', type: [NodeExecutionLogDto] })
-  data: NodeExecutionLogDto[];
+  items: NodeExecutionLogDto[];
 
   @ApiProperty({ description: '总数' })
   total: number;

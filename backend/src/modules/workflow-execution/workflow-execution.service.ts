@@ -89,7 +89,7 @@ export class WorkflowExecutionService {
   }
 
   async findAll(query: QueryWorkflowExecutionDto): Promise<{
-    data: WorkflowExecution[];
+    items: WorkflowExecution[];
     total: number;
     page: number;
     limit: number;
@@ -112,9 +112,9 @@ export class WorkflowExecutionService {
 
     queryBuilder.orderBy('execution.createdAt', 'DESC').skip(skip).take(limit);
 
-    const [data, total] = await queryBuilder.getManyAndCount();
+    const [items, total] = await queryBuilder.getManyAndCount();
 
-    return { data, total, page, limit };
+    return { items, total, page, limit };
   }
 
   async findOne(id: string): Promise<WorkflowExecution> {
@@ -132,7 +132,7 @@ export class WorkflowExecutionService {
     workflowId: string,
     query: QueryWorkflowExecutionDto,
   ): Promise<{
-    data: WorkflowExecution[];
+    items: WorkflowExecution[];
     total: number;
     page: number;
     limit: number;
@@ -161,9 +161,9 @@ export class WorkflowExecutionService {
       .skip(skip)
       .take(limit);
 
-    const [data, total] = await queryBuilder.getManyAndCount();
+    const [items, total] = await queryBuilder.getManyAndCount();
 
-    return { data, total, page, limit };
+    return { items, total, page, limit };
   }
 
   async updateStatus(
@@ -328,12 +328,12 @@ export class WorkflowExecutionService {
 
     const [logs, total] = await queryBuilder.getManyAndCount();
 
-    const data: NodeExecutionLogDto[] = logs.map((log) =>
+    const items: NodeExecutionLogDto[] = logs.map((log) =>
       this.mapLogToDto(log),
     );
 
     return {
-      data,
+      items,
       total,
       page,
       limit,

@@ -276,7 +276,7 @@ describe('WorkflowExecutionLogService', () => {
       expect(mockQueryBuilder.skip).toHaveBeenCalledWith(0);
       expect(mockQueryBuilder.take).toHaveBeenCalledWith(10);
       expect(result).toEqual({
-        data: [mockLog],
+        items: [mockLog],
         total: 1,
         page: 1,
         limit: 10,

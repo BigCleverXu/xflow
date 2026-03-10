@@ -13,27 +13,21 @@ export class ExecuteWorkflowDto {
 }
 
 export class ExecuteWorkflowResponseDto {
-  @ApiProperty({ description: '响应码', example: 200 })
-  code: number;
+  @ApiProperty({ description: '执行ID', example: 'exec_xxx' })
+  executionId: string;
 
-  @ApiProperty({ description: '响应消息', example: '执行成功' })
-  message: string;
+  @ApiProperty({ description: '执行状态', example: 'completed' })
+  status: string;
 
   @ApiProperty({
-    description: '执行结果数据',
-    example: {
-      executionId: 'exec_xxx',
-      status: 'completed',
-      output: { result: 'success' },
-      startTime: '2024-01-01T00:00:00.000Z',
-      endTime: '2024-01-01T00:00:01.000Z',
-    },
+    description: '执行输出',
+    example: { result: 'success' },
   })
-  data: {
-    executionId: string;
-    status: string;
-    output: Record<string, any>;
-    startTime: string;
-    endTime: string;
-  };
+  output: Record<string, any>;
+
+  @ApiProperty({ description: '开始时间', example: '2024-01-01T00:00:00.000Z' })
+  startTime: string;
+
+  @ApiProperty({ description: '结束时间', example: '2024-01-01T00:00:01.000Z' })
+  endTime: string;
 }

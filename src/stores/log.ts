@@ -91,7 +91,7 @@ export const useLogStore = defineStore('log', () => {
         endTime: options?.endTime
       })
       if (response.code === 0 || response.code === 200) {
-        logs.value = response.data.data.map(log => ({
+        logs.value = response.data.items.map(log => ({
           id: log.id,
           timestamp: toTimestamp17(log.logTime),
           level: log.logLevel,

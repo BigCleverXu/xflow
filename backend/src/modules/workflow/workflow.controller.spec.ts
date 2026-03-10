@@ -407,10 +407,8 @@ describe('WorkflowController', () => {
         'test-uuid-1234',
         executeDto,
       );
-      expect(result.code).toBe(HttpStatus.OK);
-      expect(result.message).toBe('执行成功');
-      expect(result.data.executionId).toBe('exec-uuid-1234');
-      expect(result.data.status).toBe('completed');
+      expect(result.executionId).toBe('exec-uuid-1234');
+      expect(result.status).toBe('completed');
     });
 
     it('should return execution result with ISO string dates', async () => {
@@ -422,8 +420,8 @@ describe('WorkflowController', () => {
 
       const result = await controller.execute('test-uuid-1234', executeDto);
 
-      expect(result.data.startTime).toBe('20240101120000000');
-      expect(result.data.endTime).toBe('20240101120001000');
+      expect(result.startTime).toBe('20240101120000000');
+      expect(result.endTime).toBe('20240101120001000');
     });
 
     it('should execute workflow with empty variables', async () => {
@@ -437,7 +435,6 @@ describe('WorkflowController', () => {
         'test-uuid-1234',
         executeDto,
       );
-      expect(result.code).toBe(HttpStatus.OK);
     });
 
     it('should return output from execution', async () => {
@@ -449,7 +446,7 @@ describe('WorkflowController', () => {
 
       const result = await controller.execute('test-uuid-1234', executeDto);
 
-      expect(result.data.output).toEqual({ result: 'success' });
+      expect(result.output).toEqual({ result: 'success' });
     });
   });
 
@@ -480,8 +477,6 @@ describe('WorkflowController', () => {
         workflowWithInstanceId.id,
         executeDto,
       );
-      expect(result.code).toBe(HttpStatus.OK);
-      expect(result.message).toBe('执行成功');
     });
 
     it('should return execution result with correct data', async () => {
@@ -497,9 +492,9 @@ describe('WorkflowController', () => {
         executeDto,
       );
 
-      expect(result.data.executionId).toBe('exec-uuid-1234');
-      expect(result.data.status).toBe('completed');
-      expect(result.data.output).toEqual({ result: 'success' });
+      expect(result.executionId).toBe('exec-uuid-1234');
+      expect(result.status).toBe('completed');
+      expect(result.output).toEqual({ result: 'success' });
     });
 
     it('should execute workflow with empty variables by instanceId', async () => {
@@ -513,7 +508,6 @@ describe('WorkflowController', () => {
         executeDto,
       );
 
-      expect(result.code).toBe(HttpStatus.OK);
     });
   });
 

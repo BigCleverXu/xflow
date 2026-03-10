@@ -99,7 +99,7 @@ export class WorkflowExecutionLogController {
     @Param('executionId') executionId: string,
     @Query() query: PaginationDto & { logLevel?: LogLevel },
   ): Promise<{
-    data: WorkflowExecutionLog[];
+    items: WorkflowExecutionLog[];
     total: number;
     page: number;
     limit: number;
@@ -161,7 +161,7 @@ export class WorkflowExecutionLogController {
       endTime?: string;
     },
   ): Promise<{
-    data: WorkflowExecutionLog[];
+    items: WorkflowExecutionLog[];
     total: number;
     page: number;
     limit: number;
@@ -262,7 +262,7 @@ export class WorkflowExecutionLogController {
     @Query()
     query: PaginationDto & { logLevel?: LogLevel; category?: LogCategory },
   ): Promise<{
-    data: WorkflowExecutionLog[];
+    items: WorkflowExecutionLog[];
     total: number;
     page: number;
     limit: number;

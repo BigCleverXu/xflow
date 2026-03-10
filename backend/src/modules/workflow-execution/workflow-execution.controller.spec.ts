@@ -141,7 +141,7 @@ describe('WorkflowExecutionController', () => {
     it('should return paginated execution list', async () => {
       const mockExecution = createMockExecution();
       const mockResult = {
-        data: [mockExecution],
+        items: [mockExecution],
         total: 1,
         page: 1,
         limit: 10,
@@ -152,14 +152,14 @@ describe('WorkflowExecutionController', () => {
       const result = await controller.findAll(query);
 
       expect(service.findAll).toHaveBeenCalledWith(query);
-      expect(result.data).toHaveLength(1);
+      expect(result.items).toHaveLength(1);
       expect(result.total).toBe(1);
     });
 
     it('should filter by workflowId', async () => {
       const mockExecution = createMockExecution();
       const mockResult = {
-        data: [mockExecution],
+        items: [mockExecution],
         total: 1,
         page: 1,
         limit: 10,
@@ -181,7 +181,7 @@ describe('WorkflowExecutionController', () => {
     it('should filter by status', async () => {
       const mockExecution = createMockExecution();
       const mockResult = {
-        data: [mockExecution],
+        items: [mockExecution],
         total: 1,
         page: 1,
         limit: 10,
@@ -202,7 +202,7 @@ describe('WorkflowExecutionController', () => {
 
     it('should use default pagination values', async () => {
       const mockResult = {
-        data: [],
+        items: [],
         total: 0,
         page: 1,
         limit: 10,
@@ -285,7 +285,7 @@ describe('WorkflowExecutionController', () => {
     it('should return execution logs', async () => {
       const mockLog = createMockLog();
       const mockResult = {
-        data: [mockLog],
+        items: [mockLog],
         total: 1,
         page: 1,
         limit: 10,
@@ -296,14 +296,14 @@ describe('WorkflowExecutionController', () => {
       const result = await controller.getLogs(mockExecutionId, query);
 
       expect(service.getLogs).toHaveBeenCalledWith(mockExecutionId, query);
-      expect(result.data).toHaveLength(1);
+      expect(result.items).toHaveLength(1);
       expect(result.total).toBe(1);
     });
 
     it('should filter logs by status', async () => {
       const mockLog = createMockLog();
       const mockResult = {
-        data: [mockLog],
+        items: [mockLog],
         total: 1,
         page: 1,
         limit: 10,
@@ -326,7 +326,7 @@ describe('WorkflowExecutionController', () => {
     it('should filter logs by nodeType', async () => {
       const mockLog = createMockLog();
       const mockResult = {
-        data: [mockLog],
+        items: [mockLog],
         total: 1,
         page: 1,
         limit: 10,
@@ -348,7 +348,7 @@ describe('WorkflowExecutionController', () => {
 
     it('should use default pagination values for logs', async () => {
       const mockResult = {
-        data: [],
+        items: [],
         total: 0,
         page: 1,
         limit: 10,
@@ -367,7 +367,7 @@ describe('WorkflowExecutionController', () => {
     it('should return execution history for a workflow', async () => {
       const mockExecution = createMockExecution();
       const mockResult = {
-        data: [mockExecution],
+        items: [mockExecution],
         total: 1,
         page: 1,
         limit: 10,
@@ -381,14 +381,14 @@ describe('WorkflowExecutionController', () => {
         mockWorkflowId,
         query,
       );
-      expect(result.data).toHaveLength(1);
+      expect(result.items).toHaveLength(1);
       expect(result.total).toBe(1);
     });
 
     it('should filter workflow history by status', async () => {
       const mockExecution = createMockExecution();
       const mockResult = {
-        data: [mockExecution],
+        items: [mockExecution],
         total: 1,
         page: 1,
         limit: 10,

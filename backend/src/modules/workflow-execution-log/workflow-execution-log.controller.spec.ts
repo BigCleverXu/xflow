@@ -235,7 +235,7 @@ describe('WorkflowExecutionLogController', () => {
     it('should return paginated logs for an execution', async () => {
       const mockLog = createMockLog();
       const mockResult = {
-        data: [mockLog],
+        items: [mockLog],
         total: 1,
         page: 1,
         limit: 10,
@@ -249,14 +249,14 @@ describe('WorkflowExecutionLogController', () => {
         mockExecutionId,
         query,
       );
-      expect(result.data).toHaveLength(1);
+      expect(result.items).toHaveLength(1);
       expect(result.total).toBe(1);
     });
 
     it('should filter logs by logLevel', async () => {
       const mockLog = createMockLog({ logLevel: LogLevel.ERROR });
       const mockResult = {
-        data: [mockLog],
+        items: [mockLog],
         total: 1,
         page: 1,
         limit: 10,
@@ -270,12 +270,12 @@ describe('WorkflowExecutionLogController', () => {
         mockExecutionId,
         expect.objectContaining({ logLevel: LogLevel.ERROR }),
       );
-      expect(result.data[0].logLevel).toBe(LogLevel.ERROR);
+      expect(result.items[0].logLevel).toBe(LogLevel.ERROR);
     });
 
     it('should use default pagination values', async () => {
       const mockResult = {
-        data: [],
+        items: [],
         total: 0,
         page: 1,
         limit: 10,
@@ -299,7 +299,7 @@ describe('WorkflowExecutionLogController', () => {
         createMockLog({ id: 'log-2' }),
       ];
       const mockResult = {
-        data: mockLogs,
+        items: mockLogs,
         total: 25,
         page: 2,
         limit: 2,
