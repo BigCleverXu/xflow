@@ -16,6 +16,7 @@ export class BaseHtmlNodeModel extends HtmlNodeModel {
   protected _inputFieldMappings: FieldMapping[] = []
   protected _ports: any[] = []
   protected _category: NodeStyleCategory = 'flow'
+  protected _savedHeight: number | null = null
 
   constructor(data?: any, graphModel?: any) {
     super(data, graphModel)
@@ -26,7 +27,7 @@ export class BaseHtmlNodeModel extends HtmlNodeModel {
 
   setAttributes() {
     this.width = this.getDefaultWidth()
-    this.height = this.getDefaultHeight()
+    this.height = this._savedHeight || this.getDefaultHeight()
     this.text.editable = false
   }
 
@@ -52,6 +53,7 @@ export class BaseHtmlNodeModel extends HtmlNodeModel {
     this._outputProperties = data.properties?.outputProperties || []
     this._inputFieldMappings = data.properties?.inputFieldMappings || []
     this._ports = data.properties?.ports || []
+    this._savedHeight = data.properties?.height || data.height || null
 
     this.properties = {
       data: data.properties?.data || '',

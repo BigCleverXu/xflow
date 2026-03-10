@@ -18,6 +18,8 @@ export abstract class BaseNodeView extends HtmlNode {
   private hideMenuTimeout: ReturnType<typeof setTimeout> | null = null
   private isMouseOverMenu: boolean = false
   private isFirstRender: boolean = true
+  private hasCompletedFirstRender: boolean = false
+  private static readonly HEIGHT_DIFF_THRESHOLD = 5
 
   private renderIconToString(icon: Component, props: Record<string, any> = {}): string {
     const container = document.createElement('div')
@@ -228,12 +230,6 @@ export abstract class BaseNodeView extends HtmlNode {
     rootEl.innerHTML = ''
     rootEl.appendChild(el)
 
-    if (this.isFirstRender) {
-      requestAnimationFrame(() => {
-        this.isFirstRender = false
-      })
-    }
-
     if (!isProtected) {
       this.initDropdownMenu(el)
     }
@@ -242,16 +238,25 @@ export abstract class BaseNodeView extends HtmlNode {
       this.resizeObserver.disconnect()
     }
 
+    const model = this.props.model as any
+    const hasSavedHeight = model._savedHeight !== null && model._savedHeight !== undefined
+
     this.resizeObserver = new ResizeObserver(entries => {
       if (this.resizeTimeout) {
         clearTimeout(this.resizeTimeout)
       }
-      
+
       this.resizeTimeout = setTimeout(() => {
         const newHeight = entries[0].contentRect.height + 48
-        const model = this.props.model as any
         const clampedHeight = Math.max(NODE_SIZE.MIN_HEIGHT, Math.min(NODE_SIZE.MAX_HEIGHT, newHeight))
         const heightDiff = Math.abs(model.height - clampedHeight)
+
+        if (!this.hasCompletedFirstRender) {
+          if (hasSavedHeight && heightDiff < BaseNodeView.HEIGHT_DIFF_THRESHOLD) {
+            return
+          }
+          this.hasCompletedFirstRender = true
+        }
 
         if (heightDiff > 2 && model.height !== clampedHeight) {
           model.height = clampedHeight
@@ -264,7 +269,14 @@ export abstract class BaseNodeView extends HtmlNode {
 
     const nodeCard = el.querySelector('.node-card')
     if (nodeCard) {
-      this.resizeObserver.observe(nodeCard)
+      requestAnimationFrame(() => {
+        if (this.resizeObserver && nodeCard) {
+          this.resizeObserver.observe(nodeCard)
+        }
+        if (this.isFirstRender) {
+          this.isFirstRender = false
+        }
+      })
     }
   }
 
