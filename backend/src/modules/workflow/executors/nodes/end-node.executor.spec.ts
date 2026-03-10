@@ -1,28 +1,32 @@
-import { executeEndNode } from './end-node.executor'
-import type { NodeExecutionContext } from '../node-executor.interface'
+import { executeEndNode } from './end-node.executor';
+import type { NodeExecutionContext } from '../node-executor.interface';
 
 describe('executeEndNode', () => {
-  const createMockContext = (properties: Record<string, any> = {}, inputData: any = {}, outputCache: Map<string, any> = new Map()): NodeExecutionContext => ({
+  const createMockContext = (
+    properties: Record<string, any> = {},
+    inputData: any = {},
+    outputCache: Map<string, any> = new Map(),
+  ): NodeExecutionContext => ({
     nodeId: 'test-end-node',
     nodeType: 'end-node',
     nodeText: '测试结束节点',
     properties,
     inputData,
-    outputCache
-  })
+    outputCache,
+  });
 
   describe('字符串类型转换', () => {
     it('应该将对象转换为JSON字符串', async () => {
-      const outputCache = new Map<string, any>()
+      const outputCache = new Map<string, any>();
       outputCache.set('http-node-1', {
         status: 200,
         data: {
           userId: 1,
           id: 1,
           title: 'delectus aut autem',
-          completed: false
-        }
-      })
+          completed: false,
+        },
+      });
 
       const context = createMockContext(
         {
@@ -32,27 +36,29 @@ describe('executeEndNode', () => {
               name: 'data',
               type: 'string',
               sourceNodeId: 'http-node-1',
-              sourceFieldPath: 'data'
-            }
-          ]
+              sourceFieldPath: 'data',
+            },
+          ],
         },
         {},
-        outputCache
-      )
+        outputCache,
+      );
 
-      const result = await executeEndNode(context)
+      const result = await executeEndNode(context);
 
-      expect(result.success).toBe(true)
-      expect(result.outputData).toBeDefined()
-      expect(result.outputData.data).toBe('{"userId":1,"id":1,"title":"delectus aut autem","completed":false}')
-    })
+      expect(result.success).toBe(true);
+      expect(result.outputData).toBeDefined();
+      expect(result.outputData.data).toBe(
+        '{"userId":1,"id":1,"title":"delectus aut autem","completed":false}',
+      );
+    });
 
     it('应该将数组转换为JSON字符串', async () => {
-      const outputCache = new Map<string, any>()
+      const outputCache = new Map<string, any>();
       outputCache.set('http-node-1', {
         status: 200,
-        data: [1, 2, 3]
-      })
+        data: [1, 2, 3],
+      });
 
       const context = createMockContext(
         {
@@ -62,28 +68,28 @@ describe('executeEndNode', () => {
               name: 'data',
               type: 'string',
               sourceNodeId: 'http-node-1',
-              sourceFieldPath: 'data'
-            }
-          ]
+              sourceFieldPath: 'data',
+            },
+          ],
         },
         {},
-        outputCache
-      )
+        outputCache,
+      );
 
-      const result = await executeEndNode(context)
+      const result = await executeEndNode(context);
 
-      expect(result.success).toBe(true)
-      expect(result.outputData.data).toBe('[1,2,3]')
-    })
+      expect(result.success).toBe(true);
+      expect(result.outputData.data).toBe('[1,2,3]');
+    });
 
     it('应该将嵌套对象转换为JSON字符串', async () => {
-      const outputCache = new Map<string, any>()
+      const outputCache = new Map<string, any>();
       outputCache.set('http-node-1', {
         data: {
           user: { name: 'test', age: 25 },
-          items: [{ id: 1 }, { id: 2 }]
-        }
-      })
+          items: [{ id: 1 }, { id: 2 }],
+        },
+      });
 
       const context = createMockContext(
         {
@@ -93,23 +99,25 @@ describe('executeEndNode', () => {
               name: 'data',
               type: 'string',
               sourceNodeId: 'http-node-1',
-              sourceFieldPath: 'data'
-            }
-          ]
+              sourceFieldPath: 'data',
+            },
+          ],
         },
         {},
-        outputCache
-      )
+        outputCache,
+      );
 
-      const result = await executeEndNode(context)
+      const result = await executeEndNode(context);
 
-      expect(result.success).toBe(true)
-      expect(result.outputData.data).toBe('{"user":{"name":"test","age":25},"items":[{"id":1},{"id":2}]}')
-    })
+      expect(result.success).toBe(true);
+      expect(result.outputData.data).toBe(
+        '{"user":{"name":"test","age":25},"items":[{"id":1},{"id":2}]}',
+      );
+    });
 
     it('应该正确转换数字为字符串', async () => {
-      const outputCache = new Map<string, any>()
-      outputCache.set('node-1', { value: 123 })
+      const outputCache = new Map<string, any>();
+      outputCache.set('node-1', { value: 123 });
 
       const context = createMockContext(
         {
@@ -119,23 +127,23 @@ describe('executeEndNode', () => {
               name: 'value',
               type: 'string',
               sourceNodeId: 'node-1',
-              sourceFieldPath: 'value'
-            }
-          ]
+              sourceFieldPath: 'value',
+            },
+          ],
         },
         {},
-        outputCache
-      )
+        outputCache,
+      );
 
-      const result = await executeEndNode(context)
+      const result = await executeEndNode(context);
 
-      expect(result.success).toBe(true)
-      expect(result.outputData.value).toBe('123')
-    })
+      expect(result.success).toBe(true);
+      expect(result.outputData.value).toBe('123');
+    });
 
     it('应该正确转换布尔值为字符串', async () => {
-      const outputCache = new Map<string, any>()
-      outputCache.set('node-1', { flag: true })
+      const outputCache = new Map<string, any>();
+      outputCache.set('node-1', { flag: true });
 
       const context = createMockContext(
         {
@@ -145,23 +153,23 @@ describe('executeEndNode', () => {
               name: 'flag',
               type: 'string',
               sourceNodeId: 'node-1',
-              sourceFieldPath: 'flag'
-            }
-          ]
+              sourceFieldPath: 'flag',
+            },
+          ],
         },
         {},
-        outputCache
-      )
+        outputCache,
+      );
 
-      const result = await executeEndNode(context)
+      const result = await executeEndNode(context);
 
-      expect(result.success).toBe(true)
-      expect(result.outputData.flag).toBe('true')
-    })
+      expect(result.success).toBe(true);
+      expect(result.outputData.flag).toBe('true');
+    });
 
     it('应该正确处理null值', async () => {
-      const outputCache = new Map<string, any>()
-      outputCache.set('node-1', { value: null })
+      const outputCache = new Map<string, any>();
+      outputCache.set('node-1', { value: null });
 
       const context = createMockContext(
         {
@@ -171,23 +179,23 @@ describe('executeEndNode', () => {
               name: 'value',
               type: 'string',
               sourceNodeId: 'node-1',
-              sourceFieldPath: 'value'
-            }
-          ]
+              sourceFieldPath: 'value',
+            },
+          ],
         },
         {},
-        outputCache
-      )
+        outputCache,
+      );
 
-      const result = await executeEndNode(context)
+      const result = await executeEndNode(context);
 
-      expect(result.success).toBe(true)
-      expect(result.outputData.value).toBeNull()
-    })
+      expect(result.success).toBe(true);
+      expect(result.outputData.value).toBeNull();
+    });
 
     it('应该正确处理undefined值', async () => {
-      const outputCache = new Map<string, any>()
-      outputCache.set('node-1', { value: undefined })
+      const outputCache = new Map<string, any>();
+      outputCache.set('node-1', { value: undefined });
 
       const context = createMockContext(
         {
@@ -197,27 +205,27 @@ describe('executeEndNode', () => {
               name: 'value',
               type: 'string',
               sourceNodeId: 'node-1',
-              sourceFieldPath: 'value'
-            }
-          ]
+              sourceFieldPath: 'value',
+            },
+          ],
         },
         {},
-        outputCache
-      )
+        outputCache,
+      );
 
-      const result = await executeEndNode(context)
+      const result = await executeEndNode(context);
 
-      expect(result.success).toBe(true)
-      expect(result.outputData.value).toBeUndefined()
-    })
-  })
+      expect(result.success).toBe(true);
+      expect(result.outputData.value).toBeUndefined();
+    });
+  });
 
   describe('其他类型转换', () => {
     it('应该正确保持对象类型不变', async () => {
-      const outputCache = new Map<string, any>()
+      const outputCache = new Map<string, any>();
       outputCache.set('node-1', {
-        data: { userId: 1, id: 1 }
-      })
+        data: { userId: 1, id: 1 },
+      });
 
       const context = createMockContext(
         {
@@ -227,25 +235,25 @@ describe('executeEndNode', () => {
               name: 'data',
               type: 'object',
               sourceNodeId: 'node-1',
-              sourceFieldPath: 'data'
-            }
-          ]
+              sourceFieldPath: 'data',
+            },
+          ],
         },
         {},
-        outputCache
-      )
+        outputCache,
+      );
 
-      const result = await executeEndNode(context)
+      const result = await executeEndNode(context);
 
-      expect(result.success).toBe(true)
-      expect(result.outputData.data).toEqual({ userId: 1, id: 1 })
-    })
+      expect(result.success).toBe(true);
+      expect(result.outputData.data).toEqual({ userId: 1, id: 1 });
+    });
 
     it('应该正确保持数组类型不变', async () => {
-      const outputCache = new Map<string, any>()
+      const outputCache = new Map<string, any>();
       outputCache.set('node-1', {
-        items: [1, 2, 3]
-      })
+        items: [1, 2, 3],
+      });
 
       const context = createMockContext(
         {
@@ -255,52 +263,55 @@ describe('executeEndNode', () => {
               name: 'items',
               type: 'array',
               sourceNodeId: 'node-1',
-              sourceFieldPath: 'items'
-            }
-          ]
+              sourceFieldPath: 'items',
+            },
+          ],
         },
         {},
-        outputCache
-      )
+        outputCache,
+      );
 
-      const result = await executeEndNode(context)
+      const result = await executeEndNode(context);
 
-      expect(result.success).toBe(true)
-      expect(result.outputData.items).toEqual([1, 2, 3])
-    })
-  })
+      expect(result.success).toBe(true);
+      expect(result.outputData.items).toEqual([1, 2, 3]);
+    });
+  });
 
   describe('无输出变量定义', () => {
     it('应该返回空对象而非输入数据', async () => {
-      const inputData = { message: 'hello', count: 42 }
-      const context = createMockContext({}, inputData)
+      const inputData = { message: 'hello', count: 42 };
+      const context = createMockContext({}, inputData);
 
-      const result = await executeEndNode(context)
+      const result = await executeEndNode(context);
 
-      expect(result.success).toBe(true)
-      expect(result.outputData).toEqual({})
-    })
+      expect(result.success).toBe(true);
+      expect(result.outputData).toEqual({});
+    });
 
     it('当outputVariables为undefined时应返回空对象', async () => {
-      const inputData = { status: 200, data: { userId: 1 } }
-      const context = createMockContext({ outputVariables: undefined }, inputData)
+      const inputData = { status: 200, data: { userId: 1 } };
+      const context = createMockContext(
+        { outputVariables: undefined },
+        inputData,
+      );
 
-      const result = await executeEndNode(context)
+      const result = await executeEndNode(context);
 
-      expect(result.success).toBe(true)
-      expect(result.outputData).toEqual({})
-    })
+      expect(result.success).toBe(true);
+      expect(result.outputData).toEqual({});
+    });
 
     it('当outputVariables为空数组时应返回空对象', async () => {
-      const inputData = { status: 200, data: { userId: 1 } }
-      const context = createMockContext({ outputVariables: [] }, inputData)
+      const inputData = { status: 200, data: { userId: 1 } };
+      const context = createMockContext({ outputVariables: [] }, inputData);
 
-      const result = await executeEndNode(context)
+      const result = await executeEndNode(context);
 
-      expect(result.success).toBe(true)
-      expect(result.outputData).toEqual({})
-    })
-  })
+      expect(result.success).toBe(true);
+      expect(result.outputData).toEqual({});
+    });
+  });
 
   describe('固定值输出', () => {
     it('应该正确处理固定字符串值', async () => {
@@ -311,16 +322,16 @@ describe('executeEndNode', () => {
             name: 'message',
             type: 'string',
             isFixedValue: true,
-            fixedValue: 'Hello World'
-          }
-        ]
-      })
+            fixedValue: 'Hello World',
+          },
+        ],
+      });
 
-      const result = await executeEndNode(context)
+      const result = await executeEndNode(context);
 
-      expect(result.success).toBe(true)
-      expect(result.outputData.message).toBe('Hello World')
-    })
+      expect(result.success).toBe(true);
+      expect(result.outputData.message).toBe('Hello World');
+    });
 
     it('应该正确处理固定数字值', async () => {
       const context = createMockContext({
@@ -330,22 +341,22 @@ describe('executeEndNode', () => {
             name: 'count',
             type: 'number',
             isFixedValue: true,
-            fixedValue: '42'
-          }
-        ]
-      })
+            fixedValue: '42',
+          },
+        ],
+      });
 
-      const result = await executeEndNode(context)
+      const result = await executeEndNode(context);
 
-      expect(result.success).toBe(true)
-      expect(result.outputData.count).toBe(42)
-    })
-  })
+      expect(result.success).toBe(true);
+      expect(result.outputData.count).toBe(42);
+    });
+  });
 
   describe('执行日志记录', () => {
     it('无输出参数定义时日志的inputData应为空对象', async () => {
-      const inputData = { status: 200, data: { userId: 1 } }
-      let loggedDetails: any = null
+      const inputData = { status: 200, data: { userId: 1 } };
+      let loggedDetails: any = null;
 
       const context: NodeExecutionContext = {
         nodeId: 'test-end-node',
@@ -355,20 +366,20 @@ describe('executeEndNode', () => {
         inputData,
         outputCache: new Map(),
         logExecution: async (_level, _message, details, _duration) => {
-          loggedDetails = details
-        }
-      }
+          loggedDetails = details;
+        },
+      };
 
-      await executeEndNode(context)
+      await executeEndNode(context);
 
-      expect(loggedDetails).not.toBeNull()
-      expect(loggedDetails.inputData).toEqual({})
-      expect(loggedDetails.outputData).toEqual({})
-    })
+      expect(loggedDetails).not.toBeNull();
+      expect(loggedDetails.inputData).toEqual({});
+      expect(loggedDetails.outputData).toEqual({});
+    });
 
     it('outputVariables为空数组时日志的inputData应为空对象', async () => {
-      const inputData = { status: 200, data: { userId: 1 } }
-      let loggedDetails: any = null
+      const inputData = { status: 200, data: { userId: 1 } };
+      let loggedDetails: any = null;
 
       const context: NodeExecutionContext = {
         nodeId: 'test-end-node',
@@ -378,20 +389,20 @@ describe('executeEndNode', () => {
         inputData,
         outputCache: new Map(),
         logExecution: async (_level, _message, details, _duration) => {
-          loggedDetails = details
-        }
-      }
+          loggedDetails = details;
+        },
+      };
 
-      await executeEndNode(context)
+      await executeEndNode(context);
 
-      expect(loggedDetails).not.toBeNull()
-      expect(loggedDetails.inputData).toEqual({})
-      expect(loggedDetails.outputData).toEqual({})
-    })
+      expect(loggedDetails).not.toBeNull();
+      expect(loggedDetails.inputData).toEqual({});
+      expect(loggedDetails.outputData).toEqual({});
+    });
 
     it('有输出参数定义时日志的inputData应正常记录', async () => {
-      const inputData = { status: 200, data: { userId: 1 } }
-      let loggedDetails: any = null
+      const inputData = { status: 200, data: { userId: 1 } };
+      let loggedDetails: any = null;
 
       const context: NodeExecutionContext = {
         nodeId: 'test-end-node',
@@ -403,22 +414,22 @@ describe('executeEndNode', () => {
               id: 'var-1',
               name: 'result',
               type: 'object',
-              sourceFieldPath: 'data'
-            }
-          ]
+              sourceFieldPath: 'data',
+            },
+          ],
         },
         inputData,
         outputCache: new Map(),
         logExecution: async (_level, _message, details, _duration) => {
-          loggedDetails = details
-        }
-      }
+          loggedDetails = details;
+        },
+      };
 
-      await executeEndNode(context)
+      await executeEndNode(context);
 
-      expect(loggedDetails).not.toBeNull()
-      expect(loggedDetails.inputData).toEqual(inputData)
-      expect(loggedDetails.outputData).toEqual({ result: { userId: 1 } })
-    })
-  })
-})
+      expect(loggedDetails).not.toBeNull();
+      expect(loggedDetails.inputData).toEqual(inputData);
+      expect(loggedDetails.outputData).toEqual({ result: { userId: 1 } });
+    });
+  });
+});

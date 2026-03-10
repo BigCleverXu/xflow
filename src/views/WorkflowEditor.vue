@@ -14,6 +14,7 @@
   import { useFlowStore } from '@/stores/flow'
   import { useFlowExecutor } from '@/composables/useFlowExecutor'
   import { workflowApi } from '@/api/workflow'
+  import { isEmptyFlowData, createDefaultFlowData } from '@/utils/flowUtils'
   import { workflowVersionApi } from '@/api/workflow-version'
   import { workflowSnapshotApi } from '@/api/workflow-snapshot'
   import type { Workflow, WorkflowVersion, WorkflowSnapshot } from '@/types/api/index'
@@ -163,7 +164,16 @@
         if (snapshotResponse.code === 0 && snapshotResponse.data) {
           currentSnapshot.value = snapshotResponse.data
           if (lfInstance.value && snapshotResponse.data.definition) {
-            lfInstance.value.render(snapshotResponse.data.definition)
+            const definition = snapshotResponse.data.definition
+            if (isEmptyFlowData(definition)) {
+              const defaultData = createDefaultFlowData({
+                containerWidth: lfInstance.value.graphModel.width,
+                containerHeight: lfInstance.value.graphModel.height
+              })
+              lfInstance.value.render(defaultData)
+            } else {
+              lfInstance.value.render(definition)
+            }
             flowStore.updateGraphData()
           }
         } else {
@@ -201,7 +211,16 @@
         currentSnapshot.value = snapshotResponse.data
         currentVersion.value = version
         if (lfInstance.value && snapshotResponse.data.definition) {
-          lfInstance.value.render(snapshotResponse.data.definition)
+          const definition = snapshotResponse.data.definition
+          if (isEmptyFlowData(definition)) {
+            const defaultData = createDefaultFlowData({
+              containerWidth: lfInstance.value.graphModel.width,
+              containerHeight: lfInstance.value.graphModel.height
+            })
+            lfInstance.value.render(defaultData)
+          } else {
+            lfInstance.value.render(definition)
+          }
           flowStore.updateGraphData()
           hasUnsavedChanges.value = false
           toast.success(`已切换到版本 ${versionNum}`)

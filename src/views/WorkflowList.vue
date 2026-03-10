@@ -92,7 +92,7 @@
                 <Button variant="outline" size="sm" @click="handleViewExecutionInfo(workflow)">
                   <Eye class="h-4 w-4" />
                 </Button>
-                <Button v-if="workflow.status === 'draft'" variant="outline" size="sm" @click="handlePublish(workflow.id)"> 发布 </Button>
+
                 <AlertDialog>
                   <AlertDialogTrigger as-child>
                     <Button variant="destructive" size="sm"> 删除 </Button>
@@ -235,16 +235,6 @@
 
   const handleEdit = (id: string) => {
     router.push(`/workflows/${id}`)
-  }
-
-  const handlePublish = async (id: string) => {
-    try {
-      await workflowApi.publish(id)
-      toast.success('发布成功')
-      fetchWorkflows()
-    } catch (error) {
-      toast.error('发布失败')
-    }
   }
 
   const handleDelete = async (id: string) => {

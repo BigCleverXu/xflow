@@ -133,30 +133,7 @@ export class WorkflowService {
       const savedVersion = await queryRunner.manager.save(version);
 
       const defaultDefinition = {
-        nodes: [
-          {
-            id: 'start-node-default',
-            type: 'start-node',
-            x: 200,
-            y: 300,
-            text: '开始',
-            properties: {
-              data: '',
-              text: '开始',
-            },
-          },
-          {
-            id: 'end-node-default',
-            type: 'end-node',
-            x: 600,
-            y: 300,
-            text: '结束',
-            properties: {
-              data: '',
-              text: '结束',
-            },
-          },
-        ],
+        nodes: [],
         edges: [],
       };
 

@@ -7,7 +7,7 @@ import { registerAllNodes } from '@/nodes'
 import { useAppStore } from '@/stores/app'
 import { useFlowStore } from '@/stores/flow'
 import { toast } from 'vue-sonner'
-import { validateEdgeConnection, getNodeById, createDefaultFlowData, isProtectedNode } from '@/utils/flowUtils'
+import { validateEdgeConnection, getNodeById, isProtectedNode } from '@/utils/flowUtils'
 import { getProtectedNodeName } from '@/config/nodeConstants'
 import { COLORS } from '@/config/colors'
 import { ANIMATION } from '@/config/ui'
@@ -95,11 +95,7 @@ export function useLogicFlow(options: UseLogicFlowOptions) {
 
     registerAllNodes(lf)
 
-    const defaultData = createDefaultFlowData({
-      containerWidth: containerRef.value.clientWidth,
-      containerHeight: containerRef.value.clientHeight
-    })
-    lf.render(defaultData)
+    lf.render({ nodes: [], edges: [] })
 
     setupEventListeners(lf)
 

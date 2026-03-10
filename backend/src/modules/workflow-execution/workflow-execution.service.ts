@@ -68,18 +68,12 @@ export class WorkflowExecutionService {
     }
 
     const version = await this.versionRepository.findOne({
-      where: { versionNumber: createDto.versionNumber },
+      where: { workflowId, versionNumber: createDto.versionNumber },
     });
 
     if (!version) {
       throw new NotFoundException(
         `工作流 ${workflowId} 不存在版本号 ${createDto.versionNumber}`,
-      );
-    }
-
-    if (version.workflowId !== workflowId) {
-      throw new BadRequestException(
-        `版本 ${createDto.versionNumber} 不属于工作流 ${workflowId}`,
       );
     }
 

@@ -1,7 +1,0 @@
-- [x] WorkflowList.vue 中复制按钮 DOM 元素已删除
-- [x] WorkflowList.vue 中 Copy 图标导入已删除
-- [x] WorkflowList.vue 中 copyingWorkflowId 状态变量已删除
-- [x] WorkflowList.vue 中 handleCopy 函数已删除
-- [x] 界面布局正常，无残留空白或错乱
-- [x] Lint 检查通过
-- [x] 所有测试通过

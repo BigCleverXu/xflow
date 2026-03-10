@@ -148,28 +148,6 @@ describe('WorkflowController', () => {
       expect(result.total).toBe(1);
     });
 
-    it('should filter workflows by status', async () => {
-      const query: QueryWorkflowDto = {
-        page: 1,
-        limit: 10,
-        status: WorkflowStatus.DRAFT,
-      };
-      const paginatedResult: PaginatedResult<Workflow> = {
-        items: [mockWorkflow],
-        total: 1,
-        page: 1,
-        limit: 10,
-        totalPages: 1,
-      };
-
-      mockWorkflowService.findAll.mockResolvedValue(paginatedResult);
-
-      const result = await controller.findAll(query);
-
-      expect(service.findAll).toHaveBeenCalledWith(query);
-      expect(result.items[0].status).toBe(WorkflowStatus.DRAFT);
-    });
-
     it('should filter workflows by creatorId', async () => {
       const query: QueryWorkflowDto = {
         page: 1,

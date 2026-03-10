@@ -225,3 +225,9 @@ export function createClearedFlowData(graphData: any): any {
     edges: []
   }
 }
+
+export function isEmptyFlowData(data: any): boolean {
+  if (!data) return true
+  if (!data.nodes || !Array.isArray(data.nodes)) return true
+  return data.nodes.length === 0
+}

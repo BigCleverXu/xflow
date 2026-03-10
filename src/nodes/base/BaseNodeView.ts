@@ -17,6 +17,7 @@ export abstract class BaseNodeView extends HtmlNode {
   private menuElementLeaveHandler: ((e: Event) => void) | null = null
   private hideMenuTimeout: ReturnType<typeof setTimeout> | null = null
   private isMouseOverMenu: boolean = false
+  private isFirstRender: boolean = true
 
   private renderIconToString(icon: Component, props: Record<string, any> = {}): string {
     const container = document.createElement('div')
@@ -175,6 +176,8 @@ export abstract class BaseNodeView extends HtmlNode {
       position: relative;
     `
 
+    const transitionStyle = this.isFirstRender ? 'none' : 'all 0.2s ease'
+
     const cardHtml = `
       <div class="node-card ${isSelected ? 'selected' : ''} ${isRunning ? 'running' : ''}" style="
         width: 100%;
@@ -184,7 +187,7 @@ export abstract class BaseNodeView extends HtmlNode {
         border-radius: 8px;
         box-shadow: ${isSelected ? '0 0 0 2px rgba(24, 144, 255, 0.2)' : style.shadow};
         overflow: hidden;
-        transition: all 0.2s ease;
+        transition: ${transitionStyle};
         display: flex;
         flex-direction: column;
         position: relative;
@@ -224,6 +227,12 @@ export abstract class BaseNodeView extends HtmlNode {
     el.innerHTML = cardHtml
     rootEl.innerHTML = ''
     rootEl.appendChild(el)
+
+    if (this.isFirstRender) {
+      requestAnimationFrame(() => {
+        this.isFirstRender = false
+      })
+    }
 
     if (!isProtected) {
       this.initDropdownMenu(el)
