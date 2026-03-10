@@ -114,13 +114,6 @@ describe('WorkflowList', () => {
       await flushPromises()
       await wrapper.vm.$nextTick()
 
-      const vm = wrapper.vm as any
-      const statusVariant = vm.getStatusBadgeVariant('draft')
-      const statusText = vm.getStatusText('draft')
-
-      expect(statusVariant).toBe('secondary')
-      expect(statusText).toBe('草稿')
-
       const html = wrapper.html()
       expect(html).toContain('Test Workflow 1')
     })
@@ -157,13 +150,6 @@ describe('WorkflowList', () => {
 
       await flushPromises()
       await wrapper.vm.$nextTick()
-
-      const vm = wrapper.vm as any
-      const statusVariant = vm.getStatusBadgeVariant('published')
-      const statusText = vm.getStatusText('published')
-
-      expect(statusVariant).toBe('success')
-      expect(statusText).toBe('已发布')
 
       const html = wrapper.html()
       expect(html).toContain('Test Workflow 1')

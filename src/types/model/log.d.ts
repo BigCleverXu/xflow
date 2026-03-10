@@ -27,15 +27,6 @@ export interface LogEntry {
   executionTime?: number
 }
 
-export interface LogConfig {
-  maxLogs: number
-  retentionDays: number
-  enablePersistence: boolean
-  minLevel: LogLevel
-  enableConsole: boolean
-  categories?: LogCategory[]
-}
-
 export interface LogFilter {
   level?: LogLevel
   search?: string

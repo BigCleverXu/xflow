@@ -201,24 +201,11 @@ export interface ExecuteWorkflowResponse {
   errorMessage?: string
 }
 
-export interface VariableDefinition {
-  id: string
-  name: string
-  type: DataType
-  required?: boolean
-  isFixedValue?: boolean
-  fixedValue?: any
-  sourceNodeId?: string
-  sourceFieldPath?: string
-  value?: any
-  children?: VariableDefinition[]
-}
-
 export interface ExecutionInfoResponse {
   workflowId: string
   executionUrl: string
-  inputVariables: VariableDefinition[]
-  outputVariables: VariableDefinition[]
+  inputVariables: any[]
+  outputVariables: any[]
 }
 
 export interface ExecutionProgressDto {

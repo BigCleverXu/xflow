@@ -9,6 +9,7 @@ export const executeConditionNode: NodeExecutor = async context => {
 
   let result: boolean
   let errorMessage: string | undefined
+  let conditionText = condition
 
   try {
     if (conditionRules && Array.isArray(conditionRules) && conditionRules.length > 0) {
@@ -33,6 +34,7 @@ export const executeConditionNode: NodeExecutor = async context => {
       }
 
       result = accumulatedResult ?? false
+      conditionText = `${conditionRules.length} 条规则`
     } else {
       const msg = {
         payload: context.inputData
@@ -46,5 +48,5 @@ export const executeConditionNode: NodeExecutor = async context => {
     return { success: false, outputData: context.inputData, error: errorMessage }
   }
 
-  return { success: true, outputData: { condition, result, outputPort: result ? 'true' : 'false', payload: context.inputData } }
+  return { success: true, outputData: { condition: conditionText, result, outputPort: result ? 'true' : 'false', payload: context.inputData } }
 }

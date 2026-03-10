@@ -1,5 +1,7 @@
 import type { NodeExecutionContext, NodeExecutor } from '@/types/executor'
 import { DataType } from '@/types/model/node'
+import { useExecutionStore } from '@/stores/execution'
+import { useFlowStore } from '@/stores/flow'
 
 export interface TypeConversionResult {
   value: any
@@ -15,12 +17,10 @@ export const getNodeText = (context: NodeExecutionContext): string => {
 }
 
 export const getExecutionStore = () => {
-  const { useExecutionStore } = require('@/stores/execution')
   return useExecutionStore()
 }
 
 export const getFlowStore = () => {
-  const { useFlowStore } = require('@/stores/flow')
   return useFlowStore()
 }
 

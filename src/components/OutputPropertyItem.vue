@@ -14,6 +14,7 @@
   import { TYPE_SELECT_OPTIONS } from '@/utils/dataTypeHelpers'
   import { generateId } from '@/utils/typeUtils'
   import { variableNameSchema } from '@/schemas/variableSchema'
+  import { FormMessage } from '@/components/ui/form'
 
   interface Props {
     property: OutputProperty

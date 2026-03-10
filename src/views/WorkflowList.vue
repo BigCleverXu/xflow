@@ -136,13 +136,13 @@
   import { z } from 'zod'
   import { Eye } from 'lucide-vue-next'
   import { workflowApi, workflowVersionApi, workflowSnapshotApi } from '@/api'
-  import type { Workflow, WorkflowStatus, VersionStatus } from '@/types/api/index'
+  import type { Workflow } from '@/types/api/index'
   import type { InputVariable, OutputProperty } from '@/types/model/node'
   import { useZodForm } from '@/composables/useZodForm'
   import Button from '@/components/ui/button/Button.vue'
   import Input from '@/components/ui/input/Input.vue'
   import Textarea from '@/components/ui/textarea/Textarea.vue'
-  import Badge from '@/components/ui/badge/Badge.vue'
+  
   import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
   import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
   import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog'
@@ -261,40 +261,6 @@
     } catch (error) {
       toast.error('加载执行信息失败')
     }
-  }
-
-  const getStatusBadgeVariant = (status: WorkflowStatus) => {
-    const variants: Record<WorkflowStatus, 'secondary' | 'success'> = {
-      draft: 'secondary',
-      published: 'success'
-    }
-    return variants[status]
-  }
-
-  const getStatusText = (status: WorkflowStatus) => {
-    const texts: Record<WorkflowStatus, string> = {
-      draft: '草稿',
-      published: '已发布'
-    }
-    return texts[status]
-  }
-
-  const getVersionStatusBadgeVariant = (status: VersionStatus) => {
-    const variants: Record<VersionStatus, 'secondary' | 'success' | 'outline'> = {
-      draft: 'secondary',
-      published: 'success',
-      history: 'outline'
-    }
-    return variants[status]
-  }
-
-  const getVersionStatusText = (status: VersionStatus) => {
-    const texts: Record<VersionStatus, string> = {
-      draft: '草稿',
-      published: '已发布',
-      history: '历史'
-    }
-    return texts[status]
   }
 
   const formatDate = (dateString: string) => {

@@ -27,7 +27,7 @@ export const NODE_CATEGORIES: NodeCategoryConfig[] = [
   },
   {
     id: 'http',
-    name: 'HTTP服务',
+    name: 'HTTP请求',
     color: COLORS.primary,
     order: 2
   },
@@ -38,7 +38,3 @@ export const NODE_CATEGORIES: NodeCategoryConfig[] = [
     order: 3
   }
 ]
-
-export function getCategoryById(categoryId: string): NodeCategoryConfig | undefined {
-  return NODE_CATEGORIES.find(cat => cat.id === categoryId)
-}

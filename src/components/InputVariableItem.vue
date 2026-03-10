@@ -13,7 +13,6 @@
   import { TYPE_SELECT_OPTIONS } from '@/utils/dataTypeHelpers'
   import { generateId } from '@/utils/typeUtils'
   import { variableNameSchema } from '@/schemas/variableSchema'
-  import { FormField, FormItem } from '@/components/ui/form'
   import { Button } from '@/components/ui/button'
 
   interface Props {

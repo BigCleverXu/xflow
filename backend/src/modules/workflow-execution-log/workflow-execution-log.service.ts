@@ -277,14 +277,4 @@ export class WorkflowExecutionLogService {
       order: { logTime: 'DESC' },
     });
   }
-
-  async findBySource(
-    executionId: string,
-    source: string,
-  ): Promise<WorkflowExecutionLog[]> {
-    return this.logRepository.find({
-      where: { executionId, source },
-      order: { logTime: 'DESC' },
-    });
-  }
 }

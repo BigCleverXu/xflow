@@ -1,46 +1,10 @@
 import { describe, it, expect } from 'vitest'
 import {
-  isEmptyKeyValue,
-  validateKeyValue,
   isInvalidPropertyName,
   getPropertyNameError
 } from '@/utils/validationUtils'
 
 describe('validationUtils', () => {
-  describe('isEmptyKeyValue', () => {
-    describe('正常场景', () => {
-      it('应返回 false 当键名有效', () => {
-        expect(isEmptyKeyValue('validKey')).toBe(false)
-        expect(isEmptyKeyValue('key123')).toBe(false)
-        expect(isEmptyKeyValue('_private')).toBe(false)
-      })
-
-      it('应返回 false 当键名包含数字和下划线', () => {
-        expect(isEmptyKeyValue('my_key_123')).toBe(false)
-      })
-    })
-
-    describe('边界情况', () => {
-      it('应返回 true 当键名为空字符串', () => {
-        expect(isEmptyKeyValue('')).toBe(true)
-      })
-
-      it('应返回 true 当键名只有空格', () => {
-        expect(isEmptyKeyValue('   ')).toBe(true)
-        expect(isEmptyKeyValue('\t')).toBe(true)
-        expect(isEmptyKeyValue('\n')).toBe(true)
-      })
-
-      it('应返回 true 当键名为 null', () => {
-        expect(isEmptyKeyValue(null as any)).toBe(true)
-      })
-
-      it('应返回 true 当键名为 undefined', () => {
-        expect(isEmptyKeyValue(undefined as any)).toBe(true)
-      })
-    })
-  })
-
   describe('isInvalidPropertyName', () => {
     describe('正常场景', () => {
       it('应返回 false 当属性名合法', () => {

@@ -2,14 +2,6 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { executeEndNode, type NodeExecutionContext } from '@/nodes/executors'
 import { DataType, type InputVariable } from '@/types/model/node'
 
-const mockLogStore = {
-  info: vi.fn(),
-  error: vi.fn(),
-  warning: vi.fn(),
-  debug: vi.fn(),
-  execution: vi.fn()
-}
-
 const mockExecutionStore = {
   getNodeOutput: vi.fn((nodeId: string) => {
     if (nodeId === 'http-node-1') {
@@ -39,10 +31,6 @@ const mockFlowStore = {
     return undefined
   })
 }
-
-vi.mock('@/stores/log', () => ({
-  useLogStore: () => mockLogStore
-}))
 
 vi.mock('@/stores/execution', () => ({
   useExecutionStore: () => mockExecutionStore
@@ -82,16 +70,8 @@ describe('EndNode Executor - inputData Recording', () => {
       const result = await executeEndNode(context)
 
       expect(result.success).toBe(true)
-      expect(mockLogStore.execution).toHaveBeenCalled()
-
-      const logCall = mockLogStore.execution.mock.calls.find(call => call[0] === 'INFO' && call[1].includes('结束节点'))
-      expect(logCall).toBeDefined()
-
-      const details = logCall![2]
-      expect(Array.isArray(details.inputData)).toBe(true)
-      expect(details.inputData).toHaveLength(1)
-      expect(details.inputData[0]).toEqual({
-        固定值变量: { 固定值: 'test-value' }
+      expect(result.outputData).toEqual({
+        固定值变量: 'test-value'
       })
     })
 
@@ -117,13 +97,10 @@ describe('EndNode Executor - inputData Recording', () => {
       const result = await executeEndNode(context)
 
       expect(result.success).toBe(true)
-      const logCall = mockLogStore.execution.mock.calls.find(call => call[0] === 'INFO' && call[1].includes('结束节点'))
-      const details = logCall![2]
-
-      expect(Array.isArray(details.inputData)).toBe(true)
-      expect(details.inputData).toHaveLength(2)
-      expect(details.inputData[0]).toEqual({ 变量1: { 固定值: 'value1' } })
-      expect(details.inputData[1]).toEqual({ 变量2: { 固定值: '123' } })
+      expect(result.outputData).toEqual({
+        变量1: 'value1',
+        变量2: 123
+      })
     })
   })
 
@@ -143,15 +120,12 @@ describe('EndNode Executor - inputData Recording', () => {
       const result = await executeEndNode(context)
 
       expect(result.success).toBe(true)
-      const logCall = mockLogStore.execution.mock.calls.find(call => call[0] === 'INFO' && call[1].includes('结束节点'))
-      const details = logCall![2]
-
-      expect(Array.isArray(details.inputData)).toBe(true)
-      expect(details.inputData).toHaveLength(1)
-      expect(details.inputData[0]['完整输出变量']).toBeDefined()
-
-      const innerKey = Object.keys(details.inputData[0]['完整输出变量'])[0]
-      expect(innerKey).toContain('全部输出')
+      expect(result.outputData['完整输出变量']).toBeDefined()
+      expect(result.outputData['完整输出变量']).toEqual({
+        status: 200,
+        data: { name: 'John', age: 30 },
+        headers: { 'content-type': 'application/json' }
+      })
     })
 
     it('应该记录引用上游节点特定属性的变量到 inputData', async () => {
@@ -170,15 +144,7 @@ describe('EndNode Executor - inputData Recording', () => {
       const result = await executeEndNode(context)
 
       expect(result.success).toBe(true)
-      const logCall = mockLogStore.execution.mock.calls.find(call => call[0] === 'INFO' && call[1].includes('结束节点'))
-      const details = logCall![2]
-
-      expect(Array.isArray(details.inputData)).toBe(true)
-      expect(details.inputData).toHaveLength(1)
-
-      const innerKey = Object.keys(details.inputData[0]['属性变量'])[0]
-      expect(innerKey).toContain('data.name')
-      expect(details.inputData[0]['属性变量'][innerKey]).toBe('John')
+      expect(result.outputData['属性变量']).toBe('John')
     })
   })
 
@@ -213,19 +179,13 @@ describe('EndNode Executor - inputData Recording', () => {
       const result = await executeEndNode(context)
 
       expect(result.success).toBe(true)
-      const logCall = mockLogStore.execution.mock.calls.find(call => call[0] === 'INFO' && call[1].includes('结束节点'))
-      const details = logCall![2]
-
-      expect(Array.isArray(details.inputData)).toBe(true)
-      expect(details.inputData).toHaveLength(3)
-
-      expect(details.inputData[0]).toEqual({ 固定值: { 固定值: 'fixed' } })
-
-      const secondKey = Object.keys(details.inputData[1]['上游节点输出'])[0]
-
-      const thirdKey = Object.keys(details.inputData[2]['上游节点属性'])[0]
-      expect(thirdKey).toContain('value')
-      expect(details.inputData[2]['上游节点属性'][thirdKey]).toBe(42)
+      expect(result.outputData['固定值']).toBe('fixed')
+      expect(result.outputData['上游节点输出']).toEqual({
+        status: 200,
+        data: { name: 'John', age: 30 },
+        headers: { 'content-type': 'application/json' }
+      })
+      expect(result.outputData['上游节点属性']).toBe(42)
     })
   })
 
@@ -235,10 +195,7 @@ describe('EndNode Executor - inputData Recording', () => {
       const result = await executeEndNode(context)
 
       expect(result.success).toBe(true)
-      const logCall = mockLogStore.execution.mock.calls.find(call => call[0] === 'INFO' && call[1].includes('结束节点'))
-      const details = logCall![2]
-
-      expect(details.inputData).toEqual({ defaultInput: 'value' })
+      expect(result.outputData).toEqual({ defaultInput: 'value' })
     })
 
     it('当 outputVariables 未定义时，应该使用 context.inputData', async () => {
@@ -246,10 +203,7 @@ describe('EndNode Executor - inputData Recording', () => {
       const result = await executeEndNode(context)
 
       expect(result.success).toBe(true)
-      const logCall = mockLogStore.execution.mock.calls.find(call => call[0] === 'INFO' && call[1].includes('结束节点'))
-      const details = logCall![2]
-
-      expect(details.inputData).toEqual({ defaultInput: 'value' })
+      expect(result.outputData).toEqual({ defaultInput: 'value' })
     })
   })
 

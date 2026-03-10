@@ -294,15 +294,6 @@ export class WorkflowService {
     }
   }
 
-  async findByStatus(status: WorkflowStatus): Promise<Workflow[]> {
-    return await this.workflowRepository.find({
-      where: { status },
-      order: {
-        createdAt: 'DESC',
-      },
-    });
-  }
-
   async publish(id: string, versionNumber?: number): Promise<Workflow> {
     const workflow = await this.workflowRepository.findOne({
       where: { id },

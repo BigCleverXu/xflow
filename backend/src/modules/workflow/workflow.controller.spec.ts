@@ -38,7 +38,7 @@ describe('WorkflowController', () => {
     id: 'published-uuid-1234',
     status: WorkflowStatus.PUBLISHED,
     latestPublishedVersion: 1,
-    latestPublishedAt: '20240102120000000',
+    latestPublishedAt: new Date('2024-01-02T12:00:00.000Z'),
   } as unknown as Workflow;
 
   const mockExecutionInfo: ExecutionInfoResult = {

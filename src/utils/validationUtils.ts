@@ -29,10 +29,6 @@ export function isInvalidPropertyName(name: string): boolean {
   return !validatePropertyName(name).valid
 }
 
-export function isEmptyKeyValue(key: string): boolean {
-  return !key || key.trim() === ''
-}
-
 export function getPropertyNameError(name: string): string | undefined {
   const result = validatePropertyName(name)
   return result.error
