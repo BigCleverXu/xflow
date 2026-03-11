@@ -110,6 +110,26 @@ export class WorkflowExecutionLogService {
     );
   }
 
+  async findAllByExecution(
+    executionId: string,
+    logLevel?: LogLevel,
+  ): Promise<{ items: WorkflowExecutionLog[] }> {
+    const where: any = {
+      executionId,
+    };
+
+    if (logLevel) {
+      where.logLevel = logLevel;
+    }
+
+    const items = await this.prisma.workflowExecutionLog.findMany({
+      where,
+      orderBy: [{ logTime: 'desc' }, { id: 'desc' }],
+    });
+
+    return { items: items as WorkflowExecutionLog[] };
+  }
+
   async findByInstanceId(
     instanceId: string,
     query: PaginationDto & {

@@ -1,17 +1,19 @@
 <script setup lang="ts">
   import { workflowExecutionApi } from '@/api/workflow-execution'
-  import { listExecutionLogs } from '@/api/workflow-execution-log'
+  import { listAllExecutionLogs } from '@/api/workflow-execution-log'
   import { Alert, AlertDescription } from '@/components/ui/alert'
   import { Badge } from '@/components/ui/badge'
   import { Button } from '@/components/ui/button'
   import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
   import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+  import LogDetailDialog from '@/components/LogDetailDialog.vue'
   import type { ExecutionStatus, WorkflowExecution, WorkflowExecutionLog, LogLevel } from '@/types/api/index'
   import { AlertCircle, ArrowLeft, RefreshCw } from 'lucide-vue-next'
-  import { onMounted, ref, watch } from 'vue'
+  import { onMounted, ref, watch, computed } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
   import { toast } from 'vue-sonner'
   import { formatTimestamp17 } from '@/utils/dateUtils'
+  import { useVirtualizer } from '@tanstack/vue-virtual'
 
   const route = useRoute()
   const router = useRouter()
@@ -22,6 +24,11 @@
   const loading = ref(false)
   const logsLoading = ref(false)
   const levelFilter = ref<LogLevel | 'all'>('all')
+  const dialogOpen = ref(false)
+  const selectedLog = ref<WorkflowExecutionLog | null>(null)
+
+  const VIRTUAL_SCROLL_THRESHOLD = 100
+  const ROW_HEIGHT = 49
 
   const statusBadgeVariant: Record<ExecutionStatus, 'warning' | 'info' | 'success' | 'error' | 'secondary'> = {
     pending: 'warning',
@@ -56,6 +63,28 @@
     FATAL: 'text-purple-600 bg-purple-100'
   }
 
+  const filteredLogs = computed(() => {
+    if (levelFilter.value === 'all') {
+      return logs.value
+    }
+    return logs.value.filter(log => log.logLevel === levelFilter.value)
+  })
+
+  const useVirtualScroll = computed(() => filteredLogs.value.length > VIRTUAL_SCROLL_THRESHOLD)
+
+  const virtualListRef = ref<HTMLElement | null>(null)
+
+  const virtualizer = useVirtualizer(
+    computed(() => ({
+      count: filteredLogs.value.length,
+      getScrollElement: () => virtualListRef.value,
+      estimateSize: () => ROW_HEIGHT,
+      overscan: 10
+    }))
+  )
+
+  const virtualItems = computed(() => virtualizer.value.getVirtualItems())
+
   const fetchExecution = async () => {
     loading.value = true
     try {
@@ -75,7 +104,7 @@
   const fetchLogs = async () => {
     logsLoading.value = true
     try {
-      const response = await listExecutionLogs(executionId)
+      const response = await listAllExecutionLogs(executionId)
       if (response.code === 0) {
         logs.value = response.data.items
       } else {
@@ -112,17 +141,22 @@
   const formatTimestamp = (timestamp: string) => {
     if (!timestamp) return '-'
     try {
-      return formatTimestamp17(timestamp, 'HH:mm:ss')
+      return formatTimestamp17(timestamp, 'HH:mm:ss.SSS')
     } catch {
       return '-'
     }
   }
 
-  const filteredLogs = () => {
-    if (levelFilter.value === 'all') {
-      return logs.value
+  const handleLogClick = (log: WorkflowExecutionLog) => {
+    selectedLog.value = log
+    dialogOpen.value = true
+  }
+
+  const handleDialogClose = (open: boolean) => {
+    dialogOpen.value = open
+    if (!open) {
+      selectedLog.value = null
     }
-    return logs.value.filter(log => log.logLevel === levelFilter.value)
   }
 
   watch(
@@ -215,35 +249,93 @@
             </Button>
           </div>
         </div>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead class="w-24">级别</TableHead>
-              <TableHead class="w-32">时间</TableHead>
-              <TableHead class="w-48">节点ID</TableHead>
-              <TableHead>消息</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            <TableRow v-if="logsLoading">
-              <TableCell colspan="4" class="text-center py-8 text-muted-foreground"> 加载中... </TableCell>
-            </TableRow>
-            <TableRow v-else-if="filteredLogs().length === 0">
-              <TableCell colspan="4" class="text-center py-8 text-muted-foreground"> 暂无日志记录 </TableCell>
-            </TableRow>
-            <TableRow v-else v-for="log in filteredLogs()" :key="log.id">
-              <TableCell>
-                <span :class="['px-2 py-0.5 rounded text-xs font-medium', levelColorClass[log.logLevel]]">
-                  {{ log.logLevel }}
-                </span>
-              </TableCell>
-              <TableCell class="font-mono text-sm">{{ formatTimestamp(log.logTime) }}</TableCell>
-              <TableCell class="font-mono text-sm truncate">{{ log.nodeId }}</TableCell>
-              <TableCell class="text-sm">{{ log.message }}</TableCell>
-            </TableRow>
-          </TableBody>
-        </Table>
+
+        <template v-if="useVirtualScroll">
+          <div ref="virtualListRef" class="h-[500px] overflow-auto">
+            <Table>
+              <TableHeader class="sticky top-0 bg-background z-10">
+                <TableRow>
+                  <TableHead class="w-24">级别</TableHead>
+                  <TableHead class="w-32">时间</TableHead>
+                  <TableHead class="w-48">节点ID</TableHead>
+                  <TableHead>消息</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                <TableRow v-if="logsLoading">
+                  <TableCell colspan="4" class="text-center py-8 text-muted-foreground"> 加载中... </TableCell>
+                </TableRow>
+                <TableRow v-else-if="filteredLogs.length === 0">
+                  <TableCell colspan="4" class="text-center py-8 text-muted-foreground"> 暂无日志记录 </TableCell>
+                </TableRow>
+                <template v-else>
+                  <tr style="height: 0;">
+                    <td :colspan="4" :style="{ height: `${virtualItems[0]?.start ?? 0}px` }" />
+                  </tr>
+                  <TableRow
+                    v-for="virtualItem in virtualItems"
+                    :key="filteredLogs[virtualItem.index].id"
+                    class="cursor-pointer hover:bg-muted/50 transition-colors"
+                    @click="handleLogClick(filteredLogs[virtualItem.index])"
+                  >
+                    <TableCell>
+                      <span :class="['px-2 py-0.5 rounded text-xs font-medium', levelColorClass[filteredLogs[virtualItem.index].logLevel]]">
+                        {{ filteredLogs[virtualItem.index].logLevel }}
+                      </span>
+                    </TableCell>
+                    <TableCell class="font-mono text-sm">{{ formatTimestamp(filteredLogs[virtualItem.index].logTime) }}</TableCell>
+                    <TableCell class="font-mono text-sm truncate">{{ filteredLogs[virtualItem.index].nodeId }}</TableCell>
+                    <TableCell class="text-sm">{{ filteredLogs[virtualItem.index].message }}</TableCell>
+                  </TableRow>
+                </template>
+              </TableBody>
+            </Table>
+          </div>
+        </template>
+
+        <template v-else>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead class="w-24">级别</TableHead>
+                <TableHead class="w-32">时间</TableHead>
+                <TableHead class="w-48">节点ID</TableHead>
+                <TableHead>消息</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              <TableRow v-if="logsLoading">
+                <TableCell colspan="4" class="text-center py-8 text-muted-foreground"> 加载中... </TableCell>
+              </TableRow>
+              <TableRow v-else-if="filteredLogs.length === 0">
+                <TableCell colspan="4" class="text-center py-8 text-muted-foreground"> 暂无日志记录 </TableCell>
+              </TableRow>
+              <TableRow
+                v-else
+                v-for="log in filteredLogs"
+                :key="log.id"
+                class="cursor-pointer hover:bg-muted/50 transition-colors"
+                @click="handleLogClick(log)"
+              >
+                <TableCell>
+                  <span :class="['px-2 py-0.5 rounded text-xs font-medium', levelColorClass[log.logLevel]]">
+                    {{ log.logLevel }}
+                  </span>
+                </TableCell>
+                <TableCell class="font-mono text-sm">{{ formatTimestamp(log.logTime) }}</TableCell>
+                <TableCell class="font-mono text-sm truncate">{{ log.nodeId }}</TableCell>
+                <TableCell class="text-sm">{{ log.message }}</TableCell>
+              </TableRow>
+            </TableBody>
+          </Table>
+        </template>
       </div>
+
+      <LogDetailDialog
+        :open="dialogOpen"
+        :log="selectedLog"
+        @update:open="handleDialogClose"
+      />
     </template>
   </div>
 </template>

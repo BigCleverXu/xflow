@@ -42,6 +42,7 @@ describe('WorkflowExecutionLogController', () => {
     create: jest.fn(),
     createBatch: jest.fn(),
     findByExecution: jest.fn(),
+    findAllByExecution: jest.fn(),
   };
 
   beforeEach(async () => {
@@ -309,6 +310,82 @@ describe('WorkflowExecutionLogController', () => {
       expect(result.page).toBe(2);
       expect(result.limit).toBe(2);
       expect(result.total).toBe(25);
+    });
+  });
+
+  describe('findAllByExecution', () => {
+    it('should return all logs for an execution without pagination', async () => {
+      const mockLogs = [
+        createMockLog({ id: 'log-1' }),
+        createMockLog({ id: 'log-2' }),
+        createMockLog({ id: 'log-3' }),
+      ];
+      mockService.findAllByExecution.mockResolvedValue({ items: mockLogs });
+
+      const result = await controller.findAllByExecution(mockExecutionId);
+
+      expect(service.findAllByExecution).toHaveBeenCalledWith(
+        mockExecutionId,
+        undefined,
+      );
+      expect(result.items).toHaveLength(3);
+    });
+
+    it('should filter logs by logLevel parameter', async () => {
+      const mockErrorLogs = [
+        createMockLog({ id: 'log-1', logLevel: LogLevel.ERROR }),
+        createMockLog({ id: 'log-2', logLevel: LogLevel.ERROR }),
+      ];
+      mockService.findAllByExecution.mockResolvedValue({ items: mockErrorLogs });
+
+      const result = await controller.findAllByExecution(
+        mockExecutionId,
+        LogLevel.ERROR,
+      );
+
+      expect(service.findAllByExecution).toHaveBeenCalledWith(
+        mockExecutionId,
+        LogLevel.ERROR,
+      );
+      expect(result.items).toHaveLength(2);
+      expect(result.items.every((log) => log.logLevel === LogLevel.ERROR)).toBe(
+        true,
+      );
+    });
+
+    it('should return empty array when no logs found', async () => {
+      mockService.findAllByExecution.mockResolvedValue({ items: [] });
+
+      const result = await controller.findAllByExecution(mockExecutionId);
+
+      expect(result.items).toHaveLength(0);
+      expect(result.items).toEqual([]);
+    });
+
+    it('should filter by different log levels', async () => {
+      const logLevels = [
+        LogLevel.DEBUG,
+        LogLevel.INFO,
+        LogLevel.WARN,
+        LogLevel.ERROR,
+        LogLevel.FATAL,
+      ];
+
+      for (const logLevel of logLevels) {
+        const mockLogs = [createMockLog({ logLevel })];
+        mockService.findAllByExecution.mockResolvedValue({ items: mockLogs });
+
+        const result = await controller.findAllByExecution(
+          mockExecutionId,
+          logLevel,
+        );
+
+        expect(service.findAllByExecution).toHaveBeenCalledWith(
+          mockExecutionId,
+          logLevel,
+        );
+        expect(result.items[0].logLevel).toBe(logLevel);
+      }
     });
   });
 });

@@ -1,0 +1,8 @@
+- [x] 后端 `findAllByExecution` 方法实现正确，返回所有日志不分页
+- [x] 后端 `/execution/:executionId/all` 端点返回格式为 `{ items: [] }`
+- [x] 后端接口支持 `logLevel` 参数筛选
+- [x] 前端 `listAllExecutionLogs` 函数正确调用新端点
+- [x] 前端 ExecutionDetail.vue 使用新接口获取完整日志
+- [x] 后端单元测试通过
+- [x] 前端测试通过
+- [x] Lint 检查通过

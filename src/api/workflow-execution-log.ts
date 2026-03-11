@@ -1,5 +1,5 @@
 import { apiClient } from '@/api'
-import type { ApiResponse, WorkflowExecutionLog } from '@/types/api/index'
+import type { ApiResponse, WorkflowExecutionLog, LogLevel } from '@/types/api/index'
 
 const BASE_PATH = '/workflow-execution-log'
 
@@ -10,6 +10,21 @@ export interface ExecutionLogsResponse {
   limit: number
 }
 
+export interface ExecutionLogsListResponse {
+  items: WorkflowExecutionLog[]
+}
+
 export function listExecutionLogs(executionId: string): Promise<ApiResponse<ExecutionLogsResponse>> {
   return apiClient.get<ExecutionLogsResponse>(`${BASE_PATH}/execution/${executionId}`)
+}
+
+export function listAllExecutionLogs(
+  executionId: string,
+  logLevel?: LogLevel
+): Promise<ApiResponse<ExecutionLogsListResponse>> {
+  let url = `${BASE_PATH}/execution/${executionId}/all`
+  if (logLevel) {
+    url += `?logLevel=${logLevel}`
+  }
+  return apiClient.get<ExecutionLogsListResponse>(url)
 }

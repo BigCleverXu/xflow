@@ -270,4 +270,136 @@ describe('WorkflowExecutionLogService', () => {
       );
     });
   });
+
+  describe('findAllByExecution', () => {
+    it('should return all logs without pagination', async () => {
+      const mockLogs = [
+        { ...mockLog, id: 'log-1' },
+        { ...mockLog, id: 'log-2' },
+        { ...mockLog, id: 'log-3' },
+      ];
+      mockPrismaService.workflowExecutionLog.findMany.mockResolvedValue(
+        mockLogs,
+      );
+
+      const result = await service.findAllByExecution(executionId);
+
+      expect(
+        mockPrismaService.workflowExecutionLog.findMany,
+      ).toHaveBeenCalledWith({
+        where: { executionId },
+        orderBy: [{ logTime: 'desc' }, { id: 'desc' }],
+      });
+      expect(result.items).toHaveLength(3);
+      expect(result.items).toEqual(mockLogs);
+    });
+
+    it('should filter by logLevel when provided', async () => {
+      const mockErrorLogs = [
+        { ...mockLog, id: 'log-1', logLevel: LogLevel.ERROR },
+        { ...mockLog, id: 'log-2', logLevel: LogLevel.ERROR },
+      ];
+      mockPrismaService.workflowExecutionLog.findMany.mockResolvedValue(
+        mockErrorLogs,
+      );
+
+      const result = await service.findAllByExecution(
+        executionId,
+        LogLevel.ERROR,
+      );
+
+      expect(
+        mockPrismaService.workflowExecutionLog.findMany,
+      ).toHaveBeenCalledWith({
+        where: { executionId, logLevel: LogLevel.ERROR },
+        orderBy: [{ logTime: 'desc' }, { id: 'desc' }],
+      });
+      expect(result.items).toHaveLength(2);
+      expect(result.items.every((log) => log.logLevel === LogLevel.ERROR)).toBe(
+        true,
+      );
+    });
+
+    it('should return logs ordered by logTime desc and id desc', async () => {
+      const mockLogs = [
+        {
+          ...mockLog,
+          id: 'log-3',
+          logTime: '20240101150000000',
+        },
+        {
+          ...mockLog,
+          id: 'log-2',
+          logTime: '20240101150000000',
+        },
+        {
+          ...mockLog,
+          id: 'log-1',
+          logTime: '20240101120000000',
+        },
+      ];
+      mockPrismaService.workflowExecutionLog.findMany.mockResolvedValue(
+        mockLogs,
+      );
+
+      const result = await service.findAllByExecution(executionId);
+
+      expect(
+        mockPrismaService.workflowExecutionLog.findMany,
+      ).toHaveBeenCalledWith({
+        where: { executionId },
+        orderBy: [{ logTime: 'desc' }, { id: 'desc' }],
+      });
+      expect(result.items[0].logTime).toBe('20240101150000000');
+      expect(result.items[0].id).toBe('log-3');
+      expect(result.items[1].logTime).toBe('20240101150000000');
+      expect(result.items[1].id).toBe('log-2');
+      expect(result.items[2].logTime).toBe('20240101120000000');
+    });
+
+    it('should return empty array when no logs found', async () => {
+      mockPrismaService.workflowExecutionLog.findMany.mockResolvedValue([]);
+
+      const result = await service.findAllByExecution(executionId);
+
+      expect(result.items).toHaveLength(0);
+      expect(result.items).toEqual([]);
+    });
+
+    it('should filter by different log levels', async () => {
+      const testCases = [
+        { logLevel: LogLevel.DEBUG, count: 2 },
+        { logLevel: LogLevel.INFO, count: 5 },
+        { logLevel: LogLevel.WARN, count: 1 },
+        { logLevel: LogLevel.ERROR, count: 3 },
+        { logLevel: LogLevel.FATAL, count: 0 },
+      ];
+
+      for (const testCase of testCases) {
+        const mockLogs = Array(testCase.count)
+          .fill(null)
+          .map((_, index) => ({
+            ...mockLog,
+            id: `log-${index}`,
+            logLevel: testCase.logLevel,
+          }));
+        mockPrismaService.workflowExecutionLog.findMany.mockResolvedValue(
+          mockLogs,
+        );
+
+        const result = await service.findAllByExecution(
+          executionId,
+          testCase.logLevel,
+        );
+
+        expect(
+          mockPrismaService.workflowExecutionLog.findMany,
+        ).toHaveBeenCalledWith({
+          where: { executionId, logLevel: testCase.logLevel },
+          orderBy: [{ logTime: 'desc' }, { id: 'desc' }],
+        });
+        expect(result.items).toHaveLength(testCase.count);
+      }
+    });
+  });
 });

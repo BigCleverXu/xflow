@@ -120,17 +120,8 @@
       const durationMs = end - start
       if (durationMs < 0 || isNaN(durationMs)) return '-'
 
-      const seconds = Math.floor(durationMs / 1000)
-      const minutes = Math.floor(seconds / 60)
-      const hours = Math.floor(minutes / 60)
-
-      if (hours > 0) {
-        return `${hours}小时${minutes % 60}分${seconds % 60}秒`
-      } else if (minutes > 0) {
-        return `${minutes}分${seconds % 60}秒`
-      } else {
-        return `${seconds}秒`
-      }
+      const seconds = durationMs / 1000
+      return `${seconds.toFixed(3)}s`
     } catch {
       return '-'
     }

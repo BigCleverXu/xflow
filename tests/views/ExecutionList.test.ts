@@ -112,8 +112,8 @@ describe('ExecutionList', () => {
           versionNumber: 1,
           executorId: 'user-1',
           executorName: 'User 1',
-          startTime: '2024-01-01T10:00:00.000Z',
-          endTime: '2024-01-01T10:01:30.000Z'
+          startTime: '20240101100000000',
+          endTime: '20240101100130000'
         }
       ]
 
@@ -139,8 +139,7 @@ describe('ExecutionList', () => {
       await wrapper.vm.$nextTick()
 
       const duration = wrapper.vm.formatDuration(mockExecutions[0])
-      expect(duration).toContain('1分')
-      expect(duration).toContain('30秒')
+      expect(duration).toBe('90.000s')
     })
 
     it('应正确计算小时级执行时长', async () => {
@@ -151,8 +150,8 @@ describe('ExecutionList', () => {
         versionNumber: 1,
         executorId: 'user-1',
         executorName: 'User 1',
-        startTime: '2024-01-01T10:00:00.000Z',
-        endTime: '2024-01-01T11:30:45.000Z'
+        startTime: '20240101100000000',
+        endTime: '20240101113045000'
       }
 
       vi.mocked(workflowExecutionApi.list).mockResolvedValue({
@@ -176,9 +175,7 @@ describe('ExecutionList', () => {
       await flushPromises()
 
       const duration = wrapper.vm.formatDuration(execution)
-      expect(duration).toContain('1小时')
-      expect(duration).toContain('30分')
-      expect(duration).toContain('45秒')
+      expect(duration).toBe('5445.000s')
     })
   })
 

@@ -107,6 +107,38 @@ export class WorkflowExecutionLogController {
     return this.logService.findByExecution(executionId, query);
   }
 
+  @Get('execution/:executionId/all')
+  @ApiOperation({
+    summary: '查询执行日志列表（不分页）',
+    description: '查询指定执行实例的所有日志，支持按日志级别筛选',
+  })
+  @ApiParam({ name: 'executionId', description: '执行ID', type: String })
+  @ApiQuery({
+    name: 'logLevel',
+    required: false,
+    description: '日志级别',
+    enum: LogLevel,
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: '查询成功',
+    schema: {
+      type: 'object',
+      properties: {
+        items: {
+          type: 'array',
+          items: { $ref: '#/components/schemas/WorkflowExecutionLog' },
+        },
+      },
+    },
+  })
+  async findAllByExecution(
+    @Param('executionId') executionId: string,
+    @Query('logLevel') logLevel?: LogLevel,
+  ): Promise<{ items: WorkflowExecutionLog[] }> {
+    return this.logService.findAllByExecution(executionId, logLevel);
+  }
+
   @Get('instance/:instanceId')
   @ApiOperation({
     summary: '按工作流实例ID查询日志',

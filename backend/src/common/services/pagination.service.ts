@@ -111,7 +111,11 @@ export class PaginationService {
         model.count(where ? { where } : {}),
       ]);
 
-      return PaginationHelper.buildPaginationResponse<T>(items as T[], total, params);
+      return PaginationHelper.buildPaginationResponse<T>(
+        items as T[],
+        total,
+        params,
+      );
     } catch (error) {
       throw new BadRequestException(
         `Pagination query failed: ${error instanceof Error ? error.message : 'Unknown error'}`,
