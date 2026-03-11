@@ -53,14 +53,6 @@ export const workflowApi = {
     return apiClient.post<Workflow>(`/workflow/${id}/publish${params}`)
   },
 
-  execute(id: string, data: ExecuteWorkflowDto): Promise<ApiResponse<ExecuteWorkflowResponse>> {
-    return apiClient.post<ExecuteWorkflowResponse>(`/workflow/${id}/execute`, data)
-  },
-
-  getExecutionInfo(id: string): Promise<ApiResponse<ExecutionInfoResponse>> {
-    return apiClient.get<ExecutionInfoResponse>(`/workflow/${id}/execution-info`)
-  },
-
   executeByInstanceId(instanceId: string, data: ExecuteWorkflowDto): Promise<ApiResponse<ExecuteWorkflowResponse>> {
     return apiClient.post<ExecuteWorkflowResponse>(`/workflow/instance/${instanceId}/execute`, data)
   },

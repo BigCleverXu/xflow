@@ -1,0 +1,11 @@
+- [x] 后端 `POST /workflow/:id/execute` 接口已删除
+- [x] 后端 `GET /workflow/:id/execution-info` 接口已删除
+- [x] 后端 `POST /workflow-version/publish/:workflowId/:versionNumber` 接口已删除
+- [x] 前端 `workflowApi.execute` 方法已删除
+- [x] 前端 `workflowApi.getExecutionInfo` 方法已删除
+- [x] 前端 useFlowExecutor 已更新使用实例ID接口
+- [x] API文档已更新，移除冗余接口说明
+- [x] 相关测试文件已更新
+- [x] 后端单元测试通过
+- [x] 前端类型检查通过
+- [x] 代码lint检查通过

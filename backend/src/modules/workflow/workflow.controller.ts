@@ -67,17 +67,6 @@ export class WorkflowController {
     return (await this.workflowService.findOne(id)) as Workflow
   }
 
-  @Get(':id/execution-info')
-  @ApiOperation({ summary: '获取工作流执行信息' })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: '查询成功'
-  })
-  @ApiResponse({ status: HttpStatus.NOT_FOUND, description: '工作流不存在' })
-  async getExecutionInfo(@Param('id') id: string): Promise<ExecutionInfoResult> {
-    return await this.workflowService.getExecutionInfo(id)
-  }
-
   @Patch(':id')
   @ApiOperation({ summary: '更新工作流' })
   @ApiResponse({
@@ -116,26 +105,6 @@ export class WorkflowController {
   })
   async publish(@Param('id') id: string, @Query('versionNumber') versionNumber?: number): Promise<Workflow> {
     return (await this.workflowService.publish(id, versionNumber)) as Workflow
-  }
-
-  @Post(':id/execute')
-  @ApiOperation({ summary: '执行工作流' })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: '执行成功',
-    type: ExecuteWorkflowResponseDto
-  })
-  @ApiResponse({ status: HttpStatus.NOT_FOUND, description: '工作流不存在' })
-  @ApiResponse({
-    status: HttpStatus.BAD_REQUEST,
-    description: '工作流未发布或参数错误'
-  })
-  @ApiResponse({
-    status: HttpStatus.INTERNAL_SERVER_ERROR,
-    description: '执行失败'
-  })
-  async execute(@Param('id') id: string, @Body() executeWorkflowDto: ExecuteWorkflowDto): Promise<ExecuteWorkflowResponseDto> {
-    return await this.workflowService.execute(id, executeWorkflowDto)
   }
 
   @Post('instance/:instanceId/execute')

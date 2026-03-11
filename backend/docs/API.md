@@ -18,14 +18,16 @@
 
 基础路径: `/workflow`
 
-| 方法   | 路径                  | 描述           | 请求体                                      | 响应                        |
-| ------ | --------------------- | -------------- | ------------------------------------------- | --------------------------- |
-| POST   | /workflow             | 创建工作流     | CreateWorkflowDto                           | Workflow                    |
-| GET    | /workflow             | 查询工作流列表 | Query: page, limit, status, creatorId, name | PaginatedResult\<Workflow\> |
-| GET    | /workflow/:id         | 查询单个工作流 | -                                           | Workflow                    |
-| PATCH  | /workflow/:id         | 更新工作流     | UpdateWorkflowDto                           | Workflow                    |
-| DELETE | /workflow/:id         | 删除工作流     | -                                           | void                        |
-| POST   | /workflow/:id/publish | 发布工作流     | { userId, userName }                        | Workflow                    |
+| 方法   | 路径                                         | 描述                     | 请求体                                      | 响应                        |
+| ------ | -------------------------------------------- | ------------------------ | ------------------------------------------- | --------------------------- |
+| POST   | /workflow                                    | 创建工作流               | CreateWorkflowDto                           | Workflow                    |
+| GET    | /workflow                                    | 查询工作流列表           | Query: page, limit, status, creatorId, name | PaginatedResult\<Workflow\> |
+| GET    | /workflow/:id                                | 查询单个工作流           | -                                           | Workflow                    |
+| PATCH  | /workflow/:id                                | 更新工作流               | UpdateWorkflowDto                           | Workflow                    |
+| DELETE | /workflow/:id                                | 删除工作流               | -                                           | void                        |
+| POST   | /workflow/:id/publish                        | 发布工作流               | { userId, userName }                        | Workflow                    |
+| POST   | /workflow/instance/:instanceId/execute       | 通过实例ID执行工作流     | ExecuteWorkflowDto                          | ExecuteWorkflowResponseDto  |
+| GET    | /workflow/instance/:instanceId/execution-info | 通过实例ID获取执行信息   | -                                           | ExecutionInfoResult         |
 
 ### 接口详情
 
@@ -88,12 +90,70 @@
 
 发布工作流，将状态从 draft 变更为 published。
 
+**路径参数:**
+| 参数 | 类型 | 描述 |
+|------|------|------|
+| id | string | 工作流ID |
+
+**查询参数:**
+| 参数 | 类型 | 必填 | 描述 |
+|------|------|------|------|
+| versionNumber | number | 否 | 要发布的版本号，不传则发布当前最新版本 |
+
 **请求体:**
 
 ```json
 {
   "userId": "操作用户ID",
   "userName": "操作用户名称"
+}
+```
+
+#### POST /workflow/instance/:instanceId/execute
+
+通过工作流实例ID执行工作流。
+
+**路径参数:**
+| 参数 | 类型 | 描述 |
+|------|------|------|
+| instanceId | string | 工作流实例ID |
+
+**请求体:**
+
+```json
+{
+  "input": {
+    "key": "value"
+  }
+}
+```
+
+**响应:**
+
+```json
+{
+  "executionId": "执行ID",
+  "status": "running"
+}
+```
+
+#### GET /workflow/instance/:instanceId/execution-info
+
+通过工作流实例ID获取执行信息。
+
+**路径参数:**
+| 参数 | 类型 | 描述 |
+|------|------|------|
+| instanceId | string | 工作流实例ID |
+
+**响应:**
+
+```json
+{
+  "workflowId": "工作流ID",
+  "status": "published",
+  "currentVersion": 1,
+  "executionCount": 10
 }
 ```
 
@@ -649,11 +709,19 @@ interface PaginatedResult<T> {
 
 ## 变更日志
 
-### 2026-03-11 - 接口清理
+### 2026-03-11 - 接口重构与清理
 
-以下接口已被移除，因为它们未被前端使用或功能重复：
+以下接口已被移除，请使用替代接口：
 
-**Workflow 模块:**
+**Workflow 模块 - 已删除接口:**
+
+| 已删除接口 | 替代接口 | 说明 |
+|-----------|---------|------|
+| `POST /workflow/:id/execute` | `POST /workflow/instance/:instanceId/execute` | 通过实例ID执行工作流，更符合资源语义 |
+| `GET /workflow/:id/execution-info` | `GET /workflow/instance/:instanceId/execution-info` | 通过实例ID获取执行信息，更符合资源语义 |
+| `POST /workflow-version/publish/:workflowId/:versionNumber` | `POST /workflow/:id/publish` | 发布接口已整合到 Workflow 模块，支持可选 versionNumber 参数 |
+
+**Workflow 模块 - 其他已删除接口:**
 
 - `POST /workflow/:id/copy` - 工作流复制接口（前端未调用）
 

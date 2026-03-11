@@ -66,7 +66,6 @@ describe('WorkflowVersionController', () => {
     findPublished: jest.fn(),
     rollback: jest.fn(),
     copyVersion: jest.fn(),
-    publishVersion: jest.fn(),
   };
 
   beforeEach(async () => {
@@ -324,61 +323,6 @@ describe('WorkflowVersionController', () => {
       const result = await controller.copy(mockWorkflowId, 1);
 
       expect(result.status).toBe(WorkflowVersionStatus.DRAFT);
-    });
-  });
-
-  describe('publish', () => {
-    it('应该成功发布版本', async () => {
-      const publishedWorkflow = {
-        ...mockWorkflow,
-        status: WorkflowStatus.PUBLISHED,
-        currentVersion: 1,
-      };
-      mockService.publishVersion.mockResolvedValue(publishedWorkflow);
-
-      const result = await controller.publish(mockWorkflowId, 1);
-
-      expect(result).toEqual(publishedWorkflow);
-      expect(service.publishVersion).toHaveBeenCalledWith(mockWorkflowId, 1);
-    });
-
-    it('发布版本时应该传递正确的参数', async () => {
-      const publishedWorkflow = {
-        ...mockWorkflow,
-        status: WorkflowStatus.PUBLISHED,
-      };
-      mockService.publishVersion.mockResolvedValue(publishedWorkflow);
-
-      await controller.publish(mockWorkflowId, 2);
-
-      expect(service.publishVersion).toHaveBeenCalledTimes(1);
-      expect(service.publishVersion).toHaveBeenCalledWith(mockWorkflowId, 2);
-    });
-
-    it('发布后工作流状态应该是PUBLISHED', async () => {
-      const publishedWorkflow = {
-        ...mockWorkflow,
-        status: WorkflowStatus.PUBLISHED,
-        currentVersion: 1,
-      };
-      mockService.publishVersion.mockResolvedValue(publishedWorkflow);
-
-      const result = await controller.publish(mockWorkflowId, 1);
-
-      expect(result.status).toBe(WorkflowStatus.PUBLISHED);
-    });
-
-    it('发布后应该更新工作流的当前版本号', async () => {
-      const publishedWorkflow = {
-        ...mockWorkflow,
-        status: WorkflowStatus.PUBLISHED,
-        currentVersion: 3,
-      };
-      mockService.publishVersion.mockResolvedValue(publishedWorkflow);
-
-      const result = await controller.publish(mockWorkflowId, 3);
-
-      expect(result.currentVersion).toBe(3);
     });
   });
 });

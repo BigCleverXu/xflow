@@ -113,20 +113,4 @@ export class WorkflowVersionController {
     );
   }
 
-  @Post('publish/:workflowId/:versionNumber')
-  @ApiOperation({ summary: '发布版本' })
-  @ApiParam({ name: 'workflowId', description: '工作流ID' })
-  @ApiParam({ name: 'versionNumber', description: '版本号' })
-  @ApiResponse({ status: 200, description: '发布成功', type: Workflow })
-  @ApiResponse({ status: 404, description: '工作流或版本不存在' })
-  @ApiResponse({ status: 400, description: '该版本已处于发布状态' })
-  async publish(
-    @Param('workflowId') workflowId: string,
-    @Param('versionNumber', ParseIntPipe) versionNumber: number,
-  ): Promise<Workflow> {
-    return await this.workflowVersionService.publishVersion(
-      workflowId,
-      versionNumber,
-    );
-  }
 }
