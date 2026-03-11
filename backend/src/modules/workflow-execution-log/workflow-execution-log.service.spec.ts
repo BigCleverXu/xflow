@@ -1,6 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
-import { NotFoundException } from '@nestjs/common';
 import { WorkflowExecutionLogService } from './workflow-execution-log.service';
 import {
   WorkflowExecutionLog,
@@ -123,7 +122,7 @@ describe('WorkflowExecutionLogService', () => {
       mockRepository.create.mockReturnValue(expectedLog);
       mockRepository.save.mockResolvedValue(expectedLog);
 
-      const result = await service.create(executionId, dtoWithNegativeTime);
+      await service.create(executionId, dtoWithNegativeTime);
 
       expect(consoleWarnSpy).toHaveBeenCalledWith(
         `Invalid executionTime: -10 for execution ${executionId}, setting to null`,
@@ -306,76 +305,6 @@ describe('WorkflowExecutionLogService', () => {
       await service.findByExecution(executionId, { page: 3, limit: 20 });
 
       expect(mockQueryBuilder.skip).toHaveBeenCalledWith(40);
-    });
-  });
-
-  describe('findOne', () => {
-    it('should find a log by id', async () => {
-      mockRepository.findOne.mockResolvedValue(mockLog);
-
-      const result = await service.findOne(logId);
-
-      expect(mockRepository.findOne).toHaveBeenCalledWith({
-        where: { id: logId },
-      });
-      expect(result).toEqual(mockLog);
-    });
-
-    it('should throw NotFoundException when log not found', async () => {
-      mockRepository.findOne.mockResolvedValue(null);
-
-      await expect(service.findOne('non-existent-id')).rejects.toThrow(
-        NotFoundException,
-      );
-      await expect(service.findOne('non-existent-id')).rejects.toThrow(
-        'WorkflowExecutionLog with id "non-existent-id" not found',
-      );
-    });
-  });
-
-  describe('findByLevel', () => {
-    it('should find logs by execution id and level', async () => {
-      const errorLogs = [{ ...mockLog, logLevel: LogLevel.ERROR }];
-      mockRepository.find.mockResolvedValue(errorLogs);
-
-      const result = await service.findByLevel(executionId, LogLevel.ERROR);
-
-      expect(mockRepository.find).toHaveBeenCalledWith({
-        where: { executionId, logLevel: LogLevel.ERROR },
-        order: { logTime: 'DESC' },
-      });
-      expect(result).toEqual(errorLogs);
-    });
-
-    it('should return empty array when no logs found', async () => {
-      mockRepository.find.mockResolvedValue([]);
-
-      const result = await service.findByLevel(executionId, LogLevel.FATAL);
-
-      expect(result).toEqual([]);
-    });
-  });
-
-  describe('findByNode', () => {
-    it('should find logs by execution id and node id', async () => {
-      const nodeLogs = [mockLog];
-      mockRepository.find.mockResolvedValue(nodeLogs);
-
-      const result = await service.findByNode(executionId, 'node-1');
-
-      expect(mockRepository.find).toHaveBeenCalledWith({
-        where: { executionId, nodeId: 'node-1' },
-        order: { logTime: 'DESC' },
-      });
-      expect(result).toEqual(nodeLogs);
-    });
-
-    it('should return empty array when no logs found for node', async () => {
-      mockRepository.find.mockResolvedValue([]);
-
-      const result = await service.findByNode(executionId, 'non-existent-node');
-
-      expect(result).toEqual([]);
     });
   });
 });

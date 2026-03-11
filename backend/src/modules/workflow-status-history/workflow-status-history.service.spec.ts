@@ -1,6 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
-import { NotFoundException } from '@nestjs/common';
 import { WorkflowStatusHistoryService } from './workflow-status-history.service';
 import { WorkflowStatusHistory } from './entities/workflow-status-history.entity';
 import { CreateWorkflowStatusHistoryDto } from './dto/create-workflow-status-history.dto';
@@ -11,8 +10,6 @@ describe('WorkflowStatusHistoryService', () => {
   const mockRepository = {
     create: jest.fn(),
     save: jest.fn(),
-    find: jest.fn(),
-    findOne: jest.fn(),
   };
 
   const mockWorkflowId = 'test-workflow-id';
@@ -76,75 +73,6 @@ describe('WorkflowStatusHistoryService', () => {
       });
       expect(mockRepository.save).toHaveBeenCalledWith(mockStatusHistory);
       expect(result).toEqual(mockStatusHistory);
-    });
-  });
-
-  describe('findByWorkflow', () => {
-    it('should return an array of status history records', async () => {
-      const mockStatusHistories = [mockStatusHistory];
-      mockRepository.find.mockResolvedValue(mockStatusHistories);
-
-      const result = await service.findByWorkflow(mockWorkflowId);
-
-      expect(mockRepository.find).toHaveBeenCalledWith({
-        where: { workflowId: mockWorkflowId },
-        order: { changedAt: 'DESC' },
-      });
-      expect(result).toEqual(mockStatusHistories);
-    });
-
-    it('should return an empty array when no records found', async () => {
-      mockRepository.find.mockResolvedValue([]);
-
-      const result = await service.findByWorkflow(mockWorkflowId);
-
-      expect(result).toEqual([]);
-    });
-  });
-
-  describe('findOne', () => {
-    it('should return a status history record by id', async () => {
-      mockRepository.findOne.mockResolvedValue(mockStatusHistory);
-
-      const result = await service.findOne(mockStatusHistoryId);
-
-      expect(mockRepository.findOne).toHaveBeenCalledWith({
-        where: { id: mockStatusHistoryId },
-      });
-      expect(result).toEqual(mockStatusHistory);
-    });
-
-    it('should throw NotFoundException when record not found', async () => {
-      mockRepository.findOne.mockResolvedValue(null);
-
-      await expect(service.findOne(mockStatusHistoryId)).rejects.toThrow(
-        NotFoundException,
-      );
-      await expect(service.findOne(mockStatusHistoryId)).rejects.toThrow(
-        `WorkflowStatusHistory with ID "${mockStatusHistoryId}" not found`,
-      );
-    });
-  });
-
-  describe('findLatest', () => {
-    it('should return the latest status history record', async () => {
-      mockRepository.findOne.mockResolvedValue(mockStatusHistory);
-
-      const result = await service.findLatest(mockWorkflowId);
-
-      expect(mockRepository.findOne).toHaveBeenCalledWith({
-        where: { workflowId: mockWorkflowId },
-        order: { changedAt: 'DESC' },
-      });
-      expect(result).toEqual(mockStatusHistory);
-    });
-
-    it('should return null when no records found', async () => {
-      mockRepository.findOne.mockResolvedValue(null);
-
-      const result = await service.findLatest(mockWorkflowId);
-
-      expect(result).toBeNull();
     });
   });
 });

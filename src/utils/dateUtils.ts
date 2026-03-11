@@ -1,6 +1,4 @@
-import dayjs, { type Dayjs } from 'dayjs'
-
-export type DayjsType = Dayjs
+import dayjs from 'dayjs'
 
 export const now = () => dayjs()
 

@@ -90,17 +90,6 @@ export interface WorkflowExecutionLog {
   executionTime?: number
 }
 
-export interface WorkflowStatusHistory {
-  id: string
-  workflowId: string
-  fromStatus?: string
-  toStatus: string
-  changedAt: string
-  changedById: string
-  changedByName: string
-  reason?: string
-}
-
 export interface CreateWorkflowDto {
   name: string
   description?: string
@@ -164,15 +153,6 @@ export interface CreateWorkflowExecutionLogDto {
   operatorId?: string
   metadata?: Record<string, any>
   instanceId?: string
-}
-
-export interface CreateWorkflowStatusHistoryDto {
-  workflowId: string
-  fromStatus?: string
-  toStatus: string
-  changedById: string
-  changedByName: string
-  reason?: string
 }
 
 export interface ApiResponse<T> {
@@ -248,19 +228,6 @@ export interface ExecutionLogsResponseDto {
   total: number
   page: number
   limit: number
-}
-
-export interface CreateLogDto {
-  level: LogLevel
-  message: string
-  category?: LogCategory
-  source?: string
-  traceId?: string
-  executionId?: string
-  nodeId?: string
-  nodeType?: string
-  tags?: string[]
-  metadata?: Record<string, any>
 }
 
 export interface LogEntry {

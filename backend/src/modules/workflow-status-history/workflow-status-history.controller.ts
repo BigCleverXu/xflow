@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Param } from '@nestjs/common';
+import { Controller, Post, Body } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { WorkflowStatusHistoryService } from './workflow-status-history.service';
 import { CreateWorkflowStatusHistoryDto } from './dto/create-workflow-status-history.dto';
@@ -26,44 +26,5 @@ export class WorkflowStatusHistoryController {
       createDto.workflowId || '',
       createDto,
     );
-  }
-
-  @Get('workflow/:workflowId')
-  @ApiOperation({ summary: '查询工作流状态历史' })
-  @ApiResponse({
-    status: 200,
-    description: '查询成功',
-    type: [WorkflowStatusHistory],
-  })
-  findByWorkflow(
-    @Param('workflowId') workflowId: string,
-  ): Promise<WorkflowStatusHistory[]> {
-    return this.statusHistoryService.findByWorkflow(workflowId);
-  }
-
-  @Get(':id')
-  @ApiOperation({ summary: '查询单条记录' })
-  @ApiResponse({
-    status: 200,
-    description: '查询成功',
-    type: WorkflowStatusHistory,
-  })
-  @ApiResponse({ status: 404, description: '记录不存在' })
-  findOne(@Param('id') id: string): Promise<WorkflowStatusHistory> {
-    return this.statusHistoryService.findOne(id);
-  }
-
-  @Get('workflow/:workflowId/latest')
-  @ApiOperation({ summary: '查询最新状态变更' })
-  @ApiResponse({
-    status: 200,
-    description: '查询成功',
-    type: WorkflowStatusHistory,
-  })
-  @ApiResponse({ status: 404, description: '记录不存在' })
-  findLatest(
-    @Param('workflowId') workflowId: string,
-  ): Promise<WorkflowStatusHistory | null> {
-    return this.statusHistoryService.findLatest(workflowId);
   }
 }

@@ -11,22 +11,6 @@ export enum DataType {
 
 export type AnchorType = 'input' | 'output'
 
-export interface ExtendedAnchorConfig {
-  x: number
-  y: number
-  id: string
-  type?: AnchorType
-  name?: string
-  dataType?: DataType
-  [key: string]: unknown
-}
-
-export interface PortConfig extends ExtendedAnchorConfig {
-  name: string
-  dataType?: DataType
-  isDynamic?: boolean
-}
-
 export interface OutputProperty {
   id: string
   name: string

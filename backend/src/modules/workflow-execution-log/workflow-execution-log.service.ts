@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import {
@@ -194,87 +194,5 @@ export class WorkflowExecutionLogService {
       page,
       limit,
     };
-  }
-
-  async findOne(id: string): Promise<WorkflowExecutionLog> {
-    const log = await this.logRepository.findOne({ where: { id } });
-    if (!log) {
-      throw new NotFoundException(
-        `WorkflowExecutionLog with id "${id}" not found`,
-      );
-    }
-    return log;
-  }
-
-  async findByLevel(
-    executionId: string,
-    level: LogLevel,
-  ): Promise<WorkflowExecutionLog[]> {
-    return this.logRepository.find({
-      where: { executionId, logLevel: level },
-      order: { logTime: 'DESC' },
-    });
-  }
-
-  async findByNode(
-    executionId: string,
-    nodeId: string,
-  ): Promise<WorkflowExecutionLog[]> {
-    return this.logRepository.find({
-      where: { executionId, nodeId },
-      order: { logTime: 'DESC' },
-    });
-  }
-
-  async findByTraceId(
-    traceId: string,
-    query?: PaginationDto & {
-      logLevel?: LogLevel;
-      category?: LogCategory;
-    },
-  ): Promise<{
-    items: WorkflowExecutionLog[];
-    total: number;
-    page: number;
-    limit: number;
-  }> {
-    const { page = 1, limit = 10, logLevel, category } = query || {};
-    const skip = (page - 1) * limit;
-
-    const queryBuilder = this.logRepository
-      .createQueryBuilder('log')
-      .where('log.traceId = :traceId', { traceId })
-      .orderBy('log.logTime', 'DESC')
-      .addOrderBy('log.id', 'DESC');
-
-    if (logLevel) {
-      queryBuilder.andWhere('log.logLevel = :logLevel', { logLevel });
-    }
-
-    if (category) {
-      queryBuilder.andWhere('log.category = :category', { category });
-    }
-
-    const [items, total] = await queryBuilder
-      .skip(skip)
-      .take(limit)
-      .getManyAndCount();
-
-    return {
-      items,
-      total,
-      page,
-      limit,
-    };
-  }
-
-  async findByCategory(
-    executionId: string,
-    category: LogCategory,
-  ): Promise<WorkflowExecutionLog[]> {
-    return this.logRepository.find({
-      where: { executionId, category },
-      order: { logTime: 'DESC' },
-    });
   }
 }

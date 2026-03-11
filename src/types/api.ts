@@ -70,15 +70,6 @@ export interface WorkflowExecutionLog {
   metadata?: Record<string, any>
 }
 
-export interface WorkflowStatusHistory {
-  id: string
-  workflowId: string
-  fromStatus: WorkflowStatus
-  toStatus: WorkflowStatus
-  changedAt: string
-  changedBy?: string
-}
-
 export interface CreateWorkflowDto {
   name: string
   description?: string
@@ -129,13 +120,6 @@ export interface CreateWorkflowExecutionLogDto {
   nodeId: string
   level: LogLevel
   message: string
-}
-
-export interface CreateWorkflowStatusHistoryDto {
-  workflowId: string
-  fromStatus: WorkflowStatus
-  toStatus: WorkflowStatus
-  changedBy?: string
 }
 
 export { ApiResponse, PaginatedResult }

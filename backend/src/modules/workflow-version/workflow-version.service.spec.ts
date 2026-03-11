@@ -110,9 +110,6 @@ describe('WorkflowVersionService', () => {
           provide: WorkflowStatusHistoryService,
           useValue: {
             create: jest.fn(),
-            findByWorkflow: jest.fn(),
-            findOne: jest.fn(),
-            findLatest: jest.fn(),
           },
         },
       ],

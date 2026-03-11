@@ -21,11 +21,6 @@ export interface WorkflowListParams {
   name?: string
 }
 
-export interface WorkflowActionDto {
-  userId: string
-  userName: string
-}
-
 export const workflowApi = {
   create(data: CreateWorkflowDto): Promise<ApiResponse<Workflow>> {
     return apiClient.post<Workflow>('/workflow', data)

@@ -1,4 +1,3 @@
-import type { Component } from 'vue'
 import { NODE_COLORS, SHADOWS } from '@/config/colors'
 
 export type NodeStyleCategory = 'start' | 'end' | 'http' | 'flow'
@@ -33,9 +32,4 @@ export const NodeStyleConfig: Record<NodeStyleCategory, NodeStyleConfigItem> = {
     shadow: SHADOWS.small,
     hoverShadow: SHADOWS.medium
   }
-}
-
-export interface NodeIconConfig {
-  icon: Component
-  name: string
 }

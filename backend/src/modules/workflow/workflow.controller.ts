@@ -126,25 +126,6 @@ export class WorkflowController {
     return null;
   }
 
-  @Post(':id/copy')
-  @ApiOperation({ summary: '复制工作流' })
-  @ApiResponse({
-    status: HttpStatus.CREATED,
-    description: '复制成功',
-    type: Workflow,
-  })
-  @ApiResponse({ status: HttpStatus.NOT_FOUND, description: '工作流不存在' })
-  async copy(
-    @Param('id') id: string,
-    @Body() body: { creatorId: string; creatorName: string },
-  ): Promise<Workflow> {
-    return await this.workflowService.copy(
-      id,
-      body.creatorId,
-      body.creatorName,
-    );
-  }
-
   @Post(':id/publish')
   @ApiOperation({ summary: '发布工作流' })
   @ApiResponse({
