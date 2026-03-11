@@ -89,6 +89,7 @@
             <TableCell class="text-right">
               <div class="flex justify-end gap-2">
                 <Button variant="outline" size="sm" @click="handleEdit(workflow.id)"> 编辑 </Button>
+                <Button variant="outline" size="sm" @click="handleViewLogs(workflow.id)"> 查看日志 </Button>
                 <Button variant="outline" size="sm" @click="handleViewExecutionInfo(workflow)">
                   <Eye class="h-4 w-4" />
                 </Button>
@@ -235,6 +236,10 @@
 
   const handleEdit = (id: string) => {
     router.push(`/workflows/${id}`)
+  }
+
+  const handleViewLogs = (id: string) => {
+    router.push({ name: 'ExecutionList', params: { id } })
   }
 
   const handleDelete = async (id: string) => {

@@ -6,7 +6,7 @@
   import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
   import type { ExecutionStatus, WorkflowExecution } from '@/types/api/index'
   import { ArrowLeft, RefreshCw } from 'lucide-vue-next'
-  import { onMounted, ref, watch } from 'vue'
+  import { computed, onMounted, ref, watch } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
   import { toast } from 'vue-sonner'
   import { formatTimestamp17 } from '@/utils/dateUtils'
@@ -18,6 +18,9 @@
   const executions = ref<WorkflowExecution[]>([])
   const loading = ref(false)
   const statusFilter = ref<ExecutionStatus | 'all'>('all')
+  const currentPage = ref(1)
+  const pageSize = ref(10)
+  const total = ref(0)
 
   const statusOptions: { value: ExecutionStatus | 'all'; label: string }[] = [
     { value: 'all', label: '全部状态' },
@@ -44,16 +47,33 @@
     cancelled: '已取消'
   }
 
+  const totalPages = computed(() => Math.ceil(total.value / pageSize.value))
+
+  const visiblePages = computed(() => {
+    const pages: number[] = []
+    const start = Math.max(1, currentPage.value - 2)
+    const end = Math.min(totalPages.value, currentPage.value + 2)
+    for (let i = start; i <= end; i++) {
+      pages.push(i)
+    }
+    return pages
+  })
+
   const fetchExecutions = async () => {
     loading.value = true
     try {
-      const params: any = { workflowId }
+      const params: any = {
+        workflowId,
+        page: currentPage.value,
+        limit: pageSize.value
+      }
       if (statusFilter.value !== 'all') {
         params.status = statusFilter.value
       }
       const response = await workflowExecutionApi.list(params)
       if (response.code === 0) {
         executions.value = response.data.items
+        total.value = response.data.total
       } else {
         toast.error(response.message || '获取执行列表失败')
       }
@@ -66,6 +86,12 @@
 
   const handleStatusChange = (value: unknown) => {
     statusFilter.value = (value === 'all' ? 'all' : String(value)) as ExecutionStatus | 'all'
+    currentPage.value = 1
+    fetchExecutions()
+  }
+
+  const handlePageChange = (page: number) => {
+    currentPage.value = page
     fetchExecutions()
   }
 
@@ -86,10 +112,31 @@
     }
   }
 
+  const formatDuration = (execution: WorkflowExecution): string => {
+    if (!execution.startTime) return '-'
+    const start = new Date(execution.startTime).getTime()
+    const end = execution.endTime ? new Date(execution.endTime).getTime() : Date.now()
+    const durationMs = end - start
+    if (durationMs < 0) return '-'
+
+    const seconds = Math.floor(durationMs / 1000)
+    const minutes = Math.floor(seconds / 60)
+    const hours = Math.floor(minutes / 60)
+
+    if (hours > 0) {
+      return `${hours}小时${minutes % 60}分${seconds % 60}秒`
+    } else if (minutes > 0) {
+      return `${minutes}分${seconds % 60}秒`
+    } else {
+      return `${seconds}秒`
+    }
+  }
+
   watch(
     () => route.params.id,
     newId => {
       if (newId) {
+        currentPage.value = 1
         fetchExecutions()
       }
     }
@@ -137,15 +184,16 @@
             <TableHead>执行者</TableHead>
             <TableHead>开始时间</TableHead>
             <TableHead>结束时间</TableHead>
+            <TableHead>执行时长</TableHead>
             <TableHead>结果摘要</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           <TableRow v-if="loading">
-            <TableCell colspan="6" class="text-center py-8 text-muted-foreground"> 加载中... </TableCell>
+            <TableCell colspan="7" class="text-center py-8 text-muted-foreground"> 加载中... </TableCell>
           </TableRow>
           <TableRow v-else-if="executions.length === 0">
-            <TableCell colspan="6" class="text-center py-8 text-muted-foreground"> 暂无执行记录 </TableCell>
+            <TableCell colspan="7" class="text-center py-8 text-muted-foreground"> 暂无执行记录 </TableCell>
           </TableRow>
           <TableRow v-else v-for="execution in executions" :key="execution.id" class="cursor-pointer hover:bg-muted/50" @click="handleRowClick(execution)">
             <TableCell>
@@ -157,10 +205,25 @@
             <TableCell>{{ execution.executorName }}</TableCell>
             <TableCell>{{ formatDateTime(execution.startTime) }}</TableCell>
             <TableCell>{{ formatDateTime(execution.endTime) }}</TableCell>
+            <TableCell>{{ formatDuration(execution) }}</TableCell>
             <TableCell class="max-w-xs truncate">{{ execution.resultSummary || '-' }}</TableCell>
           </TableRow>
         </TableBody>
       </Table>
+    </div>
+
+    <div v-if="totalPages > 1" class="mt-4 flex items-center justify-center gap-2">
+      <Button variant="outline" size="sm" :disabled="currentPage === 1" @click="handlePageChange(currentPage - 1)">
+        上一页
+      </Button>
+      <div class="flex items-center gap-1">
+        <Button v-for="page in visiblePages" :key="page" :variant="page === currentPage ? 'default' : 'outline'" size="sm" @click="handlePageChange(page)">
+          {{ page }}
+        </Button>
+      </div>
+      <Button variant="outline" size="sm" :disabled="currentPage === totalPages" @click="handlePageChange(currentPage + 1)">
+        下一页
+      </Button>
     </div>
   </div>
 </template>

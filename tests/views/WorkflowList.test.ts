@@ -5,18 +5,24 @@ import WorkflowList from '@/views/WorkflowList.vue'
 import { workflowApi } from '@/api'
 import type { Workflow } from '@/types/api/index'
 
+const mockRouterPush = vi.fn()
+
 vi.mock('@/api', () => ({
   workflowApi: {
     list: vi.fn(),
     create: vi.fn(),
     publish: vi.fn(),
-    remove: vi.fn()
+    remove: vi.fn(),
+    getExecutionInfoByInstanceId: vi.fn()
   }
 }))
 
 vi.mock('vue-router', () => ({
   useRouter: () => ({
-    push: vi.fn()
+    push: mockRouterPush
+  }),
+  useRoute: () => ({
+    params: {}
   })
 }))
 
@@ -313,6 +319,88 @@ describe('WorkflowList', () => {
 
       const html = wrapper.html()
       expect(html).toContain('v5')
+    })
+  })
+
+  describe('查看日志按钮', () => {
+    it('应显示查看日志按钮', async () => {
+      const mockWorkflows: Workflow[] = [
+        {
+          id: 'workflow-1',
+          name: 'Test Workflow',
+          status: 'draft',
+          currentVersion: 1,
+          creatorId: 'user-1',
+          creatorName: 'User 1',
+          createdAt: '2024-01-01T00:00:00.000Z',
+          updatedAt: '2024-01-01T00:00:00.000Z'
+        }
+      ]
+
+      vi.mocked(workflowApi.list).mockResolvedValue({
+        code: 0,
+        message: 'success',
+        data: {
+          items: mockWorkflows,
+          total: 1
+        }
+      })
+
+      const wrapper = mount(WorkflowList, {
+        global: {
+          plugins: [createPinia()],
+          stubs: commonStubs
+        }
+      })
+
+      await flushPromises()
+      await wrapper.vm.$nextTick()
+
+      const html = wrapper.html()
+      expect(html).toContain('查看日志')
+    })
+
+    it('点击查看日志按钮应跳转到执行列表页面', async () => {
+      const mockWorkflows: Workflow[] = [
+        {
+          id: 'workflow-1',
+          name: 'Test Workflow',
+          status: 'draft',
+          currentVersion: 1,
+          creatorId: 'user-1',
+          creatorName: 'User 1',
+          createdAt: '2024-01-01T00:00:00.000Z',
+          updatedAt: '2024-01-01T00:00:00.000Z'
+        }
+      ]
+
+      vi.mocked(workflowApi.list).mockResolvedValue({
+        code: 0,
+        message: 'success',
+        data: {
+          items: mockWorkflows,
+          total: 1
+        }
+      })
+
+      mockRouterPush.mockClear()
+
+      const wrapper = mount(WorkflowList, {
+        global: {
+          plugins: [createPinia()],
+          stubs: commonStubs
+        }
+      })
+
+      await flushPromises()
+      await wrapper.vm.$nextTick()
+
+      wrapper.vm.handleViewLogs('workflow-1')
+
+      expect(mockRouterPush).toHaveBeenCalledWith({
+        name: 'ExecutionList',
+        params: { id: 'workflow-1' }
+      })
     })
   })
 })
