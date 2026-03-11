@@ -7,6 +7,7 @@ import {
 } from './entities/workflow-execution-log.entity';
 import { CreateWorkflowExecutionLogDto } from './dto/create-workflow-execution-log.dto';
 import { PrismaService } from '../../prisma/prisma.service';
+import { PaginationService } from '../../common/services/pagination.service';
 
 describe('WorkflowExecutionLogService', () => {
   let service: WorkflowExecutionLogService;
@@ -52,6 +53,20 @@ describe('WorkflowExecutionLogService', () => {
     },
   };
 
+  const mockPaginationService = {
+    paginate: jest.fn().mockImplementation((model, options) => {
+      const page = options.page || 1;
+      const limit = options.limit || 10;
+      return Promise.resolve({
+        items: [],
+        total: 0,
+        page,
+        limit,
+        totalPages: 0,
+      });
+    }),
+  };
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -59,6 +74,10 @@ describe('WorkflowExecutionLogService', () => {
         {
           provide: PrismaService,
           useValue: mockPrismaService,
+        },
+        {
+          provide: PaginationService,
+          useValue: mockPaginationService,
         },
       ],
     }).compile();
@@ -178,23 +197,25 @@ describe('WorkflowExecutionLogService', () => {
 
   describe('findByExecution', () => {
     it('should find logs by execution id with pagination', async () => {
-      mockPrismaService.workflowExecutionLog.findMany.mockResolvedValue([
-        mockLog,
-      ]);
-      mockPrismaService.workflowExecutionLog.count.mockResolvedValue(1);
+      mockPaginationService.paginate.mockResolvedValue({
+        items: [mockLog],
+        total: 1,
+        page: 1,
+        limit: 10,
+        totalPages: 1,
+      });
 
       const result = await service.findByExecution(executionId, {
         page: 1,
         limit: 10,
       });
 
-      expect(
-        mockPrismaService.workflowExecutionLog.findMany,
-      ).toHaveBeenCalledWith(
+      expect(mockPaginationService.paginate).toHaveBeenCalledWith(
+        mockPrismaService.workflowExecutionLog,
         expect.objectContaining({
+          page: 1,
+          limit: 10,
           where: { executionId },
-          skip: 0,
-          take: 10,
         }),
       );
       expect(result).toEqual({
@@ -202,14 +223,18 @@ describe('WorkflowExecutionLogService', () => {
         total: 1,
         page: 1,
         limit: 10,
+        totalPages: 1,
       });
     });
 
     it('should filter by logLevel when provided', async () => {
-      mockPrismaService.workflowExecutionLog.findMany.mockResolvedValue([
-        mockLog,
-      ]);
-      mockPrismaService.workflowExecutionLog.count.mockResolvedValue(1);
+      mockPaginationService.paginate.mockResolvedValue({
+        items: [mockLog],
+        total: 1,
+        page: 1,
+        limit: 10,
+        totalPages: 1,
+      });
 
       await service.findByExecution(executionId, {
         page: 1,
@@ -217,9 +242,8 @@ describe('WorkflowExecutionLogService', () => {
         logLevel: LogLevel.ERROR,
       });
 
-      expect(
-        mockPrismaService.workflowExecutionLog.findMany,
-      ).toHaveBeenCalledWith(
+      expect(mockPaginationService.paginate).toHaveBeenCalledWith(
+        mockPrismaService.workflowExecutionLog,
         expect.objectContaining({
           where: { executionId, logLevel: LogLevel.ERROR },
         }),
@@ -227,16 +251,21 @@ describe('WorkflowExecutionLogService', () => {
     });
 
     it('should calculate correct offset for different pages', async () => {
-      mockPrismaService.workflowExecutionLog.findMany.mockResolvedValue([]);
-      mockPrismaService.workflowExecutionLog.count.mockResolvedValue(0);
+      mockPaginationService.paginate.mockResolvedValue({
+        items: [],
+        total: 0,
+        page: 3,
+        limit: 20,
+        totalPages: 0,
+      });
 
       await service.findByExecution(executionId, { page: 3, limit: 20 });
 
-      expect(
-        mockPrismaService.workflowExecutionLog.findMany,
-      ).toHaveBeenCalledWith(
+      expect(mockPaginationService.paginate).toHaveBeenCalledWith(
+        mockPrismaService.workflowExecutionLog,
         expect.objectContaining({
-          skip: 40,
+          page: 3,
+          limit: 20,
         }),
       );
     });

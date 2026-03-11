@@ -1,26 +1,21 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { NotFoundException, BadRequestException } from '@nestjs/common';
-import { EventEmitter2 } from '@nestjs/event-emitter';
-import { WorkflowExecutionService } from './workflow-execution.service';
-import {
-  WorkflowExecution,
-  ExecutionStatus,
-} from './entities/workflow-execution.entity';
-import { Workflow } from '../workflow/entities/workflow.entity';
-import { WorkflowExecutionLog } from '../workflow-execution-log/entities/workflow-execution-log.entity';
-import {
-  WorkflowVersion,
-  WorkflowVersionStatus,
-} from '../workflow-version/entities/workflow-version.entity';
-import { CreateWorkflowExecutionDto } from './dto/create-workflow-execution.dto';
-import { PrismaService } from '../../prisma/prisma.service';
+import { Test, TestingModule } from '@nestjs/testing'
+import { NotFoundException, BadRequestException } from '@nestjs/common'
+import { EventEmitter2 } from '@nestjs/event-emitter'
+import { WorkflowExecutionService } from './workflow-execution.service'
+import { WorkflowExecution, ExecutionStatus } from './entities/workflow-execution.entity'
+import { Workflow } from '../workflow/entities/workflow.entity'
+import { WorkflowExecutionLog } from '../workflow-execution-log/entities/workflow-execution-log.entity'
+import { WorkflowVersion, WorkflowVersionStatus } from '../workflow-version/entities/workflow-version.entity'
+import { CreateWorkflowExecutionDto } from './dto/create-workflow-execution.dto'
+import { PrismaService } from '../../prisma/prisma.service'
+import { PaginationService } from '../../common/services/pagination.service'
 
 describe('WorkflowExecutionService', () => {
-  let service: WorkflowExecutionService;
+  let service: WorkflowExecutionService
 
-  const mockWorkflowId = 'workflow-uuid-1234';
-  const mockExecutionId = 'execution-uuid-1234';
-  const mockVersionId = 'version-uuid-1234';
+  const mockWorkflowId = 'workflow-uuid-1234'
+  const mockExecutionId = 'execution-uuid-1234'
+  const mockVersionId = 'version-uuid-1234'
 
   const createMockWorkflow = (): Workflow =>
     ({
@@ -33,12 +28,10 @@ describe('WorkflowExecutionService', () => {
       creatorName: 'Test User',
       createdAt: new Date(),
       updatedAt: new Date(),
-      deletedAt: null,
-    }) as unknown as Workflow;
+      deletedAt: null
+    }) as unknown as Workflow
 
-  const createMockVersion = (
-    overrides?: Partial<WorkflowVersion>,
-  ): WorkflowVersion =>
+  const createMockVersion = (overrides?: Partial<WorkflowVersion>): WorkflowVersion =>
     ({
       id: mockVersionId,
       workflowId: mockWorkflowId,
@@ -48,12 +41,10 @@ describe('WorkflowExecutionService', () => {
       creatorName: 'Test User',
       status: WorkflowVersionStatus.PUBLISHED,
       createdAt: new Date(),
-      ...overrides,
-    }) as WorkflowVersion;
+      ...overrides
+    }) as WorkflowVersion
 
-  const createMockExecution = (
-    overrides?: Partial<WorkflowExecution>,
-  ): WorkflowExecution => ({
+  const createMockExecution = (overrides?: Partial<WorkflowExecution>): WorkflowExecution => ({
     id: mockExecutionId,
     workflowId: mockWorkflowId,
     versionNumber: 1,
@@ -72,16 +63,16 @@ describe('WorkflowExecutionService', () => {
     skipPublishCheck: false,
     createdAt: new Date('2024-01-01T12:00:00.000Z'),
     workflow: createMockWorkflow(),
-    ...overrides,
-  });
+    ...overrides
+  })
 
   const mockCreateDto: CreateWorkflowExecutionDto = {
     workflowId: mockWorkflowId,
     versionNumber: 1,
     executorId: 'user-123',
     executorName: 'Test User',
-    skipPublishCheck: false,
-  };
+    skipPublishCheck: false
+  }
 
   const mockPrismaService = {
     workflowExecution: {
@@ -89,23 +80,37 @@ describe('WorkflowExecutionService', () => {
       findUnique: jest.fn(),
       findMany: jest.fn(),
       update: jest.fn(),
-      count: jest.fn(),
+      count: jest.fn()
     },
     workflow: {
-      findUnique: jest.fn(),
+      findUnique: jest.fn()
     },
     workflowVersion: {
-      findFirst: jest.fn(),
+      findFirst: jest.fn()
     },
     workflowExecutionLog: {
       create: jest.fn(),
-      findMany: jest.fn(),
-    },
-  };
+      findMany: jest.fn()
+    }
+  }
 
   const mockEventEmitter = {
-    emit: jest.fn(),
-  };
+    emit: jest.fn()
+  }
+
+  const mockPaginationService = {
+    paginate: jest.fn().mockImplementation((model, options) => {
+      const page = options.page || 1
+      const limit = options.limit || 10
+      return Promise.resolve({
+        items: [],
+        total: 0,
+        page,
+        limit,
+        totalPages: 0
+      })
+    })
+  }
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -113,97 +118,83 @@ describe('WorkflowExecutionService', () => {
         WorkflowExecutionService,
         {
           provide: PrismaService,
-          useValue: mockPrismaService,
+          useValue: mockPrismaService
         },
         {
           provide: EventEmitter2,
-          useValue: mockEventEmitter,
+          useValue: mockEventEmitter
         },
-      ],
-    }).compile();
+        {
+          provide: PaginationService,
+          useValue: mockPaginationService
+        }
+      ]
+    }).compile()
 
-    service = module.get<WorkflowExecutionService>(WorkflowExecutionService);
-  });
+    service = module.get<WorkflowExecutionService>(WorkflowExecutionService)
+  })
 
   afterEach(() => {
-    jest.clearAllMocks();
-  });
+    jest.clearAllMocks()
+  })
 
   describe('create', () => {
     it('should create a workflow execution successfully', async () => {
-      const mockWorkflow = createMockWorkflow();
-      const mockExecution = createMockExecution();
-      const mockVersion = createMockVersion();
-      mockPrismaService.workflow.findUnique.mockResolvedValue(mockWorkflow);
-      mockPrismaService.workflowVersion.findFirst.mockResolvedValue(
-        mockVersion,
-      );
-      mockPrismaService.workflowExecution.create.mockResolvedValue(
-        mockExecution,
-      );
+      const mockWorkflow = createMockWorkflow()
+      const mockExecution = createMockExecution()
+      const mockVersion = createMockVersion()
+      mockPrismaService.workflow.findUnique.mockResolvedValue(mockWorkflow)
+      mockPrismaService.workflowVersion.findFirst.mockResolvedValue(mockVersion)
+      mockPrismaService.workflowExecution.create.mockResolvedValue(mockExecution)
 
-      const result = await service.create(mockWorkflowId, mockCreateDto);
+      const result = await service.create(mockWorkflowId, mockCreateDto)
 
       expect(mockPrismaService.workflow.findUnique).toHaveBeenCalledWith({
-        where: { id: mockWorkflowId },
-      });
+        where: { id: mockWorkflowId }
+      })
       expect(mockPrismaService.workflowVersion.findFirst).toHaveBeenCalledWith({
         where: {
           workflowId: mockWorkflowId,
-          versionNumber: mockCreateDto.versionNumber,
-        },
-      });
-      expect(mockPrismaService.workflowExecution.create).toHaveBeenCalled();
-      expect(result).toEqual(mockExecution);
-    });
+          versionNumber: mockCreateDto.versionNumber
+        }
+      })
+      expect(mockPrismaService.workflowExecution.create).toHaveBeenCalled()
+      expect(result).toEqual(mockExecution)
+    })
 
     it('should throw NotFoundException if workflow not found', async () => {
-      mockPrismaService.workflow.findUnique.mockResolvedValue(null);
+      mockPrismaService.workflow.findUnique.mockResolvedValue(null)
 
-      await expect(
-        service.create(mockWorkflowId, mockCreateDto),
-      ).rejects.toThrow(NotFoundException);
-    });
+      await expect(service.create(mockWorkflowId, mockCreateDto)).rejects.toThrow(NotFoundException)
+    })
 
     it('should throw NotFoundException if version not found', async () => {
-      const mockWorkflow = createMockWorkflow();
-      mockPrismaService.workflow.findUnique.mockResolvedValue(mockWorkflow);
-      mockPrismaService.workflowVersion.findFirst.mockResolvedValue(null);
+      const mockWorkflow = createMockWorkflow()
+      mockPrismaService.workflow.findUnique.mockResolvedValue(mockWorkflow)
+      mockPrismaService.workflowVersion.findFirst.mockResolvedValue(null)
 
-      await expect(
-        service.create(mockWorkflowId, mockCreateDto),
-      ).rejects.toThrow(
-        new NotFoundException(
-          `工作流 ${mockWorkflowId} 不存在版本号 ${mockCreateDto.versionNumber}`,
-        ),
-      );
-    });
-  });
+      await expect(service.create(mockWorkflowId, mockCreateDto)).rejects.toThrow(new NotFoundException(`工作流 ${mockWorkflowId} 不存在版本号 ${mockCreateDto.versionNumber}`))
+    })
+  })
 
   describe('findOne', () => {
     it('should return a workflow execution by id', async () => {
-      const mockExecution = createMockExecution();
-      mockPrismaService.workflowExecution.findUnique.mockResolvedValue(
-        mockExecution,
-      );
+      const mockExecution = createMockExecution()
+      mockPrismaService.workflowExecution.findUnique.mockResolvedValue(mockExecution)
 
-      const result = await service.findOne(mockExecutionId);
+      const result = await service.findOne(mockExecutionId)
 
-      expect(
-        mockPrismaService.workflowExecution.findUnique,
-      ).toHaveBeenCalledWith({
+      expect(mockPrismaService.workflowExecution.findUnique).toHaveBeenCalledWith({
         where: { id: mockExecutionId },
-        include: { workflow: true },
-      });
-      expect(result).toEqual(mockExecution);
-    });
+        include: { workflow: true }
+      })
+      expect(result).toEqual(mockExecution)
+    })
 
     it('should throw NotFoundException if execution not found', async () => {
-      mockPrismaService.workflowExecution.findUnique.mockResolvedValue(null);
+      mockPrismaService.workflowExecution.findUnique.mockResolvedValue(null)
 
-      await expect(service.findOne(mockExecutionId)).rejects.toThrow(
-        NotFoundException,
-      );
-    });
-  });
-});
+      await expect(service.findOne(mockExecutionId)).rejects.toThrow(NotFoundException)
+    })
+  })
+})

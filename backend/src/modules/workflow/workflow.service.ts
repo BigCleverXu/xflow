@@ -24,6 +24,8 @@ import {
   fromTimestamp17,
 } from '../../common/utils/timestamp.util';
 import { PrismaService } from '../../prisma/prisma.service';
+import { PaginationService } from '../../common/services/pagination.service';
+import { PaginatedResult } from '../../common/interfaces/pagination.interface';
 import './executors/nodes';
 
 export interface QueryWorkflowDto {
@@ -31,14 +33,6 @@ export interface QueryWorkflowDto {
   limit?: number;
   creatorId?: string;
   name?: string;
-}
-
-export interface PaginatedResult<T> {
-  items: T[];
-  total: number;
-  page: number;
-  limit: number;
-  totalPages: number;
 }
 
 export interface VariableDefinition {
@@ -77,6 +71,7 @@ export class WorkflowService {
     private readonly configService: ConfigService,
     private readonly statusHistoryService: WorkflowStatusHistoryService,
     private readonly executionLogService: WorkflowExecutionLogService,
+    private readonly paginationService: PaginationService,
   ) {}
 
   async create(createWorkflowDto: CreateWorkflowDto) {
@@ -120,10 +115,6 @@ export class WorkflowService {
   }
 
   async findAll(query: QueryWorkflowDto): Promise<PaginatedResult<any>> {
-    const page = Math.max(1, Number(query.page) || 1);
-    const limit = Math.max(1, Math.min(100, Number(query.limit) || 10));
-    const skip = (page - 1) * limit;
-
     const whereCondition: Prisma.WorkflowWhereInput = {};
     if (query.creatorId) {
       whereCondition.creatorId = query.creatorId;
@@ -132,27 +123,13 @@ export class WorkflowService {
       whereCondition.name = { contains: query.name };
     }
 
-    const [items, total] = await Promise.all([
-      this.prisma.workflow.findMany({
-        where: whereCondition,
-        skip,
-        take: limit,
-        orderBy: {
-          createdAt: 'desc',
-        },
-      }),
-      this.prisma.workflow.count({
-        where: whereCondition,
-      }),
-    ]);
-
-    return {
-      items,
-      total,
-      page,
-      limit,
-      totalPages: Math.ceil(total / limit),
-    };
+    return this.paginationService.paginate(this.prisma.workflow, {
+      page: query.page,
+      limit: query.limit,
+      where: whereCondition,
+      sortBy: 'createdAt',
+      sortOrder: 'desc',
+    });
   }
 
   async findOne(id: string) {

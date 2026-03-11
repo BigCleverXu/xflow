@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { EventEmitterModule } from '@nestjs/event-emitter';
 import { PrismaModule } from './prisma/prisma.module';
+import { CommonModule } from './common/common.module';
 import { WorkflowModule } from './modules/workflow/workflow.module';
 import { WorkflowVersionModule } from './modules/workflow-version/workflow-version.module';
 import { WorkflowSnapshotModule } from './modules/workflow-snapshot/workflow-snapshot.module';
@@ -17,6 +18,7 @@ import { WorkflowStatusHistoryModule } from './modules/workflow-status-history/w
     }),
     EventEmitterModule.forRoot(),
     PrismaModule,
+    CommonModule,
     WorkflowModule,
     WorkflowVersionModule,
     WorkflowSnapshotModule,

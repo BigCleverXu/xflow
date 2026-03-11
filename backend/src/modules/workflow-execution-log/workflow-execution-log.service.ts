@@ -1,23 +1,42 @@
-import { Injectable } from '@nestjs/common'
-import { WorkflowExecutionLog, LogLevel, LogCategory } from './entities/workflow-execution-log.entity'
-import { CreateWorkflowExecutionLogDto } from './dto/create-workflow-execution-log.dto'
-import { PaginationDto } from '../../common/dto/pagination.dto'
-import { toTimestamp17, fromTimestamp17 } from '../../common/utils/timestamp.util'
-import { PrismaService } from '../../prisma/prisma.service'
+import { Injectable } from '@nestjs/common';
+import {
+  WorkflowExecutionLog,
+  LogLevel,
+  LogCategory,
+} from './entities/workflow-execution-log.entity';
+import { CreateWorkflowExecutionLogDto } from './dto/create-workflow-execution-log.dto';
+import { PaginationDto } from '../../common/dto/pagination.dto';
+import {
+  toTimestamp17,
+  fromTimestamp17,
+} from '../../common/utils/timestamp.util';
+import { PrismaService } from '../../prisma/prisma.service';
+import { PaginationService } from '../../common/services/pagination.service';
+import { PaginatedResult } from '../../common/interfaces/pagination.interface';
 
 @Injectable()
 export class WorkflowExecutionLogService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly paginationService: PaginationService,
+  ) {}
 
-  async create(executionId: string, createDto: CreateWorkflowExecutionLogDto): Promise<WorkflowExecutionLog> {
-    let executionTime = createDto.executionTime
+  async create(
+    executionId: string,
+    createDto: CreateWorkflowExecutionLogDto,
+  ): Promise<WorkflowExecutionLog> {
+    let executionTime = createDto.executionTime;
     if (executionTime !== undefined) {
       if (executionTime < 0) {
-        console.warn(`Invalid executionTime: ${executionTime} for execution ${executionId}, setting to null`)
-        executionTime = undefined
+        console.warn(
+          `Invalid executionTime: ${executionTime} for execution ${executionId}, setting to null`,
+        );
+        executionTime = undefined;
       } else if (executionTime === 0) {
-        console.warn(`Execution time is 0 for execution ${executionId}, setting minimum value 1`)
-        executionTime = 1
+        console.warn(
+          `Execution time is 0 for execution ${executionId}, setting minimum value 1`,
+        );
+        executionTime = 1;
       }
     }
 
@@ -29,140 +48,121 @@ export class WorkflowExecutionLogService {
         logTime: createDto.logTime || toTimestamp17(new Date()),
         category: createDto.category || LogCategory.EXECUTION,
         source: createDto.source || 'system',
-        tags: createDto.tags || []
-      }
-    }) as unknown as Promise<WorkflowExecutionLog>
+        tags: createDto.tags || [],
+      },
+    }) as unknown as Promise<WorkflowExecutionLog>;
   }
 
-  async createBatch(executionId: string, logs: CreateWorkflowExecutionLogDto[], instanceId?: string): Promise<WorkflowExecutionLog[]> {
-    const logEntities = logs.map(log => ({
+  async createBatch(
+    executionId: string,
+    logs: CreateWorkflowExecutionLogDto[],
+    instanceId?: string,
+  ): Promise<WorkflowExecutionLog[]> {
+    const logEntities = logs.map((log) => ({
       ...log,
       executionId,
       instanceId: instanceId || log.instanceId,
       logTime: log.logTime || toTimestamp17(new Date()),
-      category: log.category || LogCategory.EXECUTION
-    }))
+      category: log.category || LogCategory.EXECUTION,
+    }));
 
     if (logEntities.length === 0) {
-      return []
+      return [];
     }
 
     await this.prisma.workflowExecutionLog.createMany({
-      data: logEntities
-    })
+      data: logEntities,
+    });
 
     const createdLogs = await this.prisma.workflowExecutionLog.findMany({
       where: {
-        executionId
+        executionId,
       },
       orderBy: {
-        logTime: 'desc'
+        logTime: 'desc',
       },
-      take: logEntities.length
-    })
+      take: logEntities.length,
+    });
 
-    return createdLogs as WorkflowExecutionLog[]
+    return createdLogs as WorkflowExecutionLog[];
   }
 
   async findByExecution(
     executionId: string,
-    query: PaginationDto & { logLevel?: LogLevel }
-  ): Promise<{
-    items: WorkflowExecutionLog[]
-    total: number
-    page: number
-    limit: number
-  }> {
-    const page = Math.max(1, Number(query.page) || 1)
-    const limit = Math.max(1, Math.min(100, Number(query.limit) || 10))
-    const skip = (page - 1) * limit
-
+    query: PaginationDto & { logLevel?: LogLevel },
+  ): Promise<PaginatedResult<WorkflowExecutionLog>> {
     const where: any = {
-      executionId
-    }
+      executionId,
+    };
 
     if (query.logLevel) {
-      where.logLevel = query.logLevel
+      where.logLevel = query.logLevel;
     }
 
-    const [items, total] = await Promise.all([
-      this.prisma.workflowExecutionLog.findMany({
+    return this.paginationService.paginate<WorkflowExecutionLog>(
+      this.prisma.workflowExecutionLog,
+      {
+        page: query.page,
+        limit: query.limit,
         where,
         orderBy: [{ logTime: 'desc' }, { id: 'desc' }],
-        skip,
-        take: limit
-      }),
-      this.prisma.workflowExecutionLog.count({ where })
-    ])
-
-    return {
-      items: items as WorkflowExecutionLog[],
-      total,
-      page,
-      limit
-    }
+      },
+    );
   }
 
   async findByInstanceId(
     instanceId: string,
     query: PaginationDto & {
-      logLevel?: LogLevel
-      category?: LogCategory
-      startTime?: string
-      endTime?: string
-      search?: string
-    }
-  ): Promise<{
-    items: WorkflowExecutionLog[]
-    total: number
-    page: number
-    limit: number
-  }> {
-    const page = Math.max(1, Number(query.page) || 1)
-    const limit = Math.max(1, Math.min(100, Number(query.limit) || 10))
-    const skip = (page - 1) * limit
-
+      logLevel?: LogLevel;
+      category?: LogCategory;
+      startTime?: string;
+      endTime?: string;
+      search?: string;
+    },
+  ): Promise<PaginatedResult<WorkflowExecutionLog>> {
     const where: any = {
-      instanceId
-    }
+      instanceId,
+    };
 
     if (query.logLevel) {
-      where.logLevel = query.logLevel
+      where.logLevel = query.logLevel;
     }
 
     if (query.category) {
-      where.category = query.category
+      where.category = query.category;
     }
 
     if (query.startTime) {
-      const startDate = query.startTime.length === 17 ? fromTimestamp17(query.startTime) : new Date(query.startTime)
-      where.logTime = { ...where.logTime, gte: toTimestamp17(startDate) }
+      const startDate =
+        query.startTime.length === 17
+          ? fromTimestamp17(query.startTime)
+          : new Date(query.startTime);
+      where.logTime = { ...where.logTime, gte: toTimestamp17(startDate) };
     }
 
     if (query.endTime) {
-      const endDate = query.endTime.length === 17 ? fromTimestamp17(query.endTime) : new Date(query.endTime)
-      where.logTime = { ...where.logTime, lte: toTimestamp17(endDate) }
+      const endDate =
+        query.endTime.length === 17
+          ? fromTimestamp17(query.endTime)
+          : new Date(query.endTime);
+      where.logTime = { ...where.logTime, lte: toTimestamp17(endDate) };
     }
 
     if (query.search) {
-      where.OR = [{ message: { contains: query.search } }, { source: { contains: query.search } }]
+      where.OR = [
+        { message: { contains: query.search } },
+        { source: { contains: query.search } },
+      ];
     }
 
-    const [items, total] = await Promise.all([
-      this.prisma.workflowExecutionLog.findMany({
+    return this.paginationService.paginate<WorkflowExecutionLog>(
+      this.prisma.workflowExecutionLog,
+      {
+        page: query.page,
+        limit: query.limit,
         where,
         orderBy: [{ logTime: 'desc' }, { id: 'desc' }],
-        skip,
-        take: limit
-      }),
-      this.prisma.workflowExecutionLog.count({ where })
-    ])
-
-    return {
-      items: items as WorkflowExecutionLog[],
-      total,
-      page,
-      limit
-    }
+      },
+    );
   }
 }

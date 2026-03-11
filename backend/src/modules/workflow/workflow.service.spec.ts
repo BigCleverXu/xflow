@@ -15,6 +15,7 @@ import { UpdateWorkflowDto } from './dto/update-workflow.dto';
 import { WorkflowStatusHistoryService } from '../workflow-status-history/workflow-status-history.service';
 import { WorkflowExecutionLogService } from '../workflow-execution-log/workflow-execution-log.service';
 import { PrismaService } from '../../prisma/prisma.service';
+import { PaginationService } from '../../common/services/pagination.service';
 
 describe('WorkflowService', () => {
   let service: WorkflowService;
@@ -78,6 +79,20 @@ describe('WorkflowService', () => {
     create: jest.fn(),
   };
 
+  const mockPaginationService = {
+    paginate: jest.fn().mockImplementation((model, options) => {
+      const page = options.page || 1;
+      const limit = options.limit || 10;
+      return Promise.resolve({
+        items: [],
+        total: 0,
+        page,
+        limit,
+        totalPages: 0,
+      });
+    }),
+  };
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -97,6 +112,10 @@ describe('WorkflowService', () => {
         {
           provide: WorkflowExecutionLogService,
           useValue: mockExecutionLogService,
+        },
+        {
+          provide: PaginationService,
+          useValue: mockPaginationService,
         },
       ],
     }).compile();
@@ -165,9 +184,13 @@ describe('WorkflowService', () => {
 
   describe('findAll', () => {
     it('should return paginated workflows', async () => {
-      const workflows = [mockWorkflow];
-      mockPrismaService.workflow.findMany.mockResolvedValue(workflows);
-      mockPrismaService.workflow.count.mockResolvedValue(1);
+      mockPaginationService.paginate.mockResolvedValue({
+        items: [mockWorkflow],
+        total: 1,
+        page: 1,
+        limit: 10,
+        totalPages: 1,
+      });
 
       const result = await service.findAll({ page: 1, limit: 10 });
 
@@ -179,8 +202,13 @@ describe('WorkflowService', () => {
     });
 
     it('should filter by creatorId', async () => {
-      mockPrismaService.workflow.findMany.mockResolvedValue([mockWorkflow]);
-      mockPrismaService.workflow.count.mockResolvedValue(1);
+      mockPaginationService.paginate.mockResolvedValue({
+        items: [mockWorkflow],
+        total: 1,
+        page: 1,
+        limit: 10,
+        totalPages: 1,
+      });
 
       await service.findAll({
         page: 1,
@@ -188,7 +216,8 @@ describe('WorkflowService', () => {
         creatorId: 'user-uuid-1234',
       });
 
-      expect(mockPrismaService.workflow.findMany).toHaveBeenCalledWith(
+      expect(mockPaginationService.paginate).toHaveBeenCalledWith(
+        mockPrismaService.workflow,
         expect.objectContaining({
           where: { creatorId: 'user-uuid-1234' },
         }),

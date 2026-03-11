@@ -563,10 +563,12 @@
 
 ### PaginationDto
 
-| 字段  | 类型   | 必填 | 默认值 | 描述     |
-| ----- | ------ | ---- | ------ | -------- |
-| page  | number | 否   | 1      | 页码     |
-| limit | number | 否   | 10     | 每页数量 |
+| 字段      | 类型   | 必填 | 默认值 | 描述                                    |
+| --------- | ------ | ---- | ------ | --------------------------------------- |
+| page      | number | 否   | 1      | 页码，最小值 1                          |
+| limit     | number | 否   | 10     | 每页数量，最小值 1，最大值 100          |
+| sortBy    | string | 否   | -      | 排序字段                                |
+| sortOrder | string | 否   | desc   | 排序方向，可选值: asc, desc             |
 
 ---
 
@@ -627,6 +629,19 @@ interface PaginatedResult<T> {
   total: number // 总数量
   page: number // 当前页码
   limit: number // 每页数量
+  totalPages: number // 总页数
+}
+```
+
+**分页响应示例:**
+
+```json
+{
+  "items": [...],
+  "total": 100,
+  "page": 1,
+  "limit": 10,
+  "totalPages": 10
 }
 ```
 

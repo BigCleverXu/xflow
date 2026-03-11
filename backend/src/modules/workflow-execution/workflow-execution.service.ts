@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { PrismaService } from '../../prisma/prisma.service';
+import { PaginationService } from '../../common/services/pagination.service';
 import { ExecutionStatus } from './entities/workflow-execution.entity';
 import { CreateWorkflowExecutionDto } from './dto/create-workflow-execution.dto';
 import { ExecutionProgressDto } from './dto/execution-progress.dto';
@@ -36,6 +37,7 @@ export class WorkflowExecutionService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly eventEmitter: EventEmitter2,
+    private readonly paginationService: PaginationService,
   ) {}
 
   async create(
@@ -83,10 +85,6 @@ export class WorkflowExecutionService {
     page: number;
     limit: number;
   }> {
-    const page = Math.max(1, Number(query.page) || 1);
-    const limit = Math.max(1, Math.min(100, Number(query.limit) || 10));
-    const skip = (page - 1) * limit;
-
     const where: Prisma.WorkflowExecutionWhereInput = {};
     if (query.workflowId) {
       where.workflowId = query.workflowId;
@@ -95,17 +93,22 @@ export class WorkflowExecutionService {
       where.status = query.status as any;
     }
 
-    const [items, total] = await Promise.all([
-      this.prisma.workflowExecution.findMany({
+    const result = await this.paginationService.paginate(
+      this.prisma.workflowExecution,
+      {
+        page: query.page,
+        limit: query.limit,
         where,
         orderBy: { createdAt: 'desc' },
-        skip,
-        take: limit,
-      }),
-      this.prisma.workflowExecution.count({ where }),
-    ]);
+      },
+    );
 
-    return { items, total, page, limit };
+    return {
+      items: result.items,
+      total: result.total,
+      page: result.page,
+      limit: result.limit,
+    };
   }
 
   async findOne(id: string): Promise<any> {
@@ -135,26 +138,27 @@ export class WorkflowExecutionService {
       throw new NotFoundException(`Workflow with id ${workflowId} not found`);
     }
 
-    const page = Math.max(1, Number(query.page) || 1);
-    const limit = Math.max(1, Math.min(100, Number(query.limit) || 10));
-    const skip = (page - 1) * limit;
-
     const where: Prisma.WorkflowExecutionWhereInput = { workflowId };
     if (query.status) {
       where.status = query.status as any;
     }
 
-    const [items, total] = await Promise.all([
-      this.prisma.workflowExecution.findMany({
+    const result = await this.paginationService.paginate(
+      this.prisma.workflowExecution,
+      {
+        page: query.page,
+        limit: query.limit,
         where,
         orderBy: [{ startTime: 'desc' }, { createdAt: 'desc' }],
-        skip,
-        take: limit,
-      }),
-      this.prisma.workflowExecution.count({ where }),
-    ]);
+      },
+    );
 
-    return { items, total, page, limit };
+    return {
+      items: result.items,
+      total: result.total,
+      page: result.page,
+      limit: result.limit,
+    };
   }
 
   async updateStatus(
@@ -307,10 +311,6 @@ export class WorkflowExecutionService {
   ): Promise<ExecutionLogsResponseDto> {
     const execution = await this.findOne(id);
 
-    const page = Math.max(1, Number(query.page) || 1);
-    const limit = Math.max(1, Math.min(100, Number(query.limit) || 10));
-    const skip = (page - 1) * limit;
-
     const where: Prisma.WorkflowExecutionLogWhereInput = {
       executionId: execution.id,
     };
@@ -324,25 +324,25 @@ export class WorkflowExecutionService {
       where.logLevel = logLevel as any;
     }
 
-    const [logs, total] = await Promise.all([
-      this.prisma.workflowExecutionLog.findMany({
+    const result = await this.paginationService.paginate(
+      this.prisma.workflowExecutionLog,
+      {
+        page: query.page,
+        limit: query.limit,
         where,
         orderBy: { logTime: 'desc' },
-        skip,
-        take: limit,
-      }),
-      this.prisma.workflowExecutionLog.count({ where }),
-    ]);
+      },
+    );
 
-    const items: NodeExecutionLogDto[] = logs.map((log) =>
+    const items: NodeExecutionLogDto[] = result.items.map((log) =>
       this.mapLogToDto(log),
     );
 
     return {
       items,
-      total,
-      page,
-      limit,
+      total: result.total,
+      page: result.page,
+      limit: result.limit,
     };
   }
 
