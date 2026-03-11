@@ -172,6 +172,40 @@ export function useFlowAnimation(options: FlowAnimationOptions) {
     return null
   }
 
+  const startFlowAnimationsFromSource = (sourceNodeId: string): string[] => {
+    if (!lf.value || !appStore.enableAnimations) return []
+
+    const graphData = lf.value.getGraphData() as any
+    const edges = graphData.edges || []
+    const sourceEdges = edges.filter((e: any) => e.sourceNodeId === sourceNodeId)
+
+    const startedEdgeIds: string[] = []
+    sourceEdges.forEach((edge: any) => {
+      if (edge.id) {
+        const success = startFlowAnimation(edge.id)
+        if (success) {
+          startedEdgeIds.push(edge.id)
+        }
+      }
+    })
+
+    return startedEdgeIds
+  }
+
+  const stopFlowAnimationsForSource = (sourceNodeId: string): void => {
+    if (!lf.value) return
+
+    const graphData = lf.value.getGraphData() as any
+    const edges = graphData.edges || []
+    const sourceEdges = edges.filter((e: any) => e.sourceNodeId === sourceNodeId)
+
+    sourceEdges.forEach((edge: any) => {
+      if (edge.id && flowingEdges.value.has(edge.id)) {
+        stopFlowAnimation(edge.id)
+      }
+    })
+  }
+
   const clearAllAnimations = (): void => {
     if (!lf.value || !appStore.enableAnimations) return
 
@@ -273,6 +307,8 @@ export function useFlowAnimation(options: FlowAnimationOptions) {
     startFlowAnimation,
     stopFlowAnimation,
     startFlowAnimationBetweenNodes,
+    startFlowAnimationsFromSource,
+    stopFlowAnimationsForSource,
     clearAllAnimations,
     animateEdgeWithCallback,
     getActiveEdges,
