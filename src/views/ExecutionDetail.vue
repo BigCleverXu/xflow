@@ -77,7 +77,7 @@
     try {
       const response = await listExecutionLogs(executionId)
       if (response.code === 0) {
-        logs.value = response.data
+        logs.value = response.data.items
       } else {
         toast.error(response.message || '获取执行日志失败')
       }

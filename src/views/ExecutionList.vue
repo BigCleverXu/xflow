@@ -9,7 +9,7 @@
   import { computed, onMounted, ref, watch } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
   import { toast } from 'vue-sonner'
-  import { formatTimestamp17 } from '@/utils/dateUtils'
+  import { formatTimestamp17, fromTimestamp17 } from '@/utils/dateUtils'
 
   const route = useRoute()
   const router = useRouter()
@@ -114,21 +114,25 @@
 
   const formatDuration = (execution: WorkflowExecution): string => {
     if (!execution.startTime) return '-'
-    const start = new Date(execution.startTime).getTime()
-    const end = execution.endTime ? new Date(execution.endTime).getTime() : Date.now()
-    const durationMs = end - start
-    if (durationMs < 0) return '-'
+    try {
+      const start = fromTimestamp17(execution.startTime).getTime()
+      const end = execution.endTime ? fromTimestamp17(execution.endTime).getTime() : Date.now()
+      const durationMs = end - start
+      if (durationMs < 0 || isNaN(durationMs)) return '-'
 
-    const seconds = Math.floor(durationMs / 1000)
-    const minutes = Math.floor(seconds / 60)
-    const hours = Math.floor(minutes / 60)
+      const seconds = Math.floor(durationMs / 1000)
+      const minutes = Math.floor(seconds / 60)
+      const hours = Math.floor(minutes / 60)
 
-    if (hours > 0) {
-      return `${hours}小时${minutes % 60}分${seconds % 60}秒`
-    } else if (minutes > 0) {
-      return `${minutes}分${seconds % 60}秒`
-    } else {
-      return `${seconds}秒`
+      if (hours > 0) {
+        return `${hours}小时${minutes % 60}分${seconds % 60}秒`
+      } else if (minutes > 0) {
+        return `${minutes}分${seconds % 60}秒`
+      } else {
+        return `${seconds}秒`
+      }
+    } catch {
+      return '-'
     }
   }
 
