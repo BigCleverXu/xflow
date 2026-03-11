@@ -974,6 +974,14 @@ export class WorkflowService {
       });
     };
 
+    const checkExecutionCancelled = async (): Promise<boolean> => {
+      const currentExecution = await this.prisma.workflowExecution.findUnique({
+        where: { id: execution.id },
+        select: { status: true },
+      });
+      return currentExecution?.status === 'cancelled';
+    };
+
     let completedNodes = 0;
     const totalNodes = new Set<string>();
 
@@ -1133,6 +1141,17 @@ export class WorkflowService {
 
       const executeNode = async (nodeId: string): Promise<void> => {
         if (processedNodes.has(nodeId)) return;
+
+        if (await checkExecutionCancelled()) {
+          await logExecution(
+            LogLevel.INFO,
+            '工作流执行已取消',
+            undefined,
+            undefined,
+            { status: 'cancelled', nodeId },
+          );
+          throw new Error('WORKFLOW_CANCELLED');
+        }
 
         const node = nodeMap.get(nodeId);
         if (!node) return;
@@ -1369,6 +1388,16 @@ export class WorkflowService {
         endTime: finalExecution.endTime || '',
       };
     } catch (error) {
+      if (error instanceof Error && error.message === 'WORKFLOW_CANCELLED') {
+        return {
+          executionId: execution.id,
+          status: 'cancelled',
+          output: {},
+          startTime: execution.startTime || '',
+          endTime: toTimestamp17(new Date()),
+        };
+      }
+
       await this.prisma.workflowExecution.update({
         where: { id: execution.id },
         data: {

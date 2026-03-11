@@ -336,7 +336,9 @@ describe('WorkflowExecutionLogController', () => {
         createMockLog({ id: 'log-1', logLevel: LogLevel.ERROR }),
         createMockLog({ id: 'log-2', logLevel: LogLevel.ERROR }),
       ];
-      mockService.findAllByExecution.mockResolvedValue({ items: mockErrorLogs });
+      mockService.findAllByExecution.mockResolvedValue({
+        items: mockErrorLogs,
+      });
 
       const result = await controller.findAllByExecution(
         mockExecutionId,

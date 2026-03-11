@@ -30,12 +30,12 @@
   const VIRTUAL_SCROLL_THRESHOLD = 100
   const ROW_HEIGHT = 49
 
-  const statusBadgeVariant: Record<ExecutionStatus, 'warning' | 'info' | 'success' | 'error' | 'secondary'> = {
-    pending: 'warning',
-    running: 'info',
-    completed: 'success',
-    failed: 'error',
-    cancelled: 'secondary'
+  const statusBadgeConfig: Record<ExecutionStatus, { variant: string; class: string }> = {
+    pending: { variant: 'warning', class: 'bg-warning/10 text-warning border-warning/20' },
+    running: { variant: 'info', class: 'bg-primary/10 text-primary border-primary/20' },
+    completed: { variant: 'success', class: 'bg-success/10 text-success border-success/20' },
+    failed: { variant: 'error', class: 'bg-error/10 text-error border-error/20' },
+    cancelled: { variant: 'secondary', class: 'bg-muted text-muted-foreground border-border' }
   }
 
   const statusLabel: Record<ExecutionStatus, string> = {
@@ -56,11 +56,11 @@
   ]
 
   const levelColorClass: Record<LogLevel, string> = {
-    DEBUG: 'text-gray-600 bg-gray-100',
-    INFO: 'text-blue-600 bg-blue-100',
-    WARNING: 'text-yellow-600 bg-yellow-100',
-    ERROR: 'text-red-600 bg-red-100',
-    FATAL: 'text-purple-600 bg-purple-100'
+    DEBUG: 'text-gray-600 bg-gray-100 border-gray-200',
+    INFO: 'text-primary bg-primary/10 border-primary/20',
+    WARNING: 'text-warning bg-warning/10 border-warning/20',
+    ERROR: 'text-error bg-error/10 border-error/20',
+    FATAL: 'text-purple-600 bg-purple-100 border-purple-200'
   }
 
   const filteredLogs = computed(() => {
@@ -176,166 +176,211 @@
 </script>
 
 <template>
-  <div class="p-6">
-    <div class="flex items-center gap-4 mb-6">
-      <Button variant="ghost" size="sm" @click="handleBack">
-        <ArrowLeft class="w-4 h-4 mr-2" />
-        返回执行列表
-      </Button>
-      <h1 class="text-2xl font-bold">执行详情</h1>
-    </div>
+  <div class="min-h-screen bg-background">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div class="mb-8">
+        <div class="flex items-center gap-4">
+          <Button variant="ghost" size="sm" class="h-9 text-muted-foreground hover:text-foreground" @click="handleBack">
+            <ArrowLeft class="w-4 h-4 mr-2" />
+            返回执行列表
+          </Button>
+        </div>
+        <div class="mt-4">
+          <h1 class="text-2xl font-semibold text-foreground tracking-tight">执行详情</h1>
+          <p class="mt-1 text-sm text-muted-foreground">查看工作流执行的详细信息和日志</p>
+        </div>
+      </div>
 
-    <div v-if="loading" class="text-center py-8 text-muted-foreground">加载中...</div>
+      <div v-if="loading" class="text-center py-12">
+        <div class="flex flex-col items-center gap-3">
+          <div class="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent"></div>
+          <span class="text-muted-foreground">加载中...</span>
+        </div>
+      </div>
 
-    <template v-else-if="execution">
-      <div class="border rounded-lg p-4 mb-6">
-        <h2 class="text-lg font-semibold mb-4">基本信息</h2>
-        <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
-          <div>
-            <span class="text-sm text-muted-foreground">状态</span>
-            <div class="mt-1">
-              <Badge :variant="statusBadgeVariant[execution.status]">
-                {{ statusLabel[execution.status] }}
-              </Badge>
+      <template v-else-if="execution">
+        <div class="bg-card rounded-xl border shadow-sm overflow-hidden mb-6">
+          <div class="p-6 border-b bg-muted/30">
+            <h2 class="text-lg font-semibold text-foreground">基本信息</h2>
+            <p class="text-sm text-muted-foreground mt-1">执行实例的核心状态信息</p>
+          </div>
+          <div class="p-6">
+            <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-6">
+              <div class="space-y-1">
+                <span class="text-xs font-medium text-muted-foreground uppercase tracking-wider">状态</span>
+                <div class="mt-2">
+                  <span :class="['inline-flex items-center px-2.5 py-1 rounded-md text-sm font-medium border', statusBadgeConfig[execution.status].class]">
+                    {{ statusLabel[execution.status] }}
+                  </span>
+                </div>
+              </div>
+              <div class="space-y-1">
+                <span class="text-xs font-medium text-muted-foreground uppercase tracking-wider">版本号</span>
+                <div class="mt-2">
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-primary/10 text-primary text-sm font-medium"> v{{ execution.versionNumber }} </span>
+                </div>
+              </div>
+              <div class="space-y-1">
+                <span class="text-xs font-medium text-muted-foreground uppercase tracking-wider">执行者</span>
+                <div class="mt-2 font-medium text-foreground">{{ execution.executorName }}</div>
+              </div>
+              <div class="space-y-1">
+                <span class="text-xs font-medium text-muted-foreground uppercase tracking-wider">开始时间</span>
+                <div class="mt-2 font-medium text-foreground text-sm">{{ formatDateTime(execution.startTime) }}</div>
+              </div>
+              <div class="space-y-1">
+                <span class="text-xs font-medium text-muted-foreground uppercase tracking-wider">结束时间</span>
+                <div class="mt-2 font-medium text-foreground text-sm">{{ formatDateTime(execution.endTime) }}</div>
+              </div>
+              <div class="space-y-1">
+                <span class="text-xs font-medium text-muted-foreground uppercase tracking-wider">结果摘要</span>
+                <div class="mt-2 font-medium text-foreground text-sm truncate" :title="execution.resultSummary || ''">{{ execution.resultSummary || '-' }}</div>
+              </div>
+            </div>
+            <Alert v-if="execution.errorMessage" variant="destructive" class="mt-6 border-error/30 bg-error/5">
+              <AlertCircle class="w-4 h-4 text-error" />
+              <AlertDescription>
+                <span class="font-medium text-error">错误信息：</span>
+                <span class="text-error/90">{{ execution.errorMessage }}</span>
+              </AlertDescription>
+            </Alert>
+          </div>
+        </div>
+
+        <div class="bg-card rounded-xl border shadow-sm overflow-hidden">
+          <div class="p-4 border-b bg-muted/30">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+              <div>
+                <h2 class="text-lg font-semibold text-foreground">执行日志</h2>
+                <p class="text-sm text-muted-foreground mt-1">共 {{ filteredLogs.length }} 条日志记录</p>
+              </div>
+              <div class="flex items-center gap-3">
+                <Select :model-value="levelFilter" @update:model-value="handleLevelChange">
+                  <SelectTrigger class="w-32 h-9">
+                    <SelectValue placeholder="日志级别" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem v-for="option in levelOptions" :key="option.value" :value="option.value">
+                      {{ option.label }}
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+                <Button variant="outline" size="sm" class="h-9" :disabled="logsLoading" @click="fetchLogs">
+                  <RefreshCw :class="['w-4 h-4 mr-2', { 'animate-spin': logsLoading }]" />
+                  刷新
+                </Button>
+              </div>
             </div>
           </div>
-          <div>
-            <span class="text-sm text-muted-foreground">版本号</span>
-            <div class="mt-1 font-medium">v{{ execution.versionNumber }}</div>
-          </div>
-          <div>
-            <span class="text-sm text-muted-foreground">执行者</span>
-            <div class="mt-1 font-medium">{{ execution.executorName }}</div>
-          </div>
-          <div>
-            <span class="text-sm text-muted-foreground">开始时间</span>
-            <div class="mt-1 font-medium">{{ formatDateTime(execution.startTime) }}</div>
-          </div>
-          <div>
-            <span class="text-sm text-muted-foreground">结束时间</span>
-            <div class="mt-1 font-medium">{{ formatDateTime(execution.endTime) }}</div>
-          </div>
-          <div>
-            <span class="text-sm text-muted-foreground">结果摘要</span>
-            <div class="mt-1 font-medium">{{ execution.resultSummary || '-' }}</div>
-          </div>
-        </div>
-        <Alert v-if="execution.errorMessage" variant="destructive" class="mt-4">
-          <AlertCircle class="w-4 h-4" />
-          <AlertDescription>
-            <span class="font-medium">错误信息：</span>
-            {{ execution.errorMessage }}
-          </AlertDescription>
-        </Alert>
-      </div>
 
-      <div class="border rounded-lg">
-        <div class="flex items-center justify-between p-4 border-b">
-          <h2 class="text-lg font-semibold">执行日志</h2>
-          <div class="flex items-center gap-2">
-            <Select :model-value="levelFilter" @update:model-value="handleLevelChange">
-              <SelectTrigger class="w-32">
-                <SelectValue placeholder="日志级别" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem v-for="option in levelOptions" :key="option.value" :value="option.value">
-                  {{ option.label }}
-                </SelectItem>
-              </SelectContent>
-            </Select>
-            <Button variant="outline" size="sm" :disabled="logsLoading" @click="fetchLogs">
-              <RefreshCw :class="['w-4 h-4 mr-2', { 'animate-spin': logsLoading }]" />
-              刷新
-            </Button>
-          </div>
-        </div>
+          <template v-if="useVirtualScroll">
+            <div ref="virtualListRef" class="h-[500px] overflow-auto">
+              <Table>
+                <TableHeader class="sticky top-0 bg-card z-10 shadow-sm">
+                  <TableRow class="bg-muted/50 hover:bg-muted/50">
+                    <TableHead class="font-medium text-muted-foreground w-24">级别</TableHead>
+                    <TableHead class="font-medium text-muted-foreground w-32">时间</TableHead>
+                    <TableHead class="font-medium text-muted-foreground w-48">节点ID</TableHead>
+                    <TableHead class="font-medium text-muted-foreground">消息</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  <TableRow v-if="logsLoading">
+                    <TableCell colspan="4" class="text-center py-12">
+                      <div class="flex flex-col items-center gap-3">
+                        <div class="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent"></div>
+                        <span class="text-muted-foreground">加载中...</span>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                  <TableRow v-else-if="filteredLogs.length === 0">
+                    <TableCell colspan="4" class="text-center py-12">
+                      <div class="flex flex-col items-center gap-3">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 text-muted-foreground/50" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                          <polyline points="14 2 14 8 20 8" />
+                          <line x1="16" x2="8" y1="13" y2="13" />
+                          <line x1="16" x2="8" y1="17" y2="17" />
+                        </svg>
+                        <div class="text-center">
+                          <p class="text-muted-foreground">暂无日志记录</p>
+                        </div>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                  <template v-else>
+                    <tr style="height: 0">
+                      <td :colspan="4" :style="{ height: `${virtualItems[0]?.start ?? 0}px` }" />
+                    </tr>
+                    <TableRow v-for="virtualItem in virtualItems" :key="filteredLogs[virtualItem.index].id" class="cursor-pointer group transition-colors hover:bg-muted/50" @click="handleLogClick(filteredLogs[virtualItem.index])">
+                      <TableCell>
+                        <span :class="['inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border', levelColorClass[filteredLogs[virtualItem.index].logLevel]]">
+                          {{ filteredLogs[virtualItem.index].logLevel }}
+                        </span>
+                      </TableCell>
+                      <TableCell class="font-mono text-sm text-muted-foreground">{{ formatTimestamp(filteredLogs[virtualItem.index].logTime) }}</TableCell>
+                      <TableCell class="font-mono text-sm text-muted-foreground truncate max-w-48" :title="filteredLogs[virtualItem.index].nodeId">{{ filteredLogs[virtualItem.index].nodeId }}</TableCell>
+                      <TableCell class="text-sm text-foreground">{{ filteredLogs[virtualItem.index].message }}</TableCell>
+                    </TableRow>
+                  </template>
+                </TableBody>
+              </Table>
+            </div>
+          </template>
 
-        <template v-if="useVirtualScroll">
-          <div ref="virtualListRef" class="h-[500px] overflow-auto">
-            <Table>
-              <TableHeader class="sticky top-0 bg-background z-10">
-                <TableRow>
-                  <TableHead class="w-24">级别</TableHead>
-                  <TableHead class="w-32">时间</TableHead>
-                  <TableHead class="w-48">节点ID</TableHead>
-                  <TableHead>消息</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                <TableRow v-if="logsLoading">
-                  <TableCell colspan="4" class="text-center py-8 text-muted-foreground"> 加载中... </TableCell>
-                </TableRow>
-                <TableRow v-else-if="filteredLogs.length === 0">
-                  <TableCell colspan="4" class="text-center py-8 text-muted-foreground"> 暂无日志记录 </TableCell>
-                </TableRow>
-                <template v-else>
-                  <tr style="height: 0;">
-                    <td :colspan="4" :style="{ height: `${virtualItems[0]?.start ?? 0}px` }" />
-                  </tr>
-                  <TableRow
-                    v-for="virtualItem in virtualItems"
-                    :key="filteredLogs[virtualItem.index].id"
-                    class="cursor-pointer hover:bg-muted/50 transition-colors"
-                    @click="handleLogClick(filteredLogs[virtualItem.index])"
-                  >
+          <template v-else>
+            <div class="max-h-[500px] overflow-auto">
+              <Table>
+                <TableHeader class="sticky top-0 bg-card z-10 shadow-sm">
+                  <TableRow class="bg-muted/50 hover:bg-muted/50">
+                    <TableHead class="font-medium text-muted-foreground w-24">级别</TableHead>
+                    <TableHead class="font-medium text-muted-foreground w-32">时间</TableHead>
+                    <TableHead class="font-medium text-muted-foreground w-48">节点ID</TableHead>
+                    <TableHead class="font-medium text-muted-foreground">消息</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  <TableRow v-if="logsLoading">
+                    <TableCell colspan="4" class="text-center py-12">
+                      <div class="flex flex-col items-center gap-3">
+                        <div class="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent"></div>
+                        <span class="text-muted-foreground">加载中...</span>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                  <TableRow v-else-if="filteredLogs.length === 0">
+                    <TableCell colspan="4" class="text-center py-12">
+                      <div class="flex flex-col items-center gap-3">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 text-muted-foreground/50" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                          <polyline points="14 2 14 8 20 8" />
+                          <line x1="16" x2="8" y1="13" y2="13" />
+                          <line x1="16" x2="8" y1="17" y2="17" />
+                        </svg>
+                        <div class="text-center">
+                          <p class="text-muted-foreground">暂无日志记录</p>
+                        </div>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                  <TableRow v-else v-for="log in filteredLogs" :key="log.id" class="cursor-pointer group transition-colors hover:bg-muted/50" @click="handleLogClick(log)">
                     <TableCell>
-                      <span :class="['px-2 py-0.5 rounded text-xs font-medium', levelColorClass[filteredLogs[virtualItem.index].logLevel]]">
-                        {{ filteredLogs[virtualItem.index].logLevel }}
+                      <span :class="['inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border', levelColorClass[log.logLevel]]">
+                        {{ log.logLevel }}
                       </span>
                     </TableCell>
-                    <TableCell class="font-mono text-sm">{{ formatTimestamp(filteredLogs[virtualItem.index].logTime) }}</TableCell>
-                    <TableCell class="font-mono text-sm truncate">{{ filteredLogs[virtualItem.index].nodeId }}</TableCell>
-                    <TableCell class="text-sm">{{ filteredLogs[virtualItem.index].message }}</TableCell>
+                    <TableCell class="font-mono text-sm text-muted-foreground">{{ formatTimestamp(log.logTime) }}</TableCell>
+                    <TableCell class="font-mono text-sm text-muted-foreground truncate max-w-48" :title="log.nodeId">{{ log.nodeId }}</TableCell>
+                    <TableCell class="text-sm text-foreground">{{ log.message }}</TableCell>
                   </TableRow>
-                </template>
-              </TableBody>
-            </Table>
-          </div>
-        </template>
+                </TableBody>
+              </Table>
+            </div>
+          </template>
+        </div>
 
-        <template v-else>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead class="w-24">级别</TableHead>
-                <TableHead class="w-32">时间</TableHead>
-                <TableHead class="w-48">节点ID</TableHead>
-                <TableHead>消息</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              <TableRow v-if="logsLoading">
-                <TableCell colspan="4" class="text-center py-8 text-muted-foreground"> 加载中... </TableCell>
-              </TableRow>
-              <TableRow v-else-if="filteredLogs.length === 0">
-                <TableCell colspan="4" class="text-center py-8 text-muted-foreground"> 暂无日志记录 </TableCell>
-              </TableRow>
-              <TableRow
-                v-else
-                v-for="log in filteredLogs"
-                :key="log.id"
-                class="cursor-pointer hover:bg-muted/50 transition-colors"
-                @click="handleLogClick(log)"
-              >
-                <TableCell>
-                  <span :class="['px-2 py-0.5 rounded text-xs font-medium', levelColorClass[log.logLevel]]">
-                    {{ log.logLevel }}
-                  </span>
-                </TableCell>
-                <TableCell class="font-mono text-sm">{{ formatTimestamp(log.logTime) }}</TableCell>
-                <TableCell class="font-mono text-sm truncate">{{ log.nodeId }}</TableCell>
-                <TableCell class="text-sm">{{ log.message }}</TableCell>
-              </TableRow>
-            </TableBody>
-          </Table>
-        </template>
-      </div>
-
-      <LogDetailDialog
-        :open="dialogOpen"
-        :log="selectedLog"
-        @update:open="handleDialogClose"
-      />
-    </template>
+        <LogDetailDialog :open="dialogOpen" :log="selectedLog" @update:open="handleDialogClose" />
+      </template>
+    </div>
   </div>
 </template>

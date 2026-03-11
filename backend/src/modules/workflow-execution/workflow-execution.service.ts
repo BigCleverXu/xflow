@@ -268,7 +268,11 @@ export class WorkflowExecutionService {
   async cancel(id: string): Promise<any> {
     const execution = await this.findOne(id);
 
-    if (execution.status === 'completed' || execution.status === 'failed') {
+    if (
+      execution.status === 'completed' ||
+      execution.status === 'failed' ||
+      execution.status === 'cancelled'
+    ) {
       throw new Error(
         `Cannot cancel execution with status ${execution.status}`,
       );

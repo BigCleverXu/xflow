@@ -225,4 +225,136 @@ describe('WorkflowExecutionService', () => {
       );
     });
   });
+
+  describe('cancel', () => {
+    it('should cancel a pending execution', async () => {
+      const mockExecution = createMockExecution({
+        status: ExecutionStatus.PENDING,
+      });
+      const cancelledExecution = createMockExecution({
+        status: ExecutionStatus.CANCELLED,
+        endTime: '20240101120001000',
+      });
+
+      mockPrismaService.workflowExecution.findUnique.mockResolvedValue(
+        mockExecution,
+      );
+      mockPrismaService.workflowExecution.update.mockResolvedValue(
+        cancelledExecution,
+      );
+
+      const result = await service.cancel(mockExecutionId);
+
+      expect(
+        mockPrismaService.workflowExecution.findUnique,
+      ).toHaveBeenCalledWith({
+        where: { id: mockExecutionId },
+        include: { workflow: true },
+      });
+      expect(mockPrismaService.workflowExecution.update).toHaveBeenCalledWith({
+        where: { id: mockExecutionId },
+        data: {
+          status: 'cancelled',
+          endTime: expect.any(String),
+        },
+      });
+      expect(result.status).toBe(ExecutionStatus.CANCELLED);
+      expect(result.endTime).toBeDefined();
+    });
+
+    it('should cancel a running execution', async () => {
+      const mockExecution = createMockExecution({
+        status: ExecutionStatus.RUNNING,
+        startTime: '20240101120000000',
+      });
+      const cancelledExecution = createMockExecution({
+        status: ExecutionStatus.CANCELLED,
+        startTime: '20240101120000000',
+        endTime: '20240101120001000',
+      });
+
+      mockPrismaService.workflowExecution.findUnique.mockResolvedValue(
+        mockExecution,
+      );
+      mockPrismaService.workflowExecution.update.mockResolvedValue(
+        cancelledExecution,
+      );
+
+      const result = await service.cancel(mockExecutionId);
+
+      expect(result.status).toBe(ExecutionStatus.CANCELLED);
+      expect(result.endTime).toBeDefined();
+    });
+
+    it('should throw error when cancelling a completed execution', async () => {
+      const mockExecution = createMockExecution({
+        status: ExecutionStatus.COMPLETED,
+        startTime: '20240101120000000',
+        endTime: '20240101120001000',
+      });
+
+      mockPrismaService.workflowExecution.findUnique.mockResolvedValue(
+        mockExecution,
+      );
+
+      await expect(service.cancel(mockExecutionId)).rejects.toThrow(
+        'Cannot cancel execution with status completed',
+      );
+    });
+
+    it('should throw error when cancelling a failed execution', async () => {
+      const mockExecution = createMockExecution({
+        status: ExecutionStatus.FAILED,
+        startTime: '20240101120000000',
+        endTime: '20240101120001000',
+        errorMessage: 'Previous error',
+      });
+
+      mockPrismaService.workflowExecution.findUnique.mockResolvedValue(
+        mockExecution,
+      );
+
+      await expect(service.cancel(mockExecutionId)).rejects.toThrow(
+        'Cannot cancel execution with status failed',
+      );
+    });
+
+    it('should throw error when cancelling an already cancelled execution', async () => {
+      const mockExecution = createMockExecution({
+        status: ExecutionStatus.CANCELLED,
+        startTime: '20240101120000000',
+        endTime: '20240101120001000',
+      });
+
+      mockPrismaService.workflowExecution.findUnique.mockResolvedValue(
+        mockExecution,
+      );
+
+      await expect(service.cancel(mockExecutionId)).rejects.toThrow(
+        'Cannot cancel execution with status cancelled',
+      );
+    });
+  });
+
+  describe('getProgress', () => {
+    it('should return execution progress with cancelled status', async () => {
+      const mockExecution = createMockExecution({
+        status: ExecutionStatus.CANCELLED,
+        startTime: '20240101120000000',
+        endTime: '20240101120001000',
+        completedNodes: 2,
+        totalNodes: 5,
+      });
+
+      mockPrismaService.workflowExecution.findUnique.mockResolvedValue(
+        mockExecution,
+      );
+
+      const result = await service.getProgress(mockExecutionId);
+
+      expect(result.status).toBe(ExecutionStatus.CANCELLED);
+      expect(result.percentage).toBe(40);
+      expect(result.endTime).toBeDefined();
+    });
+  });
 });
