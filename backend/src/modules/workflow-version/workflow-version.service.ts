@@ -3,8 +3,6 @@ import {
   NotFoundException,
   BadRequestException,
 } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, DataSource } from 'typeorm';
 import {
   WorkflowVersion,
   WorkflowVersionStatus,
@@ -14,20 +12,14 @@ import {
   WorkflowStatus,
   CurrentVersionStatus,
 } from '../workflow/entities/workflow.entity';
-import { WorkflowSnapshot } from '../workflow-snapshot/entities/workflow-snapshot.entity';
 import { CreateWorkflowVersionDto } from './dto/create-workflow-version.dto';
 import { WorkflowStatusHistoryService } from '../workflow-status-history/workflow-status-history.service';
+import { PrismaService } from '../../prisma/prisma.service';
 
 @Injectable()
 export class WorkflowVersionService {
   constructor(
-    @InjectRepository(WorkflowVersion)
-    private readonly workflowVersionRepository: Repository<WorkflowVersion>,
-    @InjectRepository(Workflow)
-    private readonly workflowRepository: Repository<Workflow>,
-    @InjectRepository(WorkflowSnapshot)
-    private readonly workflowSnapshotRepository: Repository<WorkflowSnapshot>,
-    private readonly dataSource: DataSource,
+    private readonly prisma: PrismaService,
     private readonly statusHistoryService: WorkflowStatusHistoryService,
   ) {}
 
@@ -35,7 +27,7 @@ export class WorkflowVersionService {
     workflowId: string,
     createWorkflowVersionDto: CreateWorkflowVersionDto,
   ): Promise<WorkflowVersion> {
-    const workflow = await this.workflowRepository.findOne({
+    const workflow = await this.prisma.workflow.findUnique({
       where: { id: workflowId },
     });
 
@@ -43,29 +35,22 @@ export class WorkflowVersionService {
       throw new NotFoundException(`工作流 ${workflowId} 不存在`);
     }
 
-    const queryRunner = this.dataSource.createQueryRunner();
-    await queryRunner.connect();
-    await queryRunner.startTransaction();
-
-    try {
-      const latestVersion = await queryRunner.manager.findOne(WorkflowVersion, {
+    return await this.prisma.$transaction(async (tx) => {
+      const latestVersion = await tx.workflowVersion.findFirst({
         where: { workflowId },
-        order: { versionNumber: 'DESC' },
+        orderBy: { versionNumber: 'desc' },
       });
 
       const nextVersionNumber = latestVersion
         ? latestVersion.versionNumber + 1
         : 1;
 
-      const existingVersion = await queryRunner.manager.findOne(
-        WorkflowVersion,
-        {
-          where: {
-            workflowId,
-            versionNumber: createWorkflowVersionDto.versionNumber,
-          },
+      const existingVersion = await tx.workflowVersion.findFirst({
+        where: {
+          workflowId,
+          versionNumber: createWorkflowVersionDto.versionNumber,
         },
-      );
+      });
 
       if (existingVersion) {
         throw new BadRequestException(
@@ -73,35 +58,32 @@ export class WorkflowVersionService {
         );
       }
 
-      const workflowVersion = queryRunner.manager.create(WorkflowVersion, {
-        workflowId,
-        versionNumber:
-          createWorkflowVersionDto.versionNumber || nextVersionNumber,
-        description: createWorkflowVersionDto.description,
-        creatorId: createWorkflowVersionDto.creatorId,
-        creatorName: createWorkflowVersionDto.creatorName,
-        status: WorkflowVersionStatus.DRAFT,
+      const savedVersion = await tx.workflowVersion.create({
+        data: {
+          workflowId,
+          versionNumber:
+            createWorkflowVersionDto.versionNumber || nextVersionNumber,
+          description: createWorkflowVersionDto.description,
+          creatorId: createWorkflowVersionDto.creatorId,
+          creatorName: createWorkflowVersionDto.creatorName,
+          status: WorkflowVersionStatus.DRAFT,
+        },
       });
 
-      const savedVersion = await queryRunner.manager.save(workflowVersion);
+      await tx.workflow.update({
+        where: { id: workflowId },
+        data: {
+          currentVersion: savedVersion.versionNumber,
+          currentVersionStatus: CurrentVersionStatus.DRAFT,
+        },
+      });
 
-      workflow.currentVersion = savedVersion.versionNumber;
-      workflow.currentVersionStatus = CurrentVersionStatus.DRAFT;
-      await queryRunner.manager.save(workflow);
-
-      await queryRunner.commitTransaction();
-
-      return savedVersion;
-    } catch (error) {
-      await queryRunner.rollbackTransaction();
-      throw error;
-    } finally {
-      await queryRunner.release();
-    }
+      return savedVersion as WorkflowVersion;
+    });
   }
 
   async findByWorkflow(workflowId: string): Promise<WorkflowVersion[]> {
-    const workflow = await this.workflowRepository.findOne({
+    const workflow = await this.prisma.workflow.findUnique({
       where: { id: workflowId },
     });
 
@@ -109,27 +91,27 @@ export class WorkflowVersionService {
       throw new NotFoundException(`工作流 ${workflowId} 不存在`);
     }
 
-    return await this.workflowVersionRepository.find({
+    return (await this.prisma.workflowVersion.findMany({
       where: { workflowId },
-      order: { versionNumber: 'DESC' },
-    });
+      orderBy: { versionNumber: 'desc' },
+    })) as WorkflowVersion[];
   }
 
   async findOne(id: string): Promise<WorkflowVersion> {
-    const version = await this.workflowVersionRepository.findOne({
+    const version = await this.prisma.workflowVersion.findUnique({
       where: { id },
-      relations: ['workflow'],
+      include: { workflow: true },
     });
 
     if (!version) {
       throw new NotFoundException(`版本 ${id} 不存在`);
     }
 
-    return version;
+    return version as WorkflowVersion;
   }
 
   async findLatest(workflowId: string): Promise<WorkflowVersion> {
-    const workflow = await this.workflowRepository.findOne({
+    const workflow = await this.prisma.workflow.findUnique({
       where: { id: workflowId },
     });
 
@@ -137,20 +119,20 @@ export class WorkflowVersionService {
       throw new NotFoundException(`工作流 ${workflowId} 不存在`);
     }
 
-    const latestVersion = await this.workflowVersionRepository.findOne({
+    const latestVersion = await this.prisma.workflowVersion.findFirst({
       where: { workflowId },
-      order: { versionNumber: 'DESC' },
+      orderBy: { versionNumber: 'desc' },
     });
 
     if (!latestVersion) {
       throw new NotFoundException(`工作流 ${workflowId} 没有任何版本`);
     }
 
-    return latestVersion;
+    return latestVersion as WorkflowVersion;
   }
 
   async findPublished(workflowId: string): Promise<WorkflowVersion | null> {
-    const workflow = await this.workflowRepository.findOne({
+    const workflow = await this.prisma.workflow.findUnique({
       where: { id: workflowId },
     });
 
@@ -158,19 +140,19 @@ export class WorkflowVersionService {
       throw new NotFoundException(`工作流 ${workflowId} 不存在`);
     }
 
-    const publishedVersion = await this.workflowVersionRepository.findOne({
+    const publishedVersion = await this.prisma.workflowVersion.findFirst({
       where: { workflowId, status: WorkflowVersionStatus.PUBLISHED },
-      order: { createdAt: 'DESC' },
+      orderBy: { createdAt: 'desc' },
     });
 
-    return publishedVersion;
+    return publishedVersion as WorkflowVersion | null;
   }
 
   async rollback(
     workflowId: string,
     versionNumber: number,
   ): Promise<Record<string, any>> {
-    const workflow = await this.workflowRepository.findOne({
+    const workflow = await this.prisma.workflow.findUnique({
       where: { id: workflowId },
     });
 
@@ -178,7 +160,7 @@ export class WorkflowVersionService {
       throw new NotFoundException(`工作流 ${workflowId} 不存在`);
     }
 
-    const targetVersion = await this.workflowVersionRepository.findOne({
+    const targetVersion = await this.prisma.workflowVersion.findFirst({
       where: { workflowId, versionNumber },
     });
 
@@ -188,7 +170,7 @@ export class WorkflowVersionService {
       );
     }
 
-    const snapshot = await this.workflowSnapshotRepository.findOne({
+    const snapshot = await this.prisma.workflowSnapshot.findFirst({
       where: { versionId: targetVersion.id },
     });
 
@@ -196,30 +178,21 @@ export class WorkflowVersionService {
       throw new NotFoundException(`版本 ${versionNumber} 没有对应的快照数据`);
     }
 
-    const queryRunner = this.dataSource.createQueryRunner();
-    await queryRunner.connect();
-    await queryRunner.startTransaction();
+    return await this.prisma.$transaction(async (tx) => {
+      await tx.workflow.update({
+        where: { id: workflowId },
+        data: { currentVersion: versionNumber },
+      });
 
-    try {
-      workflow.currentVersion = versionNumber;
-      await queryRunner.manager.save(workflow);
-
-      await queryRunner.commitTransaction();
-
-      return snapshot.definition;
-    } catch (error) {
-      await queryRunner.rollbackTransaction();
-      throw error;
-    } finally {
-      await queryRunner.release();
-    }
+      return snapshot.definition as Record<string, any>;
+    });
   }
 
   async copyVersion(
     workflowId: string,
     versionNumber: number,
   ): Promise<WorkflowVersion> {
-    const workflow = await this.workflowRepository.findOne({
+    const workflow = await this.prisma.workflow.findUnique({
       where: { id: workflowId },
     });
 
@@ -227,7 +200,7 @@ export class WorkflowVersionService {
       throw new NotFoundException(`工作流 ${workflowId} 不存在`);
     }
 
-    const sourceVersion = await this.workflowVersionRepository.findOne({
+    const sourceVersion = await this.prisma.workflowVersion.findFirst({
       where: { workflowId, versionNumber },
     });
 
@@ -237,7 +210,7 @@ export class WorkflowVersionService {
       );
     }
 
-    const sourceSnapshot = await this.workflowSnapshotRepository.findOne({
+    const sourceSnapshot = await this.prisma.workflowSnapshot.findFirst({
       where: { versionId: sourceVersion.id },
     });
 
@@ -245,64 +218,54 @@ export class WorkflowVersionService {
       throw new NotFoundException(`版本 ${versionNumber} 没有对应的快照数据`);
     }
 
-    const queryRunner = this.dataSource.createQueryRunner();
-    await queryRunner.connect();
-    await queryRunner.startTransaction();
-
-    try {
-      const latestVersion = await queryRunner.manager.findOne(WorkflowVersion, {
+    return await this.prisma.$transaction(async (tx) => {
+      const latestVersion = await tx.workflowVersion.findFirst({
         where: { workflowId },
-        order: { versionNumber: 'DESC' },
+        orderBy: { versionNumber: 'desc' },
       });
 
       const newVersionNumber = latestVersion
         ? latestVersion.versionNumber + 1
         : 1;
 
-      const newVersion = queryRunner.manager.create(WorkflowVersion, {
-        workflowId,
-        versionNumber: newVersionNumber,
-        description: `从版本 ${versionNumber} 复制`,
-        creatorId: sourceVersion.creatorId,
-        creatorName: sourceVersion.creatorName,
-        status: WorkflowVersionStatus.DRAFT,
+      const savedVersion = await tx.workflowVersion.create({
+        data: {
+          workflowId,
+          versionNumber: newVersionNumber,
+          description: `从版本 ${versionNumber} 复制`,
+          creatorId: sourceVersion.creatorId,
+          creatorName: sourceVersion.creatorName,
+          status: WorkflowVersionStatus.DRAFT,
+        },
       });
 
-      const savedVersion = await queryRunner.manager.save(newVersion);
-
-      const newSnapshot = queryRunner.manager.create(WorkflowSnapshot, {
-        versionId: savedVersion.id,
-        workflowId,
-        definition: sourceSnapshot.definition,
+      await tx.workflowSnapshot.create({
+        data: {
+          versionId: savedVersion.id,
+          workflowId,
+          definition: sourceSnapshot.definition as Record<string, any>,
+        },
       });
-      await queryRunner.manager.save(newSnapshot);
 
-      workflow.status = WorkflowStatus.DRAFT;
-      workflow.currentVersion = newVersionNumber;
-      workflow.currentVersionStatus = CurrentVersionStatus.DRAFT;
-      await queryRunner.manager.save(workflow);
+      await tx.workflow.update({
+        where: { id: workflowId },
+        data: {
+          status: WorkflowStatus.DRAFT,
+          currentVersion: newVersionNumber,
+          currentVersionStatus: CurrentVersionStatus.DRAFT,
+        },
+      });
 
-      await queryRunner.commitTransaction();
-
-      return savedVersion;
-    } catch (error) {
-      await queryRunner.rollbackTransaction();
-      throw error;
-    } finally {
-      await queryRunner.release();
-    }
+      return savedVersion as WorkflowVersion;
+    });
   }
 
   async publishVersion(
     workflowId: string,
     versionNumber: number,
   ): Promise<Workflow> {
-    const queryRunner = this.dataSource.createQueryRunner();
-    await queryRunner.connect();
-    await queryRunner.startTransaction();
-
-    try {
-      const workflow = await queryRunner.manager.findOne(Workflow, {
+    return await this.prisma.$transaction(async (tx) => {
+      const workflow = await tx.workflow.findUnique({
         where: { id: workflowId },
       });
 
@@ -310,7 +273,7 @@ export class WorkflowVersionService {
         throw new NotFoundException(`工作流 ${workflowId} 不存在`);
       }
 
-      const targetVersion = await queryRunner.manager.findOne(WorkflowVersion, {
+      const targetVersion = await tx.workflowVersion.findFirst({
         where: { workflowId, versionNumber },
       });
 
@@ -322,28 +285,33 @@ export class WorkflowVersionService {
         throw new BadRequestException('该版本已处于发布状态');
       }
 
-      const currentPublishedVersion = await queryRunner.manager.findOne(
-        WorkflowVersion,
-        {
-          where: { workflowId, status: WorkflowVersionStatus.PUBLISHED },
-        },
-      );
+      const currentPublishedVersion = await tx.workflowVersion.findFirst({
+        where: { workflowId, status: WorkflowVersionStatus.PUBLISHED },
+      });
 
       if (currentPublishedVersion) {
-        currentPublishedVersion.status = WorkflowVersionStatus.HISTORY;
-        await queryRunner.manager.save(currentPublishedVersion);
+        await tx.workflowVersion.update({
+          where: { id: currentPublishedVersion.id },
+          data: { status: WorkflowVersionStatus.HISTORY },
+        });
       }
 
-      targetVersion.status = WorkflowVersionStatus.PUBLISHED;
-      await queryRunner.manager.save(targetVersion);
+      await tx.workflowVersion.update({
+        where: { id: targetVersion.id },
+        data: { status: WorkflowVersionStatus.PUBLISHED },
+      });
 
       const previousStatus = workflow.status;
-      workflow.status = WorkflowStatus.PUBLISHED;
-      workflow.currentVersion = versionNumber;
-      workflow.currentVersionStatus = CurrentVersionStatus.PUBLISHED;
-      workflow.latestPublishedVersion = versionNumber;
-      workflow.latestPublishedAt = new Date();
-      await queryRunner.manager.save(workflow);
+      const updatedWorkflow = await tx.workflow.update({
+        where: { id: workflowId },
+        data: {
+          status: WorkflowStatus.PUBLISHED,
+          currentVersion: versionNumber,
+          currentVersionStatus: CurrentVersionStatus.PUBLISHED,
+          latestPublishedVersion: versionNumber,
+          latestPublishedAt: new Date(),
+        },
+      });
 
       await this.statusHistoryService.create(
         workflowId,
@@ -354,16 +322,10 @@ export class WorkflowVersionService {
           changedByName: targetVersion.creatorName,
           reason: `发布版本 ${versionNumber}`,
         } as any,
-        queryRunner.manager,
+        tx,
       );
 
-      await queryRunner.commitTransaction();
-      return workflow;
-    } catch (error) {
-      await queryRunner.rollbackTransaction();
-      throw error;
-    } finally {
-      await queryRunner.release();
-    }
+      return updatedWorkflow as Workflow;
+    });
   }
 }

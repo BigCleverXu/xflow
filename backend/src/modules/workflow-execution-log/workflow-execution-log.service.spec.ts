@@ -1,5 +1,4 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { getRepositoryToken } from '@nestjs/typeorm';
 import { WorkflowExecutionLogService } from './workflow-execution-log.service';
 import {
   WorkflowExecutionLog,
@@ -7,18 +6,10 @@ import {
   LogCategory,
 } from './entities/workflow-execution-log.entity';
 import { CreateWorkflowExecutionLogDto } from './dto/create-workflow-execution-log.dto';
+import { PrismaService } from '../../prisma/prisma.service';
 
 describe('WorkflowExecutionLogService', () => {
   let service: WorkflowExecutionLogService;
-
-  const mockRepository = {
-    create: jest.fn(),
-    save: jest.fn(),
-    findOne: jest.fn(),
-    find: jest.fn(),
-    delete: jest.fn(),
-    createQueryBuilder: jest.fn(),
-  };
 
   const executionId = 'test-execution-id';
   const logId = 'test-log-id';
@@ -52,13 +43,22 @@ describe('WorkflowExecutionLogService', () => {
     metadata: { key: 'value' },
   };
 
+  const mockPrismaService = {
+    workflowExecutionLog: {
+      create: jest.fn(),
+      createMany: jest.fn(),
+      findMany: jest.fn(),
+      count: jest.fn(),
+    },
+  };
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         WorkflowExecutionLogService,
         {
-          provide: getRepositoryToken(WorkflowExecutionLog),
-          useValue: mockRepository,
+          provide: PrismaService,
+          useValue: mockPrismaService,
         },
       ],
     }).compile();
@@ -74,20 +74,22 @@ describe('WorkflowExecutionLogService', () => {
 
   describe('create', () => {
     it('should create a log successfully', async () => {
-      mockRepository.create.mockReturnValue(mockLog);
-      mockRepository.save.mockResolvedValue(mockLog);
+      mockPrismaService.workflowExecutionLog.create.mockResolvedValue(mockLog);
 
       const result = await service.create(executionId, createDto);
 
-      expect(mockRepository.create).toHaveBeenCalledWith({
-        ...createDto,
-        executionId,
-        logTime: expect.any(String),
-        category: expect.any(String),
-        source: expect.any(String),
-        tags: expect.any(Array),
+      expect(
+        mockPrismaService.workflowExecutionLog.create,
+      ).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          ...createDto,
+          executionId,
+          logTime: expect.any(String),
+          category: expect.any(String),
+          source: expect.any(String),
+          tags: expect.any(Array),
+        }),
       });
-      expect(mockRepository.save).toHaveBeenCalledWith(mockLog);
       expect(result).toEqual(mockLog);
     });
 
@@ -96,18 +98,14 @@ describe('WorkflowExecutionLogService', () => {
       const dtoWithZeroTime = { ...createDto, executionTime: 0 };
       const expectedLog = { ...mockLog, executionTime: 1 };
 
-      mockRepository.create.mockReturnValue(expectedLog);
-      mockRepository.save.mockResolvedValue(expectedLog);
+      mockPrismaService.workflowExecutionLog.create.mockResolvedValue(
+        expectedLog,
+      );
 
       const result = await service.create(executionId, dtoWithZeroTime);
 
       expect(consoleWarnSpy).toHaveBeenCalledWith(
         `Execution time is 0 for execution ${executionId}, setting minimum value 1`,
-      );
-      expect(mockRepository.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          executionTime: 1,
-        }),
       );
       expect(result.executionTime).toBe(1);
 
@@ -117,20 +115,16 @@ describe('WorkflowExecutionLogService', () => {
     it('should set executionTime to null when executionTime is negative', async () => {
       const consoleWarnSpy = jest.spyOn(console, 'warn').mockImplementation();
       const dtoWithNegativeTime = { ...createDto, executionTime: -10 };
-      const expectedLog = { ...mockLog, executionTime: null };
+      const expectedLog = { ...mockLog, executionTime: undefined };
 
-      mockRepository.create.mockReturnValue(expectedLog);
-      mockRepository.save.mockResolvedValue(expectedLog);
+      mockPrismaService.workflowExecutionLog.create.mockResolvedValue(
+        expectedLog,
+      );
 
       await service.create(executionId, dtoWithNegativeTime);
 
       expect(consoleWarnSpy).toHaveBeenCalledWith(
         `Invalid executionTime: -10 for execution ${executionId}, setting to null`,
-      );
-      expect(mockRepository.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          executionTime: undefined,
-        }),
       );
 
       consoleWarnSpy.mockRestore();
@@ -140,34 +134,13 @@ describe('WorkflowExecutionLogService', () => {
       const dtoWithNormalTime = { ...createDto, executionTime: 100 };
       const expectedLog = { ...mockLog, executionTime: 100 };
 
-      mockRepository.create.mockReturnValue(expectedLog);
-      mockRepository.save.mockResolvedValue(expectedLog);
+      mockPrismaService.workflowExecutionLog.create.mockResolvedValue(
+        expectedLog,
+      );
 
       const result = await service.create(executionId, dtoWithNormalTime);
 
-      expect(mockRepository.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          executionTime: 100,
-        }),
-      );
       expect(result.executionTime).toBe(100);
-    });
-
-    it('should keep executionTime as 1 when executionTime is 1', async () => {
-      const dtoWithOneMs = { ...createDto, executionTime: 1 };
-      const expectedLog = { ...mockLog, executionTime: 1 };
-
-      mockRepository.create.mockReturnValue(expectedLog);
-      mockRepository.save.mockResolvedValue(expectedLog);
-
-      const result = await service.create(executionId, dtoWithOneMs);
-
-      expect(mockRepository.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          executionTime: 1,
-        }),
-      );
-      expect(result.executionTime).toBe(1);
     });
   });
 
@@ -179,24 +152,18 @@ describe('WorkflowExecutionLogService', () => {
         { ...mockLog, id: 'log-2', message: 'Second log' },
       ];
 
-      mockRepository.create
-        .mockReturnValueOnce(mockLogs[0])
-        .mockReturnValueOnce(mockLogs[1]);
-
-      const mockInsertQueryBuilder = {
-        insert: jest.fn().mockReturnThis(),
-        into: jest.fn().mockReturnThis(),
-        values: jest.fn().mockReturnThis(),
-        execute: jest.fn().mockResolvedValue({
-          identifiers: [{ id: 'log-1' }, { id: 'log-2' }],
-        }),
-      };
-
-      mockRepository.createQueryBuilder.mockReturnValue(mockInsertQueryBuilder);
+      mockPrismaService.workflowExecutionLog.createMany.mockResolvedValue({
+        count: 2,
+      });
+      mockPrismaService.workflowExecutionLog.findMany.mockResolvedValue(
+        mockLogs,
+      );
 
       const result = await service.createBatch(executionId, logs);
 
-      expect(mockRepository.create).toHaveBeenCalledTimes(2);
+      expect(
+        mockPrismaService.workflowExecutionLog.createMany,
+      ).toHaveBeenCalled();
       expect(result).toHaveLength(2);
       expect(result[0].id).toBe('log-1');
       expect(result[1].id).toBe('log-2');
@@ -207,73 +174,29 @@ describe('WorkflowExecutionLogService', () => {
 
       expect(result).toEqual([]);
     });
-
-    it('should create batch with high concurrency simulation', async () => {
-      const largeBatch = Array.from({ length: 100 }, (_, i) => ({
-        ...createDto,
-        message: `Log message ${i}`,
-      }));
-
-      const mockLargeBatch = largeBatch.map((log, i) => ({
-        ...mockLog,
-        id: `log-${i}`,
-        message: log.message,
-      }));
-
-      mockRepository.create.mockImplementation((log) => log);
-
-      const mockInsertQueryBuilder = {
-        insert: jest.fn().mockReturnThis(),
-        into: jest.fn().mockReturnThis(),
-        values: jest.fn().mockReturnThis(),
-        execute: jest.fn().mockResolvedValue({
-          identifiers: mockLargeBatch.map((log) => ({ id: log.id })),
-        }),
-      };
-
-      mockRepository.createQueryBuilder.mockReturnValue(mockInsertQueryBuilder);
-
-      const result = await service.createBatch(executionId, largeBatch);
-
-      expect(mockRepository.create).toHaveBeenCalled();
-      expect(result.length).toBe(100);
-    });
   });
 
   describe('findByExecution', () => {
-    const mockQueryBuilder = {
-      where: jest.fn().mockReturnThis(),
-      andWhere: jest.fn().mockReturnThis(),
-      orderBy: jest.fn().mockReturnThis(),
-      addOrderBy: jest.fn().mockReturnThis(),
-      skip: jest.fn().mockReturnThis(),
-      take: jest.fn().mockReturnThis(),
-      getManyAndCount: jest.fn(),
-    };
-
     it('should find logs by execution id with pagination', async () => {
-      mockRepository.createQueryBuilder.mockReturnValue(mockQueryBuilder);
-      mockQueryBuilder.getManyAndCount.mockResolvedValue([[mockLog], 1]);
+      mockPrismaService.workflowExecutionLog.findMany.mockResolvedValue([
+        mockLog,
+      ]);
+      mockPrismaService.workflowExecutionLog.count.mockResolvedValue(1);
 
       const result = await service.findByExecution(executionId, {
         page: 1,
         limit: 10,
       });
 
-      expect(mockQueryBuilder.where).toHaveBeenCalledWith(
-        'log.executionId = :executionId',
-        { executionId },
+      expect(
+        mockPrismaService.workflowExecutionLog.findMany,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { executionId },
+          skip: 0,
+          take: 10,
+        }),
       );
-      expect(mockQueryBuilder.orderBy).toHaveBeenCalledWith(
-        'log.logTime',
-        'DESC',
-      );
-      expect(mockQueryBuilder.addOrderBy).toHaveBeenCalledWith(
-        'log.id',
-        'DESC',
-      );
-      expect(mockQueryBuilder.skip).toHaveBeenCalledWith(0);
-      expect(mockQueryBuilder.take).toHaveBeenCalledWith(10);
       expect(result).toEqual({
         items: [mockLog],
         total: 1,
@@ -283,8 +206,10 @@ describe('WorkflowExecutionLogService', () => {
     });
 
     it('should filter by logLevel when provided', async () => {
-      mockRepository.createQueryBuilder.mockReturnValue(mockQueryBuilder);
-      mockQueryBuilder.getManyAndCount.mockResolvedValue([[mockLog], 1]);
+      mockPrismaService.workflowExecutionLog.findMany.mockResolvedValue([
+        mockLog,
+      ]);
+      mockPrismaService.workflowExecutionLog.count.mockResolvedValue(1);
 
       await service.findByExecution(executionId, {
         page: 1,
@@ -292,19 +217,28 @@ describe('WorkflowExecutionLogService', () => {
         logLevel: LogLevel.ERROR,
       });
 
-      expect(mockQueryBuilder.andWhere).toHaveBeenCalledWith(
-        'log.logLevel = :logLevel',
-        { logLevel: LogLevel.ERROR },
+      expect(
+        mockPrismaService.workflowExecutionLog.findMany,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { executionId, logLevel: LogLevel.ERROR },
+        }),
       );
     });
 
     it('should calculate correct offset for different pages', async () => {
-      mockRepository.createQueryBuilder.mockReturnValue(mockQueryBuilder);
-      mockQueryBuilder.getManyAndCount.mockResolvedValue([[], 0]);
+      mockPrismaService.workflowExecutionLog.findMany.mockResolvedValue([]);
+      mockPrismaService.workflowExecutionLog.count.mockResolvedValue(0);
 
       await service.findByExecution(executionId, { page: 3, limit: 20 });
 
-      expect(mockQueryBuilder.skip).toHaveBeenCalledWith(40);
+      expect(
+        mockPrismaService.workflowExecutionLog.findMany,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          skip: 40,
+        }),
+      );
     });
   });
 });

@@ -1,0 +1,208 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+enum WorkflowStatus {
+  draft
+  published
+}
+
+enum CurrentVersionStatus {
+  draft
+  published
+  history
+}
+
+enum WorkflowVersionStatus {
+  draft
+  published
+  history
+}
+
+enum ExecutionStatus {
+  pending
+  running
+  completed
+  failed
+  cancelled
+}
+
+enum NodeExecutionStatus {
+  started
+  completed
+  error
+}
+
+enum LogLevel {
+  DEBUG
+  INFO
+  WARN
+  ERROR
+  FATAL
+}
+
+enum LogCategory {
+  SYSTEM
+  EXECUTION
+  PERFORMANCE
+  AUDIT
+}
+
+model Workflow {
+  id                      String    @id @default(uuid())
+  instanceId              String    @unique @map("instance_id") @db.VarChar(32)
+  name                    String    @db.VarChar(255)
+  description             String?   @db.Text
+  status                  WorkflowStatus @default(draft)
+  currentVersion          Int       @default(1) @map("current_version")
+  currentVersionStatus    CurrentVersionStatus @default(draft) @map("current_version_status")
+  latestPublishedVersion  Int?      @map("latest_published_version")
+  latestPublishedAt       DateTime? @map("latest_published_at")
+  creatorId               String    @map("creator_id") @db.VarChar(36)
+  creatorName             String    @map("creator_name") @db.VarChar(100)
+  createdAt               DateTime  @default(now()) @map("created_at")
+  updatedAt               DateTime  @updatedAt @map("updated_at")
+  deletedAt               DateTime? @map("deleted_at")
+
+  versions        WorkflowVersion[]
+  snapshots       WorkflowSnapshot[]
+  executions      WorkflowExecution[]
+  statusHistory   WorkflowStatusHistory[]
+
+  @@map("workflow")
+}
+
+model WorkflowVersion {
+  id            String    @id @default(uuid())
+  workflowId    String    @map("workflow_id") @db.VarChar(36)
+  versionNumber Int       @map("version_number")
+  description   String?   @db.Text
+  creatorId     String    @map("creator_id") @db.VarChar(36)
+  creatorName   String    @map("creator_name") @db.VarChar(100)
+  status        WorkflowVersionStatus @default(draft)
+  createdAt     DateTime  @default(now()) @map("created_at")
+
+  workflow  Workflow  @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  snapshot  WorkflowSnapshot?
+
+  @@index([workflowId])
+  @@index([versionNumber])
+  @@map("workflow_version")
+}
+
+model WorkflowSnapshot {
+  id           String   @id @default(uuid())
+  versionId    String?  @unique @map("version_id") @db.VarChar(36)
+  workflowId   String   @map("workflow_id") @db.VarChar(36)
+  definition   Json
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  version   WorkflowVersion? @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  workflow  Workflow         @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+
+  @@index([workflowId])
+  @@map("workflow_snapshot")
+}
+
+model WorkflowExecution {
+  id               String   @id @default(uuid())
+  workflowId       String   @map("workflow_id") @db.VarChar(36)
+  versionNumber    Int      @map("version_number")
+  status           ExecutionStatus @default(pending)
+  startTime        String?  @map("start_time") @db.VarChar(17)
+  endTime          String?  @map("end_time") @db.VarChar(17)
+  executorId       String   @map("executor_id") @db.VarChar(36)
+  executorName     String   @map("executor_name") @db.VarChar(100)
+  resultSummary    String?  @map("result_summary") @db.Text
+  errorMessage     String?  @map("error_message") @db.Text
+  currentNodeId    String?  @map("current_node_id") @db.VarChar(100)
+  currentNodeText  String?  @map("current_node_text") @db.VarChar(255)
+  completedNodes   Int      @default(0) @map("completed_nodes")
+  totalNodes       Int      @default(0) @map("total_nodes")
+  inputVariables   Json?    @map("input_variables")
+  skipPublishCheck Boolean  @default(false) @map("skip_publish_check")
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  workflow      Workflow                   @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  nodeLogs      WorkflowNodeExecutionLog[]
+  executionLogs WorkflowExecutionLog[]
+
+  @@index([workflowId])
+  @@index([status])
+  @@index([startTime])
+  @@map("workflow_execution")
+}
+
+model WorkflowNodeExecutionLog {
+  id           String   @id @default(uuid())
+  executionId  String   @map("execution_id") @db.VarChar(36)
+  nodeId       String   @map("node_id") @db.VarChar(100)
+  nodeType     String   @map("node_type") @db.VarChar(50)
+  nodeText     String?  @map("node_text") @db.VarChar(255)
+  status       NodeExecutionStatus
+  startTime    String   @map("start_time") @db.VarChar(17)
+  endTime      String?  @map("end_time") @db.VarChar(17)
+  inputData    Json?    @map("input_data")
+  outputData   Json?    @map("output_data")
+  errorMessage String?  @map("error_message") @db.Text
+  duration     Int?
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  execution WorkflowExecution @relation(fields: [executionId], references: [id], onDelete: Cascade)
+
+  @@index([executionId])
+  @@index([nodeId])
+  @@index([status])
+  @@index([startTime])
+  @@map("workflow_node_execution_log")
+}
+
+model WorkflowExecutionLog {
+  id             String       @id @default(uuid())
+  instanceId     String?      @map("instance_id") @db.VarChar(32)
+  executionId    String       @map("execution_id") @db.VarChar(36)
+  logTime        String       @map("log_time") @db.VarChar(17)
+  logLevel       LogLevel     @map("log_level")
+  message        String       @db.Text
+  nodeId         String?      @map("node_id") @db.VarChar(36)
+  nodeType       String?      @map("node_type") @db.VarChar(50)
+  operatorId     String?      @map("operator_id") @db.VarChar(36)
+  metadata       Json?
+  executionTime  Int?         @map("execution_time")
+  category       LogCategory? @default(EXECUTION)
+  source         String?      @db.VarChar(100)
+  traceId        String?      @map("trace_id") @db.VarChar(64)
+  tags           Json?
+
+  execution WorkflowExecution @relation(fields: [executionId], references: [id], onDelete: Cascade)
+
+  @@index([executionId])
+  @@index([logLevel])
+  @@index([logTime])
+  @@index([traceId])
+  @@index([category])
+  @@index([executionId, traceId])
+  @@index([instanceId])
+  @@map("workflow_execution_log")
+}
+
+model WorkflowStatusHistory {
+  id            String   @id @default(uuid())
+  workflowId    String   @map("workflow_id") @db.VarChar(36)
+  fromStatus    String?  @map("from_status") @db.VarChar(50)
+  toStatus      String   @map("to_status") @db.VarChar(50)
+  changedAt     DateTime @default(now()) @map("changed_at")
+  changedById   String   @map("changed_by_id") @db.VarChar(36)
+  changedByName String   @map("changed_by_name") @db.VarChar(100)
+  reason        String?  @db.Text
+
+  workflow Workflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+
+  @@index([workflowId])
+  @@index([changedAt])
+  @@map("workflow_status_history")
+}

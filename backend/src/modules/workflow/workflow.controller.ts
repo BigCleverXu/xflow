@@ -40,7 +40,7 @@ export class WorkflowController {
   async create(
     @Body() createWorkflowDto: CreateWorkflowDto,
   ): Promise<Workflow> {
-    return await this.workflowService.create(createWorkflowDto);
+    return (await this.workflowService.create(createWorkflowDto)) as Workflow;
   }
 
   @Get()
@@ -85,7 +85,7 @@ export class WorkflowController {
   })
   @ApiResponse({ status: HttpStatus.NOT_FOUND, description: '工作流不存在' })
   async findOne(@Param('id') id: string): Promise<Workflow> {
-    return await this.workflowService.findOne(id);
+    return (await this.workflowService.findOne(id)) as Workflow;
   }
 
   @Get(':id/execution-info')
@@ -114,7 +114,10 @@ export class WorkflowController {
     @Param('id') id: string,
     @Body() updateWorkflowDto: UpdateWorkflowDto,
   ): Promise<Workflow> {
-    return await this.workflowService.update(id, updateWorkflowDto);
+    return (await this.workflowService.update(
+      id,
+      updateWorkflowDto,
+    )) as Workflow;
   }
 
   @Delete(':id')
@@ -144,7 +147,7 @@ export class WorkflowController {
     @Param('id') id: string,
     @Query('versionNumber') versionNumber?: number,
   ): Promise<Workflow> {
-    return await this.workflowService.publish(id, versionNumber);
+    return (await this.workflowService.publish(id, versionNumber)) as Workflow;
   }
 
   @Post(':id/execute')

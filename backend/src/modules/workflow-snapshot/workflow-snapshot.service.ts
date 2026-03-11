@@ -3,47 +3,40 @@ import {
   NotFoundException,
   BadRequestException,
 } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
 import { WorkflowSnapshot } from './entities/workflow-snapshot.entity';
-import {
-  WorkflowVersion,
-  WorkflowVersionStatus,
-} from '../workflow-version/entities/workflow-version.entity';
-import { Workflow } from '../workflow/entities/workflow.entity';
+import { WorkflowVersionStatus } from '../workflow-version/entities/workflow-version.entity';
 import { CreateWorkflowSnapshotDto } from './dto/create-workflow-snapshot.dto';
+import { PrismaService } from '../../prisma/prisma.service';
 
 @Injectable()
 export class WorkflowSnapshotService {
-  constructor(
-    @InjectRepository(WorkflowSnapshot)
-    private readonly snapshotRepository: Repository<WorkflowSnapshot>,
-    @InjectRepository(WorkflowVersion)
-    private readonly versionRepository: Repository<WorkflowVersion>,
-    @InjectRepository(Workflow)
-    private readonly workflowRepository: Repository<Workflow>,
-  ) {}
+  constructor(private readonly prisma: PrismaService) {}
 
   async create(
     createDto: CreateWorkflowSnapshotDto,
   ): Promise<WorkflowSnapshot> {
     if (createDto.versionId) {
-      const existingSnapshot = await this.snapshotRepository.findOne({
+      const existingSnapshot = await this.prisma.workflowSnapshot.findFirst({
         where: { versionId: createDto.versionId },
       });
       if (existingSnapshot) {
-        existingSnapshot.definition = createDto.definition;
-        existingSnapshot.workflowId = createDto.workflowId;
-        return this.snapshotRepository.save(existingSnapshot);
+        return this.prisma.workflowSnapshot.update({
+          where: { id: existingSnapshot.id },
+          data: {
+            definition: createDto.definition,
+            workflowId: createDto.workflowId,
+          },
+        }) as Promise<WorkflowSnapshot>;
       }
     }
 
-    const snapshot = this.snapshotRepository.create({
-      versionId: createDto.versionId,
-      workflowId: createDto.workflowId,
-      definition: createDto.definition,
-    });
-    return this.snapshotRepository.save(snapshot);
+    return this.prisma.workflowSnapshot.create({
+      data: {
+        versionId: createDto.versionId,
+        workflowId: createDto.workflowId,
+        definition: createDto.definition,
+      },
+    }) as Promise<WorkflowSnapshot>;
   }
 
   async saveDraft(
@@ -51,7 +44,7 @@ export class WorkflowSnapshotService {
     definition: Record<string, any>,
     versionId?: string,
   ): Promise<WorkflowSnapshot> {
-    const workflow = await this.workflowRepository.findOne({
+    const workflow = await this.prisma.workflow.findUnique({
       where: { id: workflowId },
     });
     if (!workflow) {
@@ -59,7 +52,7 @@ export class WorkflowSnapshotService {
     }
 
     if (versionId) {
-      const version = await this.versionRepository.findOne({
+      const version = await this.prisma.workflowVersion.findUnique({
         where: { id: versionId },
       });
       if (!version) {
@@ -69,81 +62,98 @@ export class WorkflowSnapshotService {
         throw new BadRequestException('已发布的版本无法保存');
       }
 
-      const existingSnapshot = await this.snapshotRepository.findOne({
+      const existingSnapshot = await this.prisma.workflowSnapshot.findFirst({
         where: { versionId },
       });
 
       if (existingSnapshot) {
-        existingSnapshot.definition = definition;
-        return this.snapshotRepository.save(existingSnapshot);
+        return this.prisma.workflowSnapshot.update({
+          where: { id: existingSnapshot.id },
+          data: { definition },
+        }) as Promise<WorkflowSnapshot>;
       }
 
-      const snapshot = this.snapshotRepository.create({
-        workflowId,
-        versionId,
-        definition,
-      });
-      return this.snapshotRepository.save(snapshot);
+      return this.prisma.workflowSnapshot.create({
+        data: {
+          workflowId,
+          versionId,
+          definition,
+        },
+      }) as Promise<WorkflowSnapshot>;
     }
 
-    const existingDraft = await this.snapshotRepository.findOne({
-      where: { workflowId, versionId: null as any },
+    const existingDraft = await this.prisma.workflowSnapshot.findFirst({
+      where: { workflowId, versionId: null },
     });
 
     if (existingDraft) {
-      existingDraft.definition = definition;
-      return this.snapshotRepository.save(existingDraft);
+      return this.prisma.workflowSnapshot.update({
+        where: { id: existingDraft.id },
+        data: { definition },
+      }) as Promise<WorkflowSnapshot>;
     }
 
-    const snapshot = this.snapshotRepository.create({
-      workflowId,
-      definition,
-    });
-    return this.snapshotRepository.save(snapshot);
+    return this.prisma.workflowSnapshot.create({
+      data: {
+        workflowId,
+        definition,
+      },
+    }) as Promise<WorkflowSnapshot>;
   }
 
   async getDraft(workflowId: string): Promise<WorkflowSnapshot | null> {
-    return this.snapshotRepository.findOne({
-      where: { workflowId, versionId: null as any },
-    });
+    return this.prisma.workflowSnapshot.findFirst({
+      where: { workflowId, versionId: null },
+    }) as Promise<WorkflowSnapshot | null>;
   }
 
   async findByVersion(versionId: string): Promise<WorkflowSnapshot | null> {
-    return this.snapshotRepository.findOne({
+    return this.prisma.workflowSnapshot.findFirst({
       where: { versionId },
-      relations: ['version', 'workflow'],
-    });
+      include: {
+        version: true,
+        workflow: true,
+      },
+    }) as Promise<WorkflowSnapshot | null>;
   }
 
   async findByWorkflow(workflowId: string): Promise<WorkflowSnapshot[]> {
-    return this.snapshotRepository.find({
+    return this.prisma.workflowSnapshot.findMany({
       where: { workflowId },
-      relations: ['version'],
-      order: { createdAt: 'DESC' },
-    });
+      include: {
+        version: true,
+      },
+      orderBy: { createdAt: 'desc' },
+    }) as Promise<WorkflowSnapshot[]>;
   }
 
   async findOne(id: string): Promise<WorkflowSnapshot> {
-    const snapshot = await this.snapshotRepository.findOne({
+    const snapshot = await this.prisma.workflowSnapshot.findUnique({
       where: { id },
-      relations: ['version', 'workflow'],
+      include: {
+        version: true,
+        workflow: true,
+      },
     });
     if (!snapshot) {
       throw new NotFoundException(`Workflow snapshot with id ${id} not found`);
     }
-    return snapshot;
+    return snapshot as WorkflowSnapshot;
   }
 
   async restore(versionId: string): Promise<Record<string, any>> {
-    const snapshot = await this.snapshotRepository.findOne({
+    const snapshot = await this.prisma.workflowSnapshot.findFirst({
       where: { versionId },
-      relations: ['version', 'workflow'],
+      include: {
+        version: true,
+        workflow: true,
+      },
     });
     if (!snapshot) {
       throw new NotFoundException(
         `Workflow snapshot for version ${versionId} not found`,
       );
     }
-    return snapshot.definition;
+    return snapshot.definition as Record<string, any>;
   }
 }

@@ -1,16 +1,11 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { getRepositoryToken } from '@nestjs/typeorm';
 import { WorkflowStatusHistoryService } from './workflow-status-history.service';
 import { WorkflowStatusHistory } from './entities/workflow-status-history.entity';
 import { CreateWorkflowStatusHistoryDto } from './dto/create-workflow-status-history.dto';
+import { PrismaService } from '../../prisma/prisma.service';
 
 describe('WorkflowStatusHistoryService', () => {
   let service: WorkflowStatusHistoryService;
-
-  const mockRepository = {
-    create: jest.fn(),
-    save: jest.fn(),
-  };
 
   const mockWorkflowId = 'test-workflow-id';
   const mockStatusHistoryId = 'test-status-history-id';
@@ -36,13 +31,19 @@ describe('WorkflowStatusHistoryService', () => {
     workflow: null as any,
   };
 
+  const mockPrismaService = {
+    workflowStatusHistory: {
+      create: jest.fn(),
+    },
+  };
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         WorkflowStatusHistoryService,
         {
-          provide: getRepositoryToken(WorkflowStatusHistory),
-          useValue: mockRepository,
+          provide: PrismaService,
+          useValue: mockPrismaService,
         },
       ],
     }).compile();
@@ -62,16 +63,20 @@ describe('WorkflowStatusHistoryService', () => {
 
   describe('create', () => {
     it('should create a status history record successfully', async () => {
-      mockRepository.create.mockReturnValue(mockStatusHistory);
-      mockRepository.save.mockResolvedValue(mockStatusHistory);
+      mockPrismaService.workflowStatusHistory.create.mockResolvedValue(
+        mockStatusHistory,
+      );
 
       const result = await service.create(mockWorkflowId, mockCreateDto);
 
-      expect(mockRepository.create).toHaveBeenCalledWith({
-        ...mockCreateDto,
-        workflowId: mockWorkflowId,
+      expect(
+        mockPrismaService.workflowStatusHistory.create,
+      ).toHaveBeenCalledWith({
+        data: {
+          ...mockCreateDto,
+          workflowId: mockWorkflowId,
+        },
       });
-      expect(mockRepository.save).toHaveBeenCalledWith(mockStatusHistory);
       expect(result).toEqual(mockStatusHistory);
     });
   });

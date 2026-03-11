@@ -1,8 +1,7 @@
 import { Module } from '@nestjs/common';
-import { ConfigModule, ConfigService } from '@nestjs/config';
-import { TypeOrmModule } from '@nestjs/typeorm';
+import { ConfigModule } from '@nestjs/config';
 import { EventEmitterModule } from '@nestjs/event-emitter';
-import { getDatabaseConfig } from './config/database.config';
+import { PrismaModule } from './prisma/prisma.module';
 import { WorkflowModule } from './modules/workflow/workflow.module';
 import { WorkflowVersionModule } from './modules/workflow-version/workflow-version.module';
 import { WorkflowSnapshotModule } from './modules/workflow-snapshot/workflow-snapshot.module';
@@ -17,11 +16,7 @@ import { WorkflowStatusHistoryModule } from './modules/workflow-status-history/w
       envFilePath: '.env',
     }),
     EventEmitterModule.forRoot(),
-    TypeOrmModule.forRootAsync({
-      imports: [ConfigModule],
-      useFactory: getDatabaseConfig,
-      inject: [ConfigService],
-    }),
+    PrismaModule,
     WorkflowModule,
     WorkflowVersionModule,
     WorkflowSnapshotModule,

@@ -25,6 +25,6 @@ export class WorkflowStatusHistoryController {
     return this.statusHistoryService.create(
       createDto.workflowId || '',
       createDto,
-    );
+    ) as Promise<WorkflowStatusHistory>;
   }
 }

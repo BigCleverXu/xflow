@@ -4,31 +4,12 @@ import {
   BadRequestException,
   InternalServerErrorException,
 } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, Like, DataSource } from 'typeorm';
+import { Prisma } from '@prisma/client';
 import { ConfigService } from '@nestjs/config';
 import { v4 as uuidv4 } from 'uuid';
-import {
-  Workflow,
-  WorkflowStatus,
-  CurrentVersionStatus,
-} from './entities/workflow.entity';
-import {
-  WorkflowVersion,
-  WorkflowVersionStatus,
-} from '../workflow-version/entities/workflow-version.entity';
-import { WorkflowSnapshot } from '../workflow-snapshot/entities/workflow-snapshot.entity';
 import { CreateWorkflowDto } from './dto/create-workflow.dto';
 import { UpdateWorkflowDto } from './dto/update-workflow.dto';
 import { ExecuteWorkflowDto } from './dto/execute-workflow.dto';
-import {
-  WorkflowExecution,
-  ExecutionStatus,
-} from '../workflow-execution/entities/workflow-execution.entity';
-import {
-  WorkflowNodeExecutionLog,
-  NodeExecutionStatus,
-} from '../workflow-execution/entities/workflow-node-execution-log.entity';
 import {
   nodeRegistry,
   type NodeExecutor,
@@ -42,6 +23,7 @@ import {
   toTimestamp17,
   fromTimestamp17,
 } from '../../common/utils/timestamp.util';
+import { PrismaService } from '../../prisma/prisma.service';
 import './executors/nodes';
 
 export interface QueryWorkflowDto {
@@ -91,89 +73,78 @@ function generateInstanceId(): string {
 @Injectable()
 export class WorkflowService {
   constructor(
-    @InjectRepository(Workflow)
-    private workflowRepository: Repository<Workflow>,
-    @InjectRepository(WorkflowVersion)
-    private workflowVersionRepository: Repository<WorkflowVersion>,
-    @InjectRepository(WorkflowSnapshot)
-    private workflowSnapshotRepository: Repository<WorkflowSnapshot>,
-    @InjectRepository(WorkflowExecution)
-    private workflowExecutionRepository: Repository<WorkflowExecution>,
-    @InjectRepository(WorkflowNodeExecutionLog)
-    private nodeExecutionLogRepository: Repository<WorkflowNodeExecutionLog>,
-    private readonly dataSource: DataSource,
+    private readonly prisma: PrismaService,
     private readonly configService: ConfigService,
     private readonly statusHistoryService: WorkflowStatusHistoryService,
     private readonly executionLogService: WorkflowExecutionLogService,
   ) {}
 
-  async create(createWorkflowDto: CreateWorkflowDto): Promise<Workflow> {
-    const queryRunner = this.dataSource.createQueryRunner();
-    await queryRunner.connect();
-    await queryRunner.startTransaction();
-
-    try {
-      const workflow = queryRunner.manager.create(Workflow, {
-        ...createWorkflowDto,
-        instanceId: generateInstanceId(),
-        status: WorkflowStatus.DRAFT,
-        currentVersion: 1,
-        currentVersionStatus: CurrentVersionStatus.DRAFT,
+  async create(createWorkflowDto: CreateWorkflowDto) {
+    return this.prisma.$transaction(async (tx) => {
+      const savedWorkflow = await tx.workflow.create({
+        data: {
+          ...createWorkflowDto,
+          instanceId: generateInstanceId(),
+          status: 'draft',
+          currentVersion: 1,
+          currentVersionStatus: 'draft',
+        },
       });
-      const savedWorkflow = await queryRunner.manager.save(workflow);
 
-      const version = queryRunner.manager.create(WorkflowVersion, {
-        workflowId: savedWorkflow.id,
-        versionNumber: 1,
-        description: '初始版本',
-        creatorId: createWorkflowDto.creatorId,
-        creatorName: createWorkflowDto.creatorName,
-        status: WorkflowVersionStatus.DRAFT,
+      const savedVersion = await tx.workflowVersion.create({
+        data: {
+          workflowId: savedWorkflow.id,
+          versionNumber: 1,
+          description: '初始版本',
+          creatorId: createWorkflowDto.creatorId,
+          creatorName: createWorkflowDto.creatorName,
+          status: 'draft',
+        },
       });
-      const savedVersion = await queryRunner.manager.save(version);
 
       const defaultDefinition = {
         nodes: [],
         edges: [],
       };
 
-      const snapshot = queryRunner.manager.create(WorkflowSnapshot, {
-        workflowId: savedWorkflow.id,
-        versionId: savedVersion.id,
-        definition: defaultDefinition,
+      await tx.workflowSnapshot.create({
+        data: {
+          workflowId: savedWorkflow.id,
+          versionId: savedVersion.id,
+          definition: defaultDefinition,
+        },
       });
-      await queryRunner.manager.save(snapshot);
 
-      await queryRunner.commitTransaction();
       return savedWorkflow;
-    } catch (error) {
-      await queryRunner.rollbackTransaction();
-      throw error;
-    } finally {
-      await queryRunner.release();
-    }
+    });
   }
 
-  async findAll(query: QueryWorkflowDto): Promise<PaginatedResult<Workflow>> {
-    const { page = 1, limit = 10, creatorId, name } = query;
+  async findAll(query: QueryWorkflowDto): Promise<PaginatedResult<any>> {
+    const page = Math.max(1, Number(query.page) || 1);
+    const limit = Math.max(1, Math.min(100, Number(query.limit) || 10));
     const skip = (page - 1) * limit;
 
-    const whereCondition: any = {};
-    if (creatorId) {
-      whereCondition.creatorId = creatorId;
+    const whereCondition: Prisma.WorkflowWhereInput = {};
+    if (query.creatorId) {
+      whereCondition.creatorId = query.creatorId;
     }
-    if (name) {
-      whereCondition.name = Like(`%${name}%`);
+    if (query.name) {
+      whereCondition.name = { contains: query.name };
     }
 
-    const [items, total] = await this.workflowRepository.findAndCount({
-      where: whereCondition,
-      skip,
-      take: limit,
-      order: {
-        createdAt: 'DESC',
-      },
-    });
+    const [items, total] = await Promise.all([
+      this.prisma.workflow.findMany({
+        where: whereCondition,
+        skip,
+        take: limit,
+        orderBy: {
+          createdAt: 'desc',
+        },
+      }),
+      this.prisma.workflow.count({
+        where: whereCondition,
+      }),
+    ]);
 
     return {
       items,
@@ -184,8 +155,8 @@ export class WorkflowService {
     };
   }
 
-  async findOne(id: string): Promise<Workflow> {
-    const workflow = await this.workflowRepository.findOne({
+  async findOne(id: string) {
+    const workflow = await this.prisma.workflow.findUnique({
       where: { id },
     });
     if (!workflow) {
@@ -194,8 +165,8 @@ export class WorkflowService {
     return workflow;
   }
 
-  async findByInstanceId(instanceId: string): Promise<Workflow> {
-    const workflow = await this.workflowRepository.findOne({
+  async findByInstanceId(instanceId: string) {
+    const workflow = await this.prisma.workflow.findUnique({
       where: { instanceId },
     });
     if (!workflow) {
@@ -206,23 +177,24 @@ export class WorkflowService {
     return workflow;
   }
 
-  async update(
-    id: string,
-    updateWorkflowDto: UpdateWorkflowDto,
-  ): Promise<Workflow> {
-    const workflow = await this.findOne(id);
-    Object.assign(workflow, updateWorkflowDto);
-    return await this.workflowRepository.save(workflow);
+  async update(id: string, updateWorkflowDto: UpdateWorkflowDto) {
+    await this.findOne(id);
+    return await this.prisma.workflow.update({
+      where: { id },
+      data: updateWorkflowDto,
+    });
   }
 
   async remove(id: string): Promise<void> {
-    const workflow = await this.findOne(id);
-    workflow.deletedAt = new Date();
-    await this.workflowRepository.save(workflow);
+    await this.findOne(id);
+    await this.prisma.workflow.update({
+      where: { id },
+      data: { deletedAt: new Date() },
+    });
   }
 
-  async publish(id: string, versionNumber?: number): Promise<Workflow> {
-    const workflow = await this.workflowRepository.findOne({
+  async publish(id: string, versionNumber?: number) {
+    const workflow = await this.prisma.workflow.findUnique({
       where: { id },
     });
 
@@ -232,7 +204,7 @@ export class WorkflowService {
 
     const targetVersionNumber = versionNumber ?? workflow.currentVersion;
 
-    const targetVersion = await this.workflowVersionRepository.findOne({
+    const targetVersion = await this.prisma.workflowVersion.findFirst({
       where: {
         workflowId: id,
         versionNumber: targetVersionNumber,
@@ -243,59 +215,54 @@ export class WorkflowService {
       throw new NotFoundException(`版本 ${targetVersionNumber} 不存在`);
     }
 
-    if (targetVersion.status === WorkflowVersionStatus.PUBLISHED) {
+    if (targetVersion.status === 'published') {
       throw new BadRequestException(
         `版本 ${targetVersionNumber} 已发布，无需重复发布`,
       );
     }
 
-    const queryRunner = this.dataSource.createQueryRunner();
-    await queryRunner.connect();
-    await queryRunner.startTransaction();
-
-    try {
-      const currentPublishedVersion = await queryRunner.manager.findOne(
-        WorkflowVersion,
-        {
-          where: { workflowId: id, status: WorkflowVersionStatus.PUBLISHED },
-        },
-      );
+    return this.prisma.$transaction(async (tx) => {
+      const currentPublishedVersion = await tx.workflowVersion.findFirst({
+        where: { workflowId: id, status: 'published' },
+      });
 
       if (currentPublishedVersion) {
-        currentPublishedVersion.status = WorkflowVersionStatus.HISTORY;
-        await queryRunner.manager.save(currentPublishedVersion);
+        await tx.workflowVersion.update({
+          where: { id: currentPublishedVersion.id },
+          data: { status: 'history' },
+        });
       }
 
-      targetVersion.status = WorkflowVersionStatus.PUBLISHED;
-      await queryRunner.manager.save(targetVersion);
+      await tx.workflowVersion.update({
+        where: { id: targetVersion.id },
+        data: { status: 'published' },
+      });
 
       const previousStatus = workflow.status;
-      workflow.status = WorkflowStatus.PUBLISHED;
-      workflow.currentVersionStatus = CurrentVersionStatus.PUBLISHED;
-      workflow.latestPublishedVersion = targetVersion.versionNumber;
-      workflow.latestPublishedAt = new Date();
-      await queryRunner.manager.save(workflow);
+      const updatedWorkflow = await tx.workflow.update({
+        where: { id },
+        data: {
+          status: 'published',
+          currentVersionStatus: 'published',
+          latestPublishedVersion: targetVersion.versionNumber,
+          latestPublishedAt: new Date(),
+        },
+      });
 
       await this.statusHistoryService.create(
         id,
         {
           fromStatus: previousStatus,
-          toStatus: WorkflowStatus.PUBLISHED,
+          toStatus: 'published',
           changedById: targetVersion.creatorId,
           changedByName: targetVersion.creatorName,
           reason: `发布版本 ${targetVersion.versionNumber}`,
         } as any,
-        queryRunner.manager,
+        tx,
       );
 
-      await queryRunner.commitTransaction();
-      return workflow;
-    } catch (error) {
-      await queryRunner.rollbackTransaction();
-      throw error;
-    } finally {
-      await queryRunner.release();
-    }
+      return updatedWorkflow;
+    });
   }
 
   async execute(
@@ -305,12 +272,12 @@ export class WorkflowService {
     executorName: string = 'System',
   ): Promise<{
     executionId: string;
-    status: ExecutionStatus;
+    status: string;
     output: Record<string, any>;
     startTime: string;
     endTime: string;
   }> {
-    const workflow = await this.workflowRepository.findOne({
+    const workflow = await this.prisma.workflow.findUnique({
       where: { id },
     });
 
@@ -322,11 +289,11 @@ export class WorkflowService {
       throw new BadRequestException('工作流没有已发布的版本，无法执行');
     }
 
-    const publishedVersion = await this.workflowVersionRepository.findOne({
+    const publishedVersion = await this.prisma.workflowVersion.findFirst({
       where: {
         workflowId: id,
         versionNumber: workflow.latestPublishedVersion,
-        status: WorkflowVersionStatus.PUBLISHED,
+        status: 'published',
       },
     });
 
@@ -334,7 +301,7 @@ export class WorkflowService {
       throw new BadRequestException('已发布版本不存在');
     }
 
-    const snapshot = await this.workflowSnapshotRepository.findOne({
+    const snapshot = await this.prisma.workflowSnapshot.findFirst({
       where: { versionId: publishedVersion.id },
     });
 
@@ -342,24 +309,28 @@ export class WorkflowService {
       throw new BadRequestException('工作流快照不存在');
     }
 
-    const execution = this.workflowExecutionRepository.create({
-      workflowId: id,
-      versionNumber: workflow.latestPublishedVersion,
-      status: ExecutionStatus.PENDING,
-      executorId,
-      executorName,
-      inputVariables: executeWorkflowDto.variables || {},
+    const savedExecution = await this.prisma.workflowExecution.create({
+      data: {
+        workflowId: id,
+        versionNumber: workflow.latestPublishedVersion,
+        status: 'pending',
+        executorId,
+        executorName,
+        inputVariables: executeWorkflowDto.variables || {},
+      },
     });
-    const savedExecution =
-      await this.workflowExecutionRepository.save(execution);
 
-    savedExecution.status = ExecutionStatus.RUNNING;
-    savedExecution.startTime = toTimestamp17(new Date());
-    await this.workflowExecutionRepository.save(savedExecution);
+    const updatedExecution = await this.prisma.workflowExecution.update({
+      where: { id: savedExecution.id },
+      data: {
+        status: 'running',
+        startTime: toTimestamp17(new Date()),
+      },
+    });
 
     const traceId = uuidv4();
 
-    await this.executionLogService.create(savedExecution.id, {
+    await this.executionLogService.create(updatedExecution.id, {
       logLevel: LogLevel.INFO,
       message: '工作流开始执行',
       instanceId: workflow.instanceId,
@@ -390,7 +361,7 @@ export class WorkflowService {
       },
     ) => {
       try {
-        await this.executionLogService.create(savedExecution.id, {
+        await this.executionLogService.create(updatedExecution.id, {
           logLevel: level,
           message,
           nodeId,
@@ -413,31 +384,32 @@ export class WorkflowService {
       nodeId: string,
       nodeType: string,
       nodeText: string,
-      status: NodeExecutionStatus,
+      status: string,
       startTime?: string,
       endTime?: string,
       inputData?: any,
       outputData?: any,
       errorMessage?: string,
     ) => {
-      const log = this.nodeExecutionLogRepository.create({
-        executionId: savedExecution.id,
-        nodeId,
-        nodeType,
-        nodeText,
-        status,
-        startTime: startTime || toTimestamp17(new Date()),
-        endTime,
-        inputData,
-        outputData,
-        errorMessage,
-        duration:
-          endTime && startTime
-            ? fromTimestamp17(endTime).getTime() -
-              fromTimestamp17(startTime).getTime()
-            : undefined,
+      await this.prisma.workflowNodeExecutionLog.create({
+        data: {
+          executionId: updatedExecution.id,
+          nodeId,
+          nodeType,
+          nodeText,
+          status: status as any,
+          startTime: startTime || toTimestamp17(new Date()),
+          endTime,
+          inputData,
+          outputData,
+          errorMessage,
+          duration:
+            endTime && startTime
+              ? fromTimestamp17(endTime).getTime() -
+                fromTimestamp17(startTime).getTime()
+              : undefined,
+        },
       });
-      await this.nodeExecutionLogRepository.save(log);
     };
 
     const updateProgress = async (
@@ -445,17 +417,21 @@ export class WorkflowService {
       nodeText: string,
       completed: number,
     ) => {
-      savedExecution.currentNodeId = currentNodeId;
-      savedExecution.currentNodeText = nodeText;
-      savedExecution.completedNodes = completed;
-      await this.workflowExecutionRepository.save(savedExecution);
+      await this.prisma.workflowExecution.update({
+        where: { id: updatedExecution.id },
+        data: {
+          currentNodeId,
+          currentNodeText: nodeText,
+          completedNodes: completed,
+        },
+      });
     };
 
     let completedNodes = 0;
     const totalNodes = new Set<string>();
 
     try {
-      const definition = snapshot.definition;
+      const definition = snapshot.definition as any;
       const nodes = definition.nodes || [];
       const edges = definition.edges || [];
 
@@ -524,8 +500,10 @@ export class WorkflowService {
         totalNodes.add(node.id);
       });
 
-      savedExecution.totalNodes = totalNodes.size;
-      await this.workflowExecutionRepository.save(savedExecution);
+      await this.prisma.workflowExecution.update({
+        where: { id: updatedExecution.id },
+        data: { totalNodes: totalNodes.size },
+      });
 
       const edgeMap = new Map<string, any[]>();
       edges.forEach((edge: any) => {
@@ -647,7 +625,7 @@ export class WorkflowService {
             nodeId,
             nodeType,
             nodeText,
-            NodeExecutionStatus.COMPLETED,
+            'completed',
             nodeStartTime,
             nodeEndTime,
             inputData,
@@ -733,7 +711,7 @@ export class WorkflowService {
             nodeId,
             nodeType,
             nodeText,
-            NodeExecutionStatus.ERROR,
+            'error',
             nodeStartTime,
             nodeEndTime,
             inputData,
@@ -756,7 +734,7 @@ export class WorkflowService {
           nodeId,
           nodeType,
           nodeText,
-          NodeExecutionStatus.COMPLETED,
+          'completed',
           nodeStartTime,
           nodeEndTime,
           logInputData,
@@ -815,10 +793,14 @@ export class WorkflowService {
 
       const endOutput = outputCache.get(endNode.id) || {};
 
-      savedExecution.status = ExecutionStatus.COMPLETED;
-      savedExecution.endTime = toTimestamp17(new Date());
-      savedExecution.resultSummary = JSON.stringify(endOutput);
-      await this.workflowExecutionRepository.save(savedExecution);
+      const finalExecution = await this.prisma.workflowExecution.update({
+        where: { id: updatedExecution.id },
+        data: {
+          status: 'completed',
+          endTime: toTimestamp17(new Date()),
+          resultSummary: JSON.stringify(endOutput),
+        },
+      });
 
       await logExecution(
         LogLevel.INFO,
@@ -826,26 +808,29 @@ export class WorkflowService {
         undefined,
         undefined,
         {
-          status: ExecutionStatus.COMPLETED,
+          status: 'completed',
           resultSummary: endOutput,
-          completedNodes: savedExecution.completedNodes,
-          totalNodes: savedExecution.totalNodes,
+          completedNodes: finalExecution.completedNodes,
+          totalNodes: finalExecution.totalNodes,
         },
       );
 
       return {
-        executionId: savedExecution.id,
-        status: ExecutionStatus.COMPLETED,
+        executionId: finalExecution.id,
+        status: finalExecution.status,
         output: endOutput,
-        startTime: savedExecution.startTime,
-        endTime: savedExecution.endTime,
+        startTime: finalExecution.startTime || '',
+        endTime: finalExecution.endTime || '',
       };
     } catch (error) {
-      savedExecution.status = ExecutionStatus.FAILED;
-      savedExecution.endTime = toTimestamp17(new Date());
-      savedExecution.errorMessage =
-        error instanceof Error ? error.message : String(error);
-      await this.workflowExecutionRepository.save(savedExecution);
+      await this.prisma.workflowExecution.update({
+        where: { id: updatedExecution.id },
+        data: {
+          status: 'failed',
+          endTime: toTimestamp17(new Date()),
+          errorMessage: error instanceof Error ? error.message : String(error),
+        },
+      });
 
       await logExecution(
         LogLevel.ERROR,
@@ -853,7 +838,7 @@ export class WorkflowService {
         undefined,
         undefined,
         {
-          status: ExecutionStatus.FAILED,
+          status: 'failed',
           errorMessage: error instanceof Error ? error.message : String(error),
         },
       );
@@ -873,12 +858,12 @@ export class WorkflowService {
     executorName: string = 'System',
   ): Promise<{
     executionId: string;
-    status: ExecutionStatus;
+    status: string;
     output: Record<string, any>;
     startTime: string;
     endTime: string;
   }> {
-    const workflow = await this.workflowRepository.findOne({
+    const workflow = await this.prisma.workflow.findUnique({
       where: { id: workflowId },
     });
 
@@ -886,7 +871,7 @@ export class WorkflowService {
       throw new NotFoundException(`工作流不存在: ${workflowId}`);
     }
 
-    const version = await this.workflowVersionRepository.findOne({
+    const version = await this.prisma.workflowVersion.findFirst({
       where: {
         workflowId: workflowId,
         versionNumber: versionNumber,
@@ -897,7 +882,7 @@ export class WorkflowService {
       throw new BadRequestException('版本不存在');
     }
 
-    const snapshot = await this.workflowSnapshotRepository.findOne({
+    const snapshot = await this.prisma.workflowSnapshot.findFirst({
       where: { versionId: version.id },
     });
 
@@ -905,7 +890,7 @@ export class WorkflowService {
       throw new BadRequestException('工作流快照不存在');
     }
 
-    const execution = await this.workflowExecutionRepository.findOne({
+    const execution = await this.prisma.workflowExecution.findUnique({
       where: { id: executionId },
     });
 
@@ -969,31 +954,32 @@ export class WorkflowService {
       nodeId: string,
       nodeType: string,
       nodeText: string,
-      status: NodeExecutionStatus,
+      status: string,
       startTime?: string,
       endTime?: string,
       inputData?: any,
       outputData?: any,
       errorMessage?: string,
     ) => {
-      const log = this.nodeExecutionLogRepository.create({
-        executionId: execution.id,
-        nodeId,
-        nodeType,
-        nodeText,
-        status,
-        startTime: startTime || toTimestamp17(new Date()),
-        endTime,
-        inputData,
-        outputData,
-        errorMessage,
-        duration:
-          endTime && startTime
-            ? fromTimestamp17(endTime).getTime() -
-              fromTimestamp17(startTime).getTime()
-            : undefined,
+      await this.prisma.workflowNodeExecutionLog.create({
+        data: {
+          executionId: execution.id,
+          nodeId,
+          nodeType,
+          nodeText,
+          status: status as any,
+          startTime: startTime || toTimestamp17(new Date()),
+          endTime,
+          inputData,
+          outputData,
+          errorMessage,
+          duration:
+            endTime && startTime
+              ? fromTimestamp17(endTime).getTime() -
+                fromTimestamp17(startTime).getTime()
+              : undefined,
+        },
       });
-      await this.nodeExecutionLogRepository.save(log);
     };
 
     const updateProgress = async (
@@ -1001,17 +987,21 @@ export class WorkflowService {
       nodeText: string,
       completed: number,
     ) => {
-      execution.currentNodeId = currentNodeId;
-      execution.currentNodeText = nodeText;
-      execution.completedNodes = completed;
-      await this.workflowExecutionRepository.save(execution);
+      await this.prisma.workflowExecution.update({
+        where: { id: execution.id },
+        data: {
+          currentNodeId,
+          currentNodeText: nodeText,
+          completedNodes: completed,
+        },
+      });
     };
 
     let completedNodes = 0;
     const totalNodes = new Set<string>();
 
     try {
-      const definition = snapshot.definition;
+      const definition = snapshot.definition as any;
       const nodes = definition.nodes || [];
       const edges = definition.edges || [];
 
@@ -1079,8 +1069,10 @@ export class WorkflowService {
         totalNodes.add(node.id);
       });
 
-      execution.totalNodes = totalNodes.size;
-      await this.workflowExecutionRepository.save(execution);
+      await this.prisma.workflowExecution.update({
+        where: { id: execution.id },
+        data: { totalNodes: totalNodes.size },
+      });
 
       const edgeMap = new Map<string, any[]>();
       edges.forEach((edge: any) => {
@@ -1202,7 +1194,7 @@ export class WorkflowService {
             nodeId,
             nodeType,
             nodeText,
-            NodeExecutionStatus.COMPLETED,
+            'completed',
             nodeStartTime,
             nodeEndTime,
             inputData,
@@ -1288,7 +1280,7 @@ export class WorkflowService {
             nodeId,
             nodeType,
             nodeText,
-            NodeExecutionStatus.ERROR,
+            'error',
             nodeStartTime,
             nodeEndTime,
             inputData,
@@ -1311,7 +1303,7 @@ export class WorkflowService {
           nodeId,
           nodeType,
           nodeText,
-          NodeExecutionStatus.COMPLETED,
+          'completed',
           nodeStartTime,
           nodeEndTime,
           logInputData,
@@ -1370,10 +1362,14 @@ export class WorkflowService {
 
       const endOutput = outputCache.get(endNode.id) || {};
 
-      execution.status = ExecutionStatus.COMPLETED;
-      execution.endTime = toTimestamp17(new Date());
-      execution.resultSummary = JSON.stringify(endOutput);
-      await this.workflowExecutionRepository.save(execution);
+      const finalExecution = await this.prisma.workflowExecution.update({
+        where: { id: execution.id },
+        data: {
+          status: 'completed',
+          endTime: toTimestamp17(new Date()),
+          resultSummary: JSON.stringify(endOutput),
+        },
+      });
 
       await logExecution(
         LogLevel.INFO,
@@ -1381,26 +1377,29 @@ export class WorkflowService {
         undefined,
         undefined,
         {
-          status: ExecutionStatus.COMPLETED,
+          status: 'completed',
           resultSummary: endOutput,
-          completedNodes: execution.completedNodes,
-          totalNodes: execution.totalNodes,
+          completedNodes: finalExecution.completedNodes,
+          totalNodes: finalExecution.totalNodes,
         },
       );
 
       return {
-        executionId: execution.id,
-        status: ExecutionStatus.COMPLETED,
+        executionId: finalExecution.id,
+        status: finalExecution.status,
         output: endOutput,
-        startTime: execution.startTime,
-        endTime: execution.endTime,
+        startTime: finalExecution.startTime || '',
+        endTime: finalExecution.endTime || '',
       };
     } catch (error) {
-      execution.status = ExecutionStatus.FAILED;
-      execution.endTime = toTimestamp17(new Date());
-      execution.errorMessage =
-        error instanceof Error ? error.message : String(error);
-      await this.workflowExecutionRepository.save(execution);
+      await this.prisma.workflowExecution.update({
+        where: { id: execution.id },
+        data: {
+          status: 'failed',
+          endTime: toTimestamp17(new Date()),
+          errorMessage: error instanceof Error ? error.message : String(error),
+        },
+      });
 
       await logExecution(
         LogLevel.ERROR,
@@ -1408,7 +1407,7 @@ export class WorkflowService {
         undefined,
         undefined,
         {
-          status: ExecutionStatus.FAILED,
+          status: 'failed',
           errorMessage: error instanceof Error ? error.message : String(error),
         },
       );
@@ -1420,7 +1419,7 @@ export class WorkflowService {
   }
 
   async getExecutionInfo(id: string): Promise<ExecutionInfoResult> {
-    const workflow = await this.workflowRepository.findOne({
+    const workflow = await this.prisma.workflow.findUnique({
       where: { id },
     });
 
@@ -1428,7 +1427,7 @@ export class WorkflowService {
       throw new NotFoundException(`Workflow with ID "${id}" not found`);
     }
 
-    const currentVersion = await this.workflowVersionRepository.findOne({
+    const currentVersion = await this.prisma.workflowVersion.findFirst({
       where: {
         workflowId: id,
         versionNumber: workflow.currentVersion,
@@ -1439,7 +1438,7 @@ export class WorkflowService {
       throw new NotFoundException(`当前版本不存在`);
     }
 
-    const snapshot = await this.workflowSnapshotRepository.findOne({
+    const snapshot = await this.prisma.workflowSnapshot.findFirst({
       where: { versionId: currentVersion.id },
     });
 
@@ -1447,7 +1446,7 @@ export class WorkflowService {
       throw new NotFoundException(`工作流快照不存在`);
     }
 
-    const definition = snapshot.definition;
+    const definition = snapshot.definition as any;
     const nodes = definition?.nodes || [];
 
     const startNode = nodes.find((node: any) => node.type === 'start-node');
