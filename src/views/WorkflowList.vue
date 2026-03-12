@@ -275,7 +275,7 @@
         createForm.resetForm()
         fetchWorkflows()
       } catch (error) {
-        toast.error('创建失败')
+        toast.error(error instanceof Error ? error.message : '创建失败')
       }
     }
   })

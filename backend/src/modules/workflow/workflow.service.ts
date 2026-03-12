@@ -76,6 +76,8 @@ export class WorkflowService {
   ) {}
 
   async create(createWorkflowDto: CreateWorkflowDto) {
+    await this.checkNameUnique(createWorkflowDto.name);
+
     return this.prisma.$transaction(async (tx) => {
       const savedWorkflow = await tx.workflow.create({
         data: {
@@ -159,6 +161,11 @@ export class WorkflowService {
 
   async update(id: string, updateWorkflowDto: UpdateWorkflowDto) {
     await this.findOne(id);
+
+    if (updateWorkflowDto.name) {
+      await this.checkNameUnique(updateWorkflowDto.name, id);
+    }
+
     return await this.prisma.workflow.update({
       where: { id },
       data: updateWorkflowDto,
@@ -170,6 +177,25 @@ export class WorkflowService {
     await this.prisma.deleteWithSoftDelete('workflow', {
       where: { id },
     });
+  }
+
+  private async checkNameUnique(
+    name: string,
+    excludeId?: string,
+  ): Promise<void> {
+    const existing = await this.prisma.workflow.findFirst({
+      where: {
+        name,
+        deletedAt: null,
+        ...(excludeId && { NOT: { id: excludeId } }),
+      },
+    });
+
+    if (existing) {
+      throw new BadRequestException(
+        `工作流名称 "${name}" 已存在，请使用其他名称`,
+      );
+    }
   }
 
   async publish(id: string, versionNumber?: number) {
