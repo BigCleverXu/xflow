@@ -58,7 +58,7 @@
                 <Search class="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input v-model="searchName" placeholder="搜索工作流名称" class="pl-9" />
               </div>
-              <Button variant="default" size="sm" class="h-10" :disabled="loading" @click="handleSearch">
+              <Button variant="default" :disabled="loading" @click="handleSearch">
                 <Search v-if="!loading" class="h-4 w-4" />
                 <div v-else class="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent"></div>
               </Button>
