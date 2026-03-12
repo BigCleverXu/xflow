@@ -7,7 +7,7 @@
   import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
   import type { ExecutionStatus, WorkflowExecution } from '@/types/api/index'
   import { formatTimestamp17, fromTimestamp17, toTimestamp17, isAfter } from '@/utils/dateUtils'
-  import { ArrowLeft, CheckCircle2, ChevronLeft, ChevronRight, RefreshCw, X } from 'lucide-vue-next'
+  import { ArrowLeft, CheckCircle2, ChevronLeft, ChevronRight, RefreshCw, Search, X } from 'lucide-vue-next'
   import { computed, onMounted, ref, watch } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
   import { toast } from 'vue-sonner'
@@ -160,16 +160,13 @@
 
   const handleStatusChange = (value: unknown) => {
     statusFilter.value = (value === 'all' ? 'all' : String(value)) as ExecutionStatus | 'all'
-    currentPage.value = 1
-    fetchExecutions()
   }
 
-  const handleStartTimeChange = () => {
-    currentPage.value = 1
-    fetchExecutions()
-  }
+  const handleStartTimeChange = () => {}
 
-  const handleEndTimeChange = () => {
+  const handleEndTimeChange = () => {}
+
+  const handleSearch = () => {
     currentPage.value = 1
     fetchExecutions()
   }
@@ -267,28 +264,23 @@
                   </SelectItem>
                 </SelectContent>
               </Select>
-              <DatePicker
-                v-model="startTimeFilter"
-                placeholder="开始时间"
-                class="w-48 h-9"
-                @update:model-value="handleStartTimeChange"
-              />
+              <DatePicker v-model="startTimeFilter" placeholder="开始时间" class="w-48 h-9" @update:model-value="handleStartTimeChange" />
               <span class="text-muted-foreground text-sm">至</span>
-              <DatePicker
-                v-model="endTimeFilter"
-                placeholder="结束时间"
-                class="w-48 h-9"
-                @update:model-value="handleEndTimeChange"
-              />
+              <DatePicker v-model="endTimeFilter" placeholder="结束时间" class="w-48 h-9" @update:model-value="handleEndTimeChange" />
+
               <Button v-if="hasActiveFilters" variant="ghost" size="sm" class="h-9 text-muted-foreground hover:text-foreground" @click="handleClearFilters">
                 <X class="w-4 h-4 mr-1" />
                 清空筛选
               </Button>
             </div>
-            <Button variant="outline" size="sm" class="h-9" :disabled="loading" @click="fetchExecutions">
-              <RefreshCw :class="['w-4 h-4 mr-2', { 'animate-spin': loading }]" />
-              刷新
-            </Button>
+            <div class="flex gap-3">
+              <Button variant="default" size="sm" class="h-9" :disabled="loading" @click="handleSearch">
+                <Search class="w-4 h-4" />
+              </Button>
+              <Button variant="outline" size="sm" class="h-9" :disabled="loading" @click="fetchExecutions">
+                <RefreshCw :class="['w-4 h-4 ', { 'animate-spin': loading }]" />
+              </Button>
+            </div>
           </div>
         </div>
 

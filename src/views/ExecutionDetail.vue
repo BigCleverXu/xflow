@@ -275,8 +275,7 @@
                   </SelectContent>
                 </Select>
                 <Button variant="outline" size="sm" class="h-9" :disabled="logsLoading" @click="fetchLogs">
-                  <RefreshCw :class="['w-4 h-4 mr-2', { 'animate-spin': logsLoading }]" />
-                  刷新
+                  <RefreshCw :class="['w-4 h-4', { 'animate-spin': logsLoading }]" />
                 </Button>
               </div>
             </div>
