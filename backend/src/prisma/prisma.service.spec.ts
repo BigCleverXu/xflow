@@ -17,18 +17,18 @@ describe('PrismaService', () => {
   });
 
   describe('isSoftDeleteModel', () => {
-    it('should return true for Workflow model', () => {
-      const result = service['isSoftDeleteModel']('Workflow');
+    it('should return true for workflow model', () => {
+      const result = service['isSoftDeleteModel']('workflow');
       expect(result).toBe(true);
     });
 
     it('should return false for non-soft-delete models', () => {
-      const result = service['isSoftDeleteModel']('WorkflowVersion');
+      const result = service['isSoftDeleteModel']('workflowVersion');
       expect(result).toBe(false);
     });
 
-    it('should return false for WorkflowExecution', () => {
-      const result = service['isSoftDeleteModel']('WorkflowExecution');
+    it('should return false for workflowExecution', () => {
+      const result = service['isSoftDeleteModel']('workflowExecution');
       expect(result).toBe(false);
     });
   });

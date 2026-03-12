@@ -22,6 +22,7 @@ export interface NodeExecutionContext {
   inputData: any;
   traceId?: string;
   outputCache: Map<string, any>;
+  nodeIdToTextMap?: Record<string, string>;
   logExecution?: (
     level: ExecutorLogLevel,
     message: string,

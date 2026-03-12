@@ -1,0 +1,7 @@
+- [x] 上游节点名称获取机制已实现
+- [x] inputData 仅包含被引用的字段
+- [x] inputData 键名格式为 `{上游节点名称}.{变量名}`
+- [x] 固定值变量不出现在 inputData 中
+- [x] 无引用变量时 inputData 为空对象
+- [x] 单元测试已更新并通过
+- [x] executeWithProgress 方法已添加 nodeIdToTextMap

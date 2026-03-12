@@ -404,6 +404,127 @@ describe('NodeExecutionLogger', () => {
       );
     });
   });
+
+  describe('formatInputData', () => {
+    it('应该将简单对象格式化为带节点名称前缀的格式', () => {
+      const context = {
+        ...mockContext,
+        inputData: { name: '张三', age: 25 },
+      };
+      const testLogger = new NodeExecutionLogger(context);
+
+      const result = testLogger.formatInputData(context.inputData);
+
+      expect(result).toEqual({
+        '测试节点.name': '张三',
+        '测试节点.age': 25,
+      });
+    });
+
+    it('应该处理嵌套对象并使用点号路径', () => {
+      const context = {
+        ...mockContext,
+        inputData: {
+          user: {
+            name: '李四',
+            address: {
+              city: '北京',
+            },
+          },
+        },
+      };
+      const testLogger = new NodeExecutionLogger(context);
+
+      const result = testLogger.formatInputData(context.inputData);
+
+      expect(result).toEqual({
+        '测试节点.user.name': '李四',
+        '测试节点.user.address.city': '北京',
+      });
+    });
+
+    it('应该处理空对象', () => {
+      const context = { ...mockContext, inputData: {} };
+      const testLogger = new NodeExecutionLogger(context);
+
+      const result = testLogger.formatInputData(context.inputData);
+
+      expect(result).toEqual({});
+    });
+
+    it('应该处理 null 值', () => {
+      const context = { ...mockContext, inputData: null };
+      const testLogger = new NodeExecutionLogger(context);
+
+      const result = testLogger.formatInputData(context.inputData);
+
+      expect(result).toEqual({});
+    });
+
+    it('应该处理 undefined 值', () => {
+      const context = { ...mockContext, inputData: undefined };
+      const testLogger = new NodeExecutionLogger(context);
+
+      const result = testLogger.formatInputData(context.inputData);
+
+      expect(result).toEqual({});
+    });
+
+    it('应该处理数组类型的值', () => {
+      const context = {
+        ...mockContext,
+        inputData: { items: ['a', 'b', 'c'] },
+      };
+      const testLogger = new NodeExecutionLogger(context);
+
+      const result = testLogger.formatInputData(context.inputData);
+
+      expect(result).toEqual({
+        '测试节点.items': ['a', 'b', 'c'],
+      });
+    });
+
+    it('应该处理包含 null 值的对象', () => {
+      const context = {
+        ...mockContext,
+        inputData: { name: '王五', email: null },
+      };
+      const testLogger = new NodeExecutionLogger(context);
+
+      const result = testLogger.formatInputData(context.inputData);
+
+      expect(result).toEqual({
+        '测试节点.name': '王五',
+        '测试节点.email': null,
+      });
+    });
+
+    it('应该使用 nodeId 作为节点名称当 nodeText 为空时', () => {
+      const context = {
+        ...mockContext,
+        nodeText: '',
+        inputData: { value: 123 },
+      };
+      const testLogger = new NodeExecutionLogger(context);
+
+      const result = testLogger.formatInputData(context.inputData);
+
+      expect(result).toEqual({
+        'test-node-id.value': 123,
+      });
+    });
+
+    it('应该处理非对象类型的 inputData', () => {
+      const context = { ...mockContext, inputData: 'simple string' };
+      const testLogger = new NodeExecutionLogger(context);
+
+      const result = testLogger.formatInputData(context.inputData);
+
+      expect(result).toEqual({
+        测试节点: 'simple string',
+      });
+    });
+  });
 });
 
 describe('createNodeLogger', () => {

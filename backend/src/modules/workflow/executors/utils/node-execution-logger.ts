@@ -60,13 +60,16 @@ export class NodeExecutionLogger {
     duration: number,
     extra?: Record<string, any>,
   ): NodeExecutionLogDetails {
+    const formattedInputData = this.options.logInputData
+      ? this.formatInputData(this.context.inputData)
+      : undefined;
     const details: NodeExecutionLogDetails = {
       nodeId: this.context.nodeId,
       nodeType: this.context.nodeType,
       executionStatus,
       startTime: toTimestamp17(new Date(this.context.startTime)),
       duration,
-      inputData: this.options.logInputData ? this.context.inputData : undefined,
+      inputData: formattedInputData,
       outputData: this.options.logOutputData ? outputData : undefined,
       traceId: this.context.traceId,
       ...extra,
@@ -163,6 +166,58 @@ export class NodeExecutionLogger {
       'delay-node': '延迟节点',
     };
     return typeLabels[this.context.nodeType] || this.context.nodeType;
+  }
+
+  private flattenObject(
+    obj: any,
+    prefix: string = '',
+    result: Record<string, any> = {},
+  ): Record<string, any> {
+    if (obj === null || obj === undefined) {
+      return result;
+    }
+
+    if (typeof obj !== 'object' || Array.isArray(obj)) {
+      if (prefix) {
+        result[prefix] = obj;
+      }
+      return result;
+    }
+
+    for (const key of Object.keys(obj)) {
+      const newKey = prefix ? `${prefix}.${key}` : key;
+      const value = obj[key];
+
+      if (value === null || value === undefined) {
+        result[newKey] = value;
+      } else if (typeof value === 'object' && !Array.isArray(value)) {
+        this.flattenObject(value, newKey, result);
+      } else {
+        result[newKey] = value;
+      }
+    }
+
+    return result;
+  }
+
+  formatInputData(data: any): Record<string, any> {
+    if (data === null || data === undefined) {
+      return {};
+    }
+
+    if (typeof data !== 'object') {
+      return { [this.getNodeText()]: data };
+    }
+
+    const flattened = this.flattenObject(data);
+    const nodeText = this.getNodeText();
+    const result: Record<string, any> = {};
+
+    for (const key of Object.keys(flattened)) {
+      result[`${nodeText}.${key}`] = flattened[key];
+    }
+
+    return result;
   }
 }
 

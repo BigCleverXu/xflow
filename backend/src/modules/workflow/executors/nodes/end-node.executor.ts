@@ -196,15 +196,39 @@ export const executeEndNode: NodeExecutor = async (
     Array.isArray(outputVariables) &&
     outputVariables.length > 0;
 
-  const hasReferenceToInputData =
-    hasOutputVariables &&
-    outputVariables.some(
-      (variable) =>
-        !variable.isFixedValue &&
-        (variable.sourceNodeId || variable.sourceFieldPath),
-    );
+  const logInputData: Record<string, any> = {};
 
-  const logInputData = hasReferenceToInputData ? context.inputData : {};
+  if (hasOutputVariables) {
+    for (const variable of outputVariables) {
+      if (variable.isFixedValue) {
+        continue;
+      }
+
+      if (variable.sourceNodeId) {
+        const sourceNodeText =
+          context.nodeIdToTextMap?.[variable.sourceNodeId] ||
+          variable.sourceNodeId;
+        const varName = variable.name || variable.id;
+        const key = `${sourceNodeText}.${varName}`;
+
+        const nodeOutput = context.outputCache.get(variable.sourceNodeId);
+        let value: any = undefined;
+        if (nodeOutput !== undefined) {
+          value = variable.sourceFieldPath
+            ? getNestedValue(nodeOutput, variable.sourceFieldPath)
+            : nodeOutput;
+        }
+        logInputData[key] = value;
+      } else if (variable.sourceFieldPath) {
+        const value = getNestedValue(
+          context.inputData,
+          variable.sourceFieldPath,
+        );
+        const varName = variable.name || variable.id;
+        logInputData[varName] = value;
+      }
+    }
+  }
 
   const message = logger.buildSuccessMessage('执行成功');
 

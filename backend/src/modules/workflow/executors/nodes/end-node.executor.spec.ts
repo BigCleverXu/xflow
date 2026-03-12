@@ -6,6 +6,7 @@ describe('executeEndNode', () => {
     properties: Record<string, any> = {},
     inputData: any = {},
     outputCache: Map<string, any> = new Map(),
+    nodeIdToTextMap: Record<string, string> = {},
   ): NodeExecutionContext => ({
     nodeId: 'test-end-node',
     nodeType: 'end-node',
@@ -13,6 +14,7 @@ describe('executeEndNode', () => {
     properties,
     inputData,
     outputCache,
+    nodeIdToTextMap,
   });
 
   describe('字符串类型转换', () => {
@@ -391,7 +393,7 @@ describe('executeEndNode', () => {
       const result = await executeEndNode(context);
 
       expect(result.success).toBe(true);
-      expect(result.inputData).toEqual(inputData);
+      expect(result.inputData).toEqual({ result: { userId: 1 } });
     });
 
     it('引用上游节点数据的输出变量时inputData应记录上游节点数据', async () => {
@@ -413,12 +415,13 @@ describe('executeEndNode', () => {
         },
         inputData,
         outputCache,
+        { 'http-node-1': 'HTTP请求' },
       );
 
       const result = await executeEndNode(context);
 
       expect(result.success).toBe(true);
-      expect(result.inputData).toEqual(inputData);
+      expect(result.inputData).toEqual({ 'HTTP请求.result': { userId: 1 } });
     });
 
     it('仅固定值输出变量时inputData字段应为空对象', async () => {
@@ -470,7 +473,7 @@ describe('executeEndNode', () => {
       const result = await executeEndNode(context);
 
       expect(result.success).toBe(true);
-      expect(result.inputData).toEqual(inputData);
+      expect(result.inputData).toEqual({ result: { userId: 1 } });
     });
   });
 
@@ -486,6 +489,7 @@ describe('executeEndNode', () => {
         properties: {},
         inputData,
         outputCache: new Map(),
+        nodeIdToTextMap: {},
         logExecution: async (_level, _message, details, _duration) => {
           loggedDetails = details;
         },
@@ -509,6 +513,7 @@ describe('executeEndNode', () => {
         properties: { outputVariables: [] },
         inputData,
         outputCache: new Map(),
+        nodeIdToTextMap: {},
         logExecution: async (_level, _message, details, _duration) => {
           loggedDetails = details;
         },
@@ -541,6 +546,7 @@ describe('executeEndNode', () => {
         },
         inputData,
         outputCache: new Map(),
+        nodeIdToTextMap: {},
         logExecution: async (_level, _message, details, _duration) => {
           loggedDetails = details;
         },
@@ -549,8 +555,109 @@ describe('executeEndNode', () => {
       await executeEndNode(context);
 
       expect(loggedDetails).not.toBeNull();
-      expect(loggedDetails.inputData).toEqual(inputData);
+      expect(loggedDetails.inputData).toEqual({ result: { userId: 1 } });
       expect(loggedDetails.outputData).toEqual({ result: { userId: 1 } });
+    });
+  });
+
+  describe('inputData格式化', () => {
+    it('引用上游节点特定字段时inputData格式正确', async () => {
+      const outputCache = new Map<string, any>();
+      outputCache.set('http-node-1', {
+        status: 200,
+        data: { userId: 1, name: 'test' },
+      });
+
+      const context = createMockContext(
+        {
+          outputVariables: [
+            {
+              id: 'var-1',
+              name: 'd',
+              type: 'object',
+              sourceNodeId: 'http-node-1',
+              sourceFieldPath: 'data',
+            },
+          ],
+        },
+        {},
+        outputCache,
+        { 'http-node-1': 'http请求节点' },
+      );
+
+      const result = await executeEndNode(context);
+
+      expect(result.success).toBe(true);
+      expect(result.inputData).toEqual({
+        'http请求节点.d': { userId: 1, name: 'test' },
+      });
+    });
+
+    it('引用多个上游节点时inputData应包含所有引用', async () => {
+      const outputCache = new Map<string, any>();
+      outputCache.set('http-node-1', { status: 200, data: { id: 1 } });
+      outputCache.set('http-node-2', { status: 200, data: { name: 'test' } });
+
+      const context = createMockContext(
+        {
+          outputVariables: [
+            {
+              id: 'var-1',
+              name: 'id',
+              type: 'number',
+              sourceNodeId: 'http-node-1',
+              sourceFieldPath: 'data.id',
+            },
+            {
+              id: 'var-2',
+              name: 'name',
+              type: 'string',
+              sourceNodeId: 'http-node-2',
+              sourceFieldPath: 'data.name',
+            },
+          ],
+        },
+        {},
+        outputCache,
+        { 'http-node-1': 'HTTP请求1', 'http-node-2': 'HTTP请求2' },
+      );
+
+      const result = await executeEndNode(context);
+
+      expect(result.success).toBe(true);
+      expect(result.inputData).toEqual({
+        'HTTP请求1.id': 1,
+        'HTTP请求2.name': 'test',
+      });
+    });
+
+    it('无nodeIdToTextMap时使用nodeId作为名称', async () => {
+      const outputCache = new Map<string, any>();
+      outputCache.set('http-node-1', { status: 200, data: { userId: 1 } });
+
+      const context = createMockContext(
+        {
+          outputVariables: [
+            {
+              id: 'var-1',
+              name: 'result',
+              type: 'object',
+              sourceNodeId: 'http-node-1',
+              sourceFieldPath: 'data',
+            },
+          ],
+        },
+        {},
+        outputCache,
+        {},
+      );
+
+      const result = await executeEndNode(context);
+
+      expect(result.success).toBe(true);
+      expect(result.inputData).toEqual({
+        'http-node-1.result': { userId: 1 },
+      });
     });
   });
 });

@@ -1,0 +1,6 @@
+- [x] formatInputData 方法已实现并正确格式化 inputData
+- [x] 嵌套对象使用点号路径表示
+- [x] buildDetails 方法使用新的格式化方法
+- [x] logInputData 选项仍然生效
+- [x] 单元测试已添加并更新
+- [x] 所有测试通过
