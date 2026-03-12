@@ -5,7 +5,7 @@
   import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
   import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
   import type { ExecutionStatus, WorkflowExecution } from '@/types/api/index'
-  import { ArrowLeft, RefreshCw } from 'lucide-vue-next'
+  import { ArrowLeft, RefreshCw, CheckCircle2, ChevronLeft, ChevronRight } from 'lucide-vue-next'
   import { computed, onMounted, ref, watch } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
   import { toast } from 'vue-sonner'
@@ -207,10 +207,7 @@
               <TableRow v-else-if="executions.length === 0">
                 <TableCell colspan="7" class="text-center py-12">
                   <div class="flex flex-col items-center gap-3">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 text-muted-foreground/50" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-                      <path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"/>
-                      <path d="m9 12 2 2 4-4"/>
-                    </svg>
+                    <CheckCircle2 class="h-12 w-12 text-muted-foreground/50" />
                     <div class="text-center">
                       <p class="text-muted-foreground">暂无执行记录</p>
                       <p class="text-sm text-muted-foreground/70 mt-1">该工作流尚未执行过</p>
@@ -254,9 +251,7 @@
             </p>
             <div class="flex items-center gap-2">
               <Button variant="outline" size="sm" class="h-8" :disabled="currentPage === 1" @click="handlePageChange(currentPage - 1)">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="m15 18-6-6 6-6"/>
-                </svg>
+                <ChevronLeft class="h-4 w-4" />
                 上一页
               </Button>
               <div class="flex items-center gap-1">
@@ -266,9 +261,7 @@
               </div>
               <Button variant="outline" size="sm" class="h-8" :disabled="currentPage === totalPages" @click="handlePageChange(currentPage + 1)">
                 下一页
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="m9 18 6-6-6-6"/>
-                </svg>
+                <ChevronRight class="h-4 w-4" />
               </Button>
             </div>
           </div>

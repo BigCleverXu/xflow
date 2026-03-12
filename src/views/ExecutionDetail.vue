@@ -8,7 +8,7 @@
   import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
   import LogDetailDialog from '@/components/LogDetailDialog.vue'
   import type { ExecutionStatus, WorkflowExecution, WorkflowExecutionLog, LogLevel } from '@/types/api/index'
-  import { AlertCircle, ArrowLeft, RefreshCw } from 'lucide-vue-next'
+  import { AlertCircle, ArrowLeft, RefreshCw, FileText } from 'lucide-vue-next'
   import { onMounted, ref, watch, computed } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
   import { toast } from 'vue-sonner'
@@ -296,12 +296,7 @@
                   <TableRow v-else-if="filteredLogs.length === 0">
                     <TableCell colspan="4" class="text-center py-12">
                       <div class="flex flex-col items-center gap-3">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 text-muted-foreground/50" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-                          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                          <polyline points="14 2 14 8 20 8" />
-                          <line x1="16" x2="8" y1="13" y2="13" />
-                          <line x1="16" x2="8" y1="17" y2="17" />
-                        </svg>
+                        <FileText class="h-12 w-12 text-muted-foreground/50" />
                         <div class="text-center">
                           <p class="text-muted-foreground">暂无日志记录</p>
                         </div>
@@ -351,12 +346,7 @@
                   <TableRow v-else-if="filteredLogs.length === 0">
                     <TableCell colspan="4" class="text-center py-12">
                       <div class="flex flex-col items-center gap-3">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 text-muted-foreground/50" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-                          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                          <polyline points="14 2 14 8 20 8" />
-                          <line x1="16" x2="8" y1="13" y2="13" />
-                          <line x1="16" x2="8" y1="17" y2="17" />
-                        </svg>
+                        <FileText class="h-12 w-12 text-muted-foreground/50" />
                         <div class="text-center">
                           <p class="text-muted-foreground">暂无日志记录</p>
                         </div>

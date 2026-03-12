@@ -10,9 +10,7 @@
           <Dialog v-model:open="createDialogOpen">
             <DialogTrigger as-child>
               <Button class="shadow-sm">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M12 5v14M5 12h14"/>
-                </svg>
+                <Plus class="h-4 w-4 mr-2" />
                 创建工作流
               </Button>
             </DialogTrigger>
@@ -55,12 +53,15 @@
       <div class="bg-card rounded-xl border shadow-sm overflow-hidden">
         <div class="p-4 border-b bg-muted/30">
           <div class="flex items-center gap-4">
-            <div class="relative flex-1 max-w-md">
-              <svg xmlns="http://www.w3.org/2000/svg" class="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="11" cy="11" r="8"/>
-                <path d="m21 21-4.3-4.3"/>
-              </svg>
-              <Input v-model="searchName" placeholder="搜索工作流名称" class="pl-9" @input="handleSearch" />
+            <div class="flex gap-2 flex-1 max-w-md">
+              <div class="relative flex-1">
+                <Search class="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input v-model="searchName" placeholder="搜索工作流名称" class="pl-9" />
+              </div>
+              <Button variant="default" size="sm" class="h-10" :disabled="loading" @click="handleSearch">
+                <Search v-if="!loading" class="h-4 w-4" />
+                <div v-else class="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent"></div>
+              </Button>
             </div>
           </div>
         </div>
@@ -91,12 +92,7 @@
               <TableRow v-else-if="workflows.length === 0">
                 <TableCell colspan="8" class="text-center py-12">
                   <div class="flex flex-col items-center gap-3">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 text-muted-foreground/50" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-                      <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/>
-                      <polyline points="14 2 14 8 20 8"/>
-                      <line x1="12" x2="12" y1="18" y2="12"/>
-                      <line x1="9" x2="15" y1="15" y2="15"/>
-                    </svg>
+                    <FilePlus class="h-12 w-12 text-muted-foreground/50" />
                     <div class="text-center">
                       <p class="text-muted-foreground">暂无工作流数据</p>
                       <p class="text-sm text-muted-foreground/70 mt-1">点击上方按钮创建第一个工作流</p>
@@ -110,14 +106,10 @@
                   <span class="text-muted-foreground truncate block" :title="workflow.description || ''">{{ workflow.description || '-' }}</span>
                 </TableCell>
                 <TableCell>
-                  <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-primary/10 text-primary text-sm font-medium">
-                    v{{ workflow.currentVersion }}
-                  </span>
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-primary/10 text-primary text-sm font-medium"> v{{ workflow.currentVersion }} </span>
                 </TableCell>
                 <TableCell>
-                  <span v-if="workflow.latestPublishedVersion" class="inline-flex items-center px-2 py-0.5 rounded-md bg-success/10 text-success text-sm font-medium">
-                    v{{ workflow.latestPublishedVersion }}
-                  </span>
+                  <span v-if="workflow.latestPublishedVersion" class="inline-flex items-center px-2 py-0.5 rounded-md bg-success/10 text-success text-sm font-medium"> v{{ workflow.latestPublishedVersion }} </span>
                   <span v-else class="text-muted-foreground">-</span>
                 </TableCell>
                 <TableCell class="text-muted-foreground text-sm">{{ formatDate(workflow.createdAt) }}</TableCell>
@@ -127,49 +119,56 @@
                   <span v-else class="text-muted-foreground">-</span>
                 </TableCell>
                 <TableCell class="text-right">
-                  <div class="flex justify-end gap-2 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
-                    <Button variant="ghost" size="sm" class="h-8 text-primary hover:text-primary hover:bg-primary/10" @click="handleEdit(workflow.id)">
-                      <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
-                      </svg>
-                      <span class="ml-1 hidden sm:inline">编辑</span>
-                    </Button>
-                    <Button variant="ghost" size="sm" class="h-8 text-muted-foreground hover:text-foreground hover:bg-muted" @click="handleViewLogs(workflow.id)">
-                      <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-                        <polyline points="14 2 14 8 20 8"/>
-                        <line x1="16" x2="8" y1="13" y2="13"/>
-                        <line x1="16" x2="8" y1="17" y2="17"/>
-                        <polyline points="10 9 9 9 8 9"/>
-                      </svg>
-                      <span class="ml-1 hidden sm:inline">日志</span>
-                    </Button>
-                    <Button variant="ghost" size="sm" class="h-8 text-muted-foreground hover:text-foreground hover:bg-muted" @click="handleViewExecutionInfo(workflow)">
-                      <Eye class="h-4 w-4" />
-                    </Button>
-
-                    <AlertDialog>
-                      <AlertDialogTrigger as-child>
-                        <Button variant="ghost" size="sm" class="h-8 text-error hover:text-error hover:bg-error/10"> 
-                          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M3 6h18"/>
-                            <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/>
-                            <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
-                          </svg>
-                        </Button>
-                      </AlertDialogTrigger>
-                      <AlertDialogContent>
-                        <AlertDialogHeader>
-                          <AlertDialogTitle>确认删除</AlertDialogTitle>
-                          <AlertDialogDescription> 确定要删除工作流"{{ workflow.name }}"吗？此操作无法撤销。 </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                          <AlertDialogCancel>取消</AlertDialogCancel>
-                          <AlertDialogAction @click="handleDelete(workflow.id)"> 确认删除 </AlertDialogAction>
-                        </AlertDialogFooter>
-                      </AlertDialogContent>
-                    </AlertDialog>
-                  </div>
+                  <TooltipProvider>
+                    <div class="flex justify-end gap-2 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+                      <Tooltip>
+                        <TooltipTrigger as-child>
+                          <Button variant="ghost" size="sm" class="h-8 text-primary hover:text-primary hover:bg-primary/10" @click="handleEdit(workflow.id)">
+                            <Pencil class="h-4 w-4" />
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>编辑</TooltipContent>
+                      </Tooltip>
+                      <Tooltip>
+                        <TooltipTrigger as-child>
+                          <Button variant="ghost" size="sm" class="h-8 text-primary hover:text-primary hover:bg-primary/10" @click="handleViewLogs(workflow.id)">
+                            <FileText class="h-4 w-4" />
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>日志</TooltipContent>
+                      </Tooltip>
+                      <Tooltip>
+                        <TooltipTrigger as-child>
+                          <Button variant="ghost" size="sm" class="h-8 text-primary hover:text-primary hover:bg-primary/10" @click="handleViewExecutionInfo(workflow)">
+                            <Eye class="h-4 w-4" />
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>查看执行信息</TooltipContent>
+                      </Tooltip>
+                      <Tooltip>
+                        <TooltipTrigger as-child>
+                          <AlertDialog>
+                            <AlertDialogTrigger as-child>
+                              <Button variant="ghost" size="sm" class="h-8 text-primary hover:text-primary hover:bg-primary/10">
+                                <Trash2 class="h-4 w-4" />
+                              </Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                              <AlertDialogHeader>
+                                <AlertDialogTitle>确认删除</AlertDialogTitle>
+                                <AlertDialogDescription> 确定要删除工作流"{{ workflow.name }}"吗？此操作无法撤销。 </AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                                <AlertDialogCancel>取消</AlertDialogCancel>
+                                <AlertDialogAction @click="handleDelete(workflow.id)"> 确认删除 </AlertDialogAction>
+                              </AlertDialogFooter>
+                            </AlertDialogContent>
+                          </AlertDialog>
+                        </TooltipTrigger>
+                        <TooltipContent>删除</TooltipContent>
+                      </Tooltip>
+                    </div>
+                  </TooltipProvider>
                 </TableCell>
               </TableRow>
             </TableBody>
@@ -182,10 +181,8 @@
               共 <span class="font-medium text-foreground">{{ total }}</span> 条记录
             </p>
             <div class="flex items-center gap-2">
-              <Button variant="outline" size="sm" class="h-8" :disabled="currentPage === 1" @click="handlePageChange(currentPage - 1)"> 
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="m15 18-6-6 6-6"/>
-                </svg>
+              <Button variant="outline" size="sm" class="h-8" :disabled="currentPage === 1" @click="handlePageChange(currentPage - 1)">
+                <ChevronLeft class="h-4 w-4" />
                 上一页
               </Button>
               <div class="flex items-center gap-1">
@@ -193,11 +190,9 @@
                   {{ page }}
                 </Button>
               </div>
-              <Button variant="outline" size="sm" class="h-8" :disabled="currentPage === totalPages" @click="handlePageChange(currentPage + 1)"> 
+              <Button variant="outline" size="sm" class="h-8" :disabled="currentPage === totalPages" @click="handlePageChange(currentPage + 1)">
                 下一页
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="m9 18 6-6-6-6"/>
-                </svg>
+                <ChevronRight class="h-4 w-4" />
               </Button>
             </div>
           </div>
@@ -214,7 +209,7 @@
   import { useRouter } from 'vue-router'
   import { toast } from 'vue-sonner'
   import { z } from 'zod'
-  import { Eye } from 'lucide-vue-next'
+  import { Eye, Search, Plus, FilePlus, Pencil, FileText, Trash2, ChevronLeft, ChevronRight } from 'lucide-vue-next'
   import { workflowApi, workflowVersionApi, workflowSnapshotApi } from '@/api'
   import type { Workflow } from '@/types/api/index'
   import type { InputVariable, OutputProperty } from '@/types/model/node'
@@ -222,11 +217,12 @@
   import Button from '@/components/ui/button/Button.vue'
   import Input from '@/components/ui/input/Input.vue'
   import Textarea from '@/components/ui/textarea/Textarea.vue'
-  
+
   import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
   import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
   import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog'
   import { FormField, FormItem, FormLabel, FormControl, FormMessage } from '@/components/ui/form'
+  import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
   import ExecutionInfoDialog from '@/components/ExecutionInfoDialog.vue'
 
   const router = useRouter()

@@ -77,7 +77,12 @@ const commonStubs = {
   FormItem: { template: '<div><slot /></div>' },
   FormLabel: { template: '<label><slot /></label>' },
   FormControl: { template: '<div><slot /></div>' },
-  FormMessage: { template: '<span><slot /></span>' }
+  FormMessage: { template: '<span><slot /></span>' },
+  Tooltip: { template: '<div><slot /></div>' },
+  TooltipTrigger: { template: '<div><slot /></div>' },
+  TooltipContent: { template: '<div><slot /></div>' },
+  TooltipProvider: { template: '<div><slot /></div>' },
+  ExecutionInfoDialog: { template: '<div></div>', props: ['open', 'instanceId', 'inputVariables', 'outputProperties'] }
 }
 
 describe('WorkflowList', () => {
@@ -323,7 +328,7 @@ describe('WorkflowList', () => {
   })
 
   describe('查看日志按钮', () => {
-    it('应显示查看日志按钮', async () => {
+    it('应显示日志按钮 Tooltip 提示', async () => {
       const mockWorkflows: Workflow[] = [
         {
           id: 'workflow-1',
@@ -357,7 +362,7 @@ describe('WorkflowList', () => {
       await wrapper.vm.$nextTick()
 
       const html = wrapper.html()
-      expect(html).toContain('查看日志')
+      expect(html).toContain('日志')
     })
 
     it('点击查看日志按钮应跳转到执行列表页面', async () => {
@@ -401,6 +406,170 @@ describe('WorkflowList', () => {
         name: 'ExecutionList',
         params: { id: 'workflow-1' }
       })
+    })
+  })
+
+  describe('搜索功能', () => {
+    it('点击搜索按钮应触发搜索操作', async () => {
+      const mockWorkflows: Workflow[] = [
+        {
+          id: 'workflow-1',
+          name: 'Test Workflow',
+          status: 'draft',
+          currentVersion: 1,
+          creatorId: 'user-1',
+          creatorName: 'User 1',
+          createdAt: '2024-01-01T00:00:00.000Z',
+          updatedAt: '2024-01-01T00:00:00.000Z'
+        }
+      ]
+
+      vi.mocked(workflowApi.list).mockResolvedValue({
+        code: 0,
+        message: 'success',
+        data: {
+          items: mockWorkflows,
+          total: 1
+        }
+      })
+
+      const wrapper = mount(WorkflowList, {
+        global: {
+          plugins: [createPinia()],
+          stubs: commonStubs
+        }
+      })
+
+      await flushPromises()
+      vi.clearAllMocks()
+
+      wrapper.vm.searchName = 'test'
+      wrapper.vm.handleSearch()
+
+      await flushPromises()
+
+      expect(workflowApi.list).toHaveBeenCalledWith(
+        expect.objectContaining({
+          name: 'test'
+        })
+      )
+    })
+
+    it('搜索按钮在加载状态时应被禁用', async () => {
+      const mockWorkflows: Workflow[] = []
+
+      vi.mocked(workflowApi.list).mockResolvedValue({
+        code: 0,
+        message: 'success',
+        data: {
+          items: mockWorkflows,
+          total: 0
+        }
+      })
+
+      const wrapper = mount(WorkflowList, {
+        global: {
+          plugins: [createPinia()],
+          stubs: commonStubs
+        }
+      })
+
+      await flushPromises()
+
+      expect(wrapper.vm.loading).toBe(false)
+
+      vi.mocked(workflowApi.list).mockImplementation(
+        () =>
+          new Promise(resolve =>
+            setTimeout(
+              () =>
+                resolve({
+                  code: 0,
+                  message: 'success',
+                  data: { items: [], total: 0 }
+                }),
+              100
+            )
+          )
+      )
+
+      wrapper.vm.handleSearch()
+
+      expect(wrapper.vm.loading).toBe(true)
+
+      await flushPromises()
+      await new Promise(resolve => setTimeout(resolve, 150))
+
+      expect(wrapper.vm.loading).toBe(false)
+    })
+
+    it('搜索时应重置页码为第一页', async () => {
+      const mockWorkflows: Workflow[] = []
+
+      vi.mocked(workflowApi.list).mockResolvedValue({
+        code: 0,
+        message: 'success',
+        data: {
+          items: mockWorkflows,
+          total: 0
+        }
+      })
+
+      const wrapper = mount(WorkflowList, {
+        global: {
+          plugins: [createPinia()],
+          stubs: commonStubs
+        }
+      })
+
+      await flushPromises()
+
+      wrapper.vm.currentPage = 3
+      wrapper.vm.handleSearch()
+
+      expect(wrapper.vm.currentPage).toBe(1)
+    })
+  })
+
+  describe('操作按钮 Tooltip', () => {
+    it('操作按钮应包含 Tooltip 提示', async () => {
+      const mockWorkflows: Workflow[] = [
+        {
+          id: 'workflow-1',
+          name: 'Test Workflow',
+          status: 'draft',
+          currentVersion: 1,
+          creatorId: 'user-1',
+          creatorName: 'User 1',
+          createdAt: '2024-01-01T00:00:00.000Z',
+          updatedAt: '2024-01-01T00:00:00.000Z'
+        }
+      ]
+
+      vi.mocked(workflowApi.list).mockResolvedValue({
+        code: 0,
+        message: 'success',
+        data: {
+          items: mockWorkflows,
+          total: 1
+        }
+      })
+
+      const wrapper = mount(WorkflowList, {
+        global: {
+          plugins: [createPinia()],
+          stubs: commonStubs
+        }
+      })
+
+      await flushPromises()
+      await wrapper.vm.$nextTick()
+
+      const html = wrapper.html()
+      expect(html).toContain('编辑')
+      expect(html).toContain('日志')
+      expect(html).toContain('查看执行信息')
+      expect(html).toContain('删除')
     })
   })
 })
