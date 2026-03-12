@@ -30,6 +30,8 @@ export interface QueryWorkflowExecutionDto {
   limit?: number;
   workflowId?: string;
   status?: ExecutionStatus;
+  startTime?: string;
+  endTime?: string;
 }
 
 @Injectable()
@@ -92,6 +94,12 @@ export class WorkflowExecutionService {
     if (query.status) {
       where.status = query.status as any;
     }
+    if (query.startTime) {
+      where.startTime = { gte: query.startTime };
+    }
+    if (query.endTime) {
+      where.endTime = { lte: query.endTime };
+    }
 
     const result = await this.paginationService.paginate(
       this.prisma.workflowExecution,
@@ -141,6 +149,12 @@ export class WorkflowExecutionService {
     const where: Prisma.WorkflowExecutionWhereInput = { workflowId };
     if (query.status) {
       where.status = query.status as any;
+    }
+    if (query.startTime) {
+      where.startTime = { gte: query.startTime };
+    }
+    if (query.endTime) {
+      where.endTime = { lte: query.endTime };
     }
 
     const result = await this.paginationService.paginate(

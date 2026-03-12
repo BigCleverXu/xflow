@@ -9,6 +9,8 @@ export interface WorkflowExecutionListParams {
   limit?: number
   status?: ExecutionStatus
   workflowId?: string
+  startTime?: string
+  endTime?: string
 }
 
 export interface UpdateExecutionStatusDto {
@@ -34,6 +36,8 @@ export const workflowExecutionApi = {
     if (params.limit) searchParams.append('limit', String(params.limit))
     if (params.status) searchParams.append('status', params.status)
     if (params.workflowId) searchParams.append('workflowId', params.workflowId)
+    if (params.startTime) searchParams.append('startTime', params.startTime)
+    if (params.endTime) searchParams.append('endTime', params.endTime)
 
     const query = searchParams.toString()
     return apiClient.get<PaginatedResult<WorkflowExecution>>(`${BASE_PATH}${query ? `?${query}` : ''}`)

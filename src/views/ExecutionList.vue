@@ -1,15 +1,17 @@
 <script setup lang="ts">
   import { workflowExecutionApi } from '@/api/workflow-execution'
   import { Button } from '@/components/ui/button'
+  import { DatePicker } from '@/components/ui/date-picker'
   import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
   import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
   import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
   import type { ExecutionStatus, WorkflowExecution } from '@/types/api/index'
-  import { formatTimestamp17, fromTimestamp17 } from '@/utils/dateUtils'
-  import { ArrowLeft, CheckCircle2, ChevronLeft, ChevronRight, RefreshCw } from 'lucide-vue-next'
+  import { formatTimestamp17, fromTimestamp17, toTimestamp17, isAfter } from '@/utils/dateUtils'
+  import { ArrowLeft, CheckCircle2, ChevronLeft, ChevronRight, RefreshCw, X } from 'lucide-vue-next'
   import { computed, onMounted, ref, watch } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
   import { toast } from 'vue-sonner'
+  import dayjs from 'dayjs'
 
   const route = useRoute()
   const router = useRouter()
@@ -18,6 +20,8 @@
   const executions = ref<WorkflowExecution[]>([])
   const loading = ref(false)
   const statusFilter = ref<ExecutionStatus | 'all'>('all')
+  const startTimeFilter = ref('')
+  const endTimeFilter = ref('')
   const currentPage = ref(1)
   const pageSize = ref(10)
   const total = ref(0)
@@ -59,7 +63,68 @@
     return pages
   })
 
+  const hasActiveFilters = computed(() => {
+    return statusFilter.value !== 'all' || startTimeFilter.value || endTimeFilter.value
+  })
+
+  const validateTimeRange = (): boolean => {
+    if (startTimeFilter.value && endTimeFilter.value) {
+      const start = dayjs(startTimeFilter.value, 'YYYY-MM-DD HH:mm:ss')
+      const end = dayjs(endTimeFilter.value, 'YYYY-MM-DD HH:mm:ss')
+      if (start.isValid() && end.isValid() && start.isAfter(end)) {
+        toast.error('开始时间不能大于结束时间')
+        return false
+      }
+    }
+    return true
+  }
+
+  const convertToTimestamp17 = (datetime: string): string | undefined => {
+    if (!datetime) return undefined
+    const d = dayjs(datetime, 'YYYY-MM-DD HH:mm:ss')
+    if (!d.isValid()) return undefined
+    return toTimestamp17(d)
+  }
+
+  const syncFiltersToUrl = () => {
+    const query: Record<string, string> = {}
+    if (statusFilter.value !== 'all') {
+      query.status = statusFilter.value
+    }
+    if (startTimeFilter.value) {
+      query.startTime = startTimeFilter.value
+    }
+    if (endTimeFilter.value) {
+      query.endTime = endTimeFilter.value
+    }
+    if (currentPage.value > 1) {
+      query.page = String(currentPage.value)
+    }
+    router.replace({ query })
+  }
+
+  const restoreFiltersFromUrl = () => {
+    const query = route.query
+    if (query.status && typeof query.status === 'string') {
+      statusFilter.value = query.status as ExecutionStatus
+    }
+    if (query.startTime && typeof query.startTime === 'string') {
+      startTimeFilter.value = query.startTime
+    }
+    if (query.endTime && typeof query.endTime === 'string') {
+      endTimeFilter.value = query.endTime
+    }
+    if (query.page && typeof query.page === 'string') {
+      const page = parseInt(query.page, 10)
+      if (!isNaN(page) && page > 0) {
+        currentPage.value = page
+      }
+    }
+  }
+
   const fetchExecutions = async () => {
+    if (!validateTimeRange()) return
+
     loading.value = true
     try {
       const params: any = {
@@ -70,10 +135,19 @@
       if (statusFilter.value !== 'all') {
         params.status = statusFilter.value
       }
+      const startTimestamp = convertToTimestamp17(startTimeFilter.value)
+      const endTimestamp = convertToTimestamp17(endTimeFilter.value)
+      if (startTimestamp) {
+        params.startTime = startTimestamp
+      }
+      if (endTimestamp) {
+        params.endTime = endTimestamp
+      }
       const response = await workflowExecutionApi.list(params)
       if (response.code === 0) {
         executions.value = response.data.items
         total.value = response.data.total
+        syncFiltersToUrl()
       } else {
         toast.error(response.message || '获取执行列表失败')
       }
@@ -86,6 +160,24 @@
 
   const handleStatusChange = (value: unknown) => {
     statusFilter.value = (value === 'all' ? 'all' : String(value)) as ExecutionStatus | 'all'
+    currentPage.value = 1
+    fetchExecutions()
+  }
+
+  const handleStartTimeChange = () => {
+    currentPage.value = 1
+    fetchExecutions()
+  }
+
+  const handleEndTimeChange = () => {
+    currentPage.value = 1
+    fetchExecutions()
+  }
+
+  const handleClearFilters = () => {
+    statusFilter.value = 'all'
+    startTimeFilter.value = ''
+    endTimeFilter.value = ''
     currentPage.value = 1
     fetchExecutions()
   }
@@ -138,6 +230,7 @@
   )
 
   onMounted(() => {
+    restoreFiltersFromUrl()
     fetchExecutions()
   })
 </script>
@@ -163,7 +256,7 @@
       <div class="bg-card rounded-xl border shadow-sm overflow-hidden">
         <div class="p-4 border-b bg-muted/30">
           <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div class="flex items-center gap-3">
+            <div class="flex flex-wrap items-center gap-3">
               <Select :model-value="statusFilter" @update:model-value="handleStatusChange">
                 <SelectTrigger class="w-36 h-9">
                   <SelectValue placeholder="状态筛选" />
@@ -174,6 +267,23 @@
                   </SelectItem>
                 </SelectContent>
               </Select>
+              <DatePicker
+                v-model="startTimeFilter"
+                placeholder="开始时间"
+                class="w-48 h-9"
+                @update:model-value="handleStartTimeChange"
+              />
+              <span class="text-muted-foreground text-sm">至</span>
+              <DatePicker
+                v-model="endTimeFilter"
+                placeholder="结束时间"
+                class="w-48 h-9"
+                @update:model-value="handleEndTimeChange"
+              />
+              <Button v-if="hasActiveFilters" variant="ghost" size="sm" class="h-9 text-muted-foreground hover:text-foreground" @click="handleClearFilters">
+                <X class="w-4 h-4 mr-1" />
+                清空筛选
+              </Button>
             </div>
             <Button variant="outline" size="sm" class="h-9" :disabled="loading" @click="fetchExecutions">
               <RefreshCw :class="['w-4 h-4 mr-2', { 'animate-spin': loading }]" />
