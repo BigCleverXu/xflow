@@ -230,7 +230,9 @@ describe('WorkflowService', () => {
 
   describe('findOne', () => {
     it('should return a workflow by id', async () => {
-      mockPrismaService.findUniqueWithSoftDelete.mockResolvedValue(mockWorkflow);
+      mockPrismaService.findUniqueWithSoftDelete.mockResolvedValue(
+        mockWorkflow,
+      );
 
       const result = await service.findOne('test-uuid-1234');
 
@@ -255,7 +257,9 @@ describe('WorkflowService', () => {
       const updateDto: UpdateWorkflowDto = { name: 'Updated Workflow' };
       const updatedWorkflow = { ...mockWorkflow, ...updateDto };
 
-      mockPrismaService.findUniqueWithSoftDelete.mockResolvedValue(mockWorkflow);
+      mockPrismaService.findUniqueWithSoftDelete.mockResolvedValue(
+        mockWorkflow,
+      );
       mockPrismaService.workflow.update.mockResolvedValue(updatedWorkflow);
 
       const result = await service.update('test-uuid-1234', updateDto);
@@ -276,7 +280,9 @@ describe('WorkflowService', () => {
 
   describe('remove', () => {
     it('should soft delete a workflow', async () => {
-      mockPrismaService.findUniqueWithSoftDelete.mockResolvedValue(mockWorkflow);
+      mockPrismaService.findUniqueWithSoftDelete.mockResolvedValue(
+        mockWorkflow,
+      );
       mockPrismaService.deleteWithSoftDelete.mockResolvedValue({
         ...mockWorkflow,
         deletedAt: new Date('2024-01-01T12:00:00.000Z'),

@@ -2,10 +2,9 @@ import type {
   NodeExecutor,
   NodeExecutionContext,
   NodeExecutionResult,
-  NodeExecutionLogDetails,
 } from '../node-executor.interface';
 import { nodeRegistry } from '../node-executor.registry';
-import { toTimestamp17 } from '../../../../common/utils/timestamp.util';
+import { createNodeLogger } from '../utils/node-execution-logger';
 
 enum DataType {
   STRING = 'string',
@@ -30,18 +29,18 @@ const createResult = (
 export const executeStartNode: NodeExecutor = async (
   context: NodeExecutionContext,
 ): Promise<NodeExecutionResult> => {
-  const logs: NodeExecutionResult['logs'] = [];
+  const logger = createNodeLogger(context, {
+    logInputData: false,
+  });
   const { inputVariables } = context.properties;
-  const startTime = Date.now();
 
   let outputData: any = {};
 
   if (context.inputData && Object.keys(context.inputData).length > 0) {
     outputData = { ...context.inputData };
-    logs.push({
-      level: 'info',
-      message: `从 inputData 获取输入变量: ${JSON.stringify(context.inputData)}`,
-    });
+    logger.logInfo(
+      `从 inputData 获取输入变量: ${JSON.stringify(context.inputData)}`,
+    );
   }
 
   if (
@@ -81,29 +80,9 @@ export const executeStartNode: NodeExecutor = async (
 
     if (missingRequired.length > 0) {
       const errorMessage = `必填变量未填值: ${missingRequired.join(', ')}`;
-      logs.push({ level: 'error', message: errorMessage });
+      await logger.logFailure(errorMessage, {}, { missingRequired });
 
-      const duration = Date.now() - startTime;
-      const nodeText = context.nodeText || context.nodeId;
-      const message = `开始节点 ${nodeText}: 执行失败`;
-      const details: NodeExecutionLogDetails = {
-        nodeId: context.nodeId,
-        nodeType: context.nodeType,
-        executionStatus: 'error',
-        startTime: toTimestamp17(new Date(startTime)),
-        duration,
-        inputData: inputVariables,
-        outputData: {},
-        traceId: context.traceId,
-        error: errorMessage,
-        missingRequired,
-      };
-
-      if (context.logExecution) {
-        await context.logExecution('error', message, details, duration);
-      }
-
-      return createResult(false, {}, logs, errorMessage);
+      return createResult(false, {}, logger.getLogs(), errorMessage);
     }
   } else if (Object.keys(outputData).length === 0) {
     const { data } = context.properties;
@@ -117,28 +96,10 @@ export const executeStartNode: NodeExecutor = async (
     }
   }
 
-  const duration = Date.now() - startTime;
-  const nodeText = context.nodeText || context.nodeId;
+  const message = logger.buildSuccessMessage('执行成功');
+  await logger.logSuccess(outputData, message);
 
-  const message = `开始节点 ${nodeText}: 执行成功`;
-  const details: NodeExecutionLogDetails = {
-    nodeId: context.nodeId,
-    nodeType: context.nodeType,
-    executionStatus: 'completed',
-    startTime: toTimestamp17(new Date(startTime)),
-    duration,
-    inputData: inputVariables,
-    outputData: outputData,
-    traceId: context.traceId,
-  };
-
-  logs.push({ level: 'info', message });
-
-  if (context.logExecution) {
-    await context.logExecution('info', message, details, duration);
-  }
-
-  return createResult(true, outputData, logs);
+  return createResult(true, outputData, logger.getLogs());
 };
 
 nodeRegistry.register({

@@ -2,10 +2,9 @@ import type {
   NodeExecutor,
   NodeExecutionContext,
   NodeExecutionResult,
-  NodeExecutionLogDetails,
 } from '../node-executor.interface';
 import { nodeRegistry } from '../node-executor.registry';
-import { toTimestamp17 } from '../../../../common/utils/timestamp.util';
+import { createNodeLogger } from '../utils/node-execution-logger';
 
 enum DataType {
   STRING = 'string',
@@ -121,9 +120,8 @@ const convertValueToType = (
 export const executeEndNode: NodeExecutor = async (
   context: NodeExecutionContext,
 ): Promise<NodeExecutionResult> => {
-  const logs: NodeExecutionResult['logs'] = [];
+  const logger = createNodeLogger(context, { logInputData: false });
   const { outputFormat = 'json', outputVariables } = context.properties;
-  const startTime = Date.now();
 
   let outputData: any = {};
   const conversionLogs: Array<{ varName: string; result: any }> = [];
@@ -182,19 +180,16 @@ export const executeEndNode: NodeExecutor = async (
 
         if (conversionResult.success) {
           const convMessage = `变量 "${varName}" 类型转换成功: ${conversionResult.originalType} -> ${conversionResult.convertedType}`;
-          logs.push({ level: 'info', message: convMessage });
+          logger.logInfo(convMessage);
         } else {
           const convMessage = `变量 "${varName}" 类型转换失败: 无法将 ${conversionResult.originalType} 转换为 ${variable.type}`;
-          logs.push({ level: 'warning', message: convMessage });
+          logger.logWarning(convMessage);
         }
       }
 
       outputData[varName] = value;
     }
   }
-
-  const duration = Date.now() - startTime;
-  const nodeText = context.nodeText || context.nodeId;
 
   const hasOutputVariables =
     outputVariables &&
@@ -211,28 +206,22 @@ export const executeEndNode: NodeExecutor = async (
 
   const logInputData = hasReferenceToInputData ? context.inputData : {};
 
-  const message = `结束节点 ${nodeText}: 执行成功`;
-  const details: NodeExecutionLogDetails = {
-    nodeId: context.nodeId,
-    nodeType: context.nodeType,
-    executionStatus: 'completed',
-    startTime: toTimestamp17(new Date(startTime)),
-    duration,
-    inputData: logInputData,
-    outputData: outputData,
-    traceId: context.traceId,
+  const message = logger.buildSuccessMessage('执行成功');
+
+  await logger.logSuccess(outputData, message, {
     outputFormat,
     outputVariables: outputVariables ? outputVariables.length : 0,
     typeConversions: conversionLogs.length > 0 ? conversionLogs : undefined,
-  };
+    inputData: logInputData,
+  });
 
-  logs.push({ level: 'info', message });
-
-  if (context.logExecution) {
-    await context.logExecution('info', message, details, duration);
-  }
-
-  return createResult(true, outputData, logs, undefined, logInputData);
+  return createResult(
+    true,
+    outputData,
+    logger.getLogs(),
+    undefined,
+    logInputData,
+  );
 };
 
 nodeRegistry.register({

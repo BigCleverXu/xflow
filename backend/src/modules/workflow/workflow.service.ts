@@ -26,6 +26,7 @@ import {
 import { PrismaService } from '../../prisma/prisma.service';
 import { PaginationService } from '../../common/services/pagination.service';
 import { PaginatedResult } from '../../common/interfaces/pagination.interface';
+import { createWorkflowLogger } from './executors/utils/workflow-execution-logger';
 import './executors/nodes';
 
 export interface QueryWorkflowDto {
@@ -308,55 +309,22 @@ export class WorkflowService {
 
     const traceId = uuidv4();
 
-    await this.executionLogService.create(updatedExecution.id, {
-      logLevel: LogLevel.INFO,
-      message: '工作流开始执行',
+    const logger = createWorkflowLogger({
+      executionId: updatedExecution.id,
+      workflowId: id,
       instanceId: workflow.instanceId,
-      operatorId: executorId,
-      source: 'workflow-engine',
+      versionNumber: workflow.latestPublishedVersion,
+      executorId,
+      executorName,
       traceId,
-      tags: ['workflow-start', 'execution'],
-      metadata: {
-        workflowId: id,
-        versionNumber: workflow.latestPublishedVersion,
-        inputVariables: executeWorkflowDto.variables,
-        executorId,
-        executorName,
+      createLog: async (params) => {
+        await this.executionLogService.create(updatedExecution.id, params);
       },
     });
 
-    const logExecution = async (
-      level: LogLevel,
-      message: string,
-      nodeId?: string,
-      nodeType?: string,
-      metadata?: Record<string, any>,
-      options?: {
-        executionTime?: number;
-        source?: string;
-        tags?: string[];
-        logTime?: string;
-      },
-    ) => {
-      try {
-        await this.executionLogService.create(updatedExecution.id, {
-          logLevel: level,
-          message,
-          nodeId,
-          nodeType,
-          metadata,
-          instanceId: workflow.instanceId,
-          operatorId: executorId,
-          source: options?.source || nodeType || 'workflow',
-          traceId,
-          executionTime: options?.executionTime,
-          tags: options?.tags || ['workflow-execution'],
-          logTime: options?.logTime,
-        });
-      } catch (err) {
-        console.error('记录执行日志失败:', err);
-      }
-    };
+    await logger.logWorkflowStart(executeWorkflowDto.variables);
+
+    const logExecution = logger.getLogExecution();
 
     const logNodeExecution = async (
       nodeId: string,
@@ -780,17 +748,10 @@ export class WorkflowService {
         },
       });
 
-      await logExecution(
-        LogLevel.INFO,
-        '工作流执行完成',
-        undefined,
-        undefined,
-        {
-          status: 'completed',
-          resultSummary: endOutput,
-          completedNodes: finalExecution.completedNodes,
-          totalNodes: finalExecution.totalNodes,
-        },
+      await logger.logWorkflowComplete(
+        endOutput,
+        finalExecution.completedNodes,
+        finalExecution.totalNodes,
       );
 
       return {
@@ -810,15 +771,8 @@ export class WorkflowService {
         },
       });
 
-      await logExecution(
-        LogLevel.ERROR,
-        `工作流执行失败: ${error instanceof Error ? error.message : String(error)}`,
-        undefined,
-        undefined,
-        {
-          status: 'failed',
-          errorMessage: error instanceof Error ? error.message : String(error),
-        },
+      await logger.logWorkflowFailed(
+        error instanceof Error ? error.message : String(error),
       );
 
       throw new InternalServerErrorException(
@@ -878,55 +832,22 @@ export class WorkflowService {
 
     const traceId = uuidv4();
 
-    await this.executionLogService.create(execution.id, {
-      logLevel: LogLevel.INFO,
-      message: '工作流开始执行',
+    const logger = createWorkflowLogger({
+      executionId: execution.id,
+      workflowId,
       instanceId: workflow.instanceId,
-      operatorId: executorId,
-      source: 'workflow-engine',
+      versionNumber,
+      executorId,
+      executorName,
       traceId,
-      tags: ['workflow-start', 'execution'],
-      metadata: {
-        workflowId,
-        versionNumber,
-        inputVariables: variables,
-        executorId,
-        executorName,
+      createLog: async (params) => {
+        await this.executionLogService.create(execution.id, params);
       },
     });
 
-    const logExecution = async (
-      level: LogLevel,
-      message: string,
-      nodeId?: string,
-      nodeType?: string,
-      metadata?: Record<string, any>,
-      options?: {
-        executionTime?: number;
-        source?: string;
-        tags?: string[];
-        logTime?: string;
-      },
-    ) => {
-      try {
-        await this.executionLogService.create(execution.id, {
-          logLevel: level,
-          message,
-          nodeId,
-          nodeType,
-          metadata,
-          instanceId: workflow.instanceId,
-          operatorId: executorId,
-          source: options?.source || nodeType || 'workflow',
-          traceId,
-          executionTime: options?.executionTime,
-          tags: options?.tags || ['workflow-execution'],
-          logTime: options?.logTime,
-        });
-      } catch (err) {
-        console.error('记录执行日志失败:', err);
-      }
-    };
+    await logger.logWorkflowStart(variables);
+
+    const logExecution = logger.getLogExecution();
 
     const logNodeExecution = async (
       nodeId: string,
@@ -1144,13 +1065,7 @@ export class WorkflowService {
         if (processedNodes.has(nodeId)) return;
 
         if (await checkExecutionCancelled()) {
-          await logExecution(
-            LogLevel.INFO,
-            '工作流执行已取消',
-            undefined,
-            undefined,
-            { status: 'cancelled', nodeId },
-          );
+          await logger.logWorkflowCancelled(nodeId);
           throw new Error('WORKFLOW_CANCELLED');
         }
 
@@ -1368,17 +1283,10 @@ export class WorkflowService {
         },
       });
 
-      await logExecution(
-        LogLevel.INFO,
-        '工作流执行完成',
-        undefined,
-        undefined,
-        {
-          status: 'completed',
-          resultSummary: endOutput,
-          completedNodes: finalExecution.completedNodes,
-          totalNodes: finalExecution.totalNodes,
-        },
+      await logger.logWorkflowComplete(
+        endOutput,
+        finalExecution.completedNodes,
+        finalExecution.totalNodes,
       );
 
       return {
@@ -1408,15 +1316,8 @@ export class WorkflowService {
         },
       });
 
-      await logExecution(
-        LogLevel.ERROR,
-        `工作流执行失败: ${error instanceof Error ? error.message : String(error)}`,
-        undefined,
-        undefined,
-        {
-          status: 'failed',
-          errorMessage: error instanceof Error ? error.message : String(error),
-        },
+      await logger.logWorkflowFailed(
+        error instanceof Error ? error.message : String(error),
       );
 
       throw new InternalServerErrorException(

@@ -2,11 +2,9 @@ import type {
   NodeExecutor,
   NodeExecutionContext,
   NodeExecutionResult,
-  NodeExecutionLog,
-  NodeExecutionLogDetails,
 } from '../node-executor.interface';
 import { nodeRegistry } from '../node-executor.registry';
-import { toTimestamp17 } from '../../../../common/utils/timestamp.util';
+import { createNodeLogger } from '../utils/node-execution-logger';
 
 type ConditionOperator =
   | '>'
@@ -199,9 +197,8 @@ const evaluateConditionRule = (
 export const executeConditionNode: NodeExecutor = async (
   context: NodeExecutionContext,
 ): Promise<NodeExecutionResult> => {
-  const logs: NodeExecutionLog[] = [];
+  const logger = createNodeLogger(context);
   const { conditionRules, condition = 'msg.payload' } = context.properties;
-  const startTime = Date.now();
 
   let result: boolean;
   let conditionDescription: string = condition;
@@ -234,7 +231,7 @@ export const executeConditionNode: NodeExecutor = async (
         );
 
         if (evalResult.error) {
-          logs.push({ level: 'warning', message: evalResult.error });
+          logger.logWarning(evalResult.error);
         }
 
         const ruleResult = evalResult.result;
@@ -269,131 +266,73 @@ export const executeConditionNode: NodeExecutor = async (
         })
         .join(' ');
 
-      logs.push({
-        level: 'debug',
-        message: `条件规则左结合评估: ${evaluationSteps} => 最终结果=${result}`,
-      });
+      logger.logDebug(
+        `条件规则左结合评估: ${evaluationSteps} => 最终结果=${result}`,
+      );
     } else {
       const errorMessage = '条件判断节点需要配置 conditionRules';
-      logs.push({ level: 'error', message: errorMessage });
-
-      const duration = Date.now() - startTime;
-      const nodeText = context.nodeText || context.nodeId;
-      const message = `条件判断节点 ${nodeText}: 执行错误 | 条件: "${conditionDescription || condition}" | 错误: ${errorMessage}`;
-      const details: NodeExecutionLogDetails = {
-        nodeId: context.nodeId,
-        nodeType: context.nodeType,
-        executionStatus: 'error',
-        startTime: toTimestamp17(new Date(startTime)),
-        duration,
-        inputData: context.inputData,
-        outputData: {
-          condition: conditionDescription || condition,
-          result: false,
-          outputPort: 'false',
-          payload: context.inputData,
-        },
-        traceId: context.traceId,
-        error: errorMessage,
+      const outputData = {
+        condition: conditionDescription || condition,
+        result: false,
+        outputPort: 'false',
+        payload: context.inputData,
       };
 
-      if (context.logExecution) {
-        await context.logExecution('error', message, details, duration);
-      }
+      await logger.logFailure(errorMessage, outputData, {
+        condition: conditionDescription || condition,
+        result: false,
+        outputPort: 'false',
+      });
 
       return {
         success: false,
-        outputData: {
-          condition: conditionDescription || condition,
-          result: false,
-          outputPort: 'false',
-          payload: context.inputData,
-        },
+        outputData,
         error: errorMessage,
-        logs,
+        logs: logger.getLogs(),
       };
     }
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : String(error);
-    const duration = Date.now() - startTime;
-    const nodeText = context.nodeText || context.nodeId;
-
-    const message = `条件判断节点 ${nodeText}: 执行错误 | 条件: "${conditionDescription || condition}" | 错误: ${errorMessage}`;
-    const details: NodeExecutionLogDetails = {
-      nodeId: context.nodeId,
-      nodeType: context.nodeType,
-      executionStatus: 'error',
-      startTime: toTimestamp17(new Date(startTime)),
-      duration,
-      inputData: context.inputData,
-      outputData: {
-        condition: conditionDescription || condition,
-        result: false,
-        outputPort: 'false',
-        payload: context.inputData,
-      },
-      traceId: context.traceId,
-      error: errorMessage,
+    const outputData = {
+      condition: conditionDescription || condition,
+      result: false,
+      outputPort: 'false',
+      payload: context.inputData,
     };
 
-    logs.push({ level: 'error', message });
-
-    if (context.logExecution) {
-      await context.logExecution('error', message, details, duration);
-    }
+    await logger.logFailure(errorMessage, outputData, {
+      condition: conditionDescription || condition,
+      result: false,
+      outputPort: 'false',
+    });
 
     return {
       success: false,
-      outputData: {
-        condition: conditionDescription || condition,
-        result: false,
-        outputPort: 'false',
-        payload: context.inputData,
-      },
+      outputData,
       error: errorMessage,
-      logs,
+      logs: logger.getLogs(),
     };
   }
 
-  const duration = Date.now() - startTime;
   const outputPort = result ? 'true' : 'false';
   const portMessage = result ? '输出到 true 端口' : '输出到 false 端口';
-  const nodeText = context.nodeText || context.nodeId;
-
-  const message = `条件判断节点 ${nodeText}: 执行成功 | ${portMessage}`;
-  const details: NodeExecutionLogDetails = {
-    nodeId: context.nodeId,
-    nodeType: context.nodeType,
-    executionStatus: 'completed',
-    startTime: toTimestamp17(new Date(startTime)),
-    duration,
-    inputData: context.inputData,
-    outputData: {
-      condition: conditionDescription || condition,
-      result,
-      outputPort,
-      payload: context.inputData,
-    },
-    traceId: context.traceId,
+  const outputData = {
+    condition: conditionDescription || condition,
     result,
     outputPort,
+    payload: context.inputData,
   };
 
-  logs.push({ level: 'info', message });
-
-  if (context.logExecution) {
-    await context.logExecution('info', message, details, duration);
-  }
+  const message = logger.buildSuccessMessage('执行成功', portMessage);
+  await logger.logSuccess(outputData, message, {
+    result,
+    outputPort,
+  });
 
   return {
     success: true,
-    outputData: {
-      condition: conditionDescription || condition,
-      result,
-      outputPort,
-      payload: context.inputData,
-    },
-    logs,
+    outputData,
+    logs: logger.getLogs(),
   };
 };
 

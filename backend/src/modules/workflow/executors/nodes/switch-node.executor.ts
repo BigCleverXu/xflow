@@ -2,11 +2,9 @@ import type {
   NodeExecutor,
   NodeExecutionContext,
   NodeExecutionResult,
-  NodeExecutionLog,
-  NodeExecutionLogDetails,
 } from '../node-executor.interface';
 import { nodeRegistry } from '../node-executor.registry';
-import { toTimestamp17 } from '../../../../common/utils/timestamp.util';
+import { createNodeLogger } from '../utils/node-execution-logger';
 
 enum ConditionOperator {
   GT = '>',
@@ -270,43 +268,23 @@ function evaluateConditionGroup(
 export const executeSwitchNode: NodeExecutor = async (
   context: NodeExecutionContext,
 ): Promise<NodeExecutionResult> => {
-  const logs: NodeExecutionLog[] = [];
+  const logger = createNodeLogger(context);
   const { switchRules = [], switchRulesLogic = 'OR' } = context.properties;
-  const startTime = Date.now();
 
   if (!switchRules || switchRules.length === 0) {
-    const nodeText = context.nodeText || context.nodeId;
-    const duration = Date.now() - startTime;
-    const message = `开关节点 ${nodeText}: 无规则配置`;
-    logs.push({ level: 'warning', message, timestamp: new Date() });
-
-    const details: NodeExecutionLogDetails = {
-      nodeId: context.nodeId,
-      nodeType: context.nodeType,
-      executionStatus: 'completed',
-      startTime: toTimestamp17(new Date(startTime)),
-      duration,
-      inputData: context.inputData,
-      outputData: {
-        matchedIndex: -1,
-        matchedLabel: '默认',
-        payload: context.inputData,
-      },
-      traceId: context.traceId,
+    const outputData = {
+      matchedIndex: -1,
+      matchedLabel: '默认',
+      payload: context.inputData,
     };
-
-    if (context.logExecution) {
-      await context.logExecution('warning', message, details, duration);
-    }
+    const message = logger.buildSuccessMessage('无规则配置');
+    logger.logWarning(message);
+    await logger.logSuccess(outputData, message);
 
     return {
       success: true,
-      outputData: {
-        matchedIndex: -1,
-        matchedLabel: '默认',
-        payload: context.inputData,
-      },
-      logs,
+      outputData,
+      logs: logger.getLogs(),
     };
   }
 
@@ -325,22 +303,18 @@ export const executeSwitchNode: NodeExecutor = async (
       );
       if (evalResult.error) {
         allErrors.push(evalResult.error);
-        logs.push({
-          level: 'warning',
-          message: `规则 ${i + 1} (${ruleItem.label}): ${evalResult.error}`,
-          timestamp: new Date(),
-        });
+        logger.logWarning(
+          `规则 ${i + 1} (${ruleItem.label}): ${evalResult.error}`,
+        );
       }
       ruleResults.push({
         index: i,
         result: evalResult.result,
         label: ruleItem.label,
       });
-      logs.push({
-        level: 'debug',
-        message: `规则 ${i + 1} (${ruleItem.label}): ${evalResult.result ? '匹配' : '未匹配'}`,
-        timestamp: new Date(),
-      });
+      logger.logDebug(
+        `规则 ${i + 1} (${ruleItem.label}): ${evalResult.result ? '匹配' : '未匹配'}`,
+      );
     } else if (isSwitchConditionGroup(ruleItem)) {
       const groupResult = evaluateConditionGroup(
         ruleItem,
@@ -349,11 +323,7 @@ export const executeSwitchNode: NodeExecutor = async (
       );
       allErrors.push(...groupResult.errors);
       groupResult.errors.forEach((err) => {
-        logs.push({
-          level: 'warning',
-          message: `条件组 ${i + 1}: ${err}`,
-          timestamp: new Date(),
-        });
+        logger.logWarning(`条件组 ${i + 1}: ${err}`);
       });
       const groupLabel = ruleItem.label || ruleItem.id;
       ruleResults.push({
@@ -361,11 +331,9 @@ export const executeSwitchNode: NodeExecutor = async (
         result: groupResult.result,
         label: groupLabel,
       });
-      logs.push({
-        level: 'debug',
-        message: `条件组 ${i + 1}: ${groupResult.result ? '匹配' : '未匹配'}`,
-        timestamp: new Date(),
-      });
+      logger.logDebug(
+        `条件组 ${i + 1}: ${groupResult.result ? '匹配' : '未匹配'}`,
+      );
     }
   }
 
@@ -377,39 +345,20 @@ export const executeSwitchNode: NodeExecutor = async (
     if (allMatched && ruleResults.length > 0) {
       matchedIndex = ruleResults[0].index;
       matchedLabel = ruleResults[0].label;
-      logs.push({
-        level: 'debug',
-        message: 'AND 逻辑: 所有规则都匹配，输出到第一个规则端口',
-        timestamp: new Date(),
-      });
+      logger.logDebug('AND 逻辑: 所有规则都匹配，输出到第一个规则端口');
     } else {
-      logs.push({
-        level: 'debug',
-        message: 'AND 逻辑: 不是所有规则都匹配，使用默认输出',
-        timestamp: new Date(),
-      });
+      logger.logDebug('AND 逻辑: 不是所有规则都匹配，使用默认输出');
     }
   } else {
     const firstMatched = ruleResults.find((r) => r.result);
     if (firstMatched) {
       matchedIndex = firstMatched.index;
       matchedLabel = firstMatched.label;
-      logs.push({
-        level: 'debug',
-        message: 'OR 逻辑: 找到匹配规则，输出到对应端口',
-        timestamp: new Date(),
-      });
+      logger.logDebug('OR 逻辑: 找到匹配规则，输出到对应端口');
     } else {
-      logs.push({
-        level: 'debug',
-        message: 'OR 逻辑: 无匹配规则，使用默认输出',
-        timestamp: new Date(),
-      });
+      logger.logDebug('OR 逻辑: 无匹配规则，使用默认输出');
     }
   }
-
-  const nodeText = context.nodeText || context.nodeId;
-  const duration = Date.now() - startTime;
 
   const outputData = {
     matchedIndex,
@@ -419,16 +368,16 @@ export const executeSwitchNode: NodeExecutor = async (
   };
 
   const matchedPathDisplay = matchedLabel ? `[${matchedLabel}]` : '无';
-  const message = `开关节点 ${nodeText}: 执行成功 | 逻辑: ${switchRulesLogic} | 匹配: ${matchedPathDisplay}`;
-  const details: NodeExecutionLogDetails = {
-    nodeId: context.nodeId,
-    nodeType: context.nodeType,
-    executionStatus: 'completed',
-    startTime: toTimestamp17(new Date(startTime)),
-    duration,
-    inputData: context.inputData,
-    outputData,
-    traceId: context.traceId,
+  const message = logger.buildSuccessMessage(
+    '执行成功',
+    `逻辑: ${switchRulesLogic} | 匹配: ${matchedPathDisplay}`,
+  );
+
+  if (allErrors.length > 0) {
+    logger.logWarning(`执行过程中有 ${allErrors.length} 个错误`);
+  }
+
+  await logger.logSuccess(outputData, message, {
     config: {
       rulesCount: switchRules.length,
       switchRulesLogic,
@@ -436,30 +385,12 @@ export const executeSwitchNode: NodeExecutor = async (
     matchedIndex,
     matchedLabel,
     errors: allErrors.length > 0 ? allErrors : undefined,
-  };
-
-  logs.push({
-    level: 'info',
-    message,
-    timestamp: new Date(),
   });
-
-  if (context.logExecution) {
-    await context.logExecution('info', message, details, duration);
-  }
-
-  if (allErrors.length > 0) {
-    logs.push({
-      level: 'warning',
-      message: `执行过程中有 ${allErrors.length} 个错误`,
-      timestamp: new Date(),
-    });
-  }
 
   return {
     success: true,
     outputData,
-    logs,
+    logs: logger.getLogs(),
   };
 };
 

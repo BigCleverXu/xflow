@@ -4,8 +4,9 @@ import {
   ArgumentsHost,
   HttpStatus,
   Logger,
+  HttpException,
 } from '@nestjs/common';
-import { Response } from 'express';
+import { Request, Response } from 'express';
 import { ApiResponse, BusinessCode } from '../interfaces/response.interface';
 
 @Catch()
@@ -14,19 +15,42 @@ export class AllExceptionsFilter implements ExceptionFilter {
 
   catch(exception: unknown, host: ArgumentsHost) {
     const ctx = host.switchToHttp();
+    const request = ctx.getRequest<Request>();
     const response = ctx.getResponse<Response>();
+
+    const { method, url, ip } = request;
+    const userAgent = request.get('user-agent') || '';
+    const requestId = request.headers['x-request-id'] || '-';
 
     const status = HttpStatus.INTERNAL_SERVER_ERROR;
     let message = '服务器内部错误';
+    let exceptionType = 'UnknownException';
 
-    if (exception instanceof Error) {
+    if (exception instanceof HttpException) {
+      exceptionType = 'HttpException';
+      message = exception.message;
+      const errorResponse = exception.getResponse();
+      this.logger.error(
+        `[${exceptionType}] ${message} | Method: ${method} | Path: ${url} | IP: ${ip} | RequestId: ${requestId} | UserAgent: ${userAgent}`,
+        exception.stack,
+      );
+      if (typeof errorResponse === 'object' && errorResponse !== null) {
+        this.logger.debug(
+          `[${exceptionType}] Response: ${JSON.stringify(errorResponse)}`,
+        );
+      }
+    } else if (exception instanceof Error) {
+      exceptionType = 'Error';
       message = exception.message;
       this.logger.error(
-        `Unhandled exception: ${exception.message}`,
+        `[${exceptionType}] ${message} | Method: ${method} | Path: ${url} | IP: ${ip} | RequestId: ${requestId} | UserAgent: ${userAgent}`,
         exception.stack,
       );
     } else {
-      this.logger.error('Unhandled unknown exception', String(exception));
+      this.logger.error(
+        `[${exceptionType}] Unknown exception occurred | Method: ${method} | Path: ${url} | IP: ${ip} | RequestId: ${requestId} | UserAgent: ${userAgent}`,
+        String(exception),
+      );
     }
 
     const errorResponse: ApiResponse<null> = {

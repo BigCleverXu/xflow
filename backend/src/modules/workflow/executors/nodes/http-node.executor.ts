@@ -2,11 +2,12 @@ import type {
   NodeExecutor,
   NodeExecutionContext,
   NodeExecutionResult,
-  NodeExecutionLog,
-  NodeExecutionLogDetails,
 } from '../node-executor.interface';
 import { nodeRegistry } from '../node-executor.registry';
-import { toTimestamp17 } from '../../../../common/utils/timestamp.util';
+import {
+  createNodeLogger,
+  type NodeExecutionLogger,
+} from '../utils/node-execution-logger';
 
 const HTTP_DEFAULTS = {
   url: 'https://api.example.com',
@@ -53,25 +54,21 @@ function getNestedValue(obj: any, path: string): any {
 function resolveVariableReferences(
   template: string,
   outputCache: Map<string, any>,
-  logs: NodeExecutionLog[],
+  logger: NodeExecutionLogger,
 ): string {
   const regex = /\{\{([^}]+)\}\}/g;
   return template.replace(regex, (match, ref) => {
     const [nodeId, ...propertyParts] = ref.trim().split('.');
     const propertyPath = propertyParts.join('.');
 
-    logs.push({
-      level: 'debug',
-      message: `正在解析变量引用: ${match}, 节点ID: ${nodeId}, 属性路径: ${propertyPath || '无'}`,
-    });
+    logger.logDebug(
+      `正在解析变量引用: ${match}, 节点ID: ${nodeId}, 属性路径: ${propertyPath || '无'}`,
+    );
 
     const nodeOutput = outputCache.get(nodeId);
     if (nodeOutput === undefined) {
       const errorMsg = `无法解析变量引用 ${match}: 节点 ${nodeId} 的输出不存在`;
-      logs.push({
-        level: 'error',
-        message: errorMsg,
-      });
+      logger.logError(errorMsg);
       return '';
     }
 
@@ -79,25 +76,20 @@ function resolveVariableReferences(
       const value = getNestedValue(nodeOutput, propertyPath);
       if (value === undefined) {
         const errorMsg = `无法解析变量引用 ${match}: 属性 ${propertyPath} 不存在`;
-        logs.push({
-          level: 'warning',
-          message: errorMsg,
-        });
+        logger.logWarning(errorMsg);
         return '';
       }
       const stringValue = String(value);
-      logs.push({
-        level: 'debug',
-        message: `变量引用 ${match} 解析成功: ${stringValue} (类型: ${typeof value})`,
-      });
+      logger.logDebug(
+        `变量引用 ${match} 解析成功: ${stringValue} (类型: ${typeof value})`,
+      );
       return stringValue;
     }
 
     const stringValue = String(nodeOutput);
-    logs.push({
-      level: 'debug',
-      message: `变量引用 ${match} 解析成功: ${stringValue} (类型: ${typeof nodeOutput})`,
-    });
+    logger.logDebug(
+      `变量引用 ${match} 解析成功: ${stringValue} (类型: ${typeof nodeOutput})`,
+    );
     return stringValue;
   });
 }
@@ -105,8 +97,8 @@ function resolveVariableReferences(
 export const executeHttpNode: NodeExecutor = async (
   context: NodeExecutionContext,
 ): Promise<NodeExecutionResult> => {
-  const logs: NodeExecutionLog[] = [];
-  const { nodeText, properties, outputCache } = context;
+  const logger = createNodeLogger(context);
+  const { properties, outputCache } = context;
   const {
     method = 'GET',
     url: rawUrl = HTTP_DEFAULTS.url,
@@ -116,8 +108,6 @@ export const executeHttpNode: NodeExecutor = async (
     headerParams,
     authParams,
   } = properties;
-
-  const startTime = Date.now();
 
   let requestBody = '';
   if (bodyParams && Array.isArray(bodyParams) && bodyParams.length > 0) {
@@ -139,7 +129,7 @@ export const executeHttpNode: NodeExecutor = async (
     requestBody = JSON.stringify(paramsObj);
   }
 
-  const url = resolveVariableReferences(rawUrl, outputCache, logs);
+  const url = resolveVariableReferences(rawUrl, outputCache, logger);
 
   let parsedHeaders: Record<string, string> = {};
   try {
@@ -153,7 +143,7 @@ export const executeHttpNode: NodeExecutor = async (
     resolvedHeaders[key] = resolveVariableReferences(
       String(value),
       outputCache,
-      logs,
+      logger,
     );
   }
 
@@ -183,7 +173,7 @@ export const executeHttpNode: NodeExecutor = async (
           value = resolveVariableReferences(
             param.fixedValue || '',
             outputCache,
-            logs,
+            logger,
           );
         } else if (param.sourceNodeId) {
           const nodeOutput = outputCache.get(param.sourceNodeId);
@@ -242,93 +232,77 @@ export const executeHttpNode: NodeExecutor = async (
       headersObj[key] = value;
     });
 
-    const duration = Date.now() - startTime;
     const result = {
       status: response.status,
       statusText: response.statusText,
       headers: headersObj,
       data: responseData,
-      duration,
+      duration: logger.getDuration(),
     };
 
     clearTimeout(timeoutId);
 
-    const executionStatus = response.ok ? 'completed' : 'error';
-    const message = `HTTP请求节点 ${nodeText}: ${response.status} ${response.statusText} | ${method} ${finalUrl}`;
-    const details: NodeExecutionLogDetails = {
-      nodeId: context.nodeId,
-      nodeType: context.nodeType,
-      executionStatus,
-      startTime: toTimestamp17(new Date(startTime)),
-      duration,
-      inputData: context.inputData,
-      outputData: result,
-      traceId: context.traceId,
-      request: {
-        method,
-        url: finalUrl,
-        headers: resolvedHeaders,
-        body: requestBody || undefined,
-      },
-      response: {
-        status: response.status,
-        statusText: response.statusText,
-        headers: headersObj,
-        data: responseData,
-      },
-    };
+    const message = `${response.status} ${response.statusText} | ${method} ${finalUrl}`;
 
     if (response.ok) {
-      logs.push({ level: 'info', message });
-      if (context.logExecution) {
-        await context.logExecution('info', message, details, duration);
-      }
+      await logger.logSuccess(result, message, {
+        request: {
+          method,
+          url: finalUrl,
+          headers: resolvedHeaders,
+          body: requestBody || undefined,
+        },
+        response: {
+          status: response.status,
+          statusText: response.statusText,
+          headers: headersObj,
+          data: responseData,
+        },
+      });
     } else {
-      logs.push({ level: 'error', message });
-      if (context.logExecution) {
-        await context.logExecution('error', message, details, duration);
-      }
+      await logger.logFailure(message, result, {
+        request: {
+          method,
+          url: finalUrl,
+          headers: resolvedHeaders,
+          body: requestBody || undefined,
+        },
+        response: {
+          status: response.status,
+          statusText: response.statusText,
+          headers: headersObj,
+          data: responseData,
+        },
+      });
     }
 
     return {
       success: response.ok,
       outputData: result,
-      logs,
+      logs: logger.getLogs(),
     };
   } catch (error) {
     clearTimeout(timeoutId);
     const errorMessage = error instanceof Error ? error.message : String(error);
-    const duration = Date.now() - startTime;
 
-    const message = `HTTP请求节点 ${nodeText}: 请求失败 | ${method} ${finalUrl} | 错误: ${errorMessage}`;
-    const details: NodeExecutionLogDetails = {
-      nodeId: context.nodeId,
-      nodeType: context.nodeType,
-      executionStatus: 'error',
-      startTime: toTimestamp17(new Date(startTime)),
-      duration,
-      inputData: context.inputData,
-      outputData: { error: errorMessage },
-      traceId: context.traceId,
-      request: {
-        method,
-        url: finalUrl,
-        headers: resolvedHeaders,
-        body: requestBody || undefined,
+    await logger.logFailure(
+      errorMessage,
+      { error: errorMessage },
+      {
+        request: {
+          method,
+          url: finalUrl,
+          headers: resolvedHeaders,
+          body: requestBody || undefined,
+        },
       },
-    };
-
-    logs.push({ level: 'error', message });
-
-    if (context.logExecution) {
-      await context.logExecution('error', message, details, duration);
-    }
+    );
 
     return {
       success: false,
       outputData: undefined,
       error: errorMessage,
-      logs,
+      logs: logger.getLogs(),
     };
   }
 };

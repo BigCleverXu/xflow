@@ -2,19 +2,16 @@ import type {
   NodeExecutor,
   NodeExecutionContext,
   NodeExecutionResult,
-  NodeExecutionLog,
-  NodeExecutionLogDetails,
 } from '../node-executor.interface';
 import { nodeRegistry } from '../node-executor.registry';
-import { toTimestamp17 } from '../../../../common/utils/timestamp.util';
+import { createNodeLogger } from '../utils/node-execution-logger';
 
 type DelayUnit = 'milliseconds' | 'seconds' | 'minutes';
 
 export const executeDelayNode: NodeExecutor = async (
   context: NodeExecutionContext,
 ): Promise<NodeExecutionResult> => {
-  const logs: NodeExecutionLog[] = [];
-  const startTime = Date.now();
+  const logger = createNodeLogger(context);
   const { timeout, units = 'milliseconds' } = context.properties;
 
   const delayValue: number = timeout ?? 1000;
@@ -39,40 +36,23 @@ export const executeDelayNode: NodeExecutor = async (
 
   await new Promise((resolve) => setTimeout(resolve, delayMs));
 
-  const duration = Date.now() - startTime;
-  const nodeText = context.nodeText || context.nodeId;
+  const message = logger.buildSuccessMessage(
+    '执行成功',
+    `延迟时间: ${delayValue}${unitLabel} (${delayMs}ms)`,
+  );
 
-  const message = `延迟节点 ${nodeText}: 执行成功 | 延迟时间: ${delayValue}${unitLabel} (${delayMs}ms)`;
-  const details: NodeExecutionLogDetails = {
-    nodeId: context.nodeId,
-    nodeType: context.nodeType,
-    executionStatus: 'completed',
-    startTime: toTimestamp17(new Date(startTime)),
-    duration,
-    inputData: context.inputData,
-    outputData: context.inputData,
-    traceId: context.traceId,
+  await logger.logSuccess(context.inputData, message, {
     config: {
       timeout: delayValue,
       unit: unitLabel,
       actualDelayMs: delayMs,
     },
-  };
-
-  logs.push({
-    level: 'info',
-    message,
-    timestamp: new Date(),
   });
-
-  if (context.logExecution) {
-    await context.logExecution('info', message, details, duration);
-  }
 
   return {
     success: true,
     outputData: context.inputData,
-    logs,
+    logs: logger.getLogs(),
   };
 };
 

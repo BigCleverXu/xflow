@@ -748,7 +748,7 @@ describe('executeHttpNode', () => {
       expect(result.logs).toContainEqual(
         expect.objectContaining({
           level: 'error',
-          message: expect.stringContaining('请求失败'),
+          message: 'Network error',
         }),
       );
     });
@@ -886,12 +886,6 @@ describe('executeHttpNode', () => {
 
       const result = await executeHttpNode(context);
 
-      expect(result.logs).toContainEqual(
-        expect.objectContaining({
-          level: 'info',
-          message: expect.stringContaining('获取数据'),
-        }),
-      );
       expect(result.logs).toContainEqual(
         expect.objectContaining({
           level: 'info',

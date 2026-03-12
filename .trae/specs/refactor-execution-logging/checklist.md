@@ -1,0 +1,15 @@
+- [x] NodeExecutionLogger 工具类已创建并实现所有必要方法
+- [x] WorkflowExecutionLogger 工具类已创建并实现所有必要方法
+- [x] condition-node.executor.ts 已重构使用 NodeExecutionLogger
+- [x] http-node.executor.ts 已重构使用 NodeExecutionLogger
+- [x] delay-node.executor.ts 已重构使用 NodeExecutionLogger
+- [x] start-node.executor.ts 已重构使用 NodeExecutionLogger
+- [x] end-node.executor.ts 已重构使用 NodeExecutionLogger
+- [x] switch-node.executor.ts 已重构使用 NodeExecutionLogger
+- [x] workflow.service.ts 中的日志记录逻辑已简化
+- [x] all-exceptions.filter.ts 中的日志记录格式已优化
+- [x] NodeExecutionLogger 单元测试已添加并通过
+- [x] WorkflowExecutionLogger 单元测试已添加并通过
+- [x] 所有现有测试仍然通过
+- [x] Lint 检查通过（新增代码无错误）
+- [x] 工具类文件包含详细的使用文档注释
