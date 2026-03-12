@@ -1,15 +1,15 @@
 <script setup lang="ts">
   import { workflowExecutionApi } from '@/api/workflow-execution'
-  import { Badge } from '@/components/ui/badge'
   import { Button } from '@/components/ui/button'
   import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
   import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+  import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
   import type { ExecutionStatus, WorkflowExecution } from '@/types/api/index'
-  import { ArrowLeft, RefreshCw, CheckCircle2, ChevronLeft, ChevronRight } from 'lucide-vue-next'
+  import { formatTimestamp17, fromTimestamp17 } from '@/utils/dateUtils'
+  import { ArrowLeft, CheckCircle2, ChevronLeft, ChevronRight, RefreshCw } from 'lucide-vue-next'
   import { computed, onMounted, ref, watch } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
   import { toast } from 'vue-sonner'
-  import { formatTimestamp17, fromTimestamp17 } from '@/utils/dateUtils'
 
   const route = useRoute()
   const router = useRouter()
@@ -215,29 +215,30 @@
                   </div>
                 </TableCell>
               </TableRow>
-              <TableRow 
-                v-else 
-                v-for="execution in executions" 
-                :key="execution.id" 
-                class="cursor-pointer group transition-colors hover:bg-muted/50"
-                @click="handleRowClick(execution)"
-              >
+              <TableRow v-else v-for="execution in executions" :key="execution.id" class="cursor-pointer group transition-colors hover:bg-muted/50" @click="handleRowClick(execution)">
                 <TableCell>
                   <span :class="['inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium border', statusBadgeConfig[execution.status].class]">
                     {{ statusLabel[execution.status] }}
                   </span>
                 </TableCell>
                 <TableCell>
-                  <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-primary/10 text-primary text-sm font-medium">
-                    v{{ execution.versionNumber }}
-                  </span>
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-primary/10 text-primary text-sm font-medium"> v{{ execution.versionNumber }} </span>
                 </TableCell>
                 <TableCell class="text-foreground">{{ execution.executorName }}</TableCell>
                 <TableCell class="text-muted-foreground text-sm">{{ formatDateTime(execution.startTime) }}</TableCell>
                 <TableCell class="text-muted-foreground text-sm">{{ formatDateTime(execution.endTime) }}</TableCell>
                 <TableCell class="text-muted-foreground text-sm font-mono">{{ formatDuration(execution) }}</TableCell>
                 <TableCell class="max-w-xs">
-                  <span class="text-muted-foreground text-sm truncate block" :title="execution.resultSummary || ''">{{ execution.resultSummary || '-' }}</span>
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger as-child>
+                        <span class="text-muted-foreground text-sm truncate block">{{ execution.resultSummary || '-' }}</span>
+                      </TooltipTrigger>
+                      <TooltipContent v-if="execution.resultSummary" class="max-w-xs break-words">
+                        <p>{{ execution.resultSummary }}</p>
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
                 </TableCell>
               </TableRow>
             </TableBody>

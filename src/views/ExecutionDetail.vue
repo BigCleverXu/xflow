@@ -1,19 +1,19 @@
 <script setup lang="ts">
   import { workflowExecutionApi } from '@/api/workflow-execution'
   import { listAllExecutionLogs } from '@/api/workflow-execution-log'
+  import LogDetailDialog from '@/components/LogDetailDialog.vue'
   import { Alert, AlertDescription } from '@/components/ui/alert'
-  import { Badge } from '@/components/ui/badge'
   import { Button } from '@/components/ui/button'
   import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
   import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-  import LogDetailDialog from '@/components/LogDetailDialog.vue'
-  import type { ExecutionStatus, WorkflowExecution, WorkflowExecutionLog, LogLevel } from '@/types/api/index'
-  import { AlertCircle, ArrowLeft, RefreshCw, FileText } from 'lucide-vue-next'
-  import { onMounted, ref, watch, computed } from 'vue'
-  import { useRoute, useRouter } from 'vue-router'
-  import { toast } from 'vue-sonner'
+  import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+  import type { ExecutionStatus, LogLevel, WorkflowExecution, WorkflowExecutionLog } from '@/types/api/index'
   import { formatTimestamp17 } from '@/utils/dateUtils'
   import { useVirtualizer } from '@tanstack/vue-virtual'
+  import { AlertCircle, ArrowLeft, FileText, RefreshCw } from 'lucide-vue-next'
+  import { computed, onMounted, ref, watch } from 'vue'
+  import { useRoute, useRouter } from 'vue-router'
+  import { toast } from 'vue-sonner'
 
   const route = useRoute()
   const router = useRouter()
@@ -234,7 +234,16 @@
               </div>
               <div class="space-y-1">
                 <span class="text-xs font-medium text-muted-foreground uppercase tracking-wider">结果摘要</span>
-                <div class="mt-2 font-medium text-foreground text-sm truncate" :title="execution.resultSummary || ''">{{ execution.resultSummary || '-' }}</div>
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger as-child>
+                      <div class="mt-2 font-medium text-foreground text-sm truncate">{{ execution.resultSummary || '-' }}</div>
+                    </TooltipTrigger>
+                    <TooltipContent v-if="execution.resultSummary" class="max-w-xs break-words">
+                      <p>{{ execution.resultSummary }}</p>
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
               </div>
             </div>
             <Alert v-if="execution.errorMessage" variant="destructive" class="mt-6 border-error/30 bg-error/5">
@@ -314,7 +323,18 @@
                         </span>
                       </TableCell>
                       <TableCell class="font-mono text-sm text-muted-foreground">{{ formatTimestamp(filteredLogs[virtualItem.index].logTime) }}</TableCell>
-                      <TableCell class="font-mono text-sm text-muted-foreground truncate max-w-48" :title="filteredLogs[virtualItem.index].nodeId">{{ filteredLogs[virtualItem.index].nodeId }}</TableCell>
+                      <TableCell class="font-mono text-sm text-muted-foreground truncate max-w-48">
+                        <TooltipProvider>
+                          <Tooltip>
+                            <TooltipTrigger as-child>
+                              <span>{{ filteredLogs[virtualItem.index].nodeId }}</span>
+                            </TooltipTrigger>
+                            <TooltipContent class="max-w-xs break-words">
+                              <p>{{ filteredLogs[virtualItem.index].nodeId }}</p>
+                            </TooltipContent>
+                          </Tooltip>
+                        </TooltipProvider>
+                      </TableCell>
                       <TableCell class="text-sm text-foreground">{{ filteredLogs[virtualItem.index].message }}</TableCell>
                     </TableRow>
                   </template>
@@ -360,7 +380,18 @@
                       </span>
                     </TableCell>
                     <TableCell class="font-mono text-sm text-muted-foreground">{{ formatTimestamp(log.logTime) }}</TableCell>
-                    <TableCell class="font-mono text-sm text-muted-foreground truncate max-w-48" :title="log.nodeId">{{ log.nodeId }}</TableCell>
+                    <TableCell class="font-mono text-sm text-muted-foreground truncate max-w-48">
+                      <TooltipProvider>
+                        <Tooltip>
+                          <TooltipTrigger as-child>
+                            <span>{{ log.nodeId }}</span>
+                          </TooltipTrigger>
+                          <TooltipContent class="max-w-xs break-words">
+                            <p>{{ log.nodeId }}</p>
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                    </TableCell>
                     <TableCell class="text-sm text-foreground">{{ log.message }}</TableCell>
                   </TableRow>
                 </TableBody>

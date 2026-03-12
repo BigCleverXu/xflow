@@ -103,7 +103,16 @@
               <TableRow v-for="workflow in workflows" :key="workflow.id" class="group transition-colors hover:bg-muted/50">
                 <TableCell class="font-medium text-foreground">{{ workflow.name }}</TableCell>
                 <TableCell class="max-w-xs">
-                  <span class="text-muted-foreground truncate block" :title="workflow.description || ''">{{ workflow.description || '-' }}</span>
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger as-child>
+                        <span class="text-muted-foreground truncate block">{{ workflow.description || '-' }}</span>
+                      </TooltipTrigger>
+                      <TooltipContent v-if="workflow.description" class="max-w-xs break-words">
+                        <p>{{ workflow.description }}</p>
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
                 </TableCell>
                 <TableCell>
                   <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-primary/10 text-primary text-sm font-medium"> v{{ workflow.currentVersion }} </span>
@@ -147,23 +156,9 @@
                       </Tooltip>
                       <Tooltip>
                         <TooltipTrigger as-child>
-                          <AlertDialog>
-                            <AlertDialogTrigger as-child>
-                              <Button variant="ghost" size="sm" class="h-8 text-primary hover:text-primary hover:bg-primary/10">
-                                <Trash2 class="h-4 w-4" />
-                              </Button>
-                            </AlertDialogTrigger>
-                            <AlertDialogContent>
-                              <AlertDialogHeader>
-                                <AlertDialogTitle>确认删除</AlertDialogTitle>
-                                <AlertDialogDescription> 确定要删除工作流"{{ workflow.name }}"吗？此操作无法撤销。 </AlertDialogDescription>
-                              </AlertDialogHeader>
-                              <AlertDialogFooter>
-                                <AlertDialogCancel>取消</AlertDialogCancel>
-                                <AlertDialogAction @click="handleDelete(workflow.id)"> 确认删除 </AlertDialogAction>
-                              </AlertDialogFooter>
-                            </AlertDialogContent>
-                          </AlertDialog>
+                          <Button variant="ghost" size="sm" class="h-8 text-primary hover:text-primary hover:bg-primary/10" @click="showDeleteDialog(workflow)">
+                            <Trash2 class="h-4 w-4" />
+                          </Button>
                         </TooltipTrigger>
                         <TooltipContent>删除</TooltipContent>
                       </Tooltip>
@@ -200,6 +195,19 @@
       </div>
 
       <ExecutionInfoDialog v-model:open="executionInfoDialogOpen" :instance-id="selectedInstanceId" :input-variables="selectedInputVariables" :output-properties="selectedOutputProperties" />
+
+      <AlertDialog v-model:open="deleteDialogOpen">
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>确认删除</AlertDialogTitle>
+            <AlertDialogDescription> 确定要删除工作流"{{ workflowToDelete?.name }}"吗？此操作无法撤销。 </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel @click="deleteDialogOpen = false">取消</AlertDialogCancel>
+            <AlertDialogAction @click="handleDelete"> 确认删除 </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   </div>
 </template>
@@ -238,6 +246,8 @@
   const selectedInstanceId = ref('')
   const selectedInputVariables = ref<InputVariable[]>([])
   const selectedOutputProperties = ref<OutputProperty[]>([])
+  const deleteDialogOpen = ref(false)
+  const workflowToDelete = ref<Workflow | null>(null)
 
   const totalPages = computed(() => Math.ceil(total.value / pageSize.value))
 
@@ -317,10 +327,18 @@
     router.push({ name: 'ExecutionList', params: { id } })
   }
 
-  const handleDelete = async (id: string) => {
+  const showDeleteDialog = (workflow: Workflow) => {
+    workflowToDelete.value = workflow
+    deleteDialogOpen.value = true
+  }
+
+  const handleDelete = async () => {
+    if (!workflowToDelete.value) return
     try {
-      await workflowApi.remove(id)
+      await workflowApi.remove(workflowToDelete.value.id)
       toast.success('删除成功')
+      deleteDialogOpen.value = false
+      workflowToDelete.value = null
       fetchWorkflows()
     } catch (error) {
       toast.error('删除失败')
