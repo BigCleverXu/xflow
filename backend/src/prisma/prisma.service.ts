@@ -2,7 +2,7 @@ import { Injectable, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
 import { PrismaClient } from '@prisma/client';
 import { PrismaMariaDb } from '@prisma/adapter-mariadb';
 
-const SOFT_DELETE_MODELS = ['Workflow'] as const;
+const SOFT_DELETE_MODELS = ['workflow'] as const;
 
 @Injectable()
 export class PrismaService
