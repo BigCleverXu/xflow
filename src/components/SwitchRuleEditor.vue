@@ -46,16 +46,12 @@
     modelValue: SwitchRuleItem[]
     lf: any
     nodeId: string
-    switchRulesLogic?: LogicRelation
   }
 
-  const props = withDefaults(defineProps<Props>(), {
-    switchRulesLogic: 'OR'
-  })
+  const props = defineProps<Props>()
 
   const emit = defineEmits<{
     (e: 'update:modelValue', value: SwitchRuleItem[]): void
-    (e: 'update:switchRulesLogic', value: LogicRelation): void
   }>()
 
   const lfRef = toRef(props, 'lf')
@@ -66,17 +62,6 @@
   const switchRules = computed({
     get: () => props.modelValue,
     set: value => emit('update:modelValue', value)
-  })
-
-  const rulesLogic = computed({
-    get: () => props.switchRulesLogic,
-    set: value => emit('update:switchRulesLogic', value)
-  })
-
-  const hasMultipleRules = computed(() => {
-    const ruleCount = switchRules.value.filter(isSwitchRule).length
-    const groupCount = switchRules.value.filter(isSwitchConditionGroup).length
-    return ruleCount + groupCount > 1
   })
 
   const operatorOptions = [
@@ -331,19 +316,7 @@
       </p>
     </div>
 
-    <div v-if="hasMultipleRules" class="flex items-center gap-2 mb-3 px-1">
-      <span class="text-xs text-muted-foreground">顶层规则关系：</span>
-      <Select :model-value="rulesLogic" @update:model-value="value => (rulesLogic = value as LogicRelation)">
-        <SelectTrigger class="w-20 h-6 text-xs">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="AND">AND</SelectItem>
-          <SelectItem value="OR">OR</SelectItem>
-        </SelectContent>
-      </Select>
-      <span class="text-xs text-muted-foreground">{{ rulesLogic === 'AND' ? '所有条件都满足时匹配' : '任一条件满足时匹配' }}</span>
-    </div>
+
 
     <div v-if="switchRules.length > 0" class="space-y-3">
       <template v-for="(item, index) in switchRules" :key="item.id">

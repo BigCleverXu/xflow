@@ -269,7 +269,7 @@ export const executeSwitchNode: NodeExecutor = async (
   context: NodeExecutionContext,
 ): Promise<NodeExecutionResult> => {
   const logger = createNodeLogger(context);
-  const { switchRules = [], switchRulesLogic = 'OR' } = context.properties;
+  const { switchRules = [] } = context.properties;
 
   if (!switchRules || switchRules.length === 0) {
     const outputData = {
@@ -340,24 +340,13 @@ export const executeSwitchNode: NodeExecutor = async (
   let matchedIndex: number = -1;
   let matchedLabel: string = '默认';
 
-  if (switchRulesLogic === 'AND') {
-    const allMatched = ruleResults.every((r) => r.result);
-    if (allMatched && ruleResults.length > 0) {
-      matchedIndex = ruleResults[0].index;
-      matchedLabel = ruleResults[0].label;
-      logger.logDebug('AND 逻辑: 所有规则都匹配，输出到第一个规则端口');
-    } else {
-      logger.logDebug('AND 逻辑: 不是所有规则都匹配，使用默认输出');
-    }
+  const firstMatched = ruleResults.find((r) => r.result);
+  if (firstMatched) {
+    matchedIndex = firstMatched.index;
+    matchedLabel = firstMatched.label;
+    logger.logDebug('OR 逻辑: 找到匹配规则，输出到对应端口');
   } else {
-    const firstMatched = ruleResults.find((r) => r.result);
-    if (firstMatched) {
-      matchedIndex = firstMatched.index;
-      matchedLabel = firstMatched.label;
-      logger.logDebug('OR 逻辑: 找到匹配规则，输出到对应端口');
-    } else {
-      logger.logDebug('OR 逻辑: 无匹配规则，使用默认输出');
-    }
+    logger.logDebug('OR 逻辑: 无匹配规则，使用默认输出');
   }
 
   const outputData = {
@@ -370,7 +359,7 @@ export const executeSwitchNode: NodeExecutor = async (
   const matchedPathDisplay = matchedLabel ? `[${matchedLabel}]` : '无';
   const message = logger.buildSuccessMessage(
     '执行成功',
-    `逻辑: ${switchRulesLogic} | 匹配: ${matchedPathDisplay}`,
+    `匹配: ${matchedPathDisplay}`,
   );
 
   if (allErrors.length > 0) {
@@ -380,7 +369,6 @@ export const executeSwitchNode: NodeExecutor = async (
   await logger.logSuccess(outputData, message, {
     config: {
       rulesCount: switchRules.length,
-      switchRulesLogic,
     },
     matchedIndex,
     matchedLabel,

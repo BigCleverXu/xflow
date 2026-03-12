@@ -13,6 +13,7 @@
     "lint": "vue-tsc --noEmit"
   },
   "dependencies": {
+    "@internationalized/date": "^3.12.0",
     "@logicflow/core": "^2.1.11",
     "@logicflow/extension": "^2.1.13",
     "@monaco-editor/loader": "^1.7.0",

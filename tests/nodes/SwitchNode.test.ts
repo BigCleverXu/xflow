@@ -597,38 +597,6 @@ describe('Switch Condition Group Evaluation', () => {
     expect(result.outputData.matchedIndex).toBe(0)
   })
 
-  it('should evaluate multiple condition groups with AND logic', async () => {
-    const group1: SwitchConditionGroup = {
-      id: 'group-1',
-      logic: 'AND',
-      rules: [
-        { id: 'rule-1', label: 'GT 5', operator: ConditionOperator.GT, targetType: 'fixed', fixedValue: 5 },
-        { id: 'rule-2', label: 'LT 15', operator: ConditionOperator.LT, targetType: 'fixed', fixedValue: 15 }
-      ]
-    }
-
-    const group2: SwitchConditionGroup = {
-      id: 'group-2',
-      logic: 'OR',
-      rules: [
-        { id: 'rule-3', label: 'EQ 20', operator: ConditionOperator.EQ, targetType: 'fixed', fixedValue: 20 },
-        { id: 'rule-4', label: 'EQ 10', operator: ConditionOperator.EQ, targetType: 'fixed', fixedValue: 10 }
-      ]
-    }
-
-    const context: NodeExecutionContext = {
-      nodeId: 'switch-1',
-      nodeType: 'switch-node',
-      nodeText: 'Test Switch',
-      properties: { switchRules: [group1, group2], switchRulesLogic: 'AND' },
-      inputData: 10
-    }
-
-    const result = await executeSwitchNode(context)
-    expect(result.success).toBe(true)
-    expect(result.outputData.matchedIndex).toBe(0)
-  })
-
   it('should evaluate multiple condition groups with OR logic', async () => {
     const group1: SwitchConditionGroup = {
       id: 'group-1',
@@ -652,7 +620,7 @@ describe('Switch Condition Group Evaluation', () => {
       nodeId: 'switch-1',
       nodeType: 'switch-node',
       nodeText: 'Test Switch',
-      properties: { switchRules: [group1, group2], switchRulesLogic: 'OR' },
+      properties: { switchRules: [group1, group2] },
       inputData: 10
     }
 
@@ -661,37 +629,6 @@ describe('Switch Condition Group Evaluation', () => {
     expect(result.outputData.matchedIndex).toBe(0)
   })
 
-  it('should return default when AND logic and not all groups match', async () => {
-    const group1: SwitchConditionGroup = {
-      id: 'group-1',
-      logic: 'AND',
-      rules: [
-        { id: 'rule-1', label: 'GT 5', operator: ConditionOperator.GT, targetType: 'fixed', fixedValue: 5 },
-        { id: 'rule-2', label: 'LT 15', operator: ConditionOperator.LT, targetType: 'fixed', fixedValue: 15 }
-      ]
-    }
-
-    const group2: SwitchConditionGroup = {
-      id: 'group-2',
-      logic: 'OR',
-      rules: [
-        { id: 'rule-3', label: 'EQ 100', operator: ConditionOperator.EQ, targetType: 'fixed', fixedValue: 100 },
-        { id: 'rule-4', label: 'EQ 200', operator: ConditionOperator.EQ, targetType: 'fixed', fixedValue: 200 }
-      ]
-    }
-
-    const context: NodeExecutionContext = {
-      nodeId: 'switch-1',
-      nodeType: 'switch-node',
-      nodeText: 'Test Switch',
-      properties: { switchRules: [group1, group2], switchRulesLogic: 'AND' },
-      inputData: 10
-    }
-
-    const result = await executeSwitchNode(context)
-    expect(result.success).toBe(true)
-    expect(result.outputData.matchedIndex).toBe(-1)
-  })
 })
 
 describe('Mixed Rules and Condition Groups', () => {
@@ -766,100 +703,6 @@ describe('Mixed Rules and Condition Groups', () => {
     expect(result.success).toBe(true)
     expect(result.outputData.matchedIndex).toBe(0)
     expect(result.outputData.matchedLabel).toBe('EQ 10')
-  })
-
-  it('should evaluate mixed rules and groups with AND logic - all match', async () => {
-    const rule1: SwitchRule = {
-      id: 'rule-1',
-      label: 'GT 0',
-      operator: ConditionOperator.GT,
-      targetType: 'fixed',
-      fixedValue: 0
-    }
-
-    const group1: SwitchConditionGroup = {
-      id: 'group-1',
-      logic: 'AND',
-      rules: [
-        { id: 'rule-2', label: 'GT 5', operator: ConditionOperator.GT, targetType: 'fixed', fixedValue: 5 },
-        { id: 'rule-3', label: 'LT 15', operator: ConditionOperator.LT, targetType: 'fixed', fixedValue: 15 }
-      ]
-    }
-
-    const context: NodeExecutionContext = {
-      nodeId: 'switch-1',
-      nodeType: 'switch-node',
-      nodeText: 'Test Switch',
-      properties: { switchRules: [rule1, group1], switchRulesLogic: 'AND' },
-      inputData: 10
-    }
-
-    const result = await executeSwitchNode(context)
-    expect(result.success).toBe(true)
-    expect(result.outputData.matchedIndex).toBe(0)
-    expect(result.outputData.matchedLabel).toBe('GT 0')
-  })
-
-  it('should evaluate mixed rules and groups with AND logic - rule fails', async () => {
-    const rule1: SwitchRule = {
-      id: 'rule-1',
-      label: 'EQ 100',
-      operator: ConditionOperator.EQ,
-      targetType: 'fixed',
-      fixedValue: 100
-    }
-
-    const group1: SwitchConditionGroup = {
-      id: 'group-1',
-      logic: 'AND',
-      rules: [
-        { id: 'rule-2', label: 'GT 5', operator: ConditionOperator.GT, targetType: 'fixed', fixedValue: 5 },
-        { id: 'rule-3', label: 'LT 15', operator: ConditionOperator.LT, targetType: 'fixed', fixedValue: 15 }
-      ]
-    }
-
-    const context: NodeExecutionContext = {
-      nodeId: 'switch-1',
-      nodeType: 'switch-node',
-      nodeText: 'Test Switch',
-      properties: { switchRules: [rule1, group1], switchRulesLogic: 'AND' },
-      inputData: 10
-    }
-
-    const result = await executeSwitchNode(context)
-    expect(result.success).toBe(true)
-    expect(result.outputData.matchedIndex).toBe(-1)
-  })
-
-  it('should evaluate mixed rules and groups with AND logic - group fails', async () => {
-    const rule1: SwitchRule = {
-      id: 'rule-1',
-      label: 'GT 0',
-      operator: ConditionOperator.GT,
-      targetType: 'fixed',
-      fixedValue: 0
-    }
-
-    const group1: SwitchConditionGroup = {
-      id: 'group-1',
-      logic: 'AND',
-      rules: [
-        { id: 'rule-2', label: 'GT 100', operator: ConditionOperator.GT, targetType: 'fixed', fixedValue: 100 },
-        { id: 'rule-3', label: 'LT 200', operator: ConditionOperator.LT, targetType: 'fixed', fixedValue: 200 }
-      ]
-    }
-
-    const context: NodeExecutionContext = {
-      nodeId: 'switch-1',
-      nodeType: 'switch-node',
-      nodeText: 'Test Switch',
-      properties: { switchRules: [rule1, group1], switchRulesLogic: 'AND' },
-      inputData: 10
-    }
-
-    const result = await executeSwitchNode(context)
-    expect(result.success).toBe(true)
-    expect(result.outputData.matchedIndex).toBe(-1)
   })
 
   it('should evaluate multiple rules and groups with OR logic', async () => {

@@ -53,7 +53,6 @@
     nodeInputVariables,
     conditionRules,
     switchRules,
-    switchRulesLogic,
     previousNodes,
     nodeProperties,
     configSchema,
@@ -267,7 +266,7 @@
 
           <!-- 开关节点规则编辑器 -->
           <div v-if="isSwitchNode" class="bg-white p-4 rounded-lg shadow-sm border border-gray-100 transition-all duration-200 hover:shadow-md">
-            <SwitchRuleEditor v-model="switchRules" v-model:switch-rules-logic="switchRulesLogic" :lf="lf" :node-id="node?.id" />
+            <SwitchRuleEditor v-model="switchRules" :lf="lf" :node-id="node?.id" />
           </div>
 
           <!-- 节点配置 -->

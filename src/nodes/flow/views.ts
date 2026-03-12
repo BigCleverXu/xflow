@@ -98,14 +98,13 @@ export class ConditionNodeView extends BaseNodeView {
 }
 
 export class SwitchNodeView extends BaseNodeView {
-  private getLogicRelationLabel(relation: string | undefined): string {
-    return relation === 'OR' ? '或' : '且'
+  private getLogicRelationLabel(): string {
+    return '或'
   }
 
   protected getContentHtml(): string {
     const properties = this.getNodeProperties()
     const switchRules: SwitchRuleItem[] = properties.switchRules || []
-    const switchRulesLogic: string = properties.switchRulesLogic || 'OR'
 
     if (switchRules.length === 0) {
       return '<span style="color: #8c8c8c;">点击配置分支规则</span>'
@@ -114,7 +113,7 @@ export class SwitchNodeView extends BaseNodeView {
     const ruleItems = switchRules
       .map((item, index) => {
         const expression = formatSwitchRuleItem(item, this.props.graphModel)
-        const logicLabel = index < switchRules.length - 1 ? `<span style="color: #1890ff; font-size: 12px; margin-left: 4px;">${this.getLogicRelationLabel(switchRulesLogic)}</span>` : ''
+        const logicLabel = index < switchRules.length - 1 ? `<span style="color: #1890ff; font-size: 12px; margin-left: 4px;">${this.getLogicRelationLabel()}</span>` : ''
         return `<div style="display: flex; align-items: center; gap: 4px;">
         <span style="background: #e6f7ff; color: #1890ff; padding: 2px 8px; border-radius: 4px; font-size: 12px; white-space: nowrap; overflow: visible; text-overflow: ellipsis; max-width: 220px;">${expression}</span>
         ${logicLabel}
