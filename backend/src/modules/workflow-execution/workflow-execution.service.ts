@@ -44,7 +44,7 @@ export class WorkflowExecutionService {
     workflowId: string,
     createDto: CreateWorkflowExecutionDto,
   ): Promise<any> {
-    const workflow = await this.prisma.workflow.findUnique({
+    const workflow = await this.prisma.findUniqueWithSoftDelete('workflow', {
       where: { id: workflowId },
     });
     if (!workflow) {
@@ -131,7 +131,7 @@ export class WorkflowExecutionService {
     page: number;
     limit: number;
   }> {
-    const workflow = await this.prisma.workflow.findUnique({
+    const workflow = await this.prisma.findUniqueWithSoftDelete('workflow', {
       where: { id: workflowId },
     });
     if (!workflow) {

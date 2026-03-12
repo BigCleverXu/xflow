@@ -41,6 +41,7 @@ describe('WorkflowService', () => {
       findMany: jest.fn(),
       findUnique: jest.fn(),
       update: jest.fn(),
+      delete: jest.fn(),
       count: jest.fn(),
     },
     workflowVersion: {
@@ -63,6 +64,8 @@ describe('WorkflowService', () => {
       create: jest.fn(),
     },
     $transaction: jest.fn((fn: any) => fn(mockPrismaService)),
+    findUniqueWithSoftDelete: jest.fn(),
+    deleteWithSoftDelete: jest.fn(),
   };
 
   const mockConfigService = {
@@ -219,7 +222,7 @@ describe('WorkflowService', () => {
       expect(mockPaginationService.paginate).toHaveBeenCalledWith(
         mockPrismaService.workflow,
         expect.objectContaining({
-          where: { creatorId: 'user-uuid-1234' },
+          where: { creatorId: 'user-uuid-1234', deletedAt: null },
         }),
       );
     });
@@ -227,18 +230,19 @@ describe('WorkflowService', () => {
 
   describe('findOne', () => {
     it('should return a workflow by id', async () => {
-      mockPrismaService.workflow.findUnique.mockResolvedValue(mockWorkflow);
+      mockPrismaService.findUniqueWithSoftDelete.mockResolvedValue(mockWorkflow);
 
       const result = await service.findOne('test-uuid-1234');
 
-      expect(mockPrismaService.workflow.findUnique).toHaveBeenCalledWith({
-        where: { id: 'test-uuid-1234' },
-      });
+      expect(mockPrismaService.findUniqueWithSoftDelete).toHaveBeenCalledWith(
+        'workflow',
+        { where: { id: 'test-uuid-1234' } },
+      );
       expect(result).toEqual(mockWorkflow);
     });
 
     it('should throw NotFoundException if workflow not found', async () => {
-      mockPrismaService.workflow.findUnique.mockResolvedValue(null);
+      mockPrismaService.findUniqueWithSoftDelete.mockResolvedValue(null);
 
       await expect(service.findOne('non-existent-id')).rejects.toThrow(
         NotFoundException,
@@ -251,18 +255,18 @@ describe('WorkflowService', () => {
       const updateDto: UpdateWorkflowDto = { name: 'Updated Workflow' };
       const updatedWorkflow = { ...mockWorkflow, ...updateDto };
 
-      mockPrismaService.workflow.findUnique.mockResolvedValue(mockWorkflow);
+      mockPrismaService.findUniqueWithSoftDelete.mockResolvedValue(mockWorkflow);
       mockPrismaService.workflow.update.mockResolvedValue(updatedWorkflow);
 
       const result = await service.update('test-uuid-1234', updateDto);
 
-      expect(mockPrismaService.workflow.findUnique).toHaveBeenCalled();
+      expect(mockPrismaService.findUniqueWithSoftDelete).toHaveBeenCalled();
       expect(mockPrismaService.workflow.update).toHaveBeenCalled();
       expect(result.name).toBe('Updated Workflow');
     });
 
     it('should throw NotFoundException if workflow not found', async () => {
-      mockPrismaService.workflow.findUnique.mockResolvedValue(null);
+      mockPrismaService.findUniqueWithSoftDelete.mockResolvedValue(null);
 
       await expect(
         service.update('non-existent-id', { name: 'Updated' }),
@@ -272,26 +276,23 @@ describe('WorkflowService', () => {
 
   describe('remove', () => {
     it('should soft delete a workflow', async () => {
-      mockPrismaService.workflow.findUnique.mockResolvedValue(mockWorkflow);
-      mockPrismaService.workflow.update.mockResolvedValue({
+      mockPrismaService.findUniqueWithSoftDelete.mockResolvedValue(mockWorkflow);
+      mockPrismaService.deleteWithSoftDelete.mockResolvedValue({
         ...mockWorkflow,
         deletedAt: new Date('2024-01-01T12:00:00.000Z'),
       });
 
       await service.remove('test-uuid-1234');
 
-      expect(mockPrismaService.workflow.findUnique).toHaveBeenCalled();
-      expect(mockPrismaService.workflow.update).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({
-            deletedAt: expect.any(Date),
-          }),
-        }),
+      expect(mockPrismaService.findUniqueWithSoftDelete).toHaveBeenCalled();
+      expect(mockPrismaService.deleteWithSoftDelete).toHaveBeenCalledWith(
+        'workflow',
+        { where: { id: 'test-uuid-1234' } },
       );
     });
 
     it('should throw NotFoundException if workflow not found', async () => {
-      mockPrismaService.workflow.findUnique.mockResolvedValue(null);
+      mockPrismaService.findUniqueWithSoftDelete.mockResolvedValue(null);
 
       await expect(service.remove('non-existent-id')).rejects.toThrow(
         NotFoundException,

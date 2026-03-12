@@ -27,7 +27,7 @@ export class WorkflowVersionService {
     workflowId: string,
     createWorkflowVersionDto: CreateWorkflowVersionDto,
   ): Promise<WorkflowVersion> {
-    const workflow = await this.prisma.workflow.findUnique({
+    const workflow = await this.prisma.findUniqueWithSoftDelete('workflow', {
       where: { id: workflowId },
     });
 
@@ -83,7 +83,7 @@ export class WorkflowVersionService {
   }
 
   async findByWorkflow(workflowId: string): Promise<WorkflowVersion[]> {
-    const workflow = await this.prisma.workflow.findUnique({
+    const workflow = await this.prisma.findUniqueWithSoftDelete('workflow', {
       where: { id: workflowId },
     });
 
@@ -111,7 +111,7 @@ export class WorkflowVersionService {
   }
 
   async findLatest(workflowId: string): Promise<WorkflowVersion> {
-    const workflow = await this.prisma.workflow.findUnique({
+    const workflow = await this.prisma.findUniqueWithSoftDelete('workflow', {
       where: { id: workflowId },
     });
 
@@ -132,7 +132,7 @@ export class WorkflowVersionService {
   }
 
   async findPublished(workflowId: string): Promise<WorkflowVersion | null> {
-    const workflow = await this.prisma.workflow.findUnique({
+    const workflow = await this.prisma.findUniqueWithSoftDelete('workflow', {
       where: { id: workflowId },
     });
 
@@ -152,7 +152,7 @@ export class WorkflowVersionService {
     workflowId: string,
     versionNumber: number,
   ): Promise<Record<string, any>> {
-    const workflow = await this.prisma.workflow.findUnique({
+    const workflow = await this.prisma.findUniqueWithSoftDelete('workflow', {
       where: { id: workflowId },
     });
 
@@ -192,7 +192,7 @@ export class WorkflowVersionService {
     workflowId: string,
     versionNumber: number,
   ): Promise<WorkflowVersion> {
-    const workflow = await this.prisma.workflow.findUnique({
+    const workflow = await this.prisma.findUniqueWithSoftDelete('workflow', {
       where: { id: workflowId },
     });
 

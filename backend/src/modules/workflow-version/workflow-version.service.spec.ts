@@ -61,6 +61,7 @@ describe('WorkflowVersionService', () => {
   const mockPrismaService: any = {
     workflow: {
       findUnique: jest.fn(),
+      findMany: jest.fn(),
       update: jest.fn(),
     },
     workflowVersion: {
@@ -75,6 +76,7 @@ describe('WorkflowVersionService', () => {
       findFirst: jest.fn(),
     },
     $transaction: jest.fn((fn: any) => fn(mockPrismaService)),
+    findUniqueWithSoftDelete: jest.fn(),
   };
 
   beforeEach(async () => {
@@ -103,7 +105,7 @@ describe('WorkflowVersionService', () => {
 
   describe('create', () => {
     it('应该成功创建新版本', async () => {
-      mockPrismaService.workflow.findUnique.mockResolvedValue(mockWorkflow);
+      mockPrismaService.findUniqueWithSoftDelete.mockResolvedValue(mockWorkflow);
       mockPrismaService.workflowVersion.findFirst
         .mockResolvedValueOnce(null)
         .mockResolvedValueOnce(null);
@@ -114,13 +116,11 @@ describe('WorkflowVersionService', () => {
 
       await service.create(mockWorkflowId, mockCreateDto);
 
-      expect(mockPrismaService.workflow.findUnique).toHaveBeenCalledWith({
-        where: { id: mockWorkflowId },
-      });
+      expect(mockPrismaService.findUniqueWithSoftDelete).toHaveBeenCalledWith('workflow', { where: { id: mockWorkflowId } });
     });
 
     it('工作流不存在时应该抛出 NotFoundException', async () => {
-      mockPrismaService.workflow.findUnique.mockResolvedValue(null);
+      mockPrismaService.findUniqueWithSoftDelete.mockResolvedValue(null);
 
       await expect(
         service.create(mockWorkflowId, mockCreateDto),
@@ -131,7 +131,7 @@ describe('WorkflowVersionService', () => {
   describe('findByWorkflow', () => {
     it('应该返回工作流的所有版本', async () => {
       const mockVersions = [mockWorkflowVersion];
-      mockPrismaService.workflow.findUnique.mockResolvedValue(mockWorkflow);
+      mockPrismaService.findUniqueWithSoftDelete.mockResolvedValue(mockWorkflow);
       mockPrismaService.workflowVersion.findMany.mockResolvedValue(
         mockVersions,
       );
@@ -142,7 +142,7 @@ describe('WorkflowVersionService', () => {
     });
 
     it('工作流不存在时应该抛出 NotFoundException', async () => {
-      mockPrismaService.workflow.findUnique.mockResolvedValue(null);
+      mockPrismaService.findUniqueWithSoftDelete.mockResolvedValue(null);
 
       await expect(service.findByWorkflow(mockWorkflowId)).rejects.toThrow(
         NotFoundException,
@@ -172,7 +172,7 @@ describe('WorkflowVersionService', () => {
 
   describe('findLatest', () => {
     it('应该返回最新版本', async () => {
-      mockPrismaService.workflow.findUnique.mockResolvedValue(mockWorkflow);
+      mockPrismaService.findUniqueWithSoftDelete.mockResolvedValue(mockWorkflow);
       mockPrismaService.workflowVersion.findFirst.mockResolvedValue(
         mockWorkflowVersion,
       );
@@ -183,7 +183,7 @@ describe('WorkflowVersionService', () => {
     });
 
     it('工作流不存在时应该抛出 NotFoundException', async () => {
-      mockPrismaService.workflow.findUnique.mockResolvedValue(null);
+      mockPrismaService.findUniqueWithSoftDelete.mockResolvedValue(null);
 
       await expect(service.findLatest(mockWorkflowId)).rejects.toThrow(
         NotFoundException,
@@ -191,7 +191,7 @@ describe('WorkflowVersionService', () => {
     });
 
     it('工作流没有任何版本时应该抛出 NotFoundException', async () => {
-      mockPrismaService.workflow.findUnique.mockResolvedValue(mockWorkflow);
+      mockPrismaService.findUniqueWithSoftDelete.mockResolvedValue(mockWorkflow);
       mockPrismaService.workflowVersion.findFirst.mockResolvedValue(null);
 
       await expect(service.findLatest(mockWorkflowId)).rejects.toThrow(
@@ -202,7 +202,7 @@ describe('WorkflowVersionService', () => {
 
   describe('rollback', () => {
     it('应该成功回溯版本并返回快照定义', async () => {
-      mockPrismaService.workflow.findUnique.mockResolvedValue(mockWorkflow);
+      mockPrismaService.findUniqueWithSoftDelete.mockResolvedValue(mockWorkflow);
       mockPrismaService.workflowVersion.findFirst.mockResolvedValue(
         mockWorkflowVersion,
       );
@@ -217,7 +217,7 @@ describe('WorkflowVersionService', () => {
     });
 
     it('工作流不存在时应该抛出 NotFoundException', async () => {
-      mockPrismaService.workflow.findUnique.mockResolvedValue(null);
+      mockPrismaService.findUniqueWithSoftDelete.mockResolvedValue(null);
 
       await expect(service.rollback(mockWorkflowId, 1)).rejects.toThrow(
         NotFoundException,
@@ -225,7 +225,7 @@ describe('WorkflowVersionService', () => {
     });
 
     it('版本不存在时应该抛出 NotFoundException', async () => {
-      mockPrismaService.workflow.findUnique.mockResolvedValue(mockWorkflow);
+      mockPrismaService.findUniqueWithSoftDelete.mockResolvedValue(mockWorkflow);
       mockPrismaService.workflowVersion.findFirst.mockResolvedValue(null);
 
       await expect(service.rollback(mockWorkflowId, 999)).rejects.toThrow(
@@ -234,7 +234,7 @@ describe('WorkflowVersionService', () => {
     });
 
     it('快照不存在时应该抛出 NotFoundException', async () => {
-      mockPrismaService.workflow.findUnique.mockResolvedValue(mockWorkflow);
+      mockPrismaService.findUniqueWithSoftDelete.mockResolvedValue(mockWorkflow);
       mockPrismaService.workflowVersion.findFirst.mockResolvedValue(
         mockWorkflowVersion,
       );

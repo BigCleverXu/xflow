@@ -115,7 +115,9 @@ export class WorkflowService {
   }
 
   async findAll(query: QueryWorkflowDto): Promise<PaginatedResult<any>> {
-    const whereCondition: Prisma.WorkflowWhereInput = {};
+    const whereCondition: Prisma.WorkflowWhereInput = {
+      deletedAt: null,
+    };
     if (query.creatorId) {
       whereCondition.creatorId = query.creatorId;
     }
@@ -133,7 +135,7 @@ export class WorkflowService {
   }
 
   async findOne(id: string) {
-    const workflow = await this.prisma.workflow.findUnique({
+    const workflow = await this.prisma.findUniqueWithSoftDelete('workflow', {
       where: { id },
     });
     if (!workflow) {
@@ -143,7 +145,7 @@ export class WorkflowService {
   }
 
   async findByInstanceId(instanceId: string) {
-    const workflow = await this.prisma.workflow.findUnique({
+    const workflow = await this.prisma.findUniqueWithSoftDelete('workflow', {
       where: { instanceId },
     });
     if (!workflow) {
@@ -164,14 +166,13 @@ export class WorkflowService {
 
   async remove(id: string): Promise<void> {
     await this.findOne(id);
-    await this.prisma.workflow.update({
+    await this.prisma.deleteWithSoftDelete('workflow', {
       where: { id },
-      data: { deletedAt: new Date() },
     });
   }
 
   async publish(id: string, versionNumber?: number) {
-    const workflow = await this.prisma.workflow.findUnique({
+    const workflow = await this.prisma.findUniqueWithSoftDelete('workflow', {
       where: { id },
     });
 
@@ -254,7 +255,7 @@ export class WorkflowService {
     startTime: string;
     endTime: string;
   }> {
-    const workflow = await this.prisma.workflow.findUnique({
+    const workflow = await this.prisma.findUniqueWithSoftDelete('workflow', {
       where: { id },
     });
 
@@ -840,7 +841,7 @@ export class WorkflowService {
     startTime: string;
     endTime: string;
   }> {
-    const workflow = await this.prisma.workflow.findUnique({
+    const workflow = await this.prisma.findUniqueWithSoftDelete('workflow', {
       where: { id: workflowId },
     });
 
@@ -1425,7 +1426,7 @@ export class WorkflowService {
   }
 
   async getExecutionInfo(id: string): Promise<ExecutionInfoResult> {
-    const workflow = await this.prisma.workflow.findUnique({
+    const workflow = await this.prisma.findUniqueWithSoftDelete('workflow', {
       where: { id },
     });
 
