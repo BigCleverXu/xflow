@@ -132,7 +132,7 @@ describe('PrismaService', () => {
       const mockFindMany = jest.fn().mockResolvedValue([{ id: '1' }]);
       (service as any).workflow = { findMany: mockFindMany };
 
-      const result = await service.findManyWithSoftDelete('workflow', {
+      await service.findManyWithSoftDelete('workflow', {
         where: { name: 'test' },
         includeDeleted: true,
       });
@@ -146,7 +146,7 @@ describe('PrismaService', () => {
       const mockFindMany = jest.fn().mockResolvedValue([]);
       (service as any).workflow = { findMany: mockFindMany };
 
-      const result = await service.findManyWithSoftDelete('workflow');
+      await service.findManyWithSoftDelete('workflow');
 
       expect(mockFindMany).toHaveBeenCalledWith({
         where: {
@@ -175,7 +175,7 @@ describe('PrismaService', () => {
       const mockFindFirst = jest.fn().mockResolvedValue({ id: '1' });
       (service as any).user = { findFirst: mockFindFirst };
 
-      const result = await service.findFirstWithSoftDelete('user', {
+      await service.findFirstWithSoftDelete('user', {
         where: { email: 'test@test.com' },
       });
 
@@ -204,7 +204,7 @@ describe('PrismaService', () => {
       const mockFindUnique = jest.fn().mockResolvedValue({ id: '1' });
       (service as any).workflow = { findUnique: mockFindUnique };
 
-      const result = await service.findUniqueWithSoftDelete('workflow', {
+      await service.findUniqueWithSoftDelete('workflow', {
         where: { id: '123' },
         includeDeleted: true,
       });
@@ -218,7 +218,7 @@ describe('PrismaService', () => {
       const mockFindUnique = jest.fn().mockResolvedValue({ id: '1' });
       (service as any).user = { findUnique: mockFindUnique };
 
-      const result = await service.findUniqueWithSoftDelete('user', {
+      await service.findUniqueWithSoftDelete('user', {
         where: { id: '123' },
       });
 
@@ -292,7 +292,7 @@ describe('PrismaService', () => {
       const mockDelete = jest.fn().mockResolvedValue({ id: '1' });
       (service as any).user = { delete: mockDelete };
 
-      const result = await service.deleteWithSoftDelete('user', {
+      await service.deleteWithSoftDelete('user', {
         where: { id: '123' },
       });
 
@@ -322,7 +322,7 @@ describe('PrismaService', () => {
       const mockDeleteMany = jest.fn().mockResolvedValue({ count: 3 });
       (service as any).user = { deleteMany: mockDeleteMany };
 
-      const result = await service.deleteManyWithSoftDelete('user', {
+      await service.deleteManyWithSoftDelete('user', {
         where: { inactive: true },
       });
 
@@ -335,7 +335,7 @@ describe('PrismaService', () => {
       const mockUpdateMany = jest.fn().mockResolvedValue({ count: 10 });
       (service as any).workflow = { updateMany: mockUpdateMany };
 
-      const result = await service.deleteManyWithSoftDelete('workflow');
+      await service.deleteManyWithSoftDelete('workflow');
 
       expect(mockUpdateMany).toHaveBeenCalledWith({
         where: { deletedAt: null },

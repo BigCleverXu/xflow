@@ -1,20 +1,19 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { NotFoundException, BadRequestException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import { WorkflowExecutionService } from './workflow-execution.service';
-import {
-  WorkflowExecution,
-  ExecutionStatus,
-} from './entities/workflow-execution.entity';
-import { Workflow } from '../workflow/entities/workflow.entity';
-import { WorkflowExecutionLog } from '../workflow-execution-log/entities/workflow-execution-log.entity';
+import { Test, TestingModule } from '@nestjs/testing';
+import { PaginationService } from '../../common/services/pagination.service';
+import { PrismaService } from '../../prisma/prisma.service';
 import {
   WorkflowVersion,
   WorkflowVersionStatus,
 } from '../workflow-version/entities/workflow-version.entity';
+import { Workflow } from '../workflow/entities/workflow.entity';
 import { CreateWorkflowExecutionDto } from './dto/create-workflow-execution.dto';
-import { PrismaService } from '../../prisma/prisma.service';
-import { PaginationService } from '../../common/services/pagination.service';
+import {
+  ExecutionStatus,
+  WorkflowExecution,
+} from './entities/workflow-execution.entity';
+import { WorkflowExecutionService } from './workflow-execution.service';
 
 describe('WorkflowExecutionService', () => {
   let service: WorkflowExecutionService;
@@ -510,7 +509,9 @@ describe('WorkflowExecutionService', () => {
       const mockWorkflow = createMockWorkflow();
       const mockExecution = createMockExecution();
 
-      mockPrismaService.findUniqueWithSoftDelete.mockResolvedValue(mockWorkflow);
+      mockPrismaService.findUniqueWithSoftDelete.mockResolvedValue(
+        mockWorkflow,
+      );
       mockPaginationService.paginate.mockResolvedValue({
         items: [mockExecution],
         total: 1,
@@ -536,7 +537,9 @@ describe('WorkflowExecutionService', () => {
 
     it('should filter by status in findByWorkflow', async () => {
       const mockWorkflow = createMockWorkflow();
-      mockPrismaService.findUniqueWithSoftDelete.mockResolvedValue(mockWorkflow);
+      mockPrismaService.findUniqueWithSoftDelete.mockResolvedValue(
+        mockWorkflow,
+      );
       mockPaginationService.paginate.mockResolvedValue({
         items: [],
         total: 0,
@@ -553,7 +556,10 @@ describe('WorkflowExecutionService', () => {
       expect(mockPaginationService.paginate).toHaveBeenCalledWith(
         mockPrismaService.workflowExecution,
         expect.objectContaining({
-          where: { workflowId: mockWorkflowId, status: ExecutionStatus.RUNNING },
+          where: {
+            workflowId: mockWorkflowId,
+            status: ExecutionStatus.RUNNING,
+          },
         }),
       );
     });
@@ -644,7 +650,9 @@ describe('WorkflowExecutionService', () => {
       mockPrismaService.workflowExecution.findUnique.mockResolvedValue(
         mockExecution,
       );
-      mockPrismaService.workflowVersion.findFirst.mockResolvedValue(mockVersion);
+      mockPrismaService.workflowVersion.findFirst.mockResolvedValue(
+        mockVersion,
+      );
       mockPrismaService.workflowExecution.update.mockResolvedValue(
         startedExecution,
       );
@@ -681,7 +689,9 @@ describe('WorkflowExecutionService', () => {
       mockPrismaService.workflowExecution.findUnique.mockResolvedValue(
         mockExecution,
       );
-      mockPrismaService.workflowVersion.findFirst.mockResolvedValue(mockVersion);
+      mockPrismaService.workflowVersion.findFirst.mockResolvedValue(
+        mockVersion,
+      );
 
       await expect(service.start(mockExecutionId)).rejects.toThrow(
         BadRequestException,

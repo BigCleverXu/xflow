@@ -1,8 +1,4 @@
-import {
-  BadRequestException,
-  NotFoundException,
-  InternalServerErrorException,
-} from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Test, TestingModule } from '@nestjs/testing';
 import { PaginationService } from '../../common/services/pagination.service';
@@ -12,7 +8,6 @@ import { WorkflowStatusHistoryService } from '../workflow-status-history/workflo
 import { WorkflowVersionStatus } from '../workflow-version/entities/workflow-version.entity';
 import { CreateWorkflowDto } from './dto/create-workflow.dto';
 import { UpdateWorkflowDto } from './dto/update-workflow.dto';
-import { ExecuteWorkflowDto } from './dto/execute-workflow.dto';
 import { Workflow, WorkflowStatus } from './entities/workflow.entity';
 import { WorkflowService } from './workflow.service';
 
@@ -441,7 +436,7 @@ describe('WorkflowService', () => {
       });
       mockStatusHistoryService.create.mockResolvedValue({});
 
-      const result = await service.publish('test-uuid-1234');
+      await service.publish('test-uuid-1234');
 
       expect(mockPrismaService.findUniqueWithSoftDelete).toHaveBeenCalled();
     });
@@ -455,7 +450,9 @@ describe('WorkflowService', () => {
     });
 
     it('should throw NotFoundException if version not found', async () => {
-      mockPrismaService.findUniqueWithSoftDelete.mockResolvedValue(mockWorkflow);
+      mockPrismaService.findUniqueWithSoftDelete.mockResolvedValue(
+        mockWorkflow,
+      );
       mockPrismaService.workflowVersion.findFirst.mockResolvedValue(null);
 
       await expect(service.publish('test-uuid-1234')).rejects.toThrow(
@@ -551,7 +548,12 @@ describe('WorkflowService', () => {
               type: 'start-node',
               properties: {
                 inputVariables: [
-                  { id: 'var1', name: 'input1', type: 'string', required: true },
+                  {
+                    id: 'var1',
+                    name: 'input1',
+                    type: 'string',
+                    required: true,
+                  },
                 ],
               },
             },
@@ -594,7 +596,9 @@ describe('WorkflowService', () => {
     });
 
     it('should throw NotFoundException if current version not found', async () => {
-      mockPrismaService.findUniqueWithSoftDelete.mockResolvedValue(mockWorkflow);
+      mockPrismaService.findUniqueWithSoftDelete.mockResolvedValue(
+        mockWorkflow,
+      );
       mockPrismaService.workflowVersion.findFirst.mockResolvedValue(null);
 
       await expect(service.getExecutionInfo('test-uuid-1234')).rejects.toThrow(
@@ -603,7 +607,9 @@ describe('WorkflowService', () => {
     });
 
     it('should throw NotFoundException if snapshot not found', async () => {
-      mockPrismaService.findUniqueWithSoftDelete.mockResolvedValue(mockWorkflow);
+      mockPrismaService.findUniqueWithSoftDelete.mockResolvedValue(
+        mockWorkflow,
+      );
       mockPrismaService.workflowVersion.findFirst.mockResolvedValue({
         id: 'version-uuid',
       });
@@ -615,7 +621,9 @@ describe('WorkflowService', () => {
     });
 
     it('should handle workflow without start and end nodes', async () => {
-      mockPrismaService.findUniqueWithSoftDelete.mockResolvedValue(mockWorkflow);
+      mockPrismaService.findUniqueWithSoftDelete.mockResolvedValue(
+        mockWorkflow,
+      );
       mockPrismaService.workflowVersion.findFirst.mockResolvedValue({
         id: 'version-uuid',
       });

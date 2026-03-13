@@ -39,7 +39,10 @@ describe('HttpExceptionFilter', () => {
 
   describe('catch', () => {
     it('should handle HttpException with string response', () => {
-      const exception = new HttpException('Error message', HttpStatus.BAD_REQUEST);
+      const exception = new HttpException(
+        'Error message',
+        HttpStatus.BAD_REQUEST,
+      );
 
       filter.catch(exception, mockHost);
 
@@ -100,7 +103,10 @@ describe('HttpExceptionFilter', () => {
     });
 
     it('should map UNAUTHORIZED status to correct business code', () => {
-      const exception = new HttpException('Unauthorized', HttpStatus.UNAUTHORIZED);
+      const exception = new HttpException(
+        'Unauthorized',
+        HttpStatus.UNAUTHORIZED,
+      );
 
       filter.catch(exception, mockHost);
 
@@ -177,7 +183,9 @@ describe('HttpExceptionFilter', () => {
 
       filter.catch(exception, mockHost);
 
-      expect(mockResponse.status).toHaveBeenCalledWith(HttpStatus.GATEWAY_TIMEOUT);
+      expect(mockResponse.status).toHaveBeenCalledWith(
+        HttpStatus.GATEWAY_TIMEOUT,
+      );
       expect(mockResponse.json).toHaveBeenCalledWith({
         code: 500,
         message: 'Gateway timeout',

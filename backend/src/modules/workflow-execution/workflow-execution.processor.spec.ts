@@ -1,14 +1,11 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { WorkflowExecutionProcessor } from './workflow-execution.processor';
 import { WorkflowService } from '../workflow/workflow.service';
-import { WorkflowExecutionService } from './workflow-execution.service';
 import { ExecutionStatus } from './entities/workflow-execution.entity';
-import { WorkflowExecutionEvent } from './events/workflow-execution.events';
+import { WorkflowExecutionProcessor } from './workflow-execution.processor';
+import { WorkflowExecutionService } from './workflow-execution.service';
 
 describe('WorkflowExecutionProcessor', () => {
   let processor: WorkflowExecutionProcessor;
-  let workflowService: WorkflowService;
-  let executionService: WorkflowExecutionService;
 
   const mockWorkflowService = {
     executeWithProgress: jest.fn(),
@@ -35,10 +32,6 @@ describe('WorkflowExecutionProcessor', () => {
 
     processor = module.get<WorkflowExecutionProcessor>(
       WorkflowExecutionProcessor,
-    );
-    workflowService = module.get<WorkflowService>(WorkflowService);
-    executionService = module.get<WorkflowExecutionService>(
-      WorkflowExecutionService,
     );
   });
 

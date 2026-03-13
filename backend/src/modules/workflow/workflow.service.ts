@@ -1,43 +1,42 @@
 import {
-  Injectable,
-  NotFoundException,
   BadRequestException,
+  Injectable,
   InternalServerErrorException,
+  NotFoundException,
 } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
 import { ConfigService } from '@nestjs/config';
+import { Prisma } from '@prisma/client';
 import { v4 as uuidv4 } from 'uuid';
+import { PaginatedResult } from '../../common/interfaces/pagination.interface';
+import { PaginationService } from '../../common/services/pagination.service';
+import {
+  fromTimestamp17,
+  toTimestamp17,
+} from '../../common/utils/timestamp.util';
+import { PrismaService } from '../../prisma/prisma.service';
+import { LogLevel } from '../workflow-execution-log/entities/workflow-execution-log.entity';
+import { WorkflowExecutionLogService } from '../workflow-execution-log/workflow-execution-log.service';
+import { WorkflowStatusHistoryService } from '../workflow-status-history/workflow-status-history.service';
 import { CreateWorkflowDto } from './dto/create-workflow.dto';
-import { UpdateWorkflowDto } from './dto/update-workflow.dto';
 import { ExecuteWorkflowDto } from './dto/execute-workflow.dto';
+import { UpdateWorkflowDto } from './dto/update-workflow.dto';
 import {
   nodeRegistry,
-  type NodeExecutor,
   type NodeExecutionContext,
   type NodeExecutionResult,
 } from './executors';
-import { WorkflowStatusHistoryService } from '../workflow-status-history/workflow-status-history.service';
-import { WorkflowExecutionLogService } from '../workflow-execution-log/workflow-execution-log.service';
-import { LogLevel } from '../workflow-execution-log/entities/workflow-execution-log.entity';
+import './executors/nodes';
 import {
-  toTimestamp17,
-  fromTimestamp17,
-} from '../../common/utils/timestamp.util';
-import { PrismaService } from '../../prisma/prisma.service';
-import { PaginationService } from '../../common/services/pagination.service';
-import { PaginatedResult } from '../../common/interfaces/pagination.interface';
-import { createWorkflowLogger } from './executors/utils/workflow-execution-logger';
-import {
-  validateWorkflowDefinition,
-  validateInputVariables,
-  prepareStartOutput,
   buildNodeMaps,
   checkNodeDependencies,
   executeWithRetry,
   executeWithTimeout,
   getNodeText,
+  prepareStartOutput,
+  validateInputVariables,
+  validateWorkflowDefinition,
 } from './executors/utils/workflow-execution-helpers';
-import './executors/nodes';
+import { createWorkflowLogger } from './executors/utils/workflow-execution-logger';
 
 export interface QueryWorkflowDto {
   page?: number;
@@ -410,7 +409,6 @@ export class WorkflowService {
     };
 
     let completedNodes = 0;
-    const totalNodes = new Set<string>();
 
     try {
       const definition = snapshot.definition as any;
@@ -438,8 +436,13 @@ export class WorkflowService {
       outputCache.set(startNode.id, startOutput);
 
       // 使用辅助函数构建节点映射
-      const { nodeMap, edgeMap, nodeDependencies, nodeIdToTextMap, totalNodes } =
-        buildNodeMaps(nodes, edges);
+      const {
+        nodeMap,
+        edgeMap,
+        nodeDependencies,
+        nodeIdToTextMap,
+        totalNodes,
+      } = buildNodeMaps(nodes, edges);
 
       await this.prisma.workflowExecution.update({
         where: { id: updatedExecution.id },
@@ -455,7 +458,15 @@ export class WorkflowService {
         if (!node) return;
 
         // 使用辅助函数检查节点依赖
-        if (!checkNodeDependencies(nodeId, nodeDependencies, processedNodes, nodeMap)) return;
+        if (
+          !checkNodeDependencies(
+            nodeId,
+            nodeDependencies,
+            processedNodes,
+            nodeMap,
+          )
+        )
+          return;
 
         processedNodes.add(nodeId);
 
@@ -824,7 +835,6 @@ export class WorkflowService {
     };
 
     let completedNodes = 0;
-    const totalNodes = new Set<string>();
 
     try {
       const definition = snapshot.definition as any;
@@ -851,8 +861,13 @@ export class WorkflowService {
       outputCache.set(startNode.id, startOutput);
 
       // 使用辅助函数构建节点映射
-      const { nodeMap, edgeMap, nodeDependencies, nodeIdToTextMap, totalNodes } =
-        buildNodeMaps(nodes, edges);
+      const {
+        nodeMap,
+        edgeMap,
+        nodeDependencies,
+        nodeIdToTextMap,
+        totalNodes,
+      } = buildNodeMaps(nodes, edges);
 
       await this.prisma.workflowExecution.update({
         where: { id: execution.id },
@@ -873,7 +888,15 @@ export class WorkflowService {
         if (!node) return;
 
         // 使用辅助函数检查节点依赖
-        if (!checkNodeDependencies(nodeId, nodeDependencies, processedNodes, nodeMap)) return;
+        if (
+          !checkNodeDependencies(
+            nodeId,
+            nodeDependencies,
+            processedNodes,
+            nodeMap,
+          )
+        )
+          return;
 
         processedNodes.add(nodeId);
 

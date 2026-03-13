@@ -27,7 +27,7 @@ module.exports = {
         vars: 'all'
       }
     ],
-    '@typescript-eslint/no-explicit-any': 'warn',
+    '@typescript-eslint/no-explicit-any': 'off',
     'prettier/prettier': [
       'error',
       {

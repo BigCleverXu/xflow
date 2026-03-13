@@ -1,16 +1,11 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { WorkflowVersionController } from './workflow-version.controller';
-import { WorkflowVersionService } from './workflow-version.service';
+import { CreateWorkflowVersionDto } from './dto/create-workflow-version.dto';
 import {
   WorkflowVersion,
   WorkflowVersionStatus,
 } from './entities/workflow-version.entity';
-import {
-  Workflow,
-  WorkflowStatus,
-  CurrentVersionStatus,
-} from '../workflow/entities/workflow.entity';
-import { CreateWorkflowVersionDto } from './dto/create-workflow-version.dto';
+import { WorkflowVersionController } from './workflow-version.controller';
+import { WorkflowVersionService } from './workflow-version.service';
 
 describe('WorkflowVersionController', () => {
   let controller: WorkflowVersionController;
@@ -32,23 +27,6 @@ describe('WorkflowVersionController', () => {
     createdAt: new Date('2024-01-01T00:00:00.000Z'),
     workflow: null,
   } as unknown as WorkflowVersion;
-
-  const mockWorkflow = {
-    id: mockWorkflowId,
-    instanceId: 'wf_test_instance',
-    name: 'Test Workflow',
-    description: 'Test Description',
-    status: WorkflowStatus.DRAFT,
-    currentVersion: 1,
-    currentVersionStatus: CurrentVersionStatus.DRAFT,
-    latestPublishedVersion: null,
-    latestPublishedAt: null,
-    creatorId: mockUserId,
-    creatorName: mockUserName,
-    createdAt: new Date('2024-01-01T00:00:00.000Z'),
-    updatedAt: new Date('2024-01-01T00:00:00.000Z'),
-    deletedAt: null,
-  } as unknown as Workflow;
 
   const mockCreateDto: CreateWorkflowVersionDto = {
     workflowId: mockWorkflowId,

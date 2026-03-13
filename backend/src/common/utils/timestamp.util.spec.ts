@@ -159,10 +159,7 @@ describe('timestamp.util', () => {
 
     it('should format timestamp with all placeholders', () => {
       const timestamp = '20240115103045123';
-      const result = formatTimestamp17(
-        timestamp,
-        'YYYY-MM-DD HH:mm:ss.SSS',
-      );
+      const result = formatTimestamp17(timestamp, 'YYYY-MM-DD HH:mm:ss.SSS');
 
       expect(result).toBe('2024-01-15 10:30:45.123');
     });
