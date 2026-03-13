@@ -80,6 +80,12 @@ export class WorkflowExecution {
   @MaxLength(100)
   currentNodeId?: string;
 
+  @ApiProperty({ description: '上一个执行节点ID', required: false })
+  @IsString()
+  @IsOptional()
+  @MaxLength(100)
+  previousNodeId?: string;
+
   @ApiProperty({ description: '当前执行节点名称', required: false })
   @IsString()
   @IsOptional()

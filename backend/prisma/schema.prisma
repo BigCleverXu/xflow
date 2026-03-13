@@ -118,6 +118,7 @@ model WorkflowExecution {
   resultSummary    String?  @map("result_summary") @db.Text
   errorMessage     String?  @map("error_message") @db.Text
   currentNodeId    String?  @map("current_node_id") @db.VarChar(100)
+  previousNodeId   String?  @map("previous_node_id") @db.VarChar(100)
   currentNodeText  String?  @map("current_node_text") @db.VarChar(255)
   completedNodes   Int      @default(0) @map("completed_nodes")
   totalNodes       Int      @default(0) @map("total_nodes")

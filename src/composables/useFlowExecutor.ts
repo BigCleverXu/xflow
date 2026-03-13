@@ -1,6 +1,9 @@
 import { workflowExecutionApi } from '@/api/workflow-execution'
 import { useExecutionStore } from '@/stores/execution'
-import type { ExecutionProgressDto, NodeExecutionLogDto } from '@/types/api/index'
+import type {
+  ExecutionProgressDto,
+  NodeExecutionLogDto,
+} from '@/types/api/index'
 import { toMillis } from '@/utils/dateUtils'
 import { ref, unref, watch, type ComputedRef, type Ref } from 'vue'
 import { useFlowAnimation, type LogicFlowInstance } from './useFlowAnimation'
@@ -19,10 +22,10 @@ class BatchUpdater {
   constructor(lf: Ref<LogicFlowInstance | null>) {
     watch(
       lf,
-      newLf => {
+      (newLf) => {
         this.lf = newLf
       },
-      { immediate: true }
+      { immediate: true },
     )
   }
 
@@ -31,7 +34,7 @@ class BatchUpdater {
     const update: NodeUpdate = {
       id: nodeId,
       properties: properties || existing.properties,
-      text: text || existing.text
+      text: text || existing.text,
     }
     this.updates.set(nodeId, update)
     this.scheduleUpdate()
@@ -52,12 +55,15 @@ class BatchUpdater {
       return
     }
 
-    this.updates.forEach(update => {
+    this.updates.forEach((update) => {
       if (update.properties) {
         try {
           this.lf?.setProperties(update.id, update.properties)
         } catch (error) {
-          console.warn(`Failed to update properties for node ${update.id}:`, error)
+          console.warn(
+            `Failed to update properties for node ${update.id}:`,
+            error,
+          )
         }
       }
       if (update.text) {
@@ -83,8 +89,14 @@ interface FlowExecutorOptions {
   lf: Ref<LogicFlowInstance | null>
   animationDuration?: number
   traceId?: string
-  workflowId?: string | Ref<string | undefined> | ComputedRef<string | undefined>
-  versionNumber?: number | Ref<number | undefined> | ComputedRef<number | undefined>
+  workflowId?:
+    | string
+    | Ref<string | undefined>
+    | ComputedRef<string | undefined>
+  versionNumber?:
+    | number
+    | Ref<number | undefined>
+    | ComputedRef<number | undefined>
   executorId?: string
   executorName?: string
   pollInterval?: number
@@ -93,7 +105,12 @@ interface FlowExecutorOptions {
 interface FlowExecutionResult {
   success: boolean
   executedNodes: string[]
-  executionPath: { nodeId: string; edgeId?: string; timestamp: string; status: string }[]
+  executionPath: {
+    nodeId: string
+    edgeId?: string
+    timestamp: string
+    status: string
+  }[]
   error?: string
 }
 
@@ -112,11 +129,21 @@ const LONG_EXECUTION_WARNING_TIME = 30 * 1000
 const MAX_CONSECUTIVE_ERRORS = 5
 
 export function useFlowExecutor(options: FlowExecutorOptions) {
-  const { lf, animationDuration = 300, workflowId, versionNumber, executorId, executorName, pollInterval = 1000 } = options
+  const {
+    lf,
+    animationDuration = 300,
+    workflowId,
+    versionNumber,
+    executorId,
+    executorName,
+    pollInterval = 1000,
+  } = options
 
   const isRunning = ref(false)
   const currentNodeId = ref<string | null>(null)
-  const executionPath = ref<{ nodeId: string; edgeId?: string; timestamp: string; status: string }[]>([])
+  const executionPath = ref<
+    { nodeId: string; edgeId?: string; timestamp: string; status: string }[]
+  >([])
   const currentTraceId = ref<string | null>(null)
   const backendProgress = ref<ExecutionProgressDto | null>(null)
   const currentExecutionId = ref<string | null>(null)
@@ -134,7 +161,7 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
 
   const flowAnimation = useFlowAnimation({
     lf,
-    animationDuration
+    animationDuration,
   })
 
   const executionStore = useExecutionStore()
@@ -155,7 +182,7 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
   const fetchExecutionLogs = async (executionId: string): Promise<void> => {
     try {
       const response = await workflowExecutionApi.getLogs(executionId, {
-        limit: 100
+        limit: 100,
       })
       executionLogs.value = response.data.items
     } catch (err) {
@@ -163,7 +190,10 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
     }
   }
 
-  const handleExecutionTimeout = async (executionId: string, reason: string): Promise<void> => {
+  const handleExecutionTimeout = async (
+    executionId: string,
+    reason: string,
+  ): Promise<void> => {
     console.error('执行终止:', reason)
 
     clearPollTimer()
@@ -201,16 +231,25 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
 
     const elapsed = Date.now() - executionStartTime.value
     if (elapsed > MAX_EXECUTION_TIME) {
-      await handleExecutionTimeout(executionId, `执行超时: 已执行 ${Math.floor(elapsed / 1000)} 秒`)
+      await handleExecutionTimeout(
+        executionId,
+        `执行超时: 已执行 ${Math.floor(elapsed / 1000)} 秒`,
+      )
       return
     }
 
     if (pollCount.value > MAX_POLL_COUNT) {
-      await handleExecutionTimeout(executionId, `轮询次数超限: 已轮询 ${pollCount.value} 次`)
+      await handleExecutionTimeout(
+        executionId,
+        `轮询次数超限: 已轮询 ${pollCount.value} 次`,
+      )
       return
     }
 
-    if (elapsed > LONG_EXECUTION_WARNING_TIME && !hasShownLongExecutionWarning.value) {
+    if (
+      elapsed > LONG_EXECUTION_WARNING_TIME &&
+      !hasShownLongExecutionWarning.value
+    ) {
       hasShownLongExecutionWarning.value = true
       console.warn('执行时间较长，请耐心等待...')
     }
@@ -224,7 +263,7 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
 
       if (progressData.currentNodeId) {
         if (progressData.currentNodeId !== currentNodeId.value) {
-          previousNodeId.value = currentNodeId.value
+          previousNodeId.value = progressData.previousNodeId || null
           currentNodeId.value = progressData.currentNodeId
           executionStore.setCurrentNode(progressData.currentNodeId)
 
@@ -232,60 +271,20 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
             executedNodeIds.value.push(progressData.currentNodeId)
           }
 
-          if (lf.value && progressData.currentNodeId) {
-            const graphData = lf.value.getGraphData() as any
-            const nodes = graphData.nodes || []
-            const currentNode = nodes.find((n: any) => n.id === progressData.currentNodeId)
+          if (
+            lf.value &&
+            progressData.previousNodeId &&
+            progressData.currentNodeId
+          ) {
+            flowAnimation.clearAllAnimations()
+            currentFlowingEdgeIds.value.clear()
 
-            if (currentNode && currentNode.type === 'start-node') {
-            } else if (currentFlowingEdgeIds.value.size > 0) {
-              const edges = graphData.edges || []
-              let currentSourceNodeId = previousNodeId.value
-
-              if (!currentSourceNodeId && executedNodeIds.value.length > 0) {
-                const potentialSourceNodeId = executedNodeIds.value[executedNodeIds.value.length - 1]
-                const hasEdgeFromSource = edges.some((e: any) => e.sourceNodeId === potentialSourceNodeId && e.targetNodeId === progressData.currentNodeId)
-                if (hasEdgeFromSource) {
-                  currentSourceNodeId = potentialSourceNodeId
-                }
-              }
-
-              if (!currentSourceNodeId) {
-                const incomingEdge = edges.find((e: any) => e.targetNodeId === progressData.currentNodeId)
-                if (incomingEdge) {
-                  currentSourceNodeId = incomingEdge.sourceNodeId
-                }
-              }
-
-              if (currentSourceNodeId && currentSourceNodeId !== previousNodeId.value) {
-                flowAnimation.stopFlowAnimationsForSource(previousNodeId.value!)
-                currentFlowingEdgeIds.value.clear()
-
-                const edgeIds = flowAnimation.startFlowAnimationsFromSource(currentSourceNodeId)
-                edgeIds.forEach(id => currentFlowingEdgeIds.value.add(id))
-              } else if (!currentSourceNodeId) {
-                flowAnimation.clearAllAnimations()
-                currentFlowingEdgeIds.value.clear()
-              }
-            } else {
-              const edges = graphData.edges || []
-              let sourceNodeId = previousNodeId.value
-
-              if (!sourceNodeId && executedNodeIds.value.length > 0) {
-                sourceNodeId = executedNodeIds.value[executedNodeIds.value.length - 1]
-              }
-
-              if (!sourceNodeId) {
-                const incomingEdge = edges.find((e: any) => e.targetNodeId === progressData.currentNodeId)
-                if (incomingEdge) {
-                  sourceNodeId = incomingEdge.sourceNodeId
-                }
-              }
-
-              if (sourceNodeId) {
-                const edgeIds = flowAnimation.startFlowAnimationsFromSource(sourceNodeId)
-                edgeIds.forEach(id => currentFlowingEdgeIds.value.add(id))
-              }
+            const edgeId = flowAnimation.startFlowAnimationBetweenNodes(
+              progressData.previousNodeId,
+              progressData.currentNodeId,
+            )
+            if (edgeId) {
+              currentFlowingEdgeIds.value.add(edgeId)
             }
           }
         }
@@ -298,28 +297,36 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
 
         if (lf.value && progressData.currentNodeId) {
           const graphData = lf.value.getGraphData() as any
-          const currentNode = graphData.nodes?.find((n: any) => n.id === progressData.currentNodeId)
+          const currentNode = graphData.nodes?.find(
+            (n: any) => n.id === progressData.currentNodeId,
+          )
 
           if (currentNode) {
             const currentStatus = currentNode.properties?._executionStatus
             const newStatus = progressData.status
-            const currentText = typeof currentNode.text === 'string' ? currentNode.text : currentNode.text?.value || ''
+            const currentText =
+              typeof currentNode.text === 'string'
+                ? currentNode.text
+                : currentNode.text?.value || ''
 
-            if (currentStatus !== newStatus || currentText !== progressData.currentNodeText) {
+            if (
+              currentStatus !== newStatus ||
+              currentText !== progressData.currentNodeText
+            ) {
               batchUpdater.addUpdate(
                 progressData.currentNodeId,
                 {
                   ...currentNode.properties,
-                  _executionStatus: newStatus
+                  _executionStatus: newStatus,
                 },
-                progressData.currentNodeText
+                progressData.currentNodeText,
               )
             }
           }
         }
 
         if (currentFlowingEdgeIds.value.size > 0) {
-          currentFlowingEdgeIds.value.forEach(edgeId => {
+          currentFlowingEdgeIds.value.forEach((edgeId) => {
             flowAnimation.stopFlowAnimation(edgeId)
           })
         }
@@ -336,20 +343,27 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
         return
       }
 
-      if (progressData.status === 'failed' || progressData.status === 'cancelled') {
-        console.error(`后端执行${progressData.status === 'failed' ? '失败' : '已取消'}: ${progressData.errorMessage || '未知错误'}`)
+      if (
+        progressData.status === 'failed' ||
+        progressData.status === 'cancelled'
+      ) {
+        console.error(
+          `后端执行${progressData.status === 'failed' ? '失败' : '已取消'}: ${progressData.errorMessage || '未知错误'}`,
+        )
 
         await fetchExecutionLogs(executionId)
 
         if (currentFlowingEdgeIds.value.size > 0) {
-          currentFlowingEdgeIds.value.forEach(edgeId => {
+          currentFlowingEdgeIds.value.forEach((edgeId) => {
             flowAnimation.stopFlowAnimation(edgeId)
           })
         }
         flowAnimation.clearAllAnimations()
         currentFlowingEdgeIds.value.clear()
         isRunning.value = false
-        executionStore.setError(progressData.errorMessage || `执行${progressData.status}`)
+        executionStore.setError(
+          progressData.errorMessage || `执行${progressData.status}`,
+        )
         currentExecutionId.value = null
         currentNodeId.value = null
         previousNodeId.value = null
@@ -367,15 +381,24 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
     } catch (err) {
       consecutiveErrors.value++
 
-      console.error(`轮询执行状态失败 (${consecutiveErrors.value}/${MAX_CONSECUTIVE_ERRORS}):`, err)
+      console.error(
+        `轮询执行状态失败 (${consecutiveErrors.value}/${MAX_CONSECUTIVE_ERRORS}):`,
+        err,
+      )
 
       if (consecutiveErrors.value >= MAX_CONSECUTIVE_ERRORS) {
-        await handleExecutionTimeout(executionId, `连续请求失败 ${MAX_CONSECUTIVE_ERRORS} 次`)
+        await handleExecutionTimeout(
+          executionId,
+          `连续请求失败 ${MAX_CONSECUTIVE_ERRORS} 次`,
+        )
         return
       }
 
       if (isRunning.value) {
-        const retryDelay = Math.min(pollInterval * Math.pow(2, consecutiveErrors.value - 1), 10000)
+        const retryDelay = Math.min(
+          pollInterval * Math.pow(2, consecutiveErrors.value - 1),
+          10000,
+        )
         pollTimerId.value = window.setTimeout(() => {
           pollExecutionStatus(executionId)
         }, retryDelay)
@@ -383,16 +406,24 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
     }
   }
 
-  const executeFlow = async (inputVariables?: InputVariableWithValue[]): Promise<FlowExecutionResult> => {
+  const executeFlow = async (
+    inputVariables?: InputVariableWithValue[],
+  ): Promise<FlowExecutionResult> => {
     const currentWorkflowId = unref(workflowId)
     const currentVersionNumber = unref(versionNumber)
 
-    if (!currentWorkflowId || !currentVersionNumber || !executorId || !executorName) {
+    if (
+      !currentWorkflowId ||
+      !currentVersionNumber ||
+      !executorId ||
+      !executorName
+    ) {
       return {
         success: false,
         executedNodes: [],
         executionPath: [],
-        error: '执行需要提供 workflowId、versionNumber、executorId 和 executorName'
+        error:
+          '执行需要提供 workflowId、versionNumber、executorId 和 executorName',
       }
     }
 
@@ -401,7 +432,7 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
         success: false,
         executedNodes: [],
         executionPath: [],
-        error: '流程正在执行中'
+        error: '流程正在执行中',
       }
     }
 
@@ -427,9 +458,13 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
 
       const startNode = nodes.find((n: any) => n.type === 'start-node')
       if (startNode) {
-        const outgoingEdges = edges.filter((e: any) => e.sourceNodeId === startNode.id)
-        const edgeIds = flowAnimation.startFlowAnimationsFromSource(startNode.id)
-        edgeIds.forEach(id => currentFlowingEdgeIds.value.add(id))
+        const outgoingEdges = edges.filter(
+          (e: any) => e.sourceNodeId === startNode.id,
+        )
+        const edgeIds = flowAnimation.startFlowAnimationsFromSource(
+          startNode.id,
+        )
+        edgeIds.forEach((id) => currentFlowingEdgeIds.value.add(id))
       }
     }
 
@@ -456,8 +491,9 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
         versionNumber: currentVersionNumber,
         executorId,
         executorName,
-        inputVariables: Object.keys(variablesMap).length > 0 ? variablesMap : undefined,
-        skipPublishCheck: true
+        inputVariables:
+          Object.keys(variablesMap).length > 0 ? variablesMap : undefined,
+        skipPublishCheck: true,
       })
 
       const executionRecord = createResponse.data
@@ -469,7 +505,7 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
         completedNodes: 0,
         totalNodes: 0,
         percentage: 0,
-        startTime: executionRecord.startTime
+        startTime: executionRecord.startTime,
       }
 
       console.log(`已创建执行记录: ${executionRecord.id}`)
@@ -488,7 +524,7 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
         success: true,
         executedNodes: [],
         executionPath: [],
-        error: undefined
+        error: undefined,
       }
     } catch (error) {
       isRunning.value = false
@@ -498,7 +534,7 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
         success: false,
         executedNodes: [],
         executionPath: [],
-        error: String(error)
+        error: String(error),
       }
     }
   }
@@ -569,7 +605,7 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
     stopExecution,
     resetExecution,
     flowAnimation,
-    fetchExecutionLogs
+    fetchExecutionLogs,
   }
 }
 

@@ -205,6 +205,7 @@ export interface ExecutionProgressDto {
   executionId: string
   status: ExecutionStatus
   currentNodeId?: string
+  previousNodeId?: string
   currentNodeText?: string
   completedNodes: number
   totalNodes: number

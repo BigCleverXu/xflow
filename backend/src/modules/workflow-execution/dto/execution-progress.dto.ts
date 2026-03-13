@@ -11,6 +11,9 @@ export class ExecutionProgressDto {
   @ApiProperty({ description: '当前执行节点ID', required: false })
   currentNodeId?: string;
 
+  @ApiProperty({ description: '上一个执行节点ID', required: false })
+  previousNodeId?: string;
+
   @ApiProperty({ description: '当前执行节点名称', required: false })
   currentNodeText?: string;
 

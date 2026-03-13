@@ -58,6 +58,6 @@ export const useExecutionStore = defineStore('execution', () => {
     setCurrentNode,
     setError,
     clearError,
-    $reset
+    $reset,
   }
 })

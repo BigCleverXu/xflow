@@ -65,6 +65,7 @@ describe('WorkflowExecutionService', () => {
     resultSummary: undefined as unknown as string,
     errorMessage: undefined as unknown as string,
     currentNodeId: undefined as unknown as string,
+    previousNodeId: undefined as unknown as string,
     currentNodeText: undefined as unknown as string,
     completedNodes: 0,
     totalNodes: 0,
@@ -396,6 +397,27 @@ describe('WorkflowExecutionService', () => {
       const result = await service.getProgress(mockExecutionId);
 
       expect(result.percentage).toBe(100);
+    });
+
+    it('should return previousNodeId when provided', async () => {
+      const mockExecution = createMockExecution({
+        status: ExecutionStatus.RUNNING,
+        startTime: '20240101120000000',
+        currentNodeId: 'node-2',
+        previousNodeId: 'node-1',
+        completedNodes: 1,
+        totalNodes: 3,
+      });
+
+      mockPrismaService.workflowExecution.findUnique.mockResolvedValue(
+        mockExecution,
+      );
+
+      const result = await service.getProgress(mockExecutionId);
+
+      expect(result.currentNodeId).toBe('node-2');
+      expect(result.previousNodeId).toBe('node-1');
+      expect(result.percentage).toBe(33);
     });
   });
 
