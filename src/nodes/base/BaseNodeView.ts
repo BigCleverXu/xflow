@@ -17,8 +17,6 @@ export abstract class BaseNodeView extends HtmlNode {
   private menuElementLeaveHandler: ((e: Event) => void) | null = null
   private hideMenuTimeout: ReturnType<typeof setTimeout> | null = null
   private isMouseOverMenu: boolean = false
-  private isFirstRender: boolean = true
-  private hasCompletedFirstRender: boolean = false
   private static readonly HEIGHT_DIFF_THRESHOLD = 5
 
   private renderIconToString(icon: Component, props: Record<string, any> = {}): string {
@@ -178,7 +176,9 @@ export abstract class BaseNodeView extends HtmlNode {
       position: relative;
     `
 
-    const transitionStyle = this.isFirstRender ? 'none' : 'all 0.2s ease'
+    const model = this.props.model as any
+    const hasCompletedFirstRender = model._hasCompletedFirstRender === true
+    const transitionStyle = hasCompletedFirstRender ? 'none' : 'all 0.2s ease'
 
     const cardHtml = `
       <div class="node-card ${isSelected ? 'selected' : ''} ${isRunning ? 'running' : ''}" style="
@@ -238,7 +238,6 @@ export abstract class BaseNodeView extends HtmlNode {
       this.resizeObserver.disconnect()
     }
 
-    const model = this.props.model as any
     const hasSavedHeight = model._savedHeight !== null && model._savedHeight !== undefined
 
     this.resizeObserver = new ResizeObserver(entries => {
@@ -251,17 +250,25 @@ export abstract class BaseNodeView extends HtmlNode {
         const clampedHeight = Math.max(NODE_SIZE.MIN_HEIGHT, Math.min(NODE_SIZE.MAX_HEIGHT, newHeight))
         const heightDiff = Math.abs(model.height - clampedHeight)
 
-        if (!this.hasCompletedFirstRender) {
+        if (!model._hasCompletedFirstRender) {
           if (hasSavedHeight && heightDiff < BaseNodeView.HEIGHT_DIFF_THRESHOLD) {
             return
           }
-          this.hasCompletedFirstRender = true
+          if (model.setHasCompletedFirstRender) {
+            model.setHasCompletedFirstRender(true)
+          } else {
+            model._hasCompletedFirstRender = true
+          }
         }
 
         if (heightDiff > 2 && model.height !== clampedHeight) {
-          model.height = clampedHeight
           if (model.onHeightChange) {
             model.onHeightChange(clampedHeight)
+          } else {
+            model.height = clampedHeight
+          }
+          if (model.setSavedHeight) {
+            model.setSavedHeight(clampedHeight)
           }
         }
       }, 50)
@@ -272,9 +279,6 @@ export abstract class BaseNodeView extends HtmlNode {
       requestAnimationFrame(() => {
         if (this.resizeObserver && nodeCard) {
           this.resizeObserver.observe(nodeCard)
-        }
-        if (this.isFirstRender) {
-          this.isFirstRender = false
         }
       })
     }

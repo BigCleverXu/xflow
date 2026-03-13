@@ -17,6 +17,7 @@ export class BaseHtmlNodeModel extends HtmlNodeModel {
   protected _ports: any[] = []
   protected _category: NodeStyleCategory = 'flow'
   protected _savedHeight: number | null = null
+  protected _hasCompletedFirstRender: boolean = false
 
   constructor(data?: any, graphModel?: any) {
     super(data, graphModel)
@@ -54,6 +55,7 @@ export class BaseHtmlNodeModel extends HtmlNodeModel {
     this._inputFieldMappings = data.properties?.inputFieldMappings || []
     this._ports = data.properties?.ports || []
     this._savedHeight = data.properties?.height || data.height || null
+    this._hasCompletedFirstRender = data.properties?._hasCompletedFirstRender || false
 
     this.properties = {
       data: data.properties?.data || '',
@@ -220,6 +222,22 @@ export class BaseHtmlNodeModel extends HtmlNodeModel {
       ...properties
     }
     this.onUpdate()
+  }
+
+  setSavedHeight(height: number): void {
+    this._savedHeight = height
+    this.properties = {
+      ...this.properties,
+      height: height
+    }
+  }
+
+  setHasCompletedFirstRender(value: boolean): void {
+    this._hasCompletedFirstRender = value
+    this.properties = {
+      ...this.properties,
+      _hasCompletedFirstRender: value
+    }
   }
 
   getNodeStyleCategory(): NodeStyleCategory {

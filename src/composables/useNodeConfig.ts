@@ -184,6 +184,10 @@ export function useNodeConfig(options: UseNodeConfigOptions) {
       isLoading.value = true
 
       if (lf.value && node.value) {
+        const nodeModel = lf.value.getNodeModelById(node.value.id)
+        const currentHeight = nodeModel?.height || node.value.height
+        const hasCompletedFirstRender = nodeModel?._hasCompletedFirstRender ?? true
+
         const updatedProperties = {
           ...nodeProperties.value,
           outputDataType: outputDataType.value,
@@ -193,7 +197,9 @@ export function useNodeConfig(options: UseNodeConfigOptions) {
           outputProperties: outputProperties.value,
           nodeInputVariables: nodeInputVariables.value,
           conditionRules: conditionRules.value,
-          switchRules: switchRules.value
+          switchRules: switchRules.value,
+          height: currentHeight,
+          _hasCompletedFirstRender: hasCompletedFirstRender
         }
 
         const updatedNode = {
@@ -265,6 +271,41 @@ export function useNodeConfig(options: UseNodeConfigOptions) {
         }
       }
     }
+
+    requestAnimationFrame(() => {
+      if (!lf.value || !node.value) return
+
+      const graphData = lf.value.getGraphData() as any
+      const allEdges = graphData.edges || []
+      const nodeId = node.value.id
+      const currentModel = lf.value.getNodeModelById(nodeId)
+      if (!currentModel) return
+
+      const currentAnchors = currentModel.anchors || []
+
+      for (const edge of allEdges) {
+        if (edge.sourceNodeId === nodeId) {
+          const anchorId = edge.sourceAnchorId
+          const newAnchor = currentAnchors.find((a: any) => a.id === anchorId)
+          if (newAnchor) {
+            const edgeModel = lf.value.getEdgeModelById(edge.id)
+            if (edgeModel) {
+              edgeModel.updateStartPoint({ x: newAnchor.x, y: newAnchor.y })
+            }
+          }
+        }
+        if (edge.targetNodeId === nodeId) {
+          const anchorId = edge.targetAnchorId
+          const newAnchor = currentAnchors.find((a: any) => a.id === anchorId)
+          if (newAnchor) {
+            const edgeModel = lf.value.getEdgeModelById(edge.id)
+            if (edgeModel) {
+              edgeModel.updateEndPoint({ x: newAnchor.x, y: newAnchor.y })
+            }
+          }
+        }
+      }
+    })
   }
 
   const hasDuplicateInputVariables = computed(() => {
