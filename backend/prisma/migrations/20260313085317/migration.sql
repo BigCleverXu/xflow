@@ -61,6 +61,7 @@ CREATE TABLE `workflow_execution` (
     `result_summary` TEXT NULL,
     `error_message` TEXT NULL,
     `current_node_id` VARCHAR(100) NULL,
+    `previous_node_id` VARCHAR(100) NULL,
     `current_node_text` VARCHAR(255) NULL,
     `completed_nodes` INTEGER NOT NULL DEFAULT 0,
     `total_nodes` INTEGER NOT NULL DEFAULT 0,
