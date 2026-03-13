@@ -110,7 +110,7 @@ CREATE TABLE `workflow_execution_log` (
     `operator_id` VARCHAR(36) NULL,
     `metadata` JSON NULL,
     `execution_time` INTEGER NULL,
-    `category` ENUM('SYSTEM', 'EXECUTION', 'PERFORMANCE', 'AUDIT') NULL DEFAULT 'EXECUTION',
+    `category` ENUM('SYSTEM', 'EXECUTION') NULL DEFAULT 'EXECUTION',
     `source` VARCHAR(100) NULL,
     `trace_id` VARCHAR(64) NULL,
     `tags` JSON NULL,
