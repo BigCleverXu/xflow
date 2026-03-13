@@ -40,6 +40,15 @@ interface AuthParam {
   sourceFieldPath?: string;
 }
 
+interface QueryParam {
+  id: string;
+  key: string;
+  valueType: 'fixed' | 'node';
+  fixedValue?: string;
+  sourceNodeId?: string;
+  sourceFieldPath?: string;
+}
+
 function getNestedValue(obj: any, path: string): any {
   if (!path) return obj;
   const keys = path.split('.');
@@ -107,6 +116,7 @@ export const executeHttpNode: NodeExecutor = async (
     bodyParams,
     headerParams,
     authParams,
+    queryParams,
   } = properties;
 
   let requestBody = '';
@@ -193,9 +203,36 @@ export const executeHttpNode: NodeExecutor = async (
     }
   }
 
+  const requestQueryParams: Record<string, string> = {};
+  if (queryParams && Array.isArray(queryParams) && queryParams.length > 0) {
+    for (const param of queryParams as QueryParam[]) {
+      if (param.key) {
+        let value = '';
+        if (param.valueType === 'fixed') {
+          value = resolveVariableReferences(
+            param.fixedValue || '',
+            outputCache,
+            logger,
+          );
+        } else if (param.sourceNodeId) {
+          const nodeOutput = outputCache.get(param.sourceNodeId);
+          if (nodeOutput !== undefined) {
+            const rawValue = param.sourceFieldPath
+              ? getNestedValue(nodeOutput, param.sourceFieldPath)
+              : nodeOutput;
+            value = rawValue !== undefined ? String(rawValue) : '';
+          }
+        }
+        requestQueryParams[param.key] = String(value);
+      }
+    }
+  }
+
+  const allQueryParams = { ...authQueryParams, ...requestQueryParams };
+
   let finalUrl = url;
-  if (Object.keys(authQueryParams).length > 0) {
-    const queryString = new URLSearchParams(authQueryParams).toString();
+  if (Object.keys(allQueryParams).length > 0) {
+    const queryString = new URLSearchParams(allQueryParams).toString();
     finalUrl = url.includes('?')
       ? `${url}&${queryString}`
       : `${url}?${queryString}`;

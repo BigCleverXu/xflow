@@ -1,15 +1,21 @@
 <script setup lang="ts">
-import type { AuthParamMapping, BodyParamMapping } from '@/types/model/node'
+import type {
+  AuthParamMapping,
+  BodyParamMapping,
+  QueryParamMapping,
+} from '@/types/model/node'
 import { ref } from 'vue'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import AuthParamsEditor from './AuthParamsEditor.vue'
 import HeadersEditor, { type HttpHeader } from './HeadersEditor.vue'
 import BodyParamsEditor from './BodyParamsEditor.vue'
+import QueryParamsEditor from './QueryParamsEditor.vue'
 
 interface Props {
   authParams: AuthParamMapping[]
   headerParams: string | HttpHeader[]
   bodyParams: BodyParamMapping[]
+  queryParams: QueryParamMapping[]
   lf: any
   nodeId: string
 }
@@ -20,6 +26,7 @@ const emit = defineEmits<{
   (e: 'update:authParams', value: AuthParamMapping[]): void
   (e: 'update:headerParams', value: string | HttpHeader[]): void
   (e: 'update:bodyParams', value: BodyParamMapping[]): void
+  (e: 'update:queryParams', value: QueryParamMapping[]): void
 }>()
 
 const activeTab = ref('auth')
@@ -37,6 +44,10 @@ const updateHeaderParams = (value: string | HttpHeader[]) => {
 
 const updateBodyParams = (value: BodyParamMapping[]) => {
   emit('update:bodyParams', value)
+}
+
+const updateQueryParams = (value: QueryParamMapping[]) => {
+  emit('update:queryParams', value)
 }
 
 const validate = () => {
@@ -64,11 +75,16 @@ defineExpose({
 <template>
   <div class="http-params-config">
     <Tabs v-model="activeTab" class="w-full">
-      <TabsList class="w-full grid grid-cols-3 h-11">
+      <TabsList class="w-full grid grid-cols-4 h-11">
         <TabsTrigger
           value="auth"
           class="text-xs sm:text-sm px-2 sm:px-4 py-1.5 sm:py-2"
           >鉴权参数</TabsTrigger
+        >
+        <TabsTrigger
+          value="query"
+          class="text-xs sm:text-sm px-2 sm:px-4 py-1.5 sm:py-2"
+          >请求参数</TabsTrigger
         >
         <TabsTrigger
           value="headers"
@@ -89,6 +105,15 @@ defineExpose({
           :lf="props.lf"
           :node-id="props.nodeId"
           @update:model-value="updateAuthParams"
+        />
+      </TabsContent>
+
+      <TabsContent value="query" class="mt-2 sm:mt-4 px-1 sm:px-0">
+        <QueryParamsEditor
+          :model-value="props.queryParams"
+          :lf="props.lf"
+          :node-id="props.nodeId"
+          @update:model-value="updateQueryParams"
         />
       </TabsContent>
 

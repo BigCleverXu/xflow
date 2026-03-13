@@ -127,3 +127,12 @@ export interface AuthParamMapping {
   sourceFieldPath?: string
   fixedValue?: string
 }
+
+export interface QueryParamMapping {
+  id: string
+  key: string
+  valueType: 'node' | 'fixed'
+  sourceNodeId?: string
+  sourceFieldPath?: string
+  fixedValue?: string
+}

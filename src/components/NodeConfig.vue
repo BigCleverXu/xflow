@@ -556,6 +556,7 @@ const getNodeColor = () => {
                 v-model:auth-params="nodeProperties.authParams"
                 v-model:header-params="nodeProperties.headerParams"
                 v-model:body-params="nodeProperties.bodyParams"
+                v-model:query-params="nodeProperties.queryParams"
                 :lf="lf"
                 :node-id="node?.id"
               />

@@ -52,11 +52,22 @@ export const authParamSchema = z.object({
   fixedValue: z.string().optional(),
 })
 
+export const queryParamSchema = z.object({
+  id: z.string(),
+  key: paramKeySchema,
+  valueType: z.enum(['node', 'fixed']),
+  sourceNodeId: z.string().optional(),
+  sourceFieldPath: z.string().optional(),
+  fixedValue: z.string().optional(),
+})
+
 export const headersSchema = z.array(httpHeaderSchema)
 
 export const bodyParamsSchema = z.array(bodyParamSchema)
 
 export const authParamsSchema = z.array(authParamSchema)
+
+export const queryParamsSchema = z.array(queryParamSchema)
 
 export function createUniqueKeysSchema<T extends { id: string; key: string }>(
   message: string = '存在重复的键名',
@@ -94,6 +105,10 @@ export const uniqueBodyParamsSchema = createUniqueKeysSchema<{
   key: string
 }>('存在重复的参数名')
 export const uniqueAuthParamsSchema = createUniqueKeysSchema<{
+  id: string
+  key: string
+}>('存在重复的参数名')
+export const uniqueQueryParamsSchema = createUniqueKeysSchema<{
   id: string
   key: string
 }>('存在重复的参数名')

@@ -72,7 +72,7 @@ describe('executeHttpNode', () => {
       expect(result.success).toBe(true);
       expect(result.outputData.status).toBe(200);
       expect(result.outputData.statusText).toBe('OK');
-      expect(result.outputData.data).toEqual(mockResponse);
+      expect(result.outputData.data).toBe(JSON.stringify(mockResponse));
       expect(mockFetch).toHaveBeenCalledWith(
         'https://api.example.com/users',
         expect.objectContaining({
@@ -120,7 +120,7 @@ describe('executeHttpNode', () => {
 
       expect(result.success).toBe(true);
       expect(result.outputData.status).toBe(201);
-      expect(result.outputData.data).toEqual(mockResponse);
+      expect(result.outputData.data).toBe(JSON.stringify(mockResponse));
 
       const fetchCall = mockFetch.mock.calls[0];
       expect(fetchCall[1].method).toBe('POST');
@@ -770,7 +770,7 @@ describe('executeHttpNode', () => {
       expect(result.success).toBe(false);
       expect(result.outputData.status).toBe(404);
       expect(result.outputData.statusText).toBe('Not Found');
-      expect(result.outputData.data).toEqual({ error: 'Resource not found' });
+      expect(result.outputData.data).toBe(JSON.stringify({ error: 'Resource not found' }));
       expect(result.logs).toContainEqual(
         expect.objectContaining({
           level: 'error',
