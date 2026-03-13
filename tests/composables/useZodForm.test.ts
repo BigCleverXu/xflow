@@ -30,7 +30,7 @@ describe('useZodForm', () => {
 
   it('应该创建表单实例', async () => {
     const { useZodForm } = await import('@/composables/useZodForm')
-    
+
     const schema = z.object({
       name: z.string(),
       age: z.number(),
@@ -50,7 +50,7 @@ describe('useZodForm', () => {
 
   it('应该处理ref类型的初始值', async () => {
     const { useZodForm } = await import('@/composables/useZodForm')
-    
+
     const schema = z.object({
       name: z.string(),
     })
@@ -66,7 +66,7 @@ describe('useZodForm', () => {
 
   it('应该提供onSubmit回调', async () => {
     const { useZodForm } = await import('@/composables/useZodForm')
-    
+
     const schema = z.object({
       name: z.string(),
     })
@@ -82,7 +82,7 @@ describe('useZodForm', () => {
 
   it('应该提供onInvalidSubmit回调', async () => {
     const { useZodForm } = await import('@/composables/useZodForm')
-    
+
     const schema = z.object({
       name: z.string(),
     })

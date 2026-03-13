@@ -25,22 +25,24 @@ vi.mock('vue-sonner', () => ({
 }))
 
 vi.mock('@/utils/flowUtils', () => ({
-  isProtectedNode: vi.fn((type) => type === 'start-node' || type === 'end-node'),
+  isProtectedNode: vi.fn(
+    (type) => type === 'start-node' || type === 'end-node',
+  ),
   filterProtectedNodes: vi.fn((nodes) => {
-    const protectedNodes = nodes.filter((n: any) => 
-      n.type === 'start-node' || n.type === 'end-node'
+    const protectedNodes = nodes.filter(
+      (n: any) => n.type === 'start-node' || n.type === 'end-node',
     )
-    const deletableNodes = nodes.filter((n: any) => 
-      n.type !== 'start-node' && n.type !== 'end-node'
+    const deletableNodes = nodes.filter(
+      (n: any) => n.type !== 'start-node' && n.type !== 'end-node',
     )
     return { protected: protectedNodes, deletable: deletableNodes }
   }),
-  getProtectedNodeNames: vi.fn((nodes) => 
-    nodes.map((n: any) => n.text || n.type).join('、')
+  getProtectedNodeNames: vi.fn((nodes) =>
+    nodes.map((n: any) => n.text || n.type).join('、'),
   ),
   createClearedFlowData: vi.fn((data) => ({
-    nodes: data.nodes.filter((n: any) => 
-      n.type === 'start-node' || n.type === 'end-node'
+    nodes: data.nodes.filter(
+      (n: any) => n.type === 'start-node' || n.type === 'end-node',
     ),
     edges: [],
   })),
@@ -58,7 +60,7 @@ describe('useFlowActions', () => {
 
   beforeEach(() => {
     vi.clearAllMocks()
-    
+
     mockLfInstance = {
       getGraphData: vi.fn(() => ({
         nodes: [
@@ -104,10 +106,10 @@ describe('useFlowActions', () => {
         lfInstance,
         containerRef: mockContainerRef,
       })
-      
+
       const onSave = vi.fn()
       handleSave(onSave)
-      
+
       expect(mockLfInstance.getGraphData).toHaveBeenCalled()
       expect(onSave).toHaveBeenCalled()
     })
@@ -118,10 +120,10 @@ describe('useFlowActions', () => {
         lfInstance,
         containerRef: mockContainerRef,
       })
-      
+
       const onSave = vi.fn()
       handleSave(onSave)
-      
+
       expect(onSave).not.toHaveBeenCalled()
     })
   })
@@ -133,12 +135,12 @@ describe('useFlowActions', () => {
         lfInstance,
         containerRef: mockContainerRef,
       })
-      
+
       const loadedData = { nodes: [], edges: [] }
       const onLoad = vi.fn((callback) => callback(loadedData))
-      
+
       handleLoad(onLoad)
-      
+
       expect(mockLfInstance.render).toHaveBeenCalledWith(loadedData)
     })
 
@@ -148,12 +150,12 @@ describe('useFlowActions', () => {
         lfInstance,
         containerRef: mockContainerRef,
       })
-      
+
       const alertSpy = vi.spyOn(window, 'alert').mockImplementation(() => {})
       const onLoad = vi.fn((callback) => callback(null))
-      
+
       handleLoad(onLoad)
-      
+
       expect(alertSpy).toHaveBeenCalledWith('没有找到保存的流程')
       alertSpy.mockRestore()
     })
@@ -166,9 +168,9 @@ describe('useFlowActions', () => {
         lfInstance,
         containerRef: mockContainerRef,
       })
-      
+
       handleClear()
-      
+
       expect(mockLfInstance.render).toHaveBeenCalled()
     })
   })
@@ -180,9 +182,9 @@ describe('useFlowActions', () => {
         lfInstance,
         containerRef: mockContainerRef,
       })
-      
+
       handleZoomIn()
-      
+
       expect(mockLfInstance.zoom).toHaveBeenCalledWith(true)
     })
   })
@@ -194,9 +196,9 @@ describe('useFlowActions', () => {
         lfInstance,
         containerRef: mockContainerRef,
       })
-      
+
       handleZoomOut()
-      
+
       expect(mockLfInstance.zoom).toHaveBeenCalledWith(false)
     })
   })
@@ -208,9 +210,9 @@ describe('useFlowActions', () => {
         lfInstance,
         containerRef: mockContainerRef,
       })
-      
+
       handleFitView()
-      
+
       expect(mockLfInstance.fitView).toHaveBeenCalled()
     })
   })
@@ -223,9 +225,9 @@ describe('useFlowActions', () => {
         lfInstance,
         containerRef: mockContainerRef,
       })
-      
+
       handleDeleteSelected()
-      
+
       expect(mockLfInstance.deleteNode).not.toHaveBeenCalled()
       expect(mockLfInstance.deleteEdge).not.toHaveBeenCalled()
     })
@@ -243,9 +245,9 @@ describe('useFlowActions', () => {
         lfInstance,
         containerRef: mockContainerRef,
       })
-      
+
       handleDeleteSelected()
-      
+
       expect(mockLfInstance.deleteNode).toHaveBeenCalledWith('node-1')
       expect(mockLfInstance.deleteEdge).toHaveBeenCalledWith('edge-1')
       expect(mockLfInstance.deleteNode).not.toHaveBeenCalledWith('node-2')
@@ -263,9 +265,9 @@ describe('useFlowActions', () => {
         lfInstance,
         containerRef: mockContainerRef,
       })
-      
+
       handleCopySelected()
-      
+
       expect(mockLfInstance.addNode).toHaveBeenCalled()
       const addedNode = mockLfInstance.addNode.mock.calls[0][0]
       expect(addedNode.id).toContain('node-1-copy-')
@@ -280,9 +282,9 @@ describe('useFlowActions', () => {
         lfInstance,
         containerRef: mockContainerRef,
       })
-      
+
       handleCopySelected()
-      
+
       expect(mockLfInstance.addNode).not.toHaveBeenCalled()
     })
   })
@@ -294,13 +296,13 @@ describe('useFlowActions', () => {
         lfInstance,
         containerRef: mockContainerRef,
       })
-      
+
       expect(miniMapVisible.value).toBe(false)
-      
+
       handleToggleMiniMap()
       expect(miniMapVisible.value).toBe(true)
       expect(mockLfInstance.extension.miniMap.show).toHaveBeenCalled()
-      
+
       handleToggleMiniMap()
       expect(miniMapVisible.value).toBe(false)
       expect(mockLfInstance.extension.miniMap.hide).toHaveBeenCalled()

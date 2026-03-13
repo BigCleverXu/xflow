@@ -27,7 +27,12 @@ describe('executeStartNode', () => {
     it('应该处理输入变量', async () => {
       const context = createMockContext({
         inputVariables: [
-          { id: 'var-1', name: 'username', type: DataType.STRING, value: 'test' },
+          {
+            id: 'var-1',
+            name: 'username',
+            type: DataType.STRING,
+            value: 'test',
+          },
           { id: 'var-2', name: 'age', type: DataType.NUMBER, value: '25' },
         ],
       })
@@ -42,7 +47,13 @@ describe('executeStartNode', () => {
     it('应该验证必填变量', async () => {
       const context = createMockContext({
         inputVariables: [
-          { id: 'var-1', name: 'username', type: DataType.STRING, value: '', required: true },
+          {
+            id: 'var-1',
+            name: 'username',
+            type: DataType.STRING,
+            value: '',
+            required: true,
+          },
         ],
       })
 
@@ -55,7 +66,12 @@ describe('executeStartNode', () => {
     it('应该处理对象类型的变量', async () => {
       const context = createMockContext({
         inputVariables: [
-          { id: 'var-1', name: 'config', type: DataType.OBJECT, value: '{"key":"value"}' },
+          {
+            id: 'var-1',
+            name: 'config',
+            type: DataType.OBJECT,
+            value: '{"key":"value"}',
+          },
         ],
       })
 
@@ -68,7 +84,12 @@ describe('executeStartNode', () => {
     it('应该处理数组类型的变量', async () => {
       const context = createMockContext({
         inputVariables: [
-          { id: 'var-1', name: 'items', type: DataType.ARRAY, value: '[1,2,3]' },
+          {
+            id: 'var-1',
+            name: 'items',
+            type: DataType.ARRAY,
+            value: '[1,2,3]',
+          },
         ],
       })
 
@@ -130,7 +151,12 @@ describe('executeStartNode', () => {
     it('inputVariables应该优先于data属性', async () => {
       const context = createMockContext({
         inputVariables: [
-          { id: 'var-1', name: 'fromVar', type: DataType.STRING, value: 'variable' },
+          {
+            id: 'var-1',
+            name: 'fromVar',
+            type: DataType.STRING,
+            value: 'variable',
+          },
         ],
         data: '{"fromVar":"data"}',
       })

@@ -87,7 +87,10 @@ describe('useLogStore', () => {
 
   describe('setCategoriesFilter', () => {
     it('应该设置多个分类过滤器', () => {
-      store.setCategoriesFilter(['SYSTEM' as LogCategory, 'EXECUTION' as LogCategory])
+      store.setCategoriesFilter([
+        'SYSTEM' as LogCategory,
+        'EXECUTION' as LogCategory,
+      ])
       expect(store.filter.categories).toHaveLength(2)
     })
   })
@@ -153,14 +156,16 @@ describe('useLogStore', () => {
       store.setLevelFilter('WARNING' as LogLevel)
       const filtered = store.filteredLogs
       expect(filtered.length).toBe(2)
-      expect(filtered.every(l => ['WARNING', 'ERROR', 'FATAL'].includes(l.level))).toBe(true)
+      expect(
+        filtered.every((l) => ['WARNING', 'ERROR', 'FATAL'].includes(l.level)),
+      ).toBe(true)
     })
 
     it('应该根据分类过滤日志', () => {
       store.setCategoryFilter('SYSTEM' as LogCategory)
       const filtered = store.filteredLogs
       expect(filtered.length).toBe(2)
-      expect(filtered.every(l => l.category === 'SYSTEM')).toBe(true)
+      expect(filtered.every((l) => l.category === 'SYSTEM')).toBe(true)
     })
 
     it('应该根据搜索关键词过滤日志', () => {
@@ -178,8 +183,20 @@ describe('useLogStore', () => {
 
     it('应该根据节点ID过滤日志', () => {
       store.logs = [
-        { id: '1', timestamp: '20240101120000000', level: 'INFO' as LogLevel, message: 'test', details: { nodeId: 'node-1' } },
-        { id: '2', timestamp: '20240101120100000', level: 'INFO' as LogLevel, message: 'test', details: { nodeId: 'node-2' } },
+        {
+          id: '1',
+          timestamp: '20240101120000000',
+          level: 'INFO' as LogLevel,
+          message: 'test',
+          details: { nodeId: 'node-1' },
+        },
+        {
+          id: '2',
+          timestamp: '20240101120100000',
+          level: 'INFO' as LogLevel,
+          message: 'test',
+          details: { nodeId: 'node-2' },
+        },
       ] as any
       store.setNodeIdFilter('node-1')
       const filtered = store.filteredLogs
@@ -188,8 +205,20 @@ describe('useLogStore', () => {
 
     it('应该根据节点类型过滤日志', () => {
       store.logs = [
-        { id: '1', timestamp: '20240101120000000', level: 'INFO' as LogLevel, message: 'test', details: { nodeType: 'http-node' } },
-        { id: '2', timestamp: '20240101120100000', level: 'INFO' as LogLevel, message: 'test', details: { nodeType: 'condition-node' } },
+        {
+          id: '1',
+          timestamp: '20240101120000000',
+          level: 'INFO' as LogLevel,
+          message: 'test',
+          details: { nodeType: 'http-node' },
+        },
+        {
+          id: '2',
+          timestamp: '20240101120100000',
+          level: 'INFO' as LogLevel,
+          message: 'test',
+          details: { nodeType: 'condition-node' },
+        },
       ] as any
       store.setNodeTypeFilter('http-node')
       const filtered = store.filteredLogs
@@ -198,8 +227,20 @@ describe('useLogStore', () => {
 
     it('应该根据来源过滤日志', () => {
       store.logs = [
-        { id: '1', timestamp: '20240101120000000', level: 'INFO' as LogLevel, message: 'test', source: 'http-executor' },
-        { id: '2', timestamp: '20240101120100000', level: 'INFO' as LogLevel, message: 'test', source: 'condition-executor' },
+        {
+          id: '1',
+          timestamp: '20240101120000000',
+          level: 'INFO' as LogLevel,
+          message: 'test',
+          source: 'http-executor',
+        },
+        {
+          id: '2',
+          timestamp: '20240101120100000',
+          level: 'INFO' as LogLevel,
+          message: 'test',
+          source: 'condition-executor',
+        },
       ] as any
       store.setSourceFilter('http-executor')
       const filtered = store.filteredLogs
@@ -208,8 +249,20 @@ describe('useLogStore', () => {
 
     it('应该根据追踪ID过滤日志', () => {
       store.logs = [
-        { id: '1', timestamp: '20240101120000000', level: 'INFO' as LogLevel, message: 'test', traceId: 'trace-1' },
-        { id: '2', timestamp: '20240101120100000', level: 'INFO' as LogLevel, message: 'test', traceId: 'trace-2' },
+        {
+          id: '1',
+          timestamp: '20240101120000000',
+          level: 'INFO' as LogLevel,
+          message: 'test',
+          traceId: 'trace-1',
+        },
+        {
+          id: '2',
+          timestamp: '20240101120100000',
+          level: 'INFO' as LogLevel,
+          message: 'test',
+          traceId: 'trace-2',
+        },
       ] as any
       store.setTraceIdFilter('trace-1')
       const filtered = store.filteredLogs
@@ -220,10 +273,30 @@ describe('useLogStore', () => {
   describe('stats', () => {
     it('应该计算日志统计', () => {
       store.logs = [
-        { id: '1', level: 'INFO' as LogLevel, timestamp: '20240101120000000', message: '' },
-        { id: '2', level: 'ERROR' as LogLevel, timestamp: '20240101120100000', message: '' },
-        { id: '3', level: 'WARNING' as LogLevel, timestamp: '20240101120200000', message: '' },
-        { id: '4', level: 'DEBUG' as LogLevel, timestamp: '20240101120300000', message: '' },
+        {
+          id: '1',
+          level: 'INFO' as LogLevel,
+          timestamp: '20240101120000000',
+          message: '',
+        },
+        {
+          id: '2',
+          level: 'ERROR' as LogLevel,
+          timestamp: '20240101120100000',
+          message: '',
+        },
+        {
+          id: '3',
+          level: 'WARNING' as LogLevel,
+          timestamp: '20240101120200000',
+          message: '',
+        },
+        {
+          id: '4',
+          level: 'DEBUG' as LogLevel,
+          timestamp: '20240101120300000',
+          message: '',
+        },
       ] as any
 
       const stats = store.stats
@@ -238,9 +311,26 @@ describe('useLogStore', () => {
   describe('categoryStats', () => {
     it('应该计算分类统计', () => {
       store.logs = [
-        { id: '1', level: 'INFO' as LogLevel, timestamp: '20240101120000000', message: '', category: 'SYSTEM' as LogCategory },
-        { id: '2', level: 'ERROR' as LogLevel, timestamp: '20240101120100000', message: '', category: 'EXECUTION' as LogCategory },
-        { id: '3', level: 'WARNING' as LogLevel, timestamp: '20240101120200000', message: '' },
+        {
+          id: '1',
+          level: 'INFO' as LogLevel,
+          timestamp: '20240101120000000',
+          message: '',
+          category: 'SYSTEM' as LogCategory,
+        },
+        {
+          id: '2',
+          level: 'ERROR' as LogLevel,
+          timestamp: '20240101120100000',
+          message: '',
+          category: 'EXECUTION' as LogCategory,
+        },
+        {
+          id: '3',
+          level: 'WARNING' as LogLevel,
+          timestamp: '20240101120200000',
+          message: '',
+        },
       ] as any
 
       const stats = store.categoryStats
@@ -253,8 +343,20 @@ describe('useLogStore', () => {
   describe('getLogsByNodeId', () => {
     it('应该根据节点ID获取日志', () => {
       store.logs = [
-        { id: '1', level: 'INFO' as LogLevel, timestamp: '20240101120000000', message: '', details: { nodeId: 'node-1' } },
-        { id: '2', level: 'ERROR' as LogLevel, timestamp: '20240101120100000', message: '', details: { nodeId: 'node-2' } },
+        {
+          id: '1',
+          level: 'INFO' as LogLevel,
+          timestamp: '20240101120000000',
+          message: '',
+          details: { nodeId: 'node-1' },
+        },
+        {
+          id: '2',
+          level: 'ERROR' as LogLevel,
+          timestamp: '20240101120100000',
+          message: '',
+          details: { nodeId: 'node-2' },
+        },
       ] as any
 
       const logs = store.getLogsByNodeId('node-1')
@@ -265,8 +367,20 @@ describe('useLogStore', () => {
   describe('getLogsByNodeType', () => {
     it('应该根据节点类型获取日志', () => {
       store.logs = [
-        { id: '1', level: 'INFO' as LogLevel, timestamp: '20240101120000000', message: '', details: { nodeType: 'http-node' } },
-        { id: '2', level: 'ERROR' as LogLevel, timestamp: '20240101120100000', message: '', details: { nodeType: 'condition-node' } },
+        {
+          id: '1',
+          level: 'INFO' as LogLevel,
+          timestamp: '20240101120000000',
+          message: '',
+          details: { nodeType: 'http-node' },
+        },
+        {
+          id: '2',
+          level: 'ERROR' as LogLevel,
+          timestamp: '20240101120100000',
+          message: '',
+          details: { nodeType: 'condition-node' },
+        },
       ] as any
 
       const logs = store.getLogsByNodeType('http-node')
@@ -277,8 +391,20 @@ describe('useLogStore', () => {
   describe('getLogsByCategory', () => {
     it('应该根据分类获取日志', () => {
       store.logs = [
-        { id: '1', level: 'INFO' as LogLevel, timestamp: '20240101120000000', message: '', category: 'SYSTEM' as LogCategory },
-        { id: '2', level: 'ERROR' as LogLevel, timestamp: '20240101120100000', message: '', category: 'EXECUTION' as LogCategory },
+        {
+          id: '1',
+          level: 'INFO' as LogLevel,
+          timestamp: '20240101120000000',
+          message: '',
+          category: 'SYSTEM' as LogCategory,
+        },
+        {
+          id: '2',
+          level: 'ERROR' as LogLevel,
+          timestamp: '20240101120100000',
+          message: '',
+          category: 'EXECUTION' as LogCategory,
+        },
       ] as any
 
       const logs = store.getLogsByCategory('SYSTEM')

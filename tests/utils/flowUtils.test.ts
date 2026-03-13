@@ -15,7 +15,8 @@ import { DataType } from '@/types/model/node'
 
 vi.mock('@/config/nodeConstants', () => ({
   PROTECTED_NODE_TYPES: ['start-node', 'end-node'],
-  getProtectedNodeName: (type: string) => type === 'start-node' ? '开始节点' : '结束节点',
+  getProtectedNodeName: (type: string) =>
+    type === 'start-node' ? '开始节点' : '结束节点',
 }))
 
 vi.mock('@/utils/typeUtils', () => ({
@@ -162,10 +163,7 @@ describe('flowUtils', () => {
 
   describe('getProtectedNodeNames', () => {
     it('应该返回受保护节点的名称', () => {
-      const nodes = [
-        { type: 'start-node' },
-        { type: 'end-node' },
-      ]
+      const nodes = [{ type: 'start-node' }, { type: 'end-node' }]
 
       const names = getProtectedNodeNames(nodes)
       expect(names).toBe('开始节点、结束节点')

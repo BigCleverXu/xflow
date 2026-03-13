@@ -71,7 +71,13 @@ describe('useExecutionStore', () => {
 
       const breakpoint = {
         nodeId: 'node-1',
-        executionPath: [{ nodeId: 'node-1', timestamp: '20240101120000000', status: 'completed' as const }],
+        executionPath: [
+          {
+            nodeId: 'node-1',
+            timestamp: '20240101120000000',
+            status: 'completed' as const,
+          },
+        ],
         outputCache: new Map([['node-1', { data: 'test' }]]),
         timestamp: new Date(),
       }

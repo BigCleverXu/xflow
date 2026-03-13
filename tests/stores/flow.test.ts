@@ -156,7 +156,11 @@ describe('useFlowStore', () => {
       store.updateGraphData()
 
       const edge = store.getEdgeById('edge-1')
-      expect(edge).toEqual({ id: 'edge-1', sourceNodeId: 'node-1', targetNodeId: 'node-2' })
+      expect(edge).toEqual({
+        id: 'edge-1',
+        sourceNodeId: 'node-1',
+        targetNodeId: 'node-2',
+      })
     })
   })
 

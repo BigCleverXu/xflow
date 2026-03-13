@@ -45,35 +45,59 @@ describe('comparison', () => {
 
     describe('包含比较', () => {
       it('应该正确检查字符串包含', () => {
-        expect(compareValues('hello world', 'world', ConditionOperator.CONTAINS)).toBe(true)
-        expect(compareValues('hello world', 'foo', ConditionOperator.CONTAINS)).toBe(false)
+        expect(
+          compareValues('hello world', 'world', ConditionOperator.CONTAINS),
+        ).toBe(true)
+        expect(
+          compareValues('hello world', 'foo', ConditionOperator.CONTAINS),
+        ).toBe(false)
       })
 
       it('应该正确检查数组包含', () => {
-        expect(compareValues([1, 2, 3], 2, ConditionOperator.CONTAINS)).toBe(true)
-        expect(compareValues([1, 2, 3], 4, ConditionOperator.CONTAINS)).toBe(false)
+        expect(compareValues([1, 2, 3], 2, ConditionOperator.CONTAINS)).toBe(
+          true,
+        )
+        expect(compareValues([1, 2, 3], 4, ConditionOperator.CONTAINS)).toBe(
+          false,
+        )
       })
 
       it('应该正确检查不包含', () => {
-        expect(compareValues('hello world', 'foo', ConditionOperator.NOT_CONTAINS)).toBe(true)
-        expect(compareValues('hello world', 'world', ConditionOperator.NOT_CONTAINS)).toBe(false)
+        expect(
+          compareValues('hello world', 'foo', ConditionOperator.NOT_CONTAINS),
+        ).toBe(true)
+        expect(
+          compareValues('hello world', 'world', ConditionOperator.NOT_CONTAINS),
+        ).toBe(false)
       })
     })
 
     describe('空值检查', () => {
       it('应该正确检查空值', () => {
         expect(compareValues(null, null, ConditionOperator.IS_EMPTY)).toBe(true)
-        expect(compareValues(undefined, null, ConditionOperator.IS_EMPTY)).toBe(true)
+        expect(compareValues(undefined, null, ConditionOperator.IS_EMPTY)).toBe(
+          true,
+        )
         expect(compareValues('', null, ConditionOperator.IS_EMPTY)).toBe(true)
         expect(compareValues([], null, ConditionOperator.IS_EMPTY)).toBe(true)
-        expect(compareValues('test', null, ConditionOperator.IS_EMPTY)).toBe(false)
+        expect(compareValues('test', null, ConditionOperator.IS_EMPTY)).toBe(
+          false,
+        )
       })
 
       it('应该正确检查非空值', () => {
-        expect(compareValues('test', null, ConditionOperator.IS_NOT_EMPTY)).toBe(true)
-        expect(compareValues([1], null, ConditionOperator.IS_NOT_EMPTY)).toBe(true)
-        expect(compareValues(null, null, ConditionOperator.IS_NOT_EMPTY)).toBe(false)
-        expect(compareValues('', null, ConditionOperator.IS_NOT_EMPTY)).toBe(false)
+        expect(
+          compareValues('test', null, ConditionOperator.IS_NOT_EMPTY),
+        ).toBe(true)
+        expect(compareValues([1], null, ConditionOperator.IS_NOT_EMPTY)).toBe(
+          true,
+        )
+        expect(compareValues(null, null, ConditionOperator.IS_NOT_EMPTY)).toBe(
+          false,
+        )
+        expect(compareValues('', null, ConditionOperator.IS_NOT_EMPTY)).toBe(
+          false,
+        )
       })
     })
   })
@@ -91,12 +115,20 @@ describe('comparison', () => {
     })
 
     it('应该正确处理字符串包含', () => {
-      const result = compareWithOperator('hello world', 'world', ConditionOperator.CONTAINS)
+      const result = compareWithOperator(
+        'hello world',
+        'world',
+        ConditionOperator.CONTAINS,
+      )
       expect(result.result).toBe(true)
     })
 
     it('应该正确处理数组包含', () => {
-      const result = compareWithOperator([1, 2, 3], 2, ConditionOperator.CONTAINS)
+      const result = compareWithOperator(
+        [1, 2, 3],
+        2,
+        ConditionOperator.CONTAINS,
+      )
       expect(result.result).toBe(true)
     })
   })

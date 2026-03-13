@@ -11,3 +11,14 @@ export {
   type WorkflowExecutionLoggerContext,
   type NodeExecutionLogParams,
 } from './workflow-execution-logger';
+
+export {
+  validateWorkflowDefinition,
+  validateInputVariables,
+  prepareStartOutput,
+  buildNodeMaps,
+  checkNodeDependencies,
+  executeWithRetry,
+  executeWithTimeout,
+  getNodeText,
+} from './workflow-execution-helpers';

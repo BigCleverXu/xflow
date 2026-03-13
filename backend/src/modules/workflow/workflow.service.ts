@@ -27,6 +27,16 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { PaginationService } from '../../common/services/pagination.service';
 import { PaginatedResult } from '../../common/interfaces/pagination.interface';
 import { createWorkflowLogger } from './executors/utils/workflow-execution-logger';
+import {
+  validateWorkflowDefinition,
+  validateInputVariables,
+  prepareStartOutput,
+  buildNodeMaps,
+  checkNodeDependencies,
+  executeWithRetry,
+  executeWithTimeout,
+  getNodeText,
+} from './executors/utils/workflow-execution-helpers';
 import './executors/nodes';
 
 export interface QueryWorkflowDto {
@@ -407,165 +417,36 @@ export class WorkflowService {
       const nodes = definition.nodes || [];
       const edges = definition.edges || [];
 
-      const startNode = nodes.find((n: any) => n.type === 'start-node');
-      const endNode = nodes.find((n: any) => n.type === 'end-node');
-
-      if (!startNode) {
-        throw new BadRequestException('工作流缺少开始节点');
-      }
-
-      if (!endNode) {
-        throw new BadRequestException('工作流缺少结束节点');
-      }
+      // 使用辅助函数验证工作流定义
+      const { startNode, endNode } = validateWorkflowDefinition(nodes);
 
       const outputCache = new Map<string, any>();
 
       const inputVariables = startNode.properties?.inputVariables || [];
       const variables = executeWorkflowDto.variables || {};
 
-      const missingRequired: string[] = [];
-      for (const variable of inputVariables) {
-        if (variable.required) {
-          const varName = variable.name || variable.id;
-          if (
-            variables[varName] === undefined &&
-            variable.value === undefined
-          ) {
-            missingRequired.push(varName);
-          }
-        }
-      }
-
+      // 使用辅助函数验证输入变量
+      const missingRequired = validateInputVariables(inputVariables, variables);
       if (missingRequired.length > 0) {
         throw new BadRequestException(
           `必填变量未提供: ${missingRequired.join(', ')}`,
         );
       }
 
-      const startOutput: Record<string, any> = {};
-      for (const variable of inputVariables) {
-        const varName = variable.name || variable.id;
-        if (variables[varName] !== undefined) {
-          let value = variables[varName];
-          if (variable.type === 'string') {
-            value = String(value);
-          } else if (variable.type === 'number') {
-            value = Number(value);
-          } else if (variable.type === 'boolean') {
-            if (typeof value === 'string') {
-              value = value === 'true';
-            } else {
-              value = Boolean(value);
-            }
-          }
-          startOutput[varName] = value;
-        } else if (variable.value !== undefined) {
-          startOutput[varName] = variable.value;
-        }
-      }
-
+      // 使用辅助函数准备开始节点输出
+      const startOutput = prepareStartOutput(inputVariables, variables);
       outputCache.set(startNode.id, startOutput);
 
-      const nodeMap = new Map<string, any>();
-      const nodeIdToTextMap: Record<string, string> = {};
-      nodes.forEach((node: any) => {
-        nodeMap.set(node.id, node);
-        totalNodes.add(node.id);
-        const text = node.text;
-        nodeIdToTextMap[node.id] =
-          typeof text === 'string' ? text : text?.value || '';
-      });
+      // 使用辅助函数构建节点映射
+      const { nodeMap, edgeMap, nodeDependencies, nodeIdToTextMap, totalNodes } =
+        buildNodeMaps(nodes, edges);
 
       await this.prisma.workflowExecution.update({
         where: { id: updatedExecution.id },
         data: { totalNodes: totalNodes.size },
       });
 
-      const edgeMap = new Map<string, any[]>();
-      edges.forEach((edge: any) => {
-        if (!edgeMap.has(edge.sourceNodeId)) {
-          edgeMap.set(edge.sourceNodeId, []);
-        }
-        edgeMap.get(edge.sourceNodeId)!.push(edge);
-      });
-
-      const nodeDependencies = new Map<string, string[]>();
-      edges.forEach((edge: any) => {
-        if (!nodeDependencies.has(edge.targetNodeId)) {
-          nodeDependencies.set(edge.targetNodeId, []);
-        }
-        nodeDependencies.get(edge.targetNodeId)!.push(edge.sourceNodeId);
-      });
-
       const processedNodes = new Set<string>();
-
-      const checkDependencies = (nodeId: string): boolean => {
-        const deps = nodeDependencies.get(nodeId) || [];
-        const node = nodeMap.get(nodeId);
-        const isEndNode = node?.type === 'end-node';
-
-        if (isEndNode) {
-          return deps.some((depId) => processedNodes.has(depId));
-        }
-        return deps.every((depId) => processedNodes.has(depId));
-      };
-
-      const getNodeText = (node: any): string => {
-        if (!node) return '';
-        const text = node.text;
-        return typeof text === 'string' ? text : text?.value || '';
-      };
-
-      const executeWithRetry = async (
-        executor: NodeExecutor,
-        context: NodeExecutionContext,
-        retries: number,
-        retryDelay: number,
-      ): Promise<NodeExecutionResult> => {
-        let lastError: string | undefined;
-        let attempt = 0;
-
-        while (attempt <= retries) {
-          try {
-            const result = await executor(context);
-            if (result.success) {
-              return result;
-            }
-            lastError = result.error;
-            if (attempt < retries) {
-              await new Promise((resolve) => setTimeout(resolve, retryDelay));
-            }
-          } catch (error) {
-            lastError = error instanceof Error ? error.message : String(error);
-            if (attempt < retries) {
-              await new Promise((resolve) => setTimeout(resolve, retryDelay));
-            }
-          }
-          attempt++;
-        }
-
-        return {
-          success: false,
-          outputData: undefined,
-          error: lastError || '执行失败',
-          logs: [{ level: 'error', message: lastError || '执行失败' }],
-        };
-      };
-
-      const executeWithTimeout = async <T>(
-        promise: Promise<T>,
-        timeoutMs: number,
-      ): Promise<T> => {
-        return Promise.race([
-          promise,
-          new Promise<never>((_, reject) =>
-            setTimeout(
-              () => reject(new Error(`执行超时 (${timeoutMs}ms)`)),
-              timeoutMs,
-            ),
-          ),
-        ]);
-      };
 
       const executeNode = async (nodeId: string): Promise<void> => {
         if (processedNodes.has(nodeId)) return;
@@ -573,7 +454,8 @@ export class WorkflowService {
         const node = nodeMap.get(nodeId);
         if (!node) return;
 
-        if (!checkDependencies(nodeId)) return;
+        // 使用辅助函数检查节点依赖
+        if (!checkNodeDependencies(nodeId, nodeDependencies, processedNodes, nodeMap)) return;
 
         processedNodes.add(nodeId);
 
@@ -949,164 +831,35 @@ export class WorkflowService {
       const nodes = definition.nodes || [];
       const edges = definition.edges || [];
 
-      const startNode = nodes.find((n: any) => n.type === 'start-node');
-      const endNode = nodes.find((n: any) => n.type === 'end-node');
-
-      if (!startNode) {
-        throw new BadRequestException('工作流缺少开始节点');
-      }
-
-      if (!endNode) {
-        throw new BadRequestException('工作流缺少结束节点');
-      }
+      // 使用辅助函数验证工作流定义
+      const { startNode, endNode } = validateWorkflowDefinition(nodes);
 
       const outputCache = new Map<string, any>();
 
       const inputVariables = startNode.properties?.inputVariables || [];
 
-      const missingRequired: string[] = [];
-      for (const variable of inputVariables) {
-        if (variable.required) {
-          const varName = variable.name || variable.id;
-          if (
-            variables[varName] === undefined &&
-            variable.value === undefined
-          ) {
-            missingRequired.push(varName);
-          }
-        }
-      }
-
+      // 使用辅助函数验证输入变量
+      const missingRequired = validateInputVariables(inputVariables, variables);
       if (missingRequired.length > 0) {
         throw new BadRequestException(
           `必填变量未提供: ${missingRequired.join(', ')}`,
         );
       }
 
-      const startOutput: Record<string, any> = {};
-      for (const variable of inputVariables) {
-        const varName = variable.name || variable.id;
-        if (variables[varName] !== undefined) {
-          let value = variables[varName];
-          if (variable.type === 'string') {
-            value = String(value);
-          } else if (variable.type === 'number') {
-            value = Number(value);
-          } else if (variable.type === 'boolean') {
-            if (typeof value === 'string') {
-              value = value === 'true';
-            } else {
-              value = Boolean(value);
-            }
-          }
-          startOutput[varName] = value;
-        } else if (variable.value !== undefined) {
-          startOutput[varName] = variable.value;
-        }
-      }
-
+      // 使用辅助函数准备开始节点输出
+      const startOutput = prepareStartOutput(inputVariables, variables);
       outputCache.set(startNode.id, startOutput);
 
-      const nodeMap = new Map<string, any>();
-      const nodeIdToTextMap: Record<string, string> = {};
-      nodes.forEach((node: any) => {
-        nodeMap.set(node.id, node);
-        totalNodes.add(node.id);
-        const text = node.text;
-        nodeIdToTextMap[node.id] =
-          typeof text === 'string' ? text : text?.value || '';
-      });
+      // 使用辅助函数构建节点映射
+      const { nodeMap, edgeMap, nodeDependencies, nodeIdToTextMap, totalNodes } =
+        buildNodeMaps(nodes, edges);
 
       await this.prisma.workflowExecution.update({
         where: { id: execution.id },
         data: { totalNodes: totalNodes.size },
       });
 
-      const edgeMap = new Map<string, any[]>();
-      edges.forEach((edge: any) => {
-        if (!edgeMap.has(edge.sourceNodeId)) {
-          edgeMap.set(edge.sourceNodeId, []);
-        }
-        edgeMap.get(edge.sourceNodeId)!.push(edge);
-      });
-
-      const nodeDependencies = new Map<string, string[]>();
-      edges.forEach((edge: any) => {
-        if (!nodeDependencies.has(edge.targetNodeId)) {
-          nodeDependencies.set(edge.targetNodeId, []);
-        }
-        nodeDependencies.get(edge.targetNodeId)!.push(edge.sourceNodeId);
-      });
-
       const processedNodes = new Set<string>();
-
-      const checkDependencies = (nodeId: string): boolean => {
-        const deps = nodeDependencies.get(nodeId) || [];
-        const node = nodeMap.get(nodeId);
-        const isEndNode = node?.type === 'end-node';
-
-        if (isEndNode) {
-          return deps.some((depId) => processedNodes.has(depId));
-        }
-        return deps.every((depId) => processedNodes.has(depId));
-      };
-
-      const getNodeText = (node: any): string => {
-        if (!node) return '';
-        const text = node.text;
-        return typeof text === 'string' ? text : text?.value || '';
-      };
-
-      const executeWithRetry = async (
-        executor: NodeExecutor,
-        context: NodeExecutionContext,
-        retries: number,
-        retryDelay: number,
-      ): Promise<NodeExecutionResult> => {
-        let lastError: string | undefined;
-        let attempt = 0;
-
-        while (attempt <= retries) {
-          try {
-            const result = await executor(context);
-            if (result.success) {
-              return result;
-            }
-            lastError = result.error;
-            if (attempt < retries) {
-              await new Promise((resolve) => setTimeout(resolve, retryDelay));
-            }
-          } catch (error) {
-            lastError = error instanceof Error ? error.message : String(error);
-            if (attempt < retries) {
-              await new Promise((resolve) => setTimeout(resolve, retryDelay));
-            }
-          }
-          attempt++;
-        }
-
-        return {
-          success: false,
-          outputData: undefined,
-          error: lastError || '执行失败',
-          logs: [{ level: 'error', message: lastError || '执行失败' }],
-        };
-      };
-
-      const executeWithTimeout = async <T>(
-        promise: Promise<T>,
-        timeoutMs: number,
-      ): Promise<T> => {
-        return Promise.race([
-          promise,
-          new Promise<never>((_, reject) =>
-            setTimeout(
-              () => reject(new Error(`执行超时 (${timeoutMs}ms)`)),
-              timeoutMs,
-            ),
-          ),
-        ]);
-      };
 
       const executeNode = async (nodeId: string): Promise<void> => {
         if (processedNodes.has(nodeId)) return;
@@ -1119,7 +872,8 @@ export class WorkflowService {
         const node = nodeMap.get(nodeId);
         if (!node) return;
 
-        if (!checkDependencies(nodeId)) return;
+        // 使用辅助函数检查节点依赖
+        if (!checkNodeDependencies(nodeId, nodeDependencies, processedNodes, nodeMap)) return;
 
         processedNodes.add(nodeId);
 

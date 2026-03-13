@@ -25,7 +25,10 @@ vi.mock('@/nodes/executors/utils', () => ({
 
 vi.mock('@/nodes/auth', () => ({
   ReplayProtection: vi.fn().mockImplementation(() => ({
-    generateProtectedHeaders: () => ({ 'X-Timestamp': '123456', 'X-Nonce': 'abc123' }),
+    generateProtectedHeaders: () => ({
+      'X-Timestamp': '123456',
+      'X-Nonce': 'abc123',
+    }),
   })),
 }))
 
@@ -92,9 +95,7 @@ describe('executeHttpNode', () => {
       const context = createMockContext({
         method: 'POST',
         url: 'https://api.example.com/test',
-        bodyParams: [
-          { key: 'name', valueType: 'fixed', fixedValue: 'test' },
-        ],
+        bodyParams: [{ key: 'name', valueType: 'fixed', fixedValue: 'test' }],
       })
 
       const result = await executeHttpNode(context)
@@ -238,7 +239,12 @@ describe('executeHttpNode', () => {
         method: 'POST',
         url: 'https://api.example.com/test',
         bodyParams: [
-          { key: 'value', valueType: 'node', sourceNodeId: 'prevNode', sourceFieldPath: 'data' },
+          {
+            key: 'value',
+            valueType: 'node',
+            sourceNodeId: 'prevNode',
+            sourceFieldPath: 'data',
+          },
         ],
       })
 
@@ -263,7 +269,11 @@ describe('executeHttpNode', () => {
         method: 'GET',
         url: 'https://api.example.com/test',
         headerParams: [
-          { key: 'X-Custom-Header', valueType: 'fixed', fixedValue: 'custom-value' },
+          {
+            key: 'X-Custom-Header',
+            valueType: 'fixed',
+            fixedValue: 'custom-value',
+          },
         ],
       })
 
