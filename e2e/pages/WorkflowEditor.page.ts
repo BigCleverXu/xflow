@@ -17,10 +17,10 @@ export class WorkflowEditorPage {
 
     // 初始化元素定位器
     this.workflowListTitle = page.locator('h1, h2').filter({
-      hasText: /工作流|workflow/i
+      hasText: /工作流|workflow/i,
     })
     this.createWorkflowButton = page.getByRole('button', {
-      name: /创建|新建|create/i
+      name: /创建|新建|create/i,
     })
     this.workflowCanvas = page.locator('[data-testid="workflow-canvas"]')
   }

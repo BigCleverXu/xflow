@@ -6,3 +6,4 @@ dist
 .eslintrc-auto-import.json
 src/types/auto-imports.d.ts
 public
+backend

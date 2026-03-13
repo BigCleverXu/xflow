@@ -25,14 +25,11 @@ export default defineConfig({
 
   // 期望超时时间：5秒
   expect: {
-    timeout: 5 * 1000
+    timeout: 5 * 1000,
   },
 
   // 报告器配置
-  reporter: [
-    ['html', { outputFolder: 'playwright-report' }],
-    ['list']
-  ],
+  reporter: [['html', { outputFolder: 'playwright-report' }], ['list']],
 
   // 全局测试配置
   use: {
@@ -49,7 +46,7 @@ export default defineConfig({
     screenshot: 'only-on-failure',
 
     // 失败时录制视频
-    video: 'retain-on-failure'
+    video: 'retain-on-failure',
   },
 
   // 配置项目（浏览器）
@@ -57,9 +54,9 @@ export default defineConfig({
     {
       name: 'chromium',
       use: {
-        ...devices['Desktop Chrome']
-      }
-    }
+        ...devices['Desktop Chrome'],
+      },
+    },
   ],
 
   // 配置本地开发服务器
@@ -67,6 +64,6 @@ export default defineConfig({
     command: 'pnpm run dev',
     url: 'http://localhost:5173',
     reuseExistingServer: !process.env.CI,
-    timeout: 120 * 1000
-  }
+    timeout: 120 * 1000,
+  },
 })
