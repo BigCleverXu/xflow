@@ -38,6 +38,7 @@ import ConditionRuleEditor from '@/components/ConditionRuleEditor.vue'
 import SwitchRuleEditor from '@/components/SwitchRuleEditor.vue'
 import HttpParamsConfig from '@/components/HttpParamsConfig.vue'
 import UrlFieldSelector from '@/components/UrlFieldSelector.vue'
+import RetryCountField from '@/components/RetryCountField.vue'
 import { DATA_TYPE_OPTIONS } from '@/config/nodeConstants'
 import { getNodeUsageGuide } from '@/config/nodeUsageGuides'
 import { useNodeConfig } from '@/composables/useNodeConfig'
@@ -535,6 +536,12 @@ const getNodeColor = () => {
                     >
                   </Label>
                 </div>
+
+                <RetryCountField
+                  v-else-if="field.type === 'retry-count'"
+                  v-model="nodeProperties[field.key]"
+                  :disabled="disabled"
+                />
 
                 <!-- 验证错误信息 -->
                 <div

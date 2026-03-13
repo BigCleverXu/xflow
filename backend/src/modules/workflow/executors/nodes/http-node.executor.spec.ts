@@ -770,7 +770,9 @@ describe('executeHttpNode', () => {
       expect(result.success).toBe(false);
       expect(result.outputData.status).toBe(404);
       expect(result.outputData.statusText).toBe('Not Found');
-      expect(result.outputData.data).toBe(JSON.stringify({ error: 'Resource not found' }));
+      expect(result.outputData.data).toBe(
+        JSON.stringify({ error: 'Resource not found' }),
+      );
       expect(result.logs).toContainEqual(
         expect.objectContaining({
           level: 'error',
@@ -1470,6 +1472,329 @@ describe('executeHttpNode', () => {
           }),
         );
       });
+    });
+  });
+
+  describe('重试功能', () => {
+    it('当重试次数为0时不应重试', async () => {
+      mockFetch.mockResolvedValue(
+        createMockResponse(false, 500, 'Internal Server Error', {
+          error: 'Server error',
+        }),
+      );
+
+      const context = createMockContext({
+        method: 'GET',
+        url: 'https://api.example.com/data',
+        retry: 0,
+      });
+
+      const result = await executeHttpNode(context);
+
+      expect(mockFetch).toHaveBeenCalledTimes(1);
+      expect(result.success).toBe(false);
+      expect(result.outputData.status).toBe(500);
+    });
+
+    it('当请求成功时不应重试', async () => {
+      mockFetch.mockResolvedValue(
+        createMockResponse(true, 200, 'OK', { data: 'test' }),
+      );
+
+      const context = createMockContext({
+        method: 'GET',
+        url: 'https://api.example.com/data',
+        retry: 3,
+      });
+
+      const result = await executeHttpNode(context);
+
+      expect(mockFetch).toHaveBeenCalledTimes(1);
+      expect(result.success).toBe(true);
+    });
+
+    it('应该在请求失败时按配置次数重试', async () => {
+      mockFetch.mockResolvedValue(
+        createMockResponse(false, 500, 'Internal Server Error', {
+          error: 'Server error',
+        }),
+      );
+
+      const context = createMockContext({
+        method: 'GET',
+        url: 'https://api.example.com/data',
+        retry: 2,
+      });
+
+      const result = await executeHttpNode(context);
+
+      expect(mockFetch).toHaveBeenCalledTimes(3);
+      expect(result.success).toBe(false);
+    });
+
+    it('应该在重试成功时返回成功结果', async () => {
+      mockFetch
+        .mockResolvedValueOnce(
+          createMockResponse(false, 500, 'Internal Server Error', {
+            error: 'Server error',
+          }),
+        )
+        .mockResolvedValueOnce(
+          createMockResponse(true, 200, 'OK', { data: 'success' }),
+        );
+
+      const context = createMockContext({
+        method: 'GET',
+        url: 'https://api.example.com/data',
+        retry: 3,
+      });
+
+      const result = await executeHttpNode(context);
+
+      expect(mockFetch).toHaveBeenCalledTimes(2);
+      expect(result.success).toBe(true);
+      expect(result.outputData.status).toBe(200);
+    });
+
+    it('应该记录重试日志', async () => {
+      mockFetch
+        .mockResolvedValueOnce(
+          createMockResponse(false, 500, 'Internal Server Error', {
+            error: 'Server error',
+          }),
+        )
+        .mockResolvedValueOnce(
+          createMockResponse(true, 200, 'OK', { data: 'success' }),
+        );
+
+      const context = createMockContext({
+        method: 'GET',
+        url: 'https://api.example.com/data',
+        retry: 2,
+      });
+
+      const result = await executeHttpNode(context);
+
+      expect(result.logs).toContainEqual(
+        expect.objectContaining({
+          level: 'warning',
+          message: expect.stringContaining('准备重试'),
+        }),
+      );
+      expect(result.logs).toContainEqual(
+        expect.objectContaining({
+          level: 'info',
+          message: expect.stringContaining('Attempt 2/3'),
+        }),
+      );
+      expect(result.logs).toContainEqual(
+        expect.objectContaining({
+          level: 'info',
+          message: expect.stringContaining('成功（共2次尝试）'),
+        }),
+      );
+    });
+
+    it('所有重试失败后应返回最后一次错误', async () => {
+      mockFetch.mockResolvedValue(
+        createMockResponse(false, 503, 'Service Unavailable', {
+          error: 'Service unavailable',
+        }),
+      );
+
+      const context = createMockContext({
+        method: 'GET',
+        url: 'https://api.example.com/data',
+        retry: 2,
+      });
+
+      const result = await executeHttpNode(context);
+
+      expect(mockFetch).toHaveBeenCalledTimes(3);
+      expect(result.success).toBe(false);
+      expect(result.outputData.status).toBe(503);
+      expect(result.outputData.statusText).toBe('Service Unavailable');
+    });
+
+    it('应该记录所有重试失败的详细日志', async () => {
+      mockFetch
+        .mockResolvedValueOnce(
+          createMockResponse(false, 500, 'Internal Server Error', {
+            error: 'Server error',
+          }),
+        )
+        .mockResolvedValueOnce(
+          createMockResponse(false, 502, 'Bad Gateway', {
+            error: 'Bad gateway',
+          }),
+        )
+        .mockResolvedValueOnce(
+          createMockResponse(false, 503, 'Service Unavailable', {
+            error: 'Service unavailable',
+          }),
+        );
+
+      const context = createMockContext({
+        method: 'GET',
+        url: 'https://api.example.com/data',
+        retry: 2,
+      });
+
+      const result = await executeHttpNode(context);
+
+      expect(result.logs).toContainEqual(
+        expect.objectContaining({
+          level: 'info',
+          message: expect.stringContaining('Attempt 1/3'),
+        }),
+      );
+      expect(result.logs).toContainEqual(
+        expect.objectContaining({
+          level: 'info',
+          message: expect.stringContaining('Attempt 2/3'),
+        }),
+      );
+      expect(result.logs).toContainEqual(
+        expect.objectContaining({
+          level: 'info',
+          message: expect.stringContaining('Attempt 3/3'),
+        }),
+      );
+      expect(result.logs).toContainEqual(
+        expect.objectContaining({
+          level: 'error',
+          message: expect.stringContaining('所有请求尝试均失败（共3次尝试）'),
+        }),
+      );
+    });
+
+    it('应该记录首次请求成功的日志', async () => {
+      mockFetch.mockResolvedValue(
+        createMockResponse(true, 200, 'OK', { data: 'success' }),
+      );
+
+      const context = createMockContext({
+        method: 'GET',
+        url: 'https://api.example.com/data',
+        retry: 2,
+      });
+
+      const result = await executeHttpNode(context);
+
+      expect(result.success).toBe(true);
+      expect(result.logs).toContainEqual(
+        expect.objectContaining({
+          level: 'info',
+          message: expect.stringContaining('Attempt 1/3'),
+        }),
+      );
+      expect(result.logs).toContainEqual(
+        expect.objectContaining({
+          level: 'info',
+          message: expect.stringContaining('成功（第1次尝试）'),
+        }),
+      );
+    });
+
+    it('应该记录每次尝试的响应时间', async () => {
+      mockFetch
+        .mockResolvedValueOnce(
+          createMockResponse(false, 500, 'Internal Server Error', {
+            error: 'Server error',
+          }),
+        )
+        .mockResolvedValueOnce(
+          createMockResponse(true, 200, 'OK', { data: 'success' }),
+        );
+
+      const context = createMockContext({
+        method: 'GET',
+        url: 'https://api.example.com/data',
+        retry: 2,
+      });
+
+      const result = await executeHttpNode(context);
+
+      const attemptLogs = result.logs.filter((log) =>
+        log.message.includes('Attempt'),
+      );
+      expect(attemptLogs.length).toBeGreaterThanOrEqual(2);
+      attemptLogs.forEach((log) => {
+        expect(log.message).toMatch(/\(\d+ms\)/);
+      });
+    });
+
+    it('网络错误时应该重试', async () => {
+      mockFetch
+        .mockRejectedValueOnce(new Error('Network error'))
+        .mockResolvedValueOnce(
+          createMockResponse(true, 200, 'OK', { data: 'success' }),
+        );
+
+      const context = createMockContext({
+        method: 'GET',
+        url: 'https://api.example.com/data',
+        retry: 2,
+      });
+
+      const result = await executeHttpNode(context);
+
+      expect(mockFetch).toHaveBeenCalledTimes(2);
+      expect(result.success).toBe(true);
+    });
+
+    it('应该使用默认重试次数0', async () => {
+      mockFetch.mockResolvedValue(
+        createMockResponse(false, 500, 'Internal Server Error', {
+          error: 'Server error',
+        }),
+      );
+
+      const context = createMockContext({
+        method: 'GET',
+        url: 'https://api.example.com/data',
+      });
+
+      await executeHttpNode(context);
+
+      expect(mockFetch).toHaveBeenCalledTimes(1);
+    });
+
+    it('应该正确处理负数重试次数（视为0）', async () => {
+      mockFetch.mockResolvedValue(
+        createMockResponse(false, 500, 'Internal Server Error', {
+          error: 'Server error',
+        }),
+      );
+
+      const context = createMockContext({
+        method: 'GET',
+        url: 'https://api.example.com/data',
+        retry: -5,
+      });
+
+      const result = await executeHttpNode(context);
+
+      expect(mockFetch).toHaveBeenCalledTimes(1);
+      expect(result.success).toBe(false);
+    });
+
+    it('应该正确处理非整数重试次数（向下取整）', async () => {
+      mockFetch.mockResolvedValue(
+        createMockResponse(false, 500, 'Internal Server Error', {
+          error: 'Server error',
+        }),
+      );
+
+      const context = createMockContext({
+        method: 'GET',
+        url: 'https://api.example.com/data',
+        retry: 2.7,
+      });
+
+      await executeHttpNode(context);
+
+      expect(mockFetch).toHaveBeenCalledTimes(3);
     });
   });
 });

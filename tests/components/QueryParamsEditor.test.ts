@@ -67,7 +67,9 @@ describe('QueryParamsEditor', () => {
       await addButton.trigger('click')
 
       expect(wrapper.emitted('update:modelValue')).toBeTruthy()
-      const emittedParams = wrapper.emitted('update:modelValue')![0][0] as QueryParamMapping[]
+      const emittedParams = wrapper.emitted(
+        'update:modelValue',
+      )![0][0] as QueryParamMapping[]
       expect(emittedParams).toHaveLength(1)
       expect(emittedParams[0].key).toBe('')
       expect(emittedParams[0].valueType).toBe('fixed')
@@ -208,7 +210,9 @@ describe('QueryParamsEditor', () => {
       await input.setValue('newKey')
 
       expect(wrapper.emitted('update:modelValue')).toBeTruthy()
-      const emittedParams = wrapper.emitted('update:modelValue')![0][0] as QueryParamMapping[]
+      const emittedParams = wrapper.emitted(
+        'update:modelValue',
+      )![0][0] as QueryParamMapping[]
       expect(emittedParams[0].key).toBe('newKey')
     })
   })

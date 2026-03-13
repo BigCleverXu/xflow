@@ -12,6 +12,7 @@ import {
 const HTTP_DEFAULTS = {
   url: 'https://api.example.com',
   timeout: 30000,
+  retry: 0,
 };
 
 interface BodyParam {
@@ -47,6 +48,32 @@ interface QueryParam {
   fixedValue?: string;
   sourceNodeId?: string;
   sourceFieldPath?: string;
+}
+
+interface HttpRequestParams {
+  method: string;
+  url: string;
+  headers: Record<string, string>;
+  body: string;
+  timeout: number;
+}
+
+interface HttpFetchResult {
+  success: boolean;
+  result?: {
+    status: number;
+    statusText: string;
+    headers: Record<string, string>;
+    data: string;
+    duration: number;
+  };
+  error?: string;
+  response?: {
+    status: number;
+    statusText: string;
+    headers: Record<string, string>;
+    data: any;
+  };
 }
 
 function getNestedValue(obj: any, path: string): any {
@@ -103,6 +130,124 @@ function resolveVariableReferences(
   });
 }
 
+interface AttemptResult {
+  attemptNumber: number;
+  success: boolean;
+  status?: number;
+  statusText?: string;
+  error?: string;
+  duration: number;
+  timestamp: Date;
+}
+
+async function executeHttpRequest(
+  params: HttpRequestParams,
+  logger: NodeExecutionLogger,
+  attemptNumber: number,
+  maxAttempts: number,
+): Promise<{ result: HttpFetchResult; attemptResult: AttemptResult }> {
+  const { method, url, headers, body, timeout } = params;
+  const attemptTimestamp = new Date();
+  const attemptStartTime = Date.now();
+
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeout);
+
+  try {
+    const fetchOptions: RequestInit = {
+      method,
+      headers: {
+        'Content-Type': 'application/json',
+        ...headers,
+      },
+      signal: controller.signal,
+    };
+
+    if (['POST', 'PUT', 'PATCH'].includes(method) && body) {
+      fetchOptions.body = body;
+    }
+
+    const response = await fetch(url, fetchOptions);
+    const responseText = await response.text();
+    let responseData: any;
+    try {
+      responseData = JSON.parse(responseText);
+    } catch {
+      responseData = responseText;
+    }
+
+    const headersObj: Record<string, string> = {};
+    response.headers.forEach((value, key) => {
+      headersObj[key] = value;
+    });
+
+    const attemptDuration = Date.now() - attemptStartTime;
+    const result = {
+      status: response.status,
+      statusText: response.statusText,
+      headers: headersObj,
+      data:
+        typeof responseData === 'object'
+          ? JSON.stringify(responseData)
+          : responseData,
+      duration: attemptDuration,
+    };
+
+    clearTimeout(timeoutId);
+
+    const attemptResult: AttemptResult = {
+      attemptNumber,
+      success: response.ok,
+      status: response.status,
+      statusText: response.statusText,
+      duration: attemptDuration,
+      timestamp: attemptTimestamp,
+    };
+
+    logger.logInfo(
+      `Attempt ${attemptNumber}/${maxAttempts} - ${response.status} ${response.statusText} (${attemptDuration}ms)`,
+    );
+
+    return {
+      result: {
+        success: response.ok,
+        result,
+        response: {
+          status: response.status,
+          statusText: response.statusText,
+          headers: headersObj,
+          data: responseData,
+        },
+      },
+      attemptResult,
+    };
+  } catch (error) {
+    clearTimeout(timeoutId);
+    const errorMessage = error instanceof Error ? error.message : String(error);
+    const attemptDuration = Date.now() - attemptStartTime;
+
+    const attemptResult: AttemptResult = {
+      attemptNumber,
+      success: false,
+      error: errorMessage,
+      duration: attemptDuration,
+      timestamp: attemptTimestamp,
+    };
+
+    logger.logWarning(
+      `Attempt ${attemptNumber}/${maxAttempts} - Error: ${errorMessage} (${attemptDuration}ms)`,
+    );
+
+    return {
+      result: {
+        success: false,
+        error: errorMessage,
+      },
+      attemptResult,
+    };
+  }
+}
+
 export const executeHttpNode: NodeExecutor = async (
   context: NodeExecutionContext,
 ): Promise<NodeExecutionResult> => {
@@ -113,11 +258,14 @@ export const executeHttpNode: NodeExecutor = async (
     url: rawUrl = HTTP_DEFAULTS.url,
     headers = '{}',
     timeout = HTTP_DEFAULTS.timeout,
+    retry = HTTP_DEFAULTS.retry,
     bodyParams,
     headerParams,
     authParams,
     queryParams,
   } = properties;
+
+  const retryCount = Math.max(0, Math.floor(Number(retry) || 0));
 
   let requestBody = '';
   if (bodyParams && Array.isArray(bodyParams) && bodyParams.length > 0) {
@@ -238,117 +386,156 @@ export const executeHttpNode: NodeExecutor = async (
       : `${url}?${queryString}`;
   }
 
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), timeout);
+  const requestParams: HttpRequestParams = {
+    method,
+    url: finalUrl,
+    headers: resolvedHeaders,
+    body: requestBody,
+    timeout,
+  };
 
-  try {
-    const fetchOptions: RequestInit = {
-      method,
-      headers: {
-        'Content-Type': 'application/json',
-        ...resolvedHeaders,
-      },
-      signal: controller.signal,
-    };
+  const attemptResults: AttemptResult[] = [];
+  let lastResult: HttpFetchResult | null = null;
+  let attemptNumber = 0;
+  const maxAttempts = retryCount + 1;
 
-    if (['POST', 'PUT', 'PATCH'].includes(method) && requestBody) {
-      fetchOptions.body = requestBody;
-    }
+  while (attemptNumber < maxAttempts) {
+    attemptNumber++;
 
-    const response = await fetch(finalUrl, fetchOptions);
-    const responseText = await response.text();
-    let responseData: any;
-    try {
-      responseData = JSON.parse(responseText);
-    } catch {
-      responseData = responseText;
-    }
-
-    const headersObj: Record<string, string> = {};
-    response.headers.forEach((value, key) => {
-      headersObj[key] = value;
-    });
-
-    const result = {
-      status: response.status,
-      statusText: response.statusText,
-      headers: headersObj,
-      data:
-        typeof responseData === 'object'
-          ? JSON.stringify(responseData)
-          : responseData,
-      duration: logger.getDuration(),
-    };
-
-    clearTimeout(timeoutId);
-
-    const message = `${response.status} ${response.statusText} | ${method} ${finalUrl}`;
-
-    if (response.ok) {
-      await logger.logSuccess(result, message, {
-        request: {
-          method,
-          url: finalUrl,
-          headers: resolvedHeaders,
-          body: requestBody || undefined,
-        },
-        response: {
-          status: response.status,
-          statusText: response.statusText,
-          headers: headersObj,
-          data: responseData,
-        },
-      });
-    } else {
-      await logger.logFailure(message, result, {
-        request: {
-          method,
-          url: finalUrl,
-          headers: resolvedHeaders,
-          body: requestBody || undefined,
-        },
-        response: {
-          status: response.status,
-          statusText: response.statusText,
-          headers: headersObj,
-          data: responseData,
-        },
-      });
-    }
-
-    return {
-      success: response.ok,
-      outputData: result,
-      logs: logger.getLogs(),
-    };
-  } catch (error) {
-    clearTimeout(timeoutId);
-    const errorMessage = error instanceof Error ? error.message : String(error);
-
-    await logger.logFailure(
-      errorMessage,
-      { error: errorMessage },
-      {
-        request: {
-          method,
-          url: finalUrl,
-          headers: resolvedHeaders,
-          body: requestBody || undefined,
-        },
-      },
+    const { result, attemptResult } = await executeHttpRequest(
+      requestParams,
+      logger,
+      attemptNumber,
+      maxAttempts,
     );
+
+    lastResult = result;
+    attemptResults.push(attemptResult);
+
+    if (result.success) {
+      const totalAttempts = attemptNumber;
+      const successMessage =
+        totalAttempts === 1
+          ? `成功（第1次尝试）`
+          : `成功（共${totalAttempts}次尝试）`;
+
+      const message = `${result.response!.status} ${result.response!.statusText} | ${method} ${finalUrl}`;
+
+      logger.logInfo(successMessage);
+
+      await logger.logSuccess(result.result, message, {
+        request: {
+          method,
+          url: finalUrl,
+          headers: resolvedHeaders,
+          body: requestBody || undefined,
+        },
+        response: result.response,
+        totalAttempts,
+        attemptHistory: attemptResults.map((a) => ({
+          attempt: a.attemptNumber,
+          status: a.status,
+          statusText: a.statusText,
+          error: a.error,
+          duration: a.duration,
+          timestamp: a.timestamp,
+        })),
+      });
+
+      return {
+        success: true,
+        outputData: result.result,
+        logs: logger.getLogs(),
+      };
+    }
+
+    if (attemptNumber < maxAttempts) {
+      const errorMsg =
+        result.error ||
+        `${result.response?.status} ${result.response?.statusText}`;
+      logger.logWarning(`请求失败 (${errorMsg})，准备重试...`);
+    }
+  }
+
+  const totalAttempts = attemptNumber;
+  const attemptSummary = attemptResults
+    .map((a, idx) => {
+      const resultText = a.status
+        ? `${a.status} ${a.statusText}`
+        : a.error || 'Unknown error';
+      return `第${idx + 1}次: ${resultText}`;
+    })
+    .join(', ');
+
+  if (lastResult && lastResult.response) {
+    const message = `${lastResult.response.status} ${lastResult.response.statusText} | ${method} ${finalUrl}`;
+
+    logger.logError(`所有请求尝试均失败（共${totalAttempts}次尝试）`);
+
+    await logger.logFailure(message, lastResult.result, {
+      request: {
+        method,
+        url: finalUrl,
+        headers: resolvedHeaders,
+        body: requestBody || undefined,
+      },
+      response: lastResult.response,
+      totalAttempts,
+      attemptSummary,
+      attemptHistory: attemptResults.map((a) => ({
+        attempt: a.attemptNumber,
+        status: a.status,
+        statusText: a.statusText,
+        error: a.error,
+        duration: a.duration,
+        timestamp: a.timestamp,
+      })),
+    });
 
     return {
       success: false,
-      outputData: undefined,
-      error: errorMessage,
+      outputData: lastResult.result,
       logs: logger.getLogs(),
     };
   }
+
+  const errorMessage = lastResult?.error || '请求失败';
+
+  logger.logError(`所有请求尝试均失败（共${totalAttempts}次尝试）`);
+
+  await logger.logFailure(
+    errorMessage,
+    { error: errorMessage },
+    {
+      request: {
+        method,
+        url: finalUrl,
+        headers: resolvedHeaders,
+        body: requestBody || undefined,
+      },
+      totalAttempts,
+      attemptSummary,
+      attemptHistory: attemptResults.map((a) => ({
+        attempt: a.attemptNumber,
+        status: a.status,
+        statusText: a.statusText,
+        error: a.error,
+        duration: a.duration,
+        timestamp: a.timestamp,
+      })),
+    },
+  );
+
+  return {
+    success: false,
+    outputData: undefined,
+    error: errorMessage,
+    logs: logger.getLogs(),
+  };
 };
 
 nodeRegistry.register({
   type: 'http-node',
   executor: executeHttpNode,
-  description: 'HTTP请求节点执行器，支持GET/POST/PUT/DELETE等方法',
+  description: 'HTTP请求节点执行器，支持GET/POST/PUT/DELETE等方法，支持重试',
 });

@@ -15,6 +15,7 @@ export const HTTP_DEFAULTS = {
   url: 'http://localhost:1880/api',
   timeout: 5000,
   contentType: 'application/json',
+  retry: 0,
 } as const
 
 export interface PresetHeader {

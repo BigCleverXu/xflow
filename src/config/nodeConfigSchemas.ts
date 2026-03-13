@@ -11,6 +11,7 @@ export interface ConfigField {
     | 'body-params-editor'
     | 'header-params-editor'
     | 'auth-params-editor'
+    | 'retry-count'
   options?: any[]
   required?: boolean
 }
@@ -40,6 +41,7 @@ const nodeConfigSchemas: Record<string, NodeConfigSchema> = {
     },
     { key: 'url', label: 'URL', type: 'url-with-selector', required: false },
     { key: 'timeout', label: '超时(ms)', type: 'number', required: false },
+    { key: 'retry', label: '重试次数', type: 'retry-count', required: false },
   ],
   'condition-node': [
     { key: 'condition', label: '条件表达式', type: 'text', required: false },
