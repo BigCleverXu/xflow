@@ -245,10 +245,6 @@ export function useNodeConfig(options: UseNodeConfigOptions) {
         }
 
         onSuccess?.(updatedNode)
-        toast.success('配置已保存', {
-          description: `节点 ${nodeName.value.trim()} 配置已成功保存`,
-          duration: 2000,
-        })
       }
     } catch (error) {
       const errorMessage =

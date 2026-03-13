@@ -58,6 +58,7 @@ const props = withDefaults(defineProps<NodeConfigProps>(), {
 const emit = defineEmits<{
   close: []
   update: [node: any]
+  save: [node: any]
 }>()
 
 const nodeRef = toRef(props, 'node')
@@ -146,6 +147,7 @@ const handleSaveConfig = () => {
   }
   saveConfig(validateConfig, (updatedNode) => {
     emit('update', updatedNode)
+    emit('save', updatedNode)
     emit('close')
   })
 }
