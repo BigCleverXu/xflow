@@ -236,7 +236,10 @@ export const executeHttpNode: NodeExecutor = async (
       status: response.status,
       statusText: response.statusText,
       headers: headersObj,
-      data: responseData,
+      data:
+        typeof responseData === 'object'
+          ? JSON.stringify(responseData)
+          : responseData,
       duration: logger.getDuration(),
     };
 
