@@ -14,12 +14,9 @@ export { default as CalendarHeading } from './CalendarHeading.vue'
 export { default as CalendarNextButton } from './CalendarNextButton.vue'
 export { default as CalendarPrevButton } from './CalendarPrevButton.vue'
 
-export const calendarVariants = cva(
-  'p-3 rounded-md border bg-background',
-  {
-    variants: {},
-    defaultVariants: {},
-  },
-)
+export const calendarVariants = cva('p-3 rounded-md border bg-background', {
+  variants: {},
+  defaultVariants: {},
+})
 
 export type CalendarVariants = VariantProps<typeof calendarVariants>

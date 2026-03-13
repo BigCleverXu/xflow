@@ -7,6 +7,9 @@
 - 生产构建: `pnpm run build`
 - 代码检查: `pnpm run lint`
 - 测试: `pnpm run test`
+- 检查代码规范 `pnpm run lint`
+- 自动修复代码规范问题 `pnpm run lint:fix`
+- 类型检查 `pnpm run typecheck`
 
 ## 2. 测试要求
 

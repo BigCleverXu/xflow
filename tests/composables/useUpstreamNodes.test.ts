@@ -2,15 +2,19 @@ import { describe, it, expect, vi } from 'vitest'
 import { DataType } from '@/types/model/node'
 import type { OutputProperty } from '@/types/model/node'
 import type { UpstreamNode } from '@/composables/useUpstreamNodes'
-import { buildCascaderOptions, buildNestedOptions, LOGIC_NODE_TYPES } from '@/composables/useUpstreamNodes'
+import {
+  buildCascaderOptions,
+  buildNestedOptions,
+  LOGIC_NODE_TYPES,
+} from '@/composables/useUpstreamNodes'
 
 import { ref } from 'vue'
 import { useUpstreamNodes } from '@/composables/useUpstreamNodes'
 
 vi.mock('@/stores/flow', () => ({
   useFlowStore: () => ({
-    graphData: { nodes: [], edges: [] }
-  })
+    graphData: { nodes: [], edges: [] },
+  }),
 }))
 
 describe('useUpstreamNodes', () => {
@@ -23,9 +27,9 @@ describe('useUpstreamNodes', () => {
           type: DataType.OBJECT,
           children: [
             { id: 'child-1', name: 'subField1', type: DataType.STRING },
-            { id: 'child-2', name: 'subField2', type: DataType.NUMBER }
-          ]
-        }
+            { id: 'child-2', name: 'subField2', type: DataType.NUMBER },
+          ],
+        },
       ]
 
       const options = buildNestedOptions(properties)
@@ -48,7 +52,7 @@ describe('useUpstreamNodes', () => {
     it('应该为非对象类型属性不添加"(对象本身)"选项', () => {
       const properties: OutputProperty[] = [
         { id: 'prop-1', name: 'name', type: DataType.STRING },
-        { id: 'prop-2', name: 'count', type: DataType.NUMBER }
+        { id: 'prop-2', name: 'count', type: DataType.NUMBER },
       ]
 
       const options = buildNestedOptions(properties)
@@ -71,10 +75,12 @@ describe('useUpstreamNodes', () => {
               id: 'child-1',
               name: 'level2',
               type: DataType.OBJECT,
-              children: [{ id: 'child-2', name: 'level3', type: DataType.STRING }]
-            }
-          ]
-        }
+              children: [
+                { id: 'child-2', name: 'level3', type: DataType.STRING },
+              ],
+            },
+          ],
+        },
       ]
 
       const options = buildNestedOptions(properties)
@@ -100,8 +106,8 @@ describe('useUpstreamNodes', () => {
           id: 'prop-1',
           name: 'emptyObj',
           type: DataType.OBJECT,
-          children: []
-        }
+          children: [],
+        },
       ]
 
       const options = buildNestedOptions(properties)
@@ -120,10 +126,10 @@ describe('useUpstreamNodes', () => {
           type: DataType.OBJECT,
           children: [
             { id: 'child-1', name: 'id', type: DataType.NUMBER },
-            { id: 'child-2', name: 'value', type: DataType.STRING }
-          ]
+            { id: 'child-2', name: 'value', type: DataType.STRING },
+          ],
         },
-        { id: 'prop-3', name: 'active', type: DataType.BOOLEAN }
+        { id: 'prop-3', name: 'active', type: DataType.BOOLEAN },
       ]
 
       const options = buildNestedOptions(properties)
@@ -156,10 +162,12 @@ describe('useUpstreamNodes', () => {
               id: 'prop-2',
               name: 'headers',
               type: DataType.OBJECT,
-              children: [{ id: 'child-1', name: 'content-type', type: DataType.STRING }]
-            }
-          ]
-        }
+              children: [
+                { id: 'child-1', name: 'content-type', type: DataType.STRING },
+              ],
+            },
+          ],
+        },
       ]
 
       const options = buildCascaderOptions(nodes)
@@ -185,8 +193,8 @@ describe('useUpstreamNodes', () => {
           id: 'node-1',
           label: '函数节点',
           type: 'function',
-          outputType: DataType.ANY
-        }
+          outputType: DataType.ANY,
+        },
       ]
 
       const options = buildCascaderOptions(nodes)
@@ -203,8 +211,10 @@ describe('useUpstreamNodes', () => {
           label: '字符串节点',
           type: 'custom',
           outputType: DataType.STRING,
-          outputProperties: [{ id: 'prop-1', name: 'result', type: DataType.STRING }]
-        }
+          outputProperties: [
+            { id: 'prop-1', name: 'result', type: DataType.STRING },
+          ],
+        },
       ]
 
       const options = buildCascaderOptions(nodes)
@@ -223,15 +233,15 @@ describe('useUpstreamNodes', () => {
           label: '远距离节点',
           type: 'http-node',
           outputType: DataType.STRING,
-          distance: 2
+          distance: 2,
         },
         {
           id: 'node-1',
           label: '近距离节点',
           type: 'http-node',
           outputType: DataType.STRING,
-          distance: 1
-        }
+          distance: 1,
+        },
       ]
 
       const options = buildCascaderOptions(nodes)
@@ -257,14 +267,24 @@ describe('useUpstreamNodes', () => {
       const mockLf = {
         getGraphData: () => ({
           nodes: [
-            { id: 'http-node', type: 'http-node', text: 'HTTP请求', properties: { outputDataType: DataType.STRING } },
-            { id: 'condition-node', type: 'condition-node', text: '条件判断', properties: {} }
+            {
+              id: 'http-node',
+              type: 'http-node',
+              text: 'HTTP请求',
+              properties: { outputDataType: DataType.STRING },
+            },
+            {
+              id: 'condition-node',
+              type: 'condition-node',
+              text: '条件判断',
+              properties: {},
+            },
           ],
           edges: [
             { sourceNodeId: 'http-node', targetNodeId: 'current-node' },
-            { sourceNodeId: 'condition-node', targetNodeId: 'current-node' }
-          ]
-        })
+            { sourceNodeId: 'condition-node', targetNodeId: 'current-node' },
+          ],
+        }),
       }
 
       const lfRef = ref(mockLf)
@@ -279,14 +299,24 @@ describe('useUpstreamNodes', () => {
       const mockLf = {
         getGraphData: () => ({
           nodes: [
-            { id: 'http-node', type: 'http-node', text: 'HTTP请求', properties: { outputDataType: DataType.STRING } },
-            { id: 'switch-node', type: 'switch-node', text: '开关', properties: {} }
+            {
+              id: 'http-node',
+              type: 'http-node',
+              text: 'HTTP请求',
+              properties: { outputDataType: DataType.STRING },
+            },
+            {
+              id: 'switch-node',
+              type: 'switch-node',
+              text: '开关',
+              properties: {},
+            },
           ],
           edges: [
             { sourceNodeId: 'http-node', targetNodeId: 'current-node' },
-            { sourceNodeId: 'switch-node', targetNodeId: 'current-node' }
-          ]
-        })
+            { sourceNodeId: 'switch-node', targetNodeId: 'current-node' },
+          ],
+        }),
       }
 
       const lfRef = ref(mockLf)
@@ -301,14 +331,24 @@ describe('useUpstreamNodes', () => {
       const mockLf = {
         getGraphData: () => ({
           nodes: [
-            { id: 'http-node', type: 'http-node', text: 'HTTP请求', properties: { outputDataType: DataType.STRING } },
-            { id: 'function-node', type: 'function', text: '函数', properties: { outputDataType: DataType.ANY } }
+            {
+              id: 'http-node',
+              type: 'http-node',
+              text: 'HTTP请求',
+              properties: { outputDataType: DataType.STRING },
+            },
+            {
+              id: 'function-node',
+              type: 'function',
+              text: '函数',
+              properties: { outputDataType: DataType.ANY },
+            },
           ],
           edges: [
             { sourceNodeId: 'http-node', targetNodeId: 'current-node' },
-            { sourceNodeId: 'function-node', targetNodeId: 'current-node' }
-          ]
-        })
+            { sourceNodeId: 'function-node', targetNodeId: 'current-node' },
+          ],
+        }),
       }
 
       const lfRef = ref(mockLf)
@@ -316,7 +356,7 @@ describe('useUpstreamNodes', () => {
       const { upstreamNodes } = useUpstreamNodes(lfRef, nodeIdRef)
 
       expect(upstreamNodes.value.length).toBe(2)
-      const nodeIds = upstreamNodes.value.map(n => n.id)
+      const nodeIds = upstreamNodes.value.map((n) => n.id)
       expect(nodeIds).toContain('http-node')
       expect(nodeIds).toContain('function-node')
     })

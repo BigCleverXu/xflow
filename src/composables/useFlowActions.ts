@@ -4,7 +4,14 @@ import type LogicFlow from '@logicflow/core'
 import { useAppStore } from '@/stores/app'
 import { useFlowStore } from '@/stores/flow'
 import { toast } from 'vue-sonner'
-import { isProtectedNode, filterProtectedNodes, getProtectedNodeNames, createClearedFlowData, isStartNode, calculateNodeSpacing } from '@/utils/flowUtils'
+import {
+  isProtectedNode,
+  filterProtectedNodes,
+  getProtectedNodeNames,
+  createClearedFlowData,
+  isStartNode,
+  calculateNodeSpacing,
+} from '@/utils/flowUtils'
 import { NODE_LAYOUT } from '@/config/ui'
 import { toMillis } from '@/utils/dateUtils'
 
@@ -78,18 +85,25 @@ export function useFlowActions(options: UseFlowActionsOptions) {
   const handleDeleteSelected = () => {
     const elements = lfInstance.value?.getSelectElements(true)
     if (elements && (elements.nodes.length > 0 || elements.edges.length > 0)) {
-      const { protected: protectedNodes, deletable: deletableNodes } = filterProtectedNodes(elements.nodes)
+      const { protected: protectedNodes, deletable: deletableNodes } =
+        filterProtectedNodes(elements.nodes)
 
       if (protectedNodes.length > 0) {
         const protectedNames = getProtectedNodeNames(protectedNodes)
-        toast.error(`${protectedNames}不可删除`, { description: '开始节点和结束节点是流程的必需节点，无法删除' })
+        toast.error(`${protectedNames}不可删除`, {
+          description: '开始节点和结束节点是流程的必需节点，无法删除',
+        })
         setStatusText(`${protectedNames}不可删除`)
       }
 
       if (deletableNodes.length > 0 || elements.edges.length > 0) {
         lfInstance.value?.clearSelectElements()
-        deletableNodes.forEach((node: any) => lfInstance.value?.deleteNode(node.id))
-        elements.edges.forEach((edge: any) => lfInstance.value?.deleteEdge(edge.id))
+        deletableNodes.forEach((node: any) =>
+          lfInstance.value?.deleteNode(node.id),
+        )
+        elements.edges.forEach((edge: any) =>
+          lfInstance.value?.deleteEdge(edge.id),
+        )
         updateGraphData()
         if (deletableNodes.length > 0) {
           setStatusText('已删除选中元素')
@@ -103,14 +117,14 @@ export function useFlowActions(options: UseFlowActionsOptions) {
   const handleCopySelected = () => {
     const elements = lfInstance.value?.getSelectElements(true)
     if (elements && elements.nodes.length > 0) {
-      const newElements = elements.nodes.map(node => ({
+      const newElements = elements.nodes.map((node) => ({
         ...node,
         id: `${node.id}-copy-${toMillis()}`,
         x: node.x + 20,
-        y: node.y + 20
+        y: node.y + 20,
       }))
 
-      newElements.forEach(node => {
+      newElements.forEach((node) => {
         lfInstance.value?.addNode(node)
       })
 
@@ -160,7 +174,9 @@ export function useFlowActions(options: UseFlowActionsOptions) {
 
       const graphData = lfInstance.value.getGraphData() as any
       const nodes = graphData.nodes || []
-      const hasOnlyProtectedNodes = nodes.every((n: any) => isProtectedNode(n.type))
+      const hasOnlyProtectedNodes = nodes.every((n: any) =>
+        isProtectedNode(n.type),
+      )
 
       if (hasOnlyProtectedNodes && nodes.length === 2) {
         const centerX = containerWidth / 2
@@ -169,7 +185,9 @@ export function useFlowActions(options: UseFlowActionsOptions) {
         const halfSpacing = spacing / 2
 
         nodes.forEach((node: any) => {
-          const newX = isStartNode(node.type) ? centerX - halfSpacing : centerX + halfSpacing
+          const newX = isStartNode(node.type)
+            ? centerX - halfSpacing
+            : centerX + halfSpacing
           const newY = centerY + NODE_LAYOUT.VERTICAL_OFFSET
 
           if (node.x !== newX || node.y !== newY) {
@@ -199,6 +217,6 @@ export function useFlowActions(options: UseFlowActionsOptions) {
     handleCopySelected,
     handleToggleSelectionMode,
     handleToggleMiniMap,
-    handleResize
+    handleResize,
   }
 }

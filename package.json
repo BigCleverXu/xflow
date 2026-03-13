@@ -10,7 +10,9 @@
     "test": "vitest",
     "test:watch": "vitest watch",
     "test:run": "vitest run",
-    "lint": "vue-tsc --noEmit"
+    "lint": "eslint . --ext .vue,.js,.jsx,.cjs,.mjs,.ts,.tsx --ignore-path .eslintignore",
+    "lint:fix": "eslint . --ext .vue,.js,.jsx,.cjs,.mjs,.ts,.tsx --fix --ignore-path .eslintignore",
+    "typecheck": "vue-tsc --noEmit"
   },
   "dependencies": {
     "@internationalized/date": "^3.12.0",
@@ -37,12 +39,18 @@
   "devDependencies": {
     "@tailwindcss/vite": "^4.1.18",
     "@types/node": "^24.10.1",
+    "@typescript-eslint/eslint-plugin": "^8.57.0",
+    "@typescript-eslint/parser": "^8.57.0",
     "@vitejs/plugin-vue": "^6.0.2",
     "@vitest/coverage-v8": "4.0.18",
     "@vue/test-utils": "^2.4.6",
     "@vue/tsconfig": "^0.8.1",
     "autoprefixer": "^10.4.24",
     "clsx": "^2.1.1",
+    "eslint": "^8.57.0",
+    "eslint-config-prettier": "^9.1.0",
+    "eslint-plugin-prettier": "^5.2.1",
+    "eslint-plugin-vue": "^9.30.0",
     "jsdom": "^28.0.0",
     "postcss": "^8.5.6",
     "sass-embedded": "^1.97.3",

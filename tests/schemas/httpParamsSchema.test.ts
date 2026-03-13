@@ -7,7 +7,9 @@ describe('httpParamsSchema', () => {
       const result = headerKeySchema.safeParse('')
       expect(result.success).toBe(false)
       if (!result.success) {
-        expect(result.error.errors[0].message).toBe('key名称为必填属性，请补充完整')
+        expect(result.error.errors[0].message).toBe(
+          'key名称为必填属性，请补充完整',
+        )
       }
     })
 
@@ -15,7 +17,9 @@ describe('httpParamsSchema', () => {
       const result = headerKeySchema.safeParse('   ')
       expect(result.success).toBe(false)
       if (!result.success) {
-        expect(result.error.errors[0].message).toBe('key名称为必填属性，请补充完整')
+        expect(result.error.errors[0].message).toBe(
+          'key名称为必填属性，请补充完整',
+        )
       }
     })
 
@@ -50,7 +54,9 @@ describe('httpParamsSchema', () => {
       const result = paramKeySchema.safeParse('')
       expect(result.success).toBe(false)
       if (!result.success) {
-        expect(result.error.errors[0].message).toBe('key名称为必填属性，请补充完整')
+        expect(result.error.errors[0].message).toBe(
+          'key名称为必填属性，请补充完整',
+        )
       }
     })
 
@@ -58,7 +64,9 @@ describe('httpParamsSchema', () => {
       const result = paramKeySchema.safeParse('   ')
       expect(result.success).toBe(false)
       if (!result.success) {
-        expect(result.error.errors[0].message).toBe('key名称为必填属性，请补充完整')
+        expect(result.error.errors[0].message).toBe(
+          'key名称为必填属性，请补充完整',
+        )
       }
     })
 
@@ -91,7 +99,9 @@ describe('httpParamsSchema', () => {
       const result = paramKeySchema.safeParse('123user')
       expect(result.success).toBe(false)
       if (!result.success) {
-        expect(result.error.errors[0].message).toBe('只能以字母或下划线开头，且只能包含字母、数字、下划线或连字符')
+        expect(result.error.errors[0].message).toBe(
+          '只能以字母或下划线开头，且只能包含字母、数字、下划线或连字符',
+        )
       }
     })
 
@@ -99,7 +109,9 @@ describe('httpParamsSchema', () => {
       const result = paramKeySchema.safeParse('user@name')
       expect(result.success).toBe(false)
       if (!result.success) {
-        expect(result.error.errors[0].message).toBe('只能以字母或下划线开头，且只能包含字母、数字、下划线或连字符')
+        expect(result.error.errors[0].message).toBe(
+          '只能以字母或下划线开头，且只能包含字母、数字、下划线或连字符',
+        )
       }
     })
 
@@ -107,7 +119,9 @@ describe('httpParamsSchema', () => {
       const result = paramKeySchema.safeParse('user name')
       expect(result.success).toBe(false)
       if (!result.success) {
-        expect(result.error.errors[0].message).toBe('只能以字母或下划线开头，且只能包含字母、数字、下划线或连字符')
+        expect(result.error.errors[0].message).toBe(
+          '只能以字母或下划线开头，且只能包含字母、数字、下划线或连字符',
+        )
       }
     })
 
@@ -115,7 +129,9 @@ describe('httpParamsSchema', () => {
       const result = paramKeySchema.safeParse('user.name')
       expect(result.success).toBe(false)
       if (!result.success) {
-        expect(result.error.errors[0].message).toBe('只能以字母或下划线开头，且只能包含字母、数字、下划线或连字符')
+        expect(result.error.errors[0].message).toBe(
+          '只能以字母或下划线开头，且只能包含字母、数字、下划线或连字符',
+        )
       }
     })
 

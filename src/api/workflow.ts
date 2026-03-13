@@ -1,6 +1,11 @@
 import { apiClient } from '@/api'
 import type { ApiResponse, PaginatedResult } from '@/api/types'
-import type { Workflow, ExecuteWorkflowDto, ExecuteWorkflowResponse, ExecutionInfoResponse } from '@/types/api/index'
+import type {
+  Workflow,
+  ExecuteWorkflowDto,
+  ExecuteWorkflowResponse,
+  ExecutionInfoResponse,
+} from '@/types/api/index'
 
 export interface CreateWorkflowDto {
   name: string
@@ -26,14 +31,18 @@ export const workflowApi = {
     return apiClient.post<Workflow>('/workflow', data)
   },
 
-  list(params: WorkflowListParams): Promise<ApiResponse<PaginatedResult<Workflow>>> {
+  list(
+    params: WorkflowListParams,
+  ): Promise<ApiResponse<PaginatedResult<Workflow>>> {
     const searchParams = new URLSearchParams()
     if (params.page) searchParams.append('page', String(params.page))
     if (params.limit) searchParams.append('limit', String(params.limit))
     if (params.creatorId) searchParams.append('creatorId', params.creatorId)
     if (params.name) searchParams.append('name', params.name)
     const query = searchParams.toString()
-    return apiClient.get<PaginatedResult<Workflow>>(`/workflow${query ? `?${query}` : ''}`)
+    return apiClient.get<PaginatedResult<Workflow>>(
+      `/workflow${query ? `?${query}` : ''}`,
+    )
   },
 
   getById(id: string): Promise<ApiResponse<Workflow>> {
@@ -53,13 +62,23 @@ export const workflowApi = {
     return apiClient.post<Workflow>(`/workflow/${id}/publish${params}`)
   },
 
-  executeByInstanceId(instanceId: string, data: ExecuteWorkflowDto): Promise<ApiResponse<ExecuteWorkflowResponse>> {
-    return apiClient.post<ExecuteWorkflowResponse>(`/workflow/instance/${instanceId}/execute`, data)
+  executeByInstanceId(
+    instanceId: string,
+    data: ExecuteWorkflowDto,
+  ): Promise<ApiResponse<ExecuteWorkflowResponse>> {
+    return apiClient.post<ExecuteWorkflowResponse>(
+      `/workflow/instance/${instanceId}/execute`,
+      data,
+    )
   },
 
-  getExecutionInfoByInstanceId(instanceId: string): Promise<ApiResponse<ExecutionInfoResponse>> {
-    return apiClient.get<ExecutionInfoResponse>(`/workflow/instance/${instanceId}/execution-info`)
-  }
+  getExecutionInfoByInstanceId(
+    instanceId: string,
+  ): Promise<ApiResponse<ExecutionInfoResponse>> {
+    return apiClient.get<ExecutionInfoResponse>(
+      `/workflow/instance/${instanceId}/execution-info`,
+    )
+  },
 }
 
 export default workflowApi

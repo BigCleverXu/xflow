@@ -2,27 +2,31 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { ref, nextTick } from 'vue'
 import UpstreamNodeSelector from '@/components/UpstreamNodeSelector.vue'
-import type { UpstreamNode, CascaderOption } from '@/composables/useUpstreamNodes'
+import type {
+  UpstreamNode,
+  CascaderOption,
+} from '@/composables/useUpstreamNodes'
 import { DataType } from '@/types/model/node'
 
 vi.mock('@/composables/useUpstreamNodes', () => ({
   buildCascaderOptions: (nodes: UpstreamNode[]): CascaderOption[] => {
-    return nodes.map(node => ({
+    return nodes.map((node) => ({
       value: node.id,
       label: node.label,
       dataType: node.outputType,
-      children: node.outputProperties?.map(prop => ({
-        value: prop.name,
-        label: prop.name,
-        dataType: prop.type,
-        children: prop.children?.map(child => ({
-          value: child.name,
-          label: child.name,
-          dataType: child.type
-        }))
-      })) || []
+      children:
+        node.outputProperties?.map((prop) => ({
+          value: prop.name,
+          label: prop.name,
+          dataType: prop.type,
+          children: prop.children?.map((child) => ({
+            value: child.name,
+            label: child.name,
+            dataType: child.type,
+          })),
+        })) || [],
     }))
-  }
+  },
 }))
 
 const mockUpstreamNodes: UpstreamNode[] = [
@@ -37,21 +41,23 @@ const mockUpstreamNodes: UpstreamNode[] = [
         id: 'prop-2',
         name: 'headers',
         type: DataType.OBJECT,
-        children: [{ id: 'child-1', name: 'content-type', type: DataType.STRING }]
-      }
-    ]
+        children: [
+          { id: 'child-1', name: 'content-type', type: DataType.STRING },
+        ],
+      },
+    ],
   },
   {
     id: 'node-2',
     label: '函数节点',
     type: 'function',
-    outputType: DataType.ANY
-  }
+    outputType: DataType.ANY,
+  },
 ]
 
 const defaultProps = {
   open: false,
-  upstreamNodes: mockUpstreamNodes
+  upstreamNodes: mockUpstreamNodes,
 }
 
 describe('UpstreamNodeSelector', () => {
@@ -62,7 +68,7 @@ describe('UpstreamNodeSelector', () => {
   describe('基础渲染和空状态', () => {
     it('应该正确渲染 Popover 组件', () => {
       const wrapper = mount(UpstreamNodeSelector, {
-        props: defaultProps
+        props: defaultProps,
       })
 
       expect(wrapper.findComponent({ name: 'Popover' }).exists()).toBe(true)
@@ -72,8 +78,8 @@ describe('UpstreamNodeSelector', () => {
       const wrapper = mount(UpstreamNodeSelector, {
         props: defaultProps,
         slots: {
-          default: '<button>选择节点</button>'
-        }
+          default: '<button>选择节点</button>',
+        },
       })
 
       expect(wrapper.text()).toContain('选择节点')
@@ -84,8 +90,8 @@ describe('UpstreamNodeSelector', () => {
         props: {
           ...defaultProps,
           open: true,
-          upstreamNodes: []
-        }
+          upstreamNodes: [],
+        },
       })
 
       await nextTick()
@@ -98,8 +104,8 @@ describe('UpstreamNodeSelector', () => {
       const wrapper = mount(UpstreamNodeSelector, {
         props: {
           ...defaultProps,
-          open: true
-        }
+          open: true,
+        },
       })
 
       await nextTick()
@@ -113,8 +119,8 @@ describe('UpstreamNodeSelector', () => {
       const wrapper = mount(UpstreamNodeSelector, {
         props: {
           ...defaultProps,
-          open: true
-        }
+          open: true,
+        },
       })
 
       await nextTick()
@@ -129,8 +135,8 @@ describe('UpstreamNodeSelector', () => {
       const wrapper = mount(UpstreamNodeSelector, {
         props: {
           ...defaultProps,
-          open: true
-        }
+          open: true,
+        },
       })
 
       await nextTick()
@@ -146,8 +152,8 @@ describe('UpstreamNodeSelector', () => {
       const wrapper = mount(UpstreamNodeSelector, {
         props: {
           ...defaultProps,
-          open: true
-        }
+          open: true,
+        },
       })
 
       await nextTick()
@@ -156,7 +162,9 @@ describe('UpstreamNodeSelector', () => {
       vm.handleOptionClick(vm.currentLevelOptions[0])
       await nextTick()
 
-      const headersOption = vm.currentLevelOptions.find((opt: CascaderOption) => opt.value === 'headers')
+      const headersOption = vm.currentLevelOptions.find(
+        (opt: CascaderOption) => opt.value === 'headers',
+      )
       if (headersOption) {
         vm.handleOptionClick(headersOption)
         expect(vm.internalActivePath).toEqual(['node-1', 'headers'])
@@ -167,8 +175,8 @@ describe('UpstreamNodeSelector', () => {
       const wrapper = mount(UpstreamNodeSelector, {
         props: {
           ...defaultProps,
-          open: true
-        }
+          open: true,
+        },
       })
 
       await nextTick()
@@ -182,7 +190,7 @@ describe('UpstreamNodeSelector', () => {
 
     it('activePath 为空时返回上一级无效果', async () => {
       const wrapper = mount(UpstreamNodeSelector, {
-        props: defaultProps
+        props: defaultProps,
       })
 
       const vm = wrapper.vm as any
@@ -196,8 +204,8 @@ describe('UpstreamNodeSelector', () => {
       const wrapper = mount(UpstreamNodeSelector, {
         props: {
           ...defaultProps,
-          open: true
-        }
+          open: true,
+        },
       })
 
       await nextTick()
@@ -211,8 +219,8 @@ describe('UpstreamNodeSelector', () => {
       const wrapper = mount(UpstreamNodeSelector, {
         props: {
           ...defaultProps,
-          open: true
-        }
+          open: true,
+        },
       })
 
       await nextTick()
@@ -226,8 +234,8 @@ describe('UpstreamNodeSelector', () => {
       const wrapper = mount(UpstreamNodeSelector, {
         props: {
           ...defaultProps,
-          open: true
-        }
+          open: true,
+        },
       })
 
       await nextTick()
@@ -241,7 +249,7 @@ describe('UpstreamNodeSelector', () => {
       expect(emitted[0][0]).toEqual({
         nodeId: 'node-1',
         fieldPath: undefined,
-        dataType: DataType.OBJECT
+        dataType: DataType.OBJECT,
       })
     })
 
@@ -249,8 +257,8 @@ describe('UpstreamNodeSelector', () => {
       const wrapper = mount(UpstreamNodeSelector, {
         props: {
           ...defaultProps,
-          open: true
-        }
+          open: true,
+        },
       })
 
       await nextTick()
@@ -267,8 +275,8 @@ describe('UpstreamNodeSelector', () => {
       const wrapper = mount(UpstreamNodeSelector, {
         props: {
           ...defaultProps,
-          open: true
-        }
+          open: true,
+        },
       })
 
       await nextTick()
@@ -286,8 +294,8 @@ describe('UpstreamNodeSelector', () => {
       const wrapper = mount(UpstreamNodeSelector, {
         props: {
           ...defaultProps,
-          open: true
-        }
+          open: true,
+        },
       })
 
       await nextTick()
@@ -296,7 +304,9 @@ describe('UpstreamNodeSelector', () => {
       vm.internalActivePath = ['node-1']
       await nextTick()
 
-      const dataOption = vm.currentLevelOptions.find((opt: CascaderOption) => opt.value === 'data')
+      const dataOption = vm.currentLevelOptions.find(
+        (opt: CascaderOption) => opt.value === 'data',
+      )
       vm.selectOption(dataOption)
 
       const emitted = wrapper.emitted('select') as any
@@ -304,7 +314,7 @@ describe('UpstreamNodeSelector', () => {
       expect(emitted[0][0]).toEqual({
         nodeId: 'node-1',
         fieldPath: 'data',
-        dataType: DataType.STRING
+        dataType: DataType.STRING,
       })
     })
 
@@ -312,8 +322,8 @@ describe('UpstreamNodeSelector', () => {
       const wrapper = mount(UpstreamNodeSelector, {
         props: {
           ...defaultProps,
-          open: true
-        }
+          open: true,
+        },
       })
 
       await nextTick()
@@ -322,7 +332,9 @@ describe('UpstreamNodeSelector', () => {
       vm.internalActivePath = ['node-1', 'headers']
       await nextTick()
 
-      const contentTypeOption = vm.currentLevelOptions.find((opt: CascaderOption) => opt.value === 'content-type')
+      const contentTypeOption = vm.currentLevelOptions.find(
+        (opt: CascaderOption) => opt.value === 'content-type',
+      )
       if (contentTypeOption) {
         vm.selectOption(contentTypeOption)
 
@@ -331,7 +343,7 @@ describe('UpstreamNodeSelector', () => {
         expect(emitted[0][0]).toEqual({
           nodeId: 'node-1',
           fieldPath: 'headers.content-type',
-          dataType: DataType.STRING
+          dataType: DataType.STRING,
         })
       }
     })
@@ -340,8 +352,8 @@ describe('UpstreamNodeSelector', () => {
       const wrapper = mount(UpstreamNodeSelector, {
         props: {
           ...defaultProps,
-          open: true
-        }
+          open: true,
+        },
       })
 
       await nextTick()
@@ -350,7 +362,9 @@ describe('UpstreamNodeSelector', () => {
       vm.handleOptionClick(vm.currentLevelOptions[0])
       await nextTick()
 
-      const entireOutputOption = vm.currentLevelOptions.find((opt: CascaderOption) => opt.label === '整个节点输出')
+      const entireOutputOption = vm.currentLevelOptions.find(
+        (opt: CascaderOption) => opt.label === '整个节点输出',
+      )
       expect(entireOutputOption).toBeUndefined()
     })
   })
@@ -360,8 +374,8 @@ describe('UpstreamNodeSelector', () => {
       const wrapper = mount(UpstreamNodeSelector, {
         props: {
           ...defaultProps,
-          open: true
-        }
+          open: true,
+        },
       })
 
       await nextTick()
@@ -376,8 +390,8 @@ describe('UpstreamNodeSelector', () => {
       const wrapper = mount(UpstreamNodeSelector, {
         props: {
           ...defaultProps,
-          open: true
-        }
+          open: true,
+        },
       })
 
       await nextTick()
@@ -393,8 +407,8 @@ describe('UpstreamNodeSelector', () => {
       const wrapper = mount(UpstreamNodeSelector, {
         props: {
           ...defaultProps,
-          open: true
-        }
+          open: true,
+        },
       })
 
       await nextTick()
@@ -410,8 +424,8 @@ describe('UpstreamNodeSelector', () => {
       const wrapper = mount(UpstreamNodeSelector, {
         props: {
           ...defaultProps,
-          open: true
-        }
+          open: true,
+        },
       })
 
       await nextTick()
@@ -429,8 +443,8 @@ describe('UpstreamNodeSelector', () => {
       const wrapper = mount(UpstreamNodeSelector, {
         props: {
           ...defaultProps,
-          open: true
-        }
+          open: true,
+        },
       })
 
       await nextTick()
@@ -444,8 +458,8 @@ describe('UpstreamNodeSelector', () => {
       const wrapper = mount(UpstreamNodeSelector, {
         props: {
           ...defaultProps,
-          open: true
-        }
+          open: true,
+        },
       })
 
       await nextTick()
@@ -459,7 +473,7 @@ describe('UpstreamNodeSelector', () => {
   describe('弹窗状态管理', () => {
     it('open prop 变化时响应', async () => {
       const wrapper = mount(UpstreamNodeSelector, {
-        props: defaultProps
+        props: defaultProps,
       })
 
       expect(wrapper.vm.open).toBe(false)
@@ -472,8 +486,8 @@ describe('UpstreamNodeSelector', () => {
       const wrapper = mount(UpstreamNodeSelector, {
         props: {
           ...defaultProps,
-          open: true
-        }
+          open: true,
+        },
       })
 
       await nextTick()
@@ -487,7 +501,7 @@ describe('UpstreamNodeSelector', () => {
 
     it('打开弹窗时触发 update:open 事件', async () => {
       const wrapper = mount(UpstreamNodeSelector, {
-        props: defaultProps
+        props: defaultProps,
       })
 
       const vm = wrapper.vm as any
@@ -503,8 +517,8 @@ describe('UpstreamNodeSelector', () => {
       const wrapper = mount(UpstreamNodeSelector, {
         props: {
           ...defaultProps,
-          activePath: ['node-1']
-        }
+          activePath: ['node-1'],
+        },
       })
 
       const vm = wrapper.vm as any
@@ -516,14 +530,21 @@ describe('UpstreamNodeSelector', () => {
 
     it('upstreamNodes prop 变化时更新选项列表', async () => {
       const wrapper = mount(UpstreamNodeSelector, {
-        props: defaultProps
+        props: defaultProps,
       })
 
       const vm = wrapper.vm as any
       expect(vm.cascaderOptions).toHaveLength(2)
 
       await wrapper.setProps({
-        upstreamNodes: [{ id: 'node-3', label: '新节点', type: 'test', outputType: DataType.STRING }]
+        upstreamNodes: [
+          {
+            id: 'node-3',
+            label: '新节点',
+            type: 'test',
+            outputType: DataType.STRING,
+          },
+        ],
       })
 
       expect(vm.cascaderOptions).toHaveLength(1)

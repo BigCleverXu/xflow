@@ -1,7 +1,9 @@
 import type { ApiResponse } from './types'
 import { ApiError } from './types'
 
-type RequestInterceptor = (config: RequestInit) => RequestInit | Promise<RequestInit>
+type RequestInterceptor = (
+  config: RequestInit,
+) => RequestInit | Promise<RequestInit>
 type ResponseInterceptor<T = unknown> = (response: Response) => T | Promise<T>
 
 interface HttpClientConfig {
@@ -27,7 +29,9 @@ class HttpClient {
     this.responseInterceptors = config.responseInterceptors || []
   }
 
-  private async applyRequestInterceptors(config: RequestInit): Promise<RequestInit> {
+  private async applyRequestInterceptors(
+    config: RequestInit,
+  ): Promise<RequestInit> {
     let processedConfig = config
     for (const interceptor of this.requestInterceptors) {
       processedConfig = await interceptor(processedConfig)
@@ -35,7 +39,9 @@ class HttpClient {
     return processedConfig
   }
 
-  private async applyResponseInterceptors(response: Response): Promise<Response> {
+  private async applyResponseInterceptors(
+    response: Response,
+  ): Promise<Response> {
     let processedResponse = response
     for (const interceptor of this.responseInterceptors) {
       processedResponse = (await interceptor(processedResponse)) as Response
@@ -51,14 +57,21 @@ class HttpClient {
       } catch {
         throw new ApiError(response.status, response.statusText)
       }
-      throw new ApiError(errorData.code || response.status, errorData.message || response.statusText, errorData.data as never)
+      throw new ApiError(
+        errorData.code || response.status,
+        errorData.message || response.statusText,
+        errorData.data as never,
+      )
     }
 
     const data = await response.json()
     return data as ApiResponse<T>
   }
 
-  async request<T>(url: string, options: RequestInit = {}): Promise<ApiResponse<T>> {
+  async request<T>(
+    url: string,
+    options: RequestInit = {},
+  ): Promise<ApiResponse<T>> {
     const fullUrl = url.startsWith('http') ? url : `${this.baseURL}${url}`
 
     let config: RequestInit = {
@@ -66,15 +79,15 @@ class HttpClient {
       headers: {
         'Content-Type': 'application/json',
         ...this.headers,
-        ...(options.headers as Record<string, string>)
-      }
+        ...(options.headers as Record<string, string>),
+      },
     }
 
     config = await this.applyRequestInterceptors(config)
 
     const controller = new AbortController()
     const timeoutId = setTimeout(() => controller.abort(), this.timeout)
-    
+
     config.signal = controller.signal
 
     try {
@@ -91,27 +104,41 @@ class HttpClient {
     }
   }
 
-  async get<T>(url: string, options: RequestInit = {}): Promise<ApiResponse<T>> {
+  async get<T>(
+    url: string,
+    options: RequestInit = {},
+  ): Promise<ApiResponse<T>> {
     return this.request<T>(url, { ...options, method: 'GET' })
   }
 
-  async post<T>(url: string, body?: unknown, options: RequestInit = {}): Promise<ApiResponse<T>> {
+  async post<T>(
+    url: string,
+    body?: unknown,
+    options: RequestInit = {},
+  ): Promise<ApiResponse<T>> {
     return this.request<T>(url, {
       ...options,
       method: 'POST',
-      body: body ? JSON.stringify(body) : undefined
+      body: body ? JSON.stringify(body) : undefined,
     })
   }
 
-  async patch<T>(url: string, body?: unknown, options: RequestInit = {}): Promise<ApiResponse<T>> {
+  async patch<T>(
+    url: string,
+    body?: unknown,
+    options: RequestInit = {},
+  ): Promise<ApiResponse<T>> {
     return this.request<T>(url, {
       ...options,
       method: 'PATCH',
-      body: body ? JSON.stringify(body) : undefined
+      body: body ? JSON.stringify(body) : undefined,
     })
   }
 
-  async delete<T>(url: string, options: RequestInit = {}): Promise<ApiResponse<T>> {
+  async delete<T>(
+    url: string,
+    options: RequestInit = {},
+  ): Promise<ApiResponse<T>> {
     return this.request<T>(url, { ...options, method: 'DELETE' })
   }
 
@@ -127,20 +154,20 @@ class HttpClient {
 const apiClient = new HttpClient({
   baseURL: import.meta.env.VITE_API_BASE_URL || '/api',
   headers: {
-    'Content-Type': 'application/json'
-  }
+    'Content-Type': 'application/json',
+  },
 })
 
-apiClient.addRequestInterceptor(config => {
+apiClient.addRequestInterceptor((config) => {
   const token = localStorage.getItem('token')
   config.headers = {
     ...config.headers,
-    'Cache-Control': 'no-cache'
+    'Cache-Control': 'no-cache',
   }
   if (token) {
     config.headers = {
       ...config.headers,
-      Authorization: `Bearer ${token}`
+      Authorization: `Bearer ${token}`,
     }
   }
   return config

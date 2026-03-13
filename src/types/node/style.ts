@@ -15,21 +15,21 @@ export const NodeStyleConfig: Record<NodeStyleCategory, NodeStyleConfigItem> = {
   start: {
     ...NODE_COLORS.start,
     shadow: SHADOWS.small,
-    hoverShadow: SHADOWS.medium
+    hoverShadow: SHADOWS.medium,
   },
   end: {
     ...NODE_COLORS.end,
     shadow: SHADOWS.small,
-    hoverShadow: SHADOWS.medium
+    hoverShadow: SHADOWS.medium,
   },
   http: {
     ...NODE_COLORS.output,
     shadow: SHADOWS.small,
-    hoverShadow: SHADOWS.medium
+    hoverShadow: SHADOWS.medium,
   },
   flow: {
     ...NODE_COLORS.logic,
     shadow: SHADOWS.small,
-    hoverShadow: SHADOWS.medium
-  }
+    hoverShadow: SHADOWS.medium,
+  },
 }

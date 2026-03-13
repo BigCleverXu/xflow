@@ -11,7 +11,7 @@ interface Props {
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  keepValues: false
+  keepValues: false,
 })
 
 const emit = defineEmits<{

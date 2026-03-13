@@ -4,7 +4,9 @@ import type { HTMLAttributes } from 'vue'
 import { DialogDescription } from 'reka-ui'
 import { cn } from '@/lib/utils'
 
-const props = defineProps<DialogDescriptionProps & { class?: HTMLAttributes['class'] }>()
+const props = defineProps<
+  DialogDescriptionProps & { class?: HTMLAttributes['class'] }
+>()
 </script>
 
 <template>

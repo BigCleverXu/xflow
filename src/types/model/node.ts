@@ -6,7 +6,7 @@ export enum DataType {
   OBJECT = 'object',
   ARRAY = 'array',
   NULL = 'null',
-  UNDEFINED = 'undefined'
+  UNDEFINED = 'undefined',
 }
 
 export type AnchorType = 'input' | 'output'
@@ -57,7 +57,7 @@ export enum ConditionOperator {
   CONTAINS = '包含',
   NOT_CONTAINS = '不包含',
   IS_EMPTY = 'is_empty',
-  IS_NOT_EMPTY = 'is_not_empty'
+  IS_NOT_EMPTY = 'is_not_empty',
 }
 
 export type TargetType = 'node' | 'fixed'
@@ -103,7 +103,9 @@ export function isSwitchRule(item: SwitchRuleItem): item is SwitchRule {
   return 'operator' in item
 }
 
-export function isSwitchConditionGroup(item: SwitchRuleItem): item is SwitchConditionGroup {
+export function isSwitchConditionGroup(
+  item: SwitchRuleItem,
+): item is SwitchConditionGroup {
   return 'logic' in item && 'rules' in item
 }
 

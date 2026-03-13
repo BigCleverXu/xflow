@@ -12,7 +12,7 @@ const props = defineProps<Props>()
 
 const nameRef = toRef(props, 'name')
 const { value, errorMessage, meta } = useField(nameRef, undefined, {
-  initialValue: props.defaultValue
+  initialValue: props.defaultValue,
 })
 
 const id = useId()
@@ -32,8 +32,8 @@ provideFormField({
     touched: meta.touched,
     dirty: meta.dirty,
     valid: meta.valid,
-    pending: meta.pending
-  }))
+    pending: meta.pending,
+  })),
 })
 </script>
 

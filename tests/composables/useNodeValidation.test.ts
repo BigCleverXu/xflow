@@ -7,7 +7,9 @@ describe('nodeNameSchema', () => {
       const result = nodeNameSchema.safeParse('')
       expect(result.success).toBe(false)
       if (!result.success) {
-        expect(result.error.errors[0].message).toBe('节点key名称为必填属性，请补充完整')
+        expect(result.error.errors[0].message).toBe(
+          '节点key名称为必填属性，请补充完整',
+        )
       }
     })
 
@@ -15,7 +17,9 @@ describe('nodeNameSchema', () => {
       const result = nodeNameSchema.safeParse('   ')
       expect(result.success).toBe(false)
       if (!result.success) {
-        expect(result.error.errors[0].message).toBe('节点key名称为必填属性，请补充完整')
+        expect(result.error.errors[0].message).toBe(
+          '节点key名称为必填属性，请补充完整',
+        )
       }
     })
 
@@ -23,7 +27,9 @@ describe('nodeNameSchema', () => {
       const result = nodeNameSchema.safeParse('\t\n\r')
       expect(result.success).toBe(false)
       if (!result.success) {
-        expect(result.error.errors[0].message).toBe('节点key名称为必填属性，请补充完整')
+        expect(result.error.errors[0].message).toBe(
+          '节点key名称为必填属性，请补充完整',
+        )
       }
     })
 

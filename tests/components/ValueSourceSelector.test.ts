@@ -13,9 +13,14 @@ interface ValueSource {
 vi.mock('@/composables/useUpstreamNodes', () => ({
   useUpstreamNodes: () => ({
     upstreamNodes: ref([
-      { id: 'node-1', label: 'HTTP请求', type: 'http-node', outputType: 'object' },
-      { id: 'node-2', label: '函数节点', type: 'function', outputType: 'any' }
-    ])
+      {
+        id: 'node-1',
+        label: 'HTTP请求',
+        type: 'http-node',
+        outputType: 'object',
+      },
+      { id: 'node-2', label: '函数节点', type: 'function', outputType: 'any' },
+    ]),
   }),
   buildCascaderOptions: () => [
     {
@@ -25,26 +30,37 @@ vi.mock('@/composables/useUpstreamNodes', () => ({
       children: [
         { value: '', label: '整个节点输出', dataType: 'object' },
         { value: 'data', label: 'data', dataType: 'string' },
-        { value: 'headers', label: 'headers', dataType: 'object', children: [{ value: 'content-type', label: 'content-type', dataType: 'string' }] }
-      ]
+        {
+          value: 'headers',
+          label: 'headers',
+          dataType: 'object',
+          children: [
+            {
+              value: 'content-type',
+              label: 'content-type',
+              dataType: 'string',
+            },
+          ],
+        },
+      ],
     },
     {
       value: 'node-2',
       label: '函数节点',
       dataType: 'any',
-      children: [{ value: '', label: '整个节点输出', dataType: 'any' }]
-    }
-  ]
+      children: [{ value: '', label: '整个节点输出', dataType: 'any' }],
+    },
+  ],
 }))
 
 const mockLf = {
-  getGraphData: () => ({ nodes: [], edges: [] })
+  getGraphData: () => ({ nodes: [], edges: [] }),
 }
 
 const defaultProps = {
   modelValue: { valueType: 'node' } as ValueSource,
   lf: mockLf,
-  nodeId: 'test-node'
+  nodeId: 'test-node',
 }
 
 describe('ValueSourceSelector', () => {
@@ -55,7 +71,7 @@ describe('ValueSourceSelector', () => {
   describe('图标切换功能', () => {
     it('初始状态为节点属性模式，显示Link图标', () => {
       const wrapper = mount(ValueSourceSelector, {
-        props: defaultProps
+        props: defaultProps,
       })
 
       const toggleButton = wrapper.find('button')
@@ -65,7 +81,7 @@ describe('ValueSourceSelector', () => {
 
     it('点击切换按钮后切换为固定值模式，显示Edit图标', async () => {
       const wrapper = mount(ValueSourceSelector, {
-        props: defaultProps
+        props: defaultProps,
       })
 
       const toggleButton = wrapper.find('button')
@@ -80,8 +96,8 @@ describe('ValueSourceSelector', () => {
       const wrapper = mount(ValueSourceSelector, {
         props: {
           ...defaultProps,
-          modelValue: { valueType: 'fixed', fixedValue: 'test' } as ValueSource
-        }
+          modelValue: { valueType: 'fixed', fixedValue: 'test' } as ValueSource,
+        },
       })
 
       const toggleButton = wrapper.find('button')
@@ -98,8 +114,8 @@ describe('ValueSourceSelector', () => {
       const wrapper = mount(ValueSourceSelector, {
         props: {
           ...defaultProps,
-          modelValue: { valueType: 'fixed', fixedValue: '' } as ValueSource
-        }
+          modelValue: { valueType: 'fixed', fixedValue: '' } as ValueSource,
+        },
       })
 
       const input = wrapper.find('input')
@@ -110,8 +126,8 @@ describe('ValueSourceSelector', () => {
       const wrapper = mount(ValueSourceSelector, {
         props: {
           ...defaultProps,
-          modelValue: { valueType: 'fixed', fixedValue: '' } as ValueSource
-        }
+          modelValue: { valueType: 'fixed', fixedValue: '' } as ValueSource,
+        },
       })
 
       const input = wrapper.find('input')
@@ -126,8 +142,8 @@ describe('ValueSourceSelector', () => {
       const wrapper = mount(ValueSourceSelector, {
         props: {
           ...defaultProps,
-          modelValue: { valueType: 'fixed', fixedValue: '' } as ValueSource
-        }
+          modelValue: { valueType: 'fixed', fixedValue: '' } as ValueSource,
+        },
       })
 
       const input = wrapper.find('input')
@@ -138,7 +154,7 @@ describe('ValueSourceSelector', () => {
   describe('节点属性选择功能', () => {
     it('节点属性模式显示Popover选择器', () => {
       const wrapper = mount(ValueSourceSelector, {
-        props: defaultProps
+        props: defaultProps,
       })
 
       expect(wrapper.findComponent({ name: 'Popover' }).exists()).toBe(true)
@@ -146,7 +162,7 @@ describe('ValueSourceSelector', () => {
 
     it('点击选择器打开Popover', async () => {
       const wrapper = mount(ValueSourceSelector, {
-        props: defaultProps
+        props: defaultProps,
       })
 
       const popoverTrigger = wrapper.find('button[type="button"]:nth-child(2)')
@@ -158,7 +174,7 @@ describe('ValueSourceSelector', () => {
 
     it('显示上游节点列表', async () => {
       const wrapper = mount(ValueSourceSelector, {
-        props: defaultProps
+        props: defaultProps,
       })
 
       const vm = wrapper.vm as any
@@ -172,7 +188,7 @@ describe('ValueSourceSelector', () => {
 
     it('选择节点属性后触发update:modelValue事件', async () => {
       const wrapper = mount(ValueSourceSelector, {
-        props: defaultProps
+        props: defaultProps,
       })
 
       const vm = wrapper.vm as any
@@ -190,7 +206,7 @@ describe('ValueSourceSelector', () => {
 
     it('支持多级导航 - 进入子属性', async () => {
       const wrapper = mount(ValueSourceSelector, {
-        props: defaultProps
+        props: defaultProps,
       })
 
       const vm = wrapper.vm as any
@@ -198,7 +214,12 @@ describe('ValueSourceSelector', () => {
 
       await wrapper.vm.$nextTick()
 
-      const parentOption = { value: 'node-1', label: 'HTTP请求', dataType: 'object', children: [{ value: 'data', label: 'data', dataType: 'string' }] }
+      const parentOption = {
+        value: 'node-1',
+        label: 'HTTP请求',
+        dataType: 'object',
+        children: [{ value: 'data', label: 'data', dataType: 'string' }],
+      }
       vm.handleOptionClick(parentOption)
 
       expect(vm.activePath).toContain('node-1')
@@ -206,7 +227,7 @@ describe('ValueSourceSelector', () => {
 
     it('支持多级导航 - 返回上一级', async () => {
       const wrapper = mount(ValueSourceSelector, {
-        props: defaultProps
+        props: defaultProps,
       })
 
       const vm = wrapper.vm as any
@@ -226,8 +247,11 @@ describe('ValueSourceSelector', () => {
       const wrapper = mount(ValueSourceSelector, {
         props: {
           ...defaultProps,
-          modelValue: { valueType: 'node', sourceNodeId: 'node-1' } as ValueSource
-        }
+          modelValue: {
+            valueType: 'node',
+            sourceNodeId: 'node-1',
+          } as ValueSource,
+        },
       })
 
       const unlinkButton = wrapper.find('button[title="取消链接"]')
@@ -238,8 +262,11 @@ describe('ValueSourceSelector', () => {
       const wrapper = mount(ValueSourceSelector, {
         props: {
           ...defaultProps,
-          modelValue: { valueType: 'node', sourceNodeId: 'node-1' } as ValueSource
-        }
+          modelValue: {
+            valueType: 'node',
+            sourceNodeId: 'node-1',
+          } as ValueSource,
+        },
       })
 
       const unlinkButton = wrapper.find('button[title="取消链接"]')
@@ -254,8 +281,11 @@ describe('ValueSourceSelector', () => {
       const wrapper = mount(ValueSourceSelector, {
         props: {
           ...defaultProps,
-          modelValue: { valueType: 'node', sourceNodeId: 'node-1' } as ValueSource
-        }
+          modelValue: {
+            valueType: 'node',
+            sourceNodeId: 'node-1',
+          } as ValueSource,
+        },
       })
 
       const vm = wrapper.vm as any
@@ -267,7 +297,7 @@ describe('ValueSourceSelector', () => {
         valueType: 'node',
         sourceNodeId: undefined,
         sourceFieldPath: undefined,
-        fixedValue: undefined
+        fixedValue: undefined,
       })
     })
   })
@@ -277,8 +307,8 @@ describe('ValueSourceSelector', () => {
       const wrapper = mount(ValueSourceSelector, {
         props: {
           ...defaultProps,
-          modelValue: { valueType: 'fixed', fixedValue: 'test' } as ValueSource
-        }
+          modelValue: { valueType: 'fixed', fixedValue: 'test' } as ValueSource,
+        },
       })
 
       const toggleButton = wrapper.find('button')
@@ -289,7 +319,7 @@ describe('ValueSourceSelector', () => {
 
     it('节点属性模式切换按钮：bg-transparent border-input text-muted-foreground', () => {
       const wrapper = mount(ValueSourceSelector, {
-        props: defaultProps
+        props: defaultProps,
       })
 
       const toggleButton = wrapper.find('button')
@@ -302,11 +332,16 @@ describe('ValueSourceSelector', () => {
       const wrapper = mount(ValueSourceSelector, {
         props: {
           ...defaultProps,
-          modelValue: { valueType: 'node', sourceNodeId: 'node-1' } as ValueSource
-        }
+          modelValue: {
+            valueType: 'node',
+            sourceNodeId: 'node-1',
+          } as ValueSource,
+        },
       })
 
-      const popoverTrigger = wrapper.findAll('button').find(btn => btn.classes().includes('w-full'))
+      const popoverTrigger = wrapper
+        .findAll('button')
+        .find((btn) => btn.classes().includes('w-full'))
       expect(popoverTrigger?.classes()).toContain('border-blue-300')
       expect(popoverTrigger?.classes()).toContain('bg-blue-50/50')
       expect(popoverTrigger?.classes()).toContain('text-blue-700')
@@ -318,8 +353,8 @@ describe('ValueSourceSelector', () => {
       const wrapper = mount(ValueSourceSelector, {
         props: {
           ...defaultProps,
-          disabled: true
-        }
+          disabled: true,
+        },
       })
 
       const toggleButton = wrapper.find('button')
@@ -332,11 +367,13 @@ describe('ValueSourceSelector', () => {
       const wrapper = mount(ValueSourceSelector, {
         props: {
           ...defaultProps,
-          disabled: true
-        }
+          disabled: true,
+        },
       })
 
-      const popoverTrigger = wrapper.findAll('button').find(btn => btn.classes().includes('w-full'))
+      const popoverTrigger = wrapper
+        .findAll('button')
+        .find((btn) => btn.classes().includes('w-full'))
       expect(popoverTrigger?.attributes('disabled')).toBeDefined()
     })
 
@@ -345,8 +382,8 @@ describe('ValueSourceSelector', () => {
         props: {
           ...defaultProps,
           modelValue: { valueType: 'fixed', fixedValue: 'test' } as ValueSource,
-          disabled: true
-        }
+          disabled: true,
+        },
       })
 
       const input = wrapper.find('input')
@@ -357,7 +394,7 @@ describe('ValueSourceSelector', () => {
   describe('显示文本', () => {
     it('未选择值来源时显示placeholder', () => {
       const wrapper = mount(ValueSourceSelector, {
-        props: defaultProps
+        props: defaultProps,
       })
 
       expect(wrapper.text()).toContain('选择值来源...')
@@ -367,8 +404,11 @@ describe('ValueSourceSelector', () => {
       const wrapper = mount(ValueSourceSelector, {
         props: {
           ...defaultProps,
-          modelValue: { valueType: 'node', sourceNodeId: 'node-1' } as ValueSource
-        }
+          modelValue: {
+            valueType: 'node',
+            sourceNodeId: 'node-1',
+          } as ValueSource,
+        },
       })
 
       expect(wrapper.text()).toContain('HTTP请求')
@@ -378,8 +418,12 @@ describe('ValueSourceSelector', () => {
       const wrapper = mount(ValueSourceSelector, {
         props: {
           ...defaultProps,
-          modelValue: { valueType: 'node', sourceNodeId: 'node-1', sourceFieldPath: 'data' } as ValueSource
-        }
+          modelValue: {
+            valueType: 'node',
+            sourceNodeId: 'node-1',
+            sourceFieldPath: 'data',
+          } as ValueSource,
+        },
       })
 
       expect(wrapper.text()).toContain('HTTP请求.data')
@@ -389,8 +433,11 @@ describe('ValueSourceSelector', () => {
       const wrapper = mount(ValueSourceSelector, {
         props: {
           ...defaultProps,
-          modelValue: { valueType: 'fixed', fixedValue: 'my-value' } as ValueSource
-        }
+          modelValue: {
+            valueType: 'fixed',
+            fixedValue: 'my-value',
+          } as ValueSource,
+        },
       })
 
       const input = wrapper.find('input')
@@ -401,7 +448,7 @@ describe('ValueSourceSelector', () => {
   describe('Popover交互', () => {
     it('关闭Popover时重置activePath', async () => {
       const wrapper = mount(ValueSourceSelector, {
-        props: defaultProps
+        props: defaultProps,
       })
 
       const vm = wrapper.vm as any
@@ -416,7 +463,7 @@ describe('ValueSourceSelector', () => {
 
     it('打开Popover时设置openPopover为true', async () => {
       const wrapper = mount(ValueSourceSelector, {
-        props: defaultProps
+        props: defaultProps,
       })
 
       const vm = wrapper.vm as any
@@ -429,7 +476,7 @@ describe('ValueSourceSelector', () => {
   describe('数据类型标签', () => {
     it('显示数据类型标签', async () => {
       const wrapper = mount(ValueSourceSelector, {
-        props: defaultProps
+        props: defaultProps,
       })
 
       const vm = wrapper.vm as any
@@ -444,7 +491,7 @@ describe('ValueSourceSelector', () => {
   describe('对象类型属性选择', () => {
     it('应该能够选择对象类型属性本身', async () => {
       const wrapper = mount(ValueSourceSelector, {
-        props: defaultProps
+        props: defaultProps,
       })
 
       const vm = wrapper.vm as any
@@ -463,14 +510,21 @@ describe('ValueSourceSelector', () => {
 
     it('应该能够选择嵌套对象的中间层级', async () => {
       const wrapper = mount(ValueSourceSelector, {
-        props: defaultProps
+        props: defaultProps,
       })
 
       const vm = wrapper.vm as any
       vm.openPopover = true
       await wrapper.vm.$nextTick()
 
-      const option = { value: 'headers.nested', label: 'nested', dataType: 'object', children: [{ value: 'subField', label: 'subField', dataType: 'string' }] }
+      const option = {
+        value: 'headers.nested',
+        label: 'nested',
+        dataType: 'object',
+        children: [
+          { value: 'subField', label: 'subField', dataType: 'string' },
+        ],
+      }
       vm.activePath = ['node-1']
       vm.selectOption(option)
 
@@ -482,14 +536,18 @@ describe('ValueSourceSelector', () => {
 
     it('应该能够选择嵌套对象的叶子节点', async () => {
       const wrapper = mount(ValueSourceSelector, {
-        props: defaultProps
+        props: defaultProps,
       })
 
       const vm = wrapper.vm as any
       vm.openPopover = true
       await wrapper.vm.$nextTick()
 
-      const option = { value: 'content-type', label: 'content-type', dataType: 'string' }
+      const option = {
+        value: 'content-type',
+        label: 'content-type',
+        dataType: 'string',
+      }
       vm.activePath = ['node-1', 'headers']
       vm.selectOption(option)
 
@@ -501,28 +559,32 @@ describe('ValueSourceSelector', () => {
 
     it('应该区分展开和选择操作', async () => {
       const wrapper = mount(ValueSourceSelector, {
-        props: defaultProps
+        props: defaultProps,
       })
 
       const vm = wrapper.vm as any
       vm.openPopover = true
       await wrapper.vm.$nextTick()
 
-      const optionWithChildren = { 
-        value: 'headers', 
-        label: 'headers', 
-        dataType: 'object', 
+      const optionWithChildren = {
+        value: 'headers',
+        label: 'headers',
+        dataType: 'object',
         children: [
           { value: '', label: '(对象本身)', dataType: 'object' },
-          { value: 'content-type', label: 'content-type', dataType: 'string' }
-        ] 
+          { value: 'content-type', label: 'content-type', dataType: 'string' },
+        ],
       }
 
       vm.activePath = ['node-1']
       vm.handleOptionClick(optionWithChildren)
       expect(vm.activePath).toEqual(['node-1', 'headers'])
 
-      const optionWithoutChildren = { value: 'data', label: 'data', dataType: 'string' }
+      const optionWithoutChildren = {
+        value: 'data',
+        label: 'data',
+        dataType: 'string',
+      }
       vm.activePath = ['node-1']
       vm.selectOption(optionWithoutChildren)
       expect(vm.openPopover).toBe(false)

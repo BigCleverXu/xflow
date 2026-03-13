@@ -55,7 +55,7 @@ Element.prototype.getBoundingClientRect = function () {
     right: 100,
     x: 0,
     y: 0,
-    toJSON: function () {}
+    toJSON: function () {},
   }
 }
 
@@ -66,6 +66,6 @@ if (!global.console) {
     error: vi.fn(),
     warn: vi.fn(),
     info: vi.fn(),
-    debug: vi.fn()
+    debug: vi.fn(),
   } as any
 }

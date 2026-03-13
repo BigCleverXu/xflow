@@ -19,13 +19,19 @@ export class EndNodeModel extends BaseHtmlNodeModel {
         if (!port.x || !port.y) {
           if (port.type === 'input') {
             portX = x - width / 2
-            const inputPorts = this._ports.filter((p: any) => p.type === 'input')
+            const inputPorts = this._ports.filter(
+              (p: any) => p.type === 'input',
+            )
             const portIndex = inputPorts.findIndex((p: any) => p.id === port.id)
             portY = y - 20 + portIndex * 20
           } else if (port.type === 'output') {
             portX = x + width / 2
-            const outputPorts = this._ports.filter((p: any) => p.type === 'output')
-            const portIndex = outputPorts.findIndex((p: any) => p.id === port.id)
+            const outputPorts = this._ports.filter(
+              (p: any) => p.type === 'output',
+            )
+            const portIndex = outputPorts.findIndex(
+              (p: any) => p.id === port.id,
+            )
             portY = y - 20 + portIndex * 20
           }
         }
@@ -36,7 +42,7 @@ export class EndNodeModel extends BaseHtmlNodeModel {
           id: port.id,
           type: port.type,
           name: port.name,
-          dataType: port.dataType
+          dataType: port.dataType,
         }
       })
     }
@@ -47,8 +53,8 @@ export class EndNodeModel extends BaseHtmlNodeModel {
         y: y,
         id: `${id}_input`,
         type: 'input' as const,
-        name: '输入'
-      }
+        name: '输入',
+      },
     ]
   }
 
@@ -59,7 +65,7 @@ export class EndNodeModel extends BaseHtmlNodeModel {
   getDefaultProperties(): Record<string, any> {
     return {
       text: this.getDefaultText(),
-      outputFormat: 'json'
+      outputFormat: 'json',
     }
   }
 
@@ -78,7 +84,7 @@ export class EndNodeModel extends BaseHtmlNodeModel {
   updateText(text: string) {
     this.text = {
       ...this.text,
-      value: text
+      value: text,
     }
     this.setProperty('text', text)
   }

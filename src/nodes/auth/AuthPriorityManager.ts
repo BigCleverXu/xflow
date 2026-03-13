@@ -5,7 +5,8 @@ export const PriorityStrategy = {
   QUERY: 2,
 } as const
 
-export type PriorityValue = typeof PriorityStrategy[keyof typeof PriorityStrategy]
+export type PriorityValue =
+  (typeof PriorityStrategy)[keyof typeof PriorityStrategy]
 
 class AuthPriorityManager {
   static readonly HEADER_PRIORITY = PriorityStrategy.HEADER
@@ -15,7 +16,10 @@ class AuthPriorityManager {
     return source === 'header' ? this.HEADER_PRIORITY : this.QUERY_PRIORITY
   }
 
-  static mergeAuthResults(headerResult: AuthResult, queryResult: AuthResult): AuthResult {
+  static mergeAuthResults(
+    headerResult: AuthResult,
+    queryResult: AuthResult,
+  ): AuthResult {
     if (!headerResult.isValid && !queryResult.isValid) {
       return {
         isValid: false,
@@ -38,12 +42,16 @@ class AuthPriorityManager {
 
     return {
       isValid: true,
-      headers: Object.keys(mergedHeaders).length > 0 ? mergedHeaders : undefined,
+      headers:
+        Object.keys(mergedHeaders).length > 0 ? mergedHeaders : undefined,
       query: Object.keys(mergedQuery).length > 0 ? mergedQuery : undefined,
     }
   }
 
-  static selectHigherPriority(result1: AuthResult, result2: AuthResult): AuthResult {
+  static selectHigherPriority(
+    result1: AuthResult,
+    result2: AuthResult,
+  ): AuthResult {
     if (!result1.isValid && !result2.isValid) {
       return result1
     }

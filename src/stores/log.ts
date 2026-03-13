@@ -1,15 +1,35 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
-import type { LogEntry, LogLevel, LogFilter, LogStats, LogEntryDetails, LogCategory } from '@/types/model/log'
-import { toDate, toMillis, subtract, isBefore, isAfter, parse, format, toTimestamp17 } from '@/utils/dateUtils'
-import { getLogsByExecution, getLogsByTraceId, getLogsByInstanceId } from '@/api/log'
+import type {
+  LogEntry,
+  LogLevel,
+  LogFilter,
+  LogStats,
+  LogEntryDetails,
+  LogCategory,
+} from '@/types/model/log'
+import {
+  toDate,
+  toMillis,
+  subtract,
+  isBefore,
+  isAfter,
+  parse,
+  format,
+  toTimestamp17,
+} from '@/utils/dateUtils'
+import {
+  getLogsByExecution,
+  getLogsByTraceId,
+  getLogsByInstanceId,
+} from '@/api/log'
 
 const LOG_LEVEL_PRIORITY: Record<LogLevel, number> = {
   DEBUG: 0,
   INFO: 1,
   WARNING: 2,
   ERROR: 3,
-  FATAL: 4
+  FATAL: 4,
 }
 
 export const useLogStore = defineStore('log', () => {
@@ -20,7 +40,7 @@ export const useLogStore = defineStore('log', () => {
   const pagination = ref({
     page: 1,
     limit: 20,
-    total: 0
+    total: 0,
   })
 
   const currentInstanceId = ref<string | null>(null)
@@ -31,15 +51,16 @@ export const useLogStore = defineStore('log', () => {
     try {
       const response = await getLogsByExecution(executionId)
       if (response.code === 0 || response.code === 200) {
-        logs.value = response.data.map(log => ({
+        logs.value = response.data.map((log) => ({
           ...log,
-          timestamp: toTimestamp17(log.timestamp)
+          timestamp: toTimestamp17(log.timestamp),
         }))
       } else {
         errorMessage.value = response.message || 'Failed to fetch logs'
       }
     } catch (err) {
-      errorMessage.value = err instanceof Error ? err.message : 'Failed to fetch logs'
+      errorMessage.value =
+        err instanceof Error ? err.message : 'Failed to fetch logs'
       console.error('Failed to fetch logs:', err)
     } finally {
       loading.value = false
@@ -52,15 +73,17 @@ export const useLogStore = defineStore('log', () => {
     try {
       const response = await getLogsByTraceId(traceId)
       if (response.code === 0 || response.code === 200) {
-        logs.value = response.data.map(log => ({
+        logs.value = response.data.map((log) => ({
           ...log,
-          timestamp: toTimestamp17(log.timestamp)
+          timestamp: toTimestamp17(log.timestamp),
         }))
       } else {
-        errorMessage.value = response.message || 'Failed to fetch logs by trace ID'
+        errorMessage.value =
+          response.message || 'Failed to fetch logs by trace ID'
       }
     } catch (err) {
-      errorMessage.value = err instanceof Error ? err.message : 'Failed to fetch logs by trace ID'
+      errorMessage.value =
+        err instanceof Error ? err.message : 'Failed to fetch logs by trace ID'
       console.error('Failed to fetch logs by trace ID:', err)
     } finally {
       loading.value = false
@@ -77,7 +100,7 @@ export const useLogStore = defineStore('log', () => {
       startTime?: string
       endTime?: string
       search?: string
-    }
+    },
   ) => {
     currentInstanceId.value = instanceId
     loading.value = true
@@ -90,7 +113,7 @@ export const useLogStore = defineStore('log', () => {
         category: options?.category,
         startTime: options?.startTime,
         endTime: options?.endTime,
-        search: options?.search
+        search: options?.search,
       })
       if (response.code === 0 || response.code === 200) {
         logs.value = response.data.items.map((log: any) => ({
@@ -107,21 +130,25 @@ export const useLogStore = defineStore('log', () => {
             ? {
                 nodeId: log.nodeId,
                 nodeType: log.nodeType,
-                ...log.metadata
+                ...log.metadata,
               }
             : undefined,
-          metadata: log.metadata
+          metadata: log.metadata,
         }))
         pagination.value = {
           page: response.data.page,
           limit: response.data.limit,
-          total: response.data.total
+          total: response.data.total,
         }
       } else {
-        errorMessage.value = response.message || 'Failed to fetch logs by instance ID'
+        errorMessage.value =
+          response.message || 'Failed to fetch logs by instance ID'
       }
     } catch (err) {
-      errorMessage.value = err instanceof Error ? err.message : 'Failed to fetch logs by instance ID'
+      errorMessage.value =
+        err instanceof Error
+          ? err.message
+          : 'Failed to fetch logs by instance ID'
       console.error('Failed to fetch logs by instance ID:', err)
     } finally {
       loading.value = false
@@ -140,7 +167,7 @@ export const useLogStore = defineStore('log', () => {
       category: filter.value.category,
       startTime: filter.value.startTime,
       endTime: filter.value.endTime,
-      search: filter.value.search
+      search: filter.value.search,
     })
   }
 
@@ -157,20 +184,25 @@ export const useLogStore = defineStore('log', () => {
 
     if (filter.value.level) {
       const minPriority = LOG_LEVEL_PRIORITY[filter.value.level]
-      result = result.filter(log => LOG_LEVEL_PRIORITY[log.level] >= minPriority)
+      result = result.filter(
+        (log) => LOG_LEVEL_PRIORITY[log.level] >= minPriority,
+      )
     }
 
     if (filter.value.category) {
-      result = result.filter(log => log.category === filter.value.category)
+      result = result.filter((log) => log.category === filter.value.category)
     }
 
     if (filter.value.categories && filter.value.categories.length > 0) {
-      result = result.filter(log => log.category && filter.value.categories!.includes(log.category))
+      result = result.filter(
+        (log) =>
+          log.category && filter.value.categories!.includes(log.category),
+      )
     }
 
     if (filter.value.search) {
       const searchLower = filter.value.search.toLowerCase()
-      result = result.filter(log => {
+      result = result.filter((log) => {
         const messageMatch = log.message.toLowerCase().includes(searchLower)
         const levelMatch = log.level.toLowerCase().includes(searchLower)
         const sourceMatch = log.source?.toLowerCase().includes(searchLower)
@@ -179,29 +211,35 @@ export const useLogStore = defineStore('log', () => {
     }
 
     if (filter.value.nodeId) {
-      result = result.filter(log => log.details?.nodeId === filter.value.nodeId)
+      result = result.filter(
+        (log) => log.details?.nodeId === filter.value.nodeId,
+      )
     }
 
     if (filter.value.nodeType) {
-      result = result.filter(log => log.details?.nodeType === filter.value.nodeType)
+      result = result.filter(
+        (log) => log.details?.nodeType === filter.value.nodeType,
+      )
     }
 
     if (filter.value.source) {
-      result = result.filter(log => log.source === filter.value.source)
+      result = result.filter((log) => log.source === filter.value.source)
     }
 
     if (filter.value.traceId) {
-      result = result.filter(log => log.traceId === filter.value.traceId)
+      result = result.filter((log) => log.traceId === filter.value.traceId)
     }
 
     if (filter.value.startTime) {
       const startTime = parse(filter.value.startTime)
-      result = result.filter(log => !isBefore(parse(log.timestamp), startTime))
+      result = result.filter(
+        (log) => !isBefore(parse(log.timestamp), startTime),
+      )
     }
 
     if (filter.value.endTime) {
       const endTime = parse(filter.value.endTime)
-      result = result.filter(log => !isAfter(parse(log.timestamp), endTime))
+      result = result.filter((log) => !isAfter(parse(log.timestamp), endTime))
     }
 
     return result
@@ -209,17 +247,17 @@ export const useLogStore = defineStore('log', () => {
 
   const stats = computed<LogStats>(() => ({
     total: logs.value.length,
-    debug: logs.value.filter(log => log.level === 'DEBUG').length,
-    info: logs.value.filter(log => log.level === 'INFO').length,
-    warning: logs.value.filter(log => log.level === 'WARNING').length,
-    error: logs.value.filter(log => log.level === 'ERROR').length,
-    fatal: logs.value.filter(log => log.level === 'FATAL').length
+    debug: logs.value.filter((log) => log.level === 'DEBUG').length,
+    info: logs.value.filter((log) => log.level === 'INFO').length,
+    warning: logs.value.filter((log) => log.level === 'WARNING').length,
+    error: logs.value.filter((log) => log.level === 'ERROR').length,
+    fatal: logs.value.filter((log) => log.level === 'FATAL').length,
   }))
 
   const categoryStats = computed(() => ({
-    system: logs.value.filter(log => log.category === 'SYSTEM').length,
-    execution: logs.value.filter(log => log.category === 'EXECUTION').length,
-    uncategorized: logs.value.filter(log => !log.category).length
+    system: logs.value.filter((log) => log.category === 'SYSTEM').length,
+    execution: logs.value.filter((log) => log.category === 'EXECUTION').length,
+    uncategorized: logs.value.filter((log) => !log.category).length,
   }))
 
   const setFilter = (newFilter: LogFilter) => {
@@ -272,15 +310,15 @@ export const useLogStore = defineStore('log', () => {
   }
 
   const getLogsByNodeId = (nodeId: string): LogEntry[] => {
-    return logs.value.filter(log => log.details?.nodeId === nodeId)
+    return logs.value.filter((log) => log.details?.nodeId === nodeId)
   }
 
   const getLogsByNodeType = (nodeType: string): LogEntry[] => {
-    return logs.value.filter(log => log.details?.nodeType === nodeType)
+    return logs.value.filter((log) => log.details?.nodeType === nodeType)
   }
 
   const getLogsByCategory = (category: LogCategory): LogEntry[] => {
-    return logs.value.filter(log => log.category === category)
+    return logs.value.filter((log) => log.category === category)
   }
 
   const $reset = async () => {
@@ -320,6 +358,6 @@ export const useLogStore = defineStore('log', () => {
     getLogsByNodeId,
     getLogsByNodeType,
     getLogsByCategory,
-    $reset
+    $reset,
   }
 })

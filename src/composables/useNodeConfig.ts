@@ -1,7 +1,13 @@
 import { ref, computed, watch, type Ref } from 'vue'
 import { toast } from 'vue-sonner'
 import { getNodeConfigSchema } from '@/config/nodeConfigSchemas'
-import { DataType, type InputVariable, type OutputProperty, type ConditionRule, type SwitchRuleItem } from '@/types/model/node'
+import {
+  DataType,
+  type InputVariable,
+  type OutputProperty,
+  type ConditionRule,
+  type SwitchRuleItem,
+} from '@/types/model/node'
 import { getNodeText } from '@/utils/nodeUtils'
 import type { PreviousNode } from '@/types/composables/node'
 import { toMillis } from '@/utils/dateUtils'
@@ -100,7 +106,7 @@ function parseHeadersToJson(headersStr: string): { key: string }[] {
     if (typeof parsed !== 'object' || parsed === null) {
       return []
     }
-    return Object.keys(parsed).map(key => ({ key }))
+    return Object.keys(parsed).map((key) => ({ key }))
   } catch {
     return []
   }
@@ -132,10 +138,12 @@ export function useNodeConfig(options: UseNodeConfigOptions) {
   const isHttpRequestNode = computed(() => node.value?.type === 'http-node')
   const hasInputAnchor = computed(() => !isStartNode.value)
   const hasOutputAnchor = computed(() => !isEndNode.value && !isStartNode.value)
-  const isOutputObject = computed(() => outputDataType.value === DataType.OBJECT)
+  const isOutputObject = computed(
+    () => outputDataType.value === DataType.OBJECT,
+  )
 
   const selectedSourceNode = computed(() => {
-    return previousNodes.value.find(n => n.id === selectedInputSource.value)
+    return previousNodes.value.find((n) => n.id === selectedInputSource.value)
   })
 
   const getPreviousNodes = (): PreviousNode[] => {
@@ -145,7 +153,9 @@ export function useNodeConfig(options: UseNodeConfigOptions) {
     const edges = graphData.edges || []
     const nodes = graphData.nodes || []
 
-    const previousNodeIds = edges.filter((edge: any) => edge.targetNodeId === node.value.id).map((edge: any) => edge.sourceNodeId)
+    const previousNodeIds = edges
+      .filter((edge: any) => edge.targetNodeId === node.value.id)
+      .map((edge: any) => edge.sourceNodeId)
 
     return nodes
       .filter((n: any) => previousNodeIds.includes(n.id))
@@ -154,7 +164,7 @@ export function useNodeConfig(options: UseNodeConfigOptions) {
         text: typeof n.text === 'string' ? n.text : n.text?.value || n.type,
         type: n.type,
         outputDataType: n.properties?.outputDataType || DataType.ANY,
-        outputProperties: n.properties?.outputProperties || []
+        outputProperties: n.properties?.outputProperties || [],
       }))
   }
 
@@ -162,7 +172,8 @@ export function useNodeConfig(options: UseNodeConfigOptions) {
     if (node.value) {
       configSchema.value = getNodeConfigSchema(node.value.type)
       nodeProperties.value = { ...(node.value.properties || {}) }
-      outputDataType.value = node.value.properties?.outputDataType || DataType.ANY
+      outputDataType.value =
+        node.value.properties?.outputDataType || DataType.ANY
       selectedInputSource.value = node.value.properties?.inputSource || ''
       previousNodes.value = getPreviousNodes()
       nodeName.value = getNodeText(node.value)
@@ -175,7 +186,10 @@ export function useNodeConfig(options: UseNodeConfigOptions) {
     }
   }
 
-  const saveConfig = async (validateFn: () => boolean, onSuccess?: (updatedNode: any) => void) => {
+  const saveConfig = async (
+    validateFn: () => boolean,
+    onSuccess?: (updatedNode: any) => void,
+  ) => {
     if (!validateFn()) {
       return
     }
@@ -186,7 +200,8 @@ export function useNodeConfig(options: UseNodeConfigOptions) {
       if (lf.value && node.value) {
         const nodeModel = lf.value.getNodeModelById(node.value.id)
         const currentHeight = nodeModel?.height || node.value.height
-        const hasCompletedFirstRender = nodeModel?._hasCompletedFirstRender ?? true
+        const hasCompletedFirstRender =
+          nodeModel?._hasCompletedFirstRender ?? true
 
         const updatedProperties = {
           ...nodeProperties.value,
@@ -199,47 +214,48 @@ export function useNodeConfig(options: UseNodeConfigOptions) {
           conditionRules: conditionRules.value,
           switchRules: switchRules.value,
           height: currentHeight,
-          _hasCompletedFirstRender: hasCompletedFirstRender
+          _hasCompletedFirstRender: hasCompletedFirstRender,
         }
 
         const updatedNode = {
           ...node.value,
           text: {
             ...node.value.text,
-            value: nodeName.value.trim()
+            value: nodeName.value.trim(),
           },
-          properties: updatedProperties
+          properties: updatedProperties,
         }
 
-        await new Promise(resolve => setTimeout(resolve, 300))
+        await new Promise((resolve) => setTimeout(resolve, 300))
 
         if (isSwitchNode.value) {
           const oldAnchors = getSwitchNodeAnchors()
           lf.value.updateText(node.value.id, nodeName.value.trim())
           lf.value.setProperties(node.value.id, {
             ...updatedProperties,
-            _forceUpdate: toMillis()
+            _forceUpdate: toMillis(),
           })
           handleSwitchNodeAnchorChanges(oldAnchors)
         } else {
           lf.value.updateText(node.value.id, nodeName.value.trim())
           lf.value.setProperties(node.value.id, {
             ...updatedProperties,
-            _forceUpdate: toMillis()
+            _forceUpdate: toMillis(),
           })
         }
 
         onSuccess?.(updatedNode)
         toast.success('配置已保存', {
           description: `节点 ${nodeName.value.trim()} 配置已成功保存`,
-          duration: 2000
+          duration: 2000,
         })
       }
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : String(error)
+      const errorMessage =
+        error instanceof Error ? error.message : String(error)
       toast.error('保存配置失败', {
         description: errorMessage,
-        duration: 3000
+        duration: 3000,
       })
     } finally {
       isLoading.value = false
@@ -261,12 +277,17 @@ export function useNodeConfig(options: UseNodeConfigOptions) {
     if (!nodeModel) return
 
     const newAnchors = (nodeModel.anchors || []).map((anchor: any) => anchor.id)
-    const removedAnchors = oldAnchors.filter((id: string) => !newAnchors.includes(id))
+    const removedAnchors = oldAnchors.filter(
+      (id: string) => !newAnchors.includes(id),
+    )
 
     if (removedAnchors.length > 0) {
       const outgoingEdges = lf.value.getNodeOutgoingEdge(node.value.id) || []
       for (const edge of outgoingEdges) {
-        if (edge.sourceAnchorId && removedAnchors.includes(edge.sourceAnchorId)) {
+        if (
+          edge.sourceAnchorId &&
+          removedAnchors.includes(edge.sourceAnchorId)
+        ) {
           lf.value.deleteEdge(edge.id)
         }
       }
@@ -360,7 +381,11 @@ export function useNodeConfig(options: UseNodeConfigOptions) {
   })
 
   const hasEmptyHttpParamKeys = computed(() => {
-    return hasEmptyAuthParamKeys.value || hasEmptyHeaderParamKeys.value || hasEmptyBodyParamKeys.value
+    return (
+      hasEmptyAuthParamKeys.value ||
+      hasEmptyHeaderParamKeys.value ||
+      hasEmptyBodyParamKeys.value
+    )
   })
 
   watch(node, initializeFromNode, { deep: true, immediate: true })
@@ -403,6 +428,6 @@ export function useNodeConfig(options: UseNodeConfigOptions) {
     hasEmptyHeaderParamKeys,
     hasEmptyBodyParamKeys,
     hasEmptyVariableNames,
-    hasEmptyHttpParamKeys
+    hasEmptyHttpParamKeys,
   }
 }

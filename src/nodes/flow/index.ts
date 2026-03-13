@@ -1,7 +1,12 @@
 import { h, type Point } from '@logicflow/core'
 import { BaseHtmlNodeModel } from '@/nodes/base/BaseHtmlNodeModel'
 import { nodeRegistry } from '@/nodes/registry'
-import { DataType, SwitchRuleItem, isSwitchRule, isSwitchConditionGroup } from '@/types/model/node'
+import {
+  DataType,
+  SwitchRuleItem,
+  isSwitchRule,
+  isSwitchConditionGroup,
+} from '@/types/model/node'
 import { ConditionNodeView, SwitchNodeView, DelayNodeView } from './views'
 import { NODE_COLORS } from '@/config/colors'
 import { NODE_TYPE_CATEGORIES } from '@/config/nodeTypes'
@@ -13,7 +18,7 @@ class ConditionNodeModel extends BaseHtmlNodeModel {
 
   getDefaultProperties(): Record<string, any> {
     return {
-      conditionRules: []
+      conditionRules: [],
     }
   }
 
@@ -32,22 +37,22 @@ class ConditionNodeModel extends BaseHtmlNodeModel {
         y: y,
         id: `${id}_input`,
         type: 'input' as const,
-        name: '输入'
+        name: '输入',
       },
       {
         x: x + fixedWidth / 2,
         y: y - anchorYOffset,
         id: `${id}_output_true`,
         type: 'output' as const,
-        name: 'true'
+        name: 'true',
       },
       {
         x: x + fixedWidth / 2,
         y: y + anchorYOffset,
         id: `${id}_output_false`,
         type: 'output' as const,
-        name: 'false'
-      }
+        name: 'false',
+      },
     ]
   }
 
@@ -60,8 +65,8 @@ class ConditionNodeModel extends BaseHtmlNodeModel {
       hover: {
         r: 6,
         fillOpacity: 0.5,
-        strokeWidth: 2
-      }
+        strokeWidth: 2,
+      },
     }
 
     if (anchor && anchor.id && anchor.id.includes('_output_true')) {
@@ -71,8 +76,8 @@ class ConditionNodeModel extends BaseHtmlNodeModel {
         hover: {
           ...baseStyle.hover,
           fill: NODE_COLORS.logic.fill,
-          stroke: NODE_COLORS.logic.stroke
-        }
+          stroke: NODE_COLORS.logic.stroke,
+        },
       }
     }
 
@@ -83,8 +88,8 @@ class ConditionNodeModel extends BaseHtmlNodeModel {
         hover: {
           ...baseStyle.hover,
           fill: NODE_COLORS.end.fill,
-          stroke: NODE_COLORS.end.stroke
-        }
+          stroke: NODE_COLORS.end.stroke,
+        },
       }
     }
 
@@ -94,8 +99,8 @@ class ConditionNodeModel extends BaseHtmlNodeModel {
       hover: {
         ...baseStyle.hover,
         fill: NODE_COLORS.logic.fill,
-        stroke: NODE_COLORS.logic.stroke
-      }
+        stroke: NODE_COLORS.logic.stroke,
+      },
     }
   }
 
@@ -111,7 +116,7 @@ nodeRegistry.registerNode({
   model: ConditionNodeModel,
   category: NODE_TYPE_CATEGORIES['condition-node'],
   description: '条件判断节点',
-  outputDataType: DataType.ANY
+  outputDataType: DataType.ANY,
 })
 
 class SwitchNodeModel extends BaseHtmlNodeModel {
@@ -132,7 +137,7 @@ class SwitchNodeModel extends BaseHtmlNodeModel {
 
   getDefaultProperties(): Record<string, any> {
     return {
-      switchRules: [] as SwitchRuleItem[]
+      switchRules: [] as SwitchRuleItem[],
     }
   }
 
@@ -142,7 +147,9 @@ class SwitchNodeModel extends BaseHtmlNodeModel {
 
   setAttributes() {
     super.setAttributes()
-    this._preSwitchRulesLength = (this.properties.switchRules as SwitchRuleItem[]).length
+    this._preSwitchRulesLength = (
+      this.properties.switchRules as SwitchRuleItem[]
+    ).length
   }
 
   private calculateExpectedHeight(ruleCount: number): number {
@@ -153,7 +160,11 @@ class SwitchNodeModel extends BaseHtmlNodeModel {
     const BOTTOM_MARGIN_FOR_DEFAULT = SwitchNodeModel.BOTTOM_MARGIN_FOR_DEFAULT
     const EXTRA_MARGIN = SwitchNodeModel.EXTRA_MARGIN
 
-    const contentHeight = CONTENT_PADDING_TOP + ruleCount * (RULE_ITEM_HEIGHT + RULE_ITEM_GAP) + RULE_ITEM_HEIGHT + BOTTOM_MARGIN_FOR_DEFAULT
+    const contentHeight =
+      CONTENT_PADDING_TOP +
+      ruleCount * (RULE_ITEM_HEIGHT + RULE_ITEM_GAP) +
+      RULE_ITEM_HEIGHT +
+      BOTTOM_MARGIN_FOR_DEFAULT
 
     return HEADER_HEIGHT + contentHeight + EXTRA_MARGIN
   }
@@ -224,36 +235,47 @@ class SwitchNodeModel extends BaseHtmlNodeModel {
         y: y,
         id: `${id}_input`,
         type: 'input' as const,
-        name: '输入'
-      }
+        name: '输入',
+      },
     ]
 
     const switchRules = this.properties.switchRules as SwitchRuleItem[]
     const outputAnchors: any[] = []
 
     const expectedHeight = this.calculateExpectedHeight(switchRules.length)
-    const contentStartY = -expectedHeight / 2 + HEADER_HEIGHT + CONTENT_PADDING_TOP
+    const contentStartY =
+      -expectedHeight / 2 + HEADER_HEIGHT + CONTENT_PADDING_TOP
 
     for (let i = 0; i < switchRules.length; i++) {
       const rule = switchRules[i]
       const label = this.getRuleLabel(rule)
-      const yPos = y + contentStartY + i * (RULE_ITEM_HEIGHT + RULE_ITEM_GAP) + RULE_ITEM_HEIGHT / 2 + 5
+      const yPos =
+        y +
+        contentStartY +
+        i * (RULE_ITEM_HEIGHT + RULE_ITEM_GAP) +
+        RULE_ITEM_HEIGHT / 2 +
+        5
       outputAnchors.push({
         x: x + fixedWidth / 2,
         y: yPos,
         id: `${id}_output_${i}`,
         type: 'output' as const,
-        name: label
+        name: label,
       })
     }
 
-    const defaultYPos = y + contentStartY + switchRules.length * (RULE_ITEM_HEIGHT + RULE_ITEM_GAP) + RULE_ITEM_HEIGHT / 2 + BOTTOM_MARGIN_FOR_DEFAULT
+    const defaultYPos =
+      y +
+      contentStartY +
+      switchRules.length * (RULE_ITEM_HEIGHT + RULE_ITEM_GAP) +
+      RULE_ITEM_HEIGHT / 2 +
+      BOTTOM_MARGIN_FOR_DEFAULT
     outputAnchors.push({
       x: x + fixedWidth / 2,
       y: defaultYPos,
       id: `${id}_output_default`,
       type: 'output' as const,
-      name: '默认'
+      name: '默认',
     })
 
     return [...anchors, ...outputAnchors]
@@ -278,8 +300,8 @@ class SwitchNodeModel extends BaseHtmlNodeModel {
       hover: {
         r: 6,
         fillOpacity: 0.5,
-        strokeWidth: 2
-      }
+        strokeWidth: 2,
+      },
     }
 
     if (anchor && anchor.id && anchor.id.includes('_output_default')) {
@@ -289,8 +311,8 @@ class SwitchNodeModel extends BaseHtmlNodeModel {
         hover: {
           ...baseStyle.hover,
           fill: NODE_COLORS.custom.fill,
-          stroke: NODE_COLORS.custom.stroke
-        }
+          stroke: NODE_COLORS.custom.stroke,
+        },
       }
     }
 
@@ -301,8 +323,8 @@ class SwitchNodeModel extends BaseHtmlNodeModel {
         hover: {
           ...baseStyle.hover,
           fill: NODE_COLORS.output.fill,
-          stroke: NODE_COLORS.output.stroke
-        }
+          stroke: NODE_COLORS.output.stroke,
+        },
       }
     }
 
@@ -312,8 +334,8 @@ class SwitchNodeModel extends BaseHtmlNodeModel {
       hover: {
         ...baseStyle.hover,
         fill: NODE_COLORS.logic.fill,
-        stroke: NODE_COLORS.logic.stroke
-      }
+        stroke: NODE_COLORS.logic.stroke,
+      },
     }
   }
 
@@ -329,7 +351,7 @@ nodeRegistry.registerNode({
   model: SwitchNodeModel,
   category: NODE_TYPE_CATEGORIES['switch-node'],
   description: '开关节点',
-  outputDataType: DataType.ANY
+  outputDataType: DataType.ANY,
 })
 
 class DelayNodeModel extends BaseHtmlNodeModel {
@@ -340,7 +362,7 @@ class DelayNodeModel extends BaseHtmlNodeModel {
   getDefaultProperties(): Record<string, any> {
     return {
       timeout: 1000,
-      units: 'milliseconds'
+      units: 'milliseconds',
     }
   }
 
@@ -360,7 +382,7 @@ nodeRegistry.registerNode({
   model: DelayNodeModel,
   category: NODE_TYPE_CATEGORIES['delay-node'],
   description: '延迟节点',
-  outputDataType: DataType.ANY
+  outputDataType: DataType.ANY,
 })
 
 export { ConditionNodeModel, SwitchNodeModel, DelayNodeModel }

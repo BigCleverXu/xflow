@@ -82,10 +82,10 @@ export const useAppStore = defineStore(
       setSelectionMode,
       toggleAnimations,
       setEnableAnimations,
-      $reset
+      $reset,
     }
   },
   {
-    persist: true
-  }
+    persist: true,
+  },
 )

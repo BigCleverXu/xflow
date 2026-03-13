@@ -13,7 +13,11 @@ interface FlowAnimationOptions {
 }
 
 export function useFlowAnimation(options: FlowAnimationOptions) {
-  const { lf, animationDuration = 500, animationColor = COLORS.primary } = options
+  const {
+    lf,
+    animationDuration = 500,
+    animationColor = COLORS.primary,
+  } = options
   const appStore = useAppStore()
 
   const activeEdges = ref<Set<string>>(new Set())
@@ -52,13 +56,19 @@ export function useFlowAnimation(options: FlowAnimationOptions) {
     return false
   }
 
-  const highlightEdgeBetweenNodes = (sourceNodeId: string, targetNodeId: string): string | null => {
+  const highlightEdgeBetweenNodes = (
+    sourceNodeId: string,
+    targetNodeId: string,
+  ): string | null => {
     if (!lf.value || !appStore.enableAnimations) return null
 
     const graphData = lf.value.getGraphData() as any
     const edges = graphData.edges || []
 
-    const edge = edges.find((e: any) => e.sourceNodeId === sourceNodeId && e.targetNodeId === targetNodeId)
+    const edge = edges.find(
+      (e: any) =>
+        e.sourceNodeId === sourceNodeId && e.targetNodeId === targetNodeId,
+    )
 
     if (edge && edge.id) {
       highlightEdge(edge.id)
@@ -81,7 +91,7 @@ export function useFlowAnimation(options: FlowAnimationOptions) {
             stroke: COLORS.edgeFlow || COLORS.primary,
             strokeWidth: 2,
             strokeDasharray: `${dashSize} ${gapSize}`,
-            strokeDashoffset: 0
+            strokeDashoffset: 0,
           })
 
           lf.value.openEdgeAnimation(edgeId)
@@ -109,7 +119,7 @@ export function useFlowAnimation(options: FlowAnimationOptions) {
             stroke: '#bfbfbf',
             strokeWidth: 2,
             strokeDasharray: '',
-            strokeDashoffset: 0
+            strokeDashoffset: 0,
           })
         }
 
@@ -122,13 +132,19 @@ export function useFlowAnimation(options: FlowAnimationOptions) {
     return false
   }
 
-  const startFlowAnimationBetweenNodes = (sourceNodeId: string, targetNodeId: string): string | null => {
+  const startFlowAnimationBetweenNodes = (
+    sourceNodeId: string,
+    targetNodeId: string,
+  ): string | null => {
     if (!lf.value || !appStore.enableAnimations) return null
 
     const graphData = lf.value.getGraphData() as any
     const edges = graphData.edges || []
 
-    const edge = edges.find((e: any) => e.sourceNodeId === sourceNodeId && e.targetNodeId === targetNodeId)
+    const edge = edges.find(
+      (e: any) =>
+        e.sourceNodeId === sourceNodeId && e.targetNodeId === targetNodeId,
+    )
 
     if (edge && edge.id) {
       startFlowAnimation(edge.id)
@@ -142,7 +158,9 @@ export function useFlowAnimation(options: FlowAnimationOptions) {
 
     const graphData = lf.value.getGraphData() as any
     const edges = graphData.edges || []
-    const sourceEdges = edges.filter((e: any) => e.sourceNodeId === sourceNodeId)
+    const sourceEdges = edges.filter(
+      (e: any) => e.sourceNodeId === sourceNodeId,
+    )
 
     const startedEdgeIds: string[] = []
     sourceEdges.forEach((edge: any) => {
@@ -162,7 +180,9 @@ export function useFlowAnimation(options: FlowAnimationOptions) {
 
     const graphData = lf.value.getGraphData() as any
     const edges = graphData.edges || []
-    const sourceEdges = edges.filter((e: any) => e.sourceNodeId === sourceNodeId)
+    const sourceEdges = edges.filter(
+      (e: any) => e.sourceNodeId === sourceNodeId,
+    )
 
     sourceEdges.forEach((edge: any) => {
       if (edge.id && flowingEdges.value.has(edge.id)) {
@@ -174,7 +194,7 @@ export function useFlowAnimation(options: FlowAnimationOptions) {
   const clearAllAnimations = (): void => {
     if (!lf.value || !appStore.enableAnimations) return
 
-    flowingEdges.value.forEach(edgeId => {
+    flowingEdges.value.forEach((edgeId) => {
       try {
         lf.value?.closeEdgeAnimation(edgeId)
         const edgeModel = lf.value?.getEdgeModelById(edgeId)
@@ -183,7 +203,7 @@ export function useFlowAnimation(options: FlowAnimationOptions) {
             stroke: '#bfbfbf',
             strokeWidth: 2,
             strokeDasharray: '',
-            strokeDashoffset: 0
+            strokeDashoffset: 0,
           })
         }
       } catch (error) {
@@ -191,7 +211,7 @@ export function useFlowAnimation(options: FlowAnimationOptions) {
       }
     })
 
-    activeEdges.value.forEach(edgeId => {
+    activeEdges.value.forEach((edgeId) => {
       try {
         lf.value?.closeEdgeAnimation(edgeId)
       } catch (error) {
@@ -204,7 +224,11 @@ export function useFlowAnimation(options: FlowAnimationOptions) {
     isAnimating.value = false
   }
 
-  const animateEdgeWithCallback = async (edgeId: string, callback?: () => Promise<void> | void, duration?: number): Promise<void> => {
+  const animateEdgeWithCallback = async (
+    edgeId: string,
+    callback?: () => Promise<void> | void,
+    duration?: number,
+  ): Promise<void> => {
     if (!appStore.enableAnimations) {
       if (callback) {
         await callback()
@@ -221,7 +245,7 @@ export function useFlowAnimation(options: FlowAnimationOptions) {
       await callback()
     }
 
-    await new Promise(resolve => setTimeout(resolve, actualDuration))
+    await new Promise((resolve) => setTimeout(resolve, actualDuration))
 
     unhighlightEdge(edgeId)
     isAnimating.value = false
@@ -237,7 +261,7 @@ export function useFlowAnimation(options: FlowAnimationOptions) {
       stroke?: string
       strokeDasharray?: string
       animationDuration?: string
-    }
+    },
   ): boolean => {
     if (!lf.value) return false
 
@@ -246,7 +270,7 @@ export function useFlowAnimation(options: FlowAnimationOptions) {
       if (edgeModel && edgeModel.setStyles) {
         edgeModel.setStyles({
           stroke: style.stroke || animationColor,
-          strokeDasharray: style.strokeDasharray || '5 5'
+          strokeDasharray: style.strokeDasharray || '5 5',
         })
         return true
       }
@@ -275,6 +299,6 @@ export function useFlowAnimation(options: FlowAnimationOptions) {
     clearAllAnimations,
     animateEdgeWithCallback,
     getActiveEdges,
-    setEdgeAnimationStyle
+    setEdgeAnimationStyle,
   }
 }

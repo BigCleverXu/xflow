@@ -1,7 +1,20 @@
-import { Play, Square, Globe, GitBranch, Share2, Clock, Circle } from 'lucide-vue-next'
+import {
+  Play,
+  Square,
+  Globe,
+  GitBranch,
+  Share2,
+  Clock,
+  Circle,
+} from 'lucide-vue-next'
 import type { Component } from 'vue'
 
-export { PROTECTED_NODE_TYPES, HIDDEN_NODE_TYPES, NODE_TYPE_LABELS, getNodeTypeLabel } from './nodeTypes'
+export {
+  PROTECTED_NODE_TYPES,
+  HIDDEN_NODE_TYPES,
+  NODE_TYPE_LABELS,
+  getNodeTypeLabel,
+} from './nodeTypes'
 
 import { NODE_TYPE_LABELS } from './nodeTypes'
 
@@ -11,13 +24,13 @@ const NODE_ICON_MAP: Record<string, Component> = {
   'http-node': Globe,
   'condition-node': GitBranch,
   'switch-node': Share2,
-  'delay-node': Clock
+  'delay-node': Clock,
 }
 
 export const DEFAULT_NODE_PROPERTIES = {
   data: '',
   operation: 'identity',
-  condition: 'true'
+  condition: 'true',
 }
 
 export const DATA_TYPE_OPTIONS = [
@@ -26,7 +39,7 @@ export const DATA_TYPE_OPTIONS = [
   { value: 'boolean', label: '布尔值 (Boolean)' },
   { value: 'object', label: '对象 (Object)' },
   { value: 'array', label: '数组 (Array)' },
-  { value: 'any', label: '任意类型 (Any)' }
+  { value: 'any', label: '任意类型 (Any)' },
 ]
 
 export function getNodeIcon(nodeType: string): Component {

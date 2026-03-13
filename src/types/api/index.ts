@@ -2,13 +2,26 @@ export type WorkflowStatus = 'draft' | 'published'
 
 export type VersionStatus = 'draft' | 'published' | 'history'
 
-export type ExecutionStatus = 'pending' | 'running' | 'completed' | 'failed' | 'cancelled'
+export type ExecutionStatus =
+  | 'pending'
+  | 'running'
+  | 'completed'
+  | 'failed'
+  | 'cancelled'
 
 export type LogLevel = 'DEBUG' | 'INFO' | 'WARNING' | 'ERROR' | 'FATAL'
 
 export type LogCategory = 'SYSTEM' | 'EXECUTION'
 
-export type DataType = 'any' | 'string' | 'number' | 'boolean' | 'object' | 'array' | 'null' | 'undefined'
+export type DataType =
+  | 'any'
+  | 'string'
+  | 'number'
+  | 'boolean'
+  | 'object'
+  | 'array'
+  | 'null'
+  | 'undefined'
 
 export interface Workflow {
   id: string

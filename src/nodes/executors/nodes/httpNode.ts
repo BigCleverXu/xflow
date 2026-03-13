@@ -1,13 +1,25 @@
 import type { NodeExecutionContext, NodeExecutor } from '@/types/executor'
-import { getExecutionStore, getFlowStore, getNodeText, getNestedValue } from '@/nodes/executors/utils'
+import {
+  getExecutionStore,
+  getFlowStore,
+  getNodeText,
+  getNestedValue,
+} from '@/nodes/executors/utils'
 import { ReplayProtection } from '@/nodes/auth'
 import type { AuthParamMapping } from '@/types/model/node'
 import { HTTP_DEFAULTS } from '@/config/httpConfig'
 
-export const executeHttpNode: NodeExecutor = async context => {
+export const executeHttpNode: NodeExecutor = async (context) => {
   const executionStore = getExecutionStore()
   const flowStore = getFlowStore()
-  const { method = 'GET', url: rawUrl = HTTP_DEFAULTS.url, headers = '{}', timeout = HTTP_DEFAULTS.timeout, bodyParams, headerParams } = context.properties
+  const {
+    method = 'GET',
+    url: rawUrl = HTTP_DEFAULTS.url,
+    headers = '{}',
+    timeout = HTTP_DEFAULTS.timeout,
+    bodyParams,
+    headerParams,
+  } = context.properties
 
   let requestBody = ''
   if (bodyParams && Array.isArray(bodyParams) && bodyParams.length > 0) {
@@ -19,7 +31,9 @@ export const executeHttpNode: NodeExecutor = async context => {
         } else if (param.sourceNodeId) {
           const nodeOutput = executionStore.getNodeOutput(param.sourceNodeId)
           if (nodeOutput !== undefined) {
-            paramsObj[param.key] = param.sourceFieldPath ? getNestedValue(nodeOutput, param.sourceFieldPath) : nodeOutput
+            paramsObj[param.key] = param.sourceFieldPath
+              ? getNestedValue(nodeOutput, param.sourceFieldPath)
+              : nodeOutput
           }
         }
       }
@@ -52,7 +66,9 @@ export const executeHttpNode: NodeExecutor = async context => {
 
   let url = resolveVariableReferences(rawUrl)
 
-  const sanitizeHeaders = (headers: Record<string, string>): Record<string, string> => {
+  const sanitizeHeaders = (
+    headers: Record<string, string>,
+  ): Record<string, string> => {
     return { ...headers }
   }
 
@@ -70,7 +86,11 @@ export const executeHttpNode: NodeExecutor = async context => {
       resolvedHeaders[key] = resolveVariableReferences(value)
     }
 
-    if (headerParams && Array.isArray(headerParams) && headerParams.length > 0) {
+    if (
+      headerParams &&
+      Array.isArray(headerParams) &&
+      headerParams.length > 0
+    ) {
       for (const param of headerParams) {
         if (param.key) {
           if (param.valueType === 'fixed') {
@@ -78,14 +98,18 @@ export const executeHttpNode: NodeExecutor = async context => {
           } else if (param.sourceNodeId) {
             const nodeOutput = executionStore.getNodeOutput(param.sourceNodeId)
             if (nodeOutput !== undefined) {
-              resolvedHeaders[param.key] = param.sourceFieldPath ? getNestedValue(nodeOutput, param.sourceFieldPath) : nodeOutput
+              resolvedHeaders[param.key] = param.sourceFieldPath
+                ? getNestedValue(nodeOutput, param.sourceFieldPath)
+                : nodeOutput
             }
           }
         }
       }
     }
 
-    const authParams = context.properties.authParams as AuthParamMapping[] | undefined
+    const authParams = context.properties.authParams as
+      | AuthParamMapping[]
+      | undefined
     const authQueryParams: Record<string, string> = {}
     if (authParams && Array.isArray(authParams) && authParams.length > 0) {
       for (const param of authParams) {
@@ -96,7 +120,9 @@ export const executeHttpNode: NodeExecutor = async context => {
           } else if (param.sourceNodeId) {
             const nodeOutput = executionStore.getNodeOutput(param.sourceNodeId)
             if (nodeOutput !== undefined) {
-              value = param.sourceFieldPath ? getNestedValue(nodeOutput, param.sourceFieldPath) : nodeOutput
+              value = param.sourceFieldPath
+                ? getNestedValue(nodeOutput, param.sourceFieldPath)
+                : nodeOutput
             }
           }
           if (param.location === 'query') {
@@ -110,10 +136,13 @@ export const executeHttpNode: NodeExecutor = async context => {
 
     if (Object.keys(authQueryParams).length > 0) {
       const queryString = new URLSearchParams(authQueryParams).toString()
-      url = url.includes('?') ? `${url}&${queryString}` : `${url}?${queryString}`
+      url = url.includes('?')
+        ? `${url}&${queryString}`
+        : `${url}?${queryString}`
     }
 
-    const replayProtectionEnabled = context.properties.replayProtectionEnabled === true
+    const replayProtectionEnabled =
+      context.properties.replayProtectionEnabled === true
     let replayProtection: ReplayProtection | undefined
 
     if (replayProtectionEnabled) {
@@ -121,7 +150,7 @@ export const executeHttpNode: NodeExecutor = async context => {
         enableTimestamp: context.properties.replayProtectionTimestamp ?? true,
         enableNonce: context.properties.replayProtectionNonce ?? true,
         timestampWindow: context.properties.replayProtectionWindow,
-        nonceCacheSize: context.properties.replayProtectionNonceCacheSize
+        nonceCacheSize: context.properties.replayProtectionNonceCacheSize,
       })
       const protectedHeaders = replayProtection.generateProtectedHeaders()
       resolvedHeaders = { ...resolvedHeaders, ...protectedHeaders }
@@ -134,9 +163,9 @@ export const executeHttpNode: NodeExecutor = async context => {
       method,
       headers: {
         'Content-Type': 'application/json',
-        ...resolvedHeaders
+        ...resolvedHeaders,
       },
-      signal: controller.signal
+      signal: controller.signal,
     }
 
     if (['POST', 'PUT', 'PATCH'].includes(method) && requestBody) {
@@ -160,12 +189,21 @@ export const executeHttpNode: NodeExecutor = async context => {
     const result = {
       status: response.status,
       headers: JSON.stringify(headersObj),
-      data: typeof responseData === 'string' ? responseData : JSON.stringify(responseData)
+      data:
+        typeof responseData === 'string'
+          ? responseData
+          : JSON.stringify(responseData),
     }
 
     clearTimeout(timeoutId)
 
-    return { success: response.ok, outputData: result, error: response.ok ? undefined : `${response.status} ${response.statusText}` }
+    return {
+      success: response.ok,
+      outputData: result,
+      error: response.ok
+        ? undefined
+        : `${response.status} ${response.statusText}`,
+    }
   } catch (error) {
     const errorMessage = String(error instanceof Error ? error.message : error)
     return { success: false, outputData: undefined, error: errorMessage }

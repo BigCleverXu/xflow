@@ -1,6 +1,10 @@
 import { ConditionOperator } from '@/types/model/node'
 
-export const compareValues = (sourceValue: any, targetValue: any, operator: ConditionOperator): boolean => {
+export const compareValues = (
+  sourceValue: any,
+  targetValue: any,
+  operator: ConditionOperator,
+): boolean => {
   const sourceNum = Number(sourceValue)
   const targetNum = Number(targetValue)
 
@@ -60,7 +64,11 @@ export const compareValues = (sourceValue: any, targetValue: any, operator: Cond
   }
 }
 
-export const compareWithOperator = (sourceValue: any, targetValue: any, operator: ConditionOperator): { result: boolean; error?: string } => {
+export const compareWithOperator = (
+  sourceValue: any,
+  targetValue: any,
+  operator: ConditionOperator,
+): { result: boolean; error?: string } => {
   const sourceNum = Number(sourceValue)
   const targetNum = Number(targetValue)
 
@@ -70,13 +78,23 @@ export const compareWithOperator = (sourceValue: any, targetValue: any, operator
     case ConditionOperator.NE:
       return { result: sourceValue !== targetValue }
     case ConditionOperator.GT:
-      return { result: !isNaN(sourceNum) && !isNaN(targetNum) && sourceNum > targetNum }
+      return {
+        result: !isNaN(sourceNum) && !isNaN(targetNum) && sourceNum > targetNum,
+      }
     case ConditionOperator.LT:
-      return { result: !isNaN(sourceNum) && !isNaN(targetNum) && sourceNum < targetNum }
+      return {
+        result: !isNaN(sourceNum) && !isNaN(targetNum) && sourceNum < targetNum,
+      }
     case ConditionOperator.GTE:
-      return { result: !isNaN(sourceNum) && !isNaN(targetNum) && sourceNum >= targetNum }
+      return {
+        result:
+          !isNaN(sourceNum) && !isNaN(targetNum) && sourceNum >= targetNum,
+      }
     case ConditionOperator.LTE:
-      return { result: !isNaN(sourceNum) && !isNaN(targetNum) && sourceNum <= targetNum }
+      return {
+        result:
+          !isNaN(sourceNum) && !isNaN(targetNum) && sourceNum <= targetNum,
+      }
     case ConditionOperator.CONTAINS:
       if (typeof sourceValue === 'string' && typeof targetValue === 'string') {
         return { result: sourceValue.includes(targetValue) }

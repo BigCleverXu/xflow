@@ -6,29 +6,52 @@ export const unix = (timestamp: number) => dayjs.unix(timestamp)
 
 export const parse = (date?: dayjs.ConfigType) => dayjs(date)
 
-export const format = (date?: dayjs.ConfigType, formatStr?: string) => dayjs(date).format(formatStr)
+export const format = (date?: dayjs.ConfigType, formatStr?: string) =>
+  dayjs(date).format(formatStr)
 
-export const add = (date: dayjs.ConfigType, amount: number, unit?: dayjs.ManipulateType) => dayjs(date).add(amount, unit)
+export const add = (
+  date: dayjs.ConfigType,
+  amount: number,
+  unit?: dayjs.ManipulateType,
+) => dayjs(date).add(amount, unit)
 
-export const subtract = (date: dayjs.ConfigType, amount: number, unit?: dayjs.ManipulateType) => dayjs(date).subtract(amount, unit)
+export const subtract = (
+  date: dayjs.ConfigType,
+  amount: number,
+  unit?: dayjs.ManipulateType,
+) => dayjs(date).subtract(amount, unit)
 
-export const diff = (date1: dayjs.ConfigType, date2?: dayjs.ConfigType, unit?: boolean | string) => dayjs(date1).diff(date2, unit as any)
+export const diff = (
+  date1: dayjs.ConfigType,
+  date2?: dayjs.ConfigType,
+  unit?: boolean | string,
+) => dayjs(date1).diff(date2, unit as any)
 
-export const startOf = (date: dayjs.ConfigType, unit: dayjs.OpUnitType) => dayjs(date).startOf(unit)
+export const startOf = (date: dayjs.ConfigType, unit: dayjs.OpUnitType) =>
+  dayjs(date).startOf(unit)
 
-export const endOf = (date: dayjs.ConfigType, unit: dayjs.OpUnitType) => dayjs(date).endOf(unit)
+export const endOf = (date: dayjs.ConfigType, unit: dayjs.OpUnitType) =>
+  dayjs(date).endOf(unit)
 
-export const isBefore = (date: dayjs.ConfigType, compared?: dayjs.ConfigType) => dayjs(date).isBefore(compared)
+export const isBefore = (date: dayjs.ConfigType, compared?: dayjs.ConfigType) =>
+  dayjs(date).isBefore(compared)
 
-export const isAfter = (date: dayjs.ConfigType, compared?: dayjs.ConfigType) => dayjs(date).isAfter(compared)
+export const isAfter = (date: dayjs.ConfigType, compared?: dayjs.ConfigType) =>
+  dayjs(date).isAfter(compared)
 
-export const isSame = (date: dayjs.ConfigType, compared?: dayjs.ConfigType, unit?: dayjs.OpUnitType) => dayjs(date).isSame(compared, unit)
+export const isSame = (
+  date: dayjs.ConfigType,
+  compared?: dayjs.ConfigType,
+  unit?: dayjs.OpUnitType,
+) => dayjs(date).isSame(compared, unit)
 
 export const toDate = (date?: dayjs.ConfigType): Date => dayjs(date).toDate()
 
-export const toISOString = (date?: dayjs.ConfigType): string => dayjs(date).toISOString()
+export const toISOString = (date?: dayjs.ConfigType): string =>
+  dayjs(date).toISOString()
 
-export const toMillis = (date?: dayjs.ConfigType): number => dayjs(date).valueOf()
+export const toMillis = (date?: dayjs.ConfigType): number =>
+  dayjs(date).valueOf()
 
 export const toSeconds = (date?: dayjs.ConfigType): number => dayjs(date).unix()
 
@@ -42,39 +65,54 @@ export const getDay = (date?: dayjs.ConfigType): number => dayjs(date).day()
 
 export const getHour = (date?: dayjs.ConfigType): number => dayjs(date).hour()
 
-export const getMinute = (date?: dayjs.ConfigType): number => dayjs(date).minute()
+export const getMinute = (date?: dayjs.ConfigType): number =>
+  dayjs(date).minute()
 
-export const getSecond = (date?: dayjs.ConfigType): number => dayjs(date).second()
+export const getSecond = (date?: dayjs.ConfigType): number =>
+  dayjs(date).second()
 
-export const getMillisecond = (date?: dayjs.ConfigType): number => dayjs(date).millisecond()
+export const getMillisecond = (date?: dayjs.ConfigType): number =>
+  dayjs(date).millisecond()
 
-export const setYear = (date: dayjs.ConfigType, year: number) => dayjs(date).year(year)
+export const setYear = (date: dayjs.ConfigType, year: number) =>
+  dayjs(date).year(year)
 
-export const setMonth = (date: dayjs.ConfigType, month: number) => dayjs(date).month(month)
+export const setMonth = (date: dayjs.ConfigType, month: number) =>
+  dayjs(date).month(month)
 
-export const setDate = (date: dayjs.ConfigType, dateNum: number) => dayjs(date).date(dateNum)
+export const setDate = (date: dayjs.ConfigType, dateNum: number) =>
+  dayjs(date).date(dateNum)
 
-export const setHour = (date: dayjs.ConfigType, hour: number) => dayjs(date).hour(hour)
+export const setHour = (date: dayjs.ConfigType, hour: number) =>
+  dayjs(date).hour(hour)
 
-export const setMinute = (date: dayjs.ConfigType, minute: number) => dayjs(date).minute(minute)
+export const setMinute = (date: dayjs.ConfigType, minute: number) =>
+  dayjs(date).minute(minute)
 
-export const setSecond = (date: dayjs.ConfigType, second: number) => dayjs(date).second(second)
+export const setSecond = (date: dayjs.ConfigType, second: number) =>
+  dayjs(date).second(second)
 
-export const setMillisecond = (date: dayjs.ConfigType, millisecond: number) => dayjs(date).millisecond(millisecond)
+export const setMillisecond = (date: dayjs.ConfigType, millisecond: number) =>
+  dayjs(date).millisecond(millisecond)
 
-export const startOfDay = (date?: dayjs.ConfigType) => dayjs(date).startOf('day')
+export const startOfDay = (date?: dayjs.ConfigType) =>
+  dayjs(date).startOf('day')
 
 export const endOfDay = (date?: dayjs.ConfigType) => dayjs(date).endOf('day')
 
-export const startOfWeek = (date?: dayjs.ConfigType) => dayjs(date).startOf('week')
+export const startOfWeek = (date?: dayjs.ConfigType) =>
+  dayjs(date).startOf('week')
 
 export const endOfWeek = (date?: dayjs.ConfigType) => dayjs(date).endOf('week')
 
-export const startOfMonth = (date?: dayjs.ConfigType) => dayjs(date).startOf('month')
+export const startOfMonth = (date?: dayjs.ConfigType) =>
+  dayjs(date).startOf('month')
 
-export const endOfMonth = (date?: dayjs.ConfigType) => dayjs(date).endOf('month')
+export const endOfMonth = (date?: dayjs.ConfigType) =>
+  dayjs(date).endOf('month')
 
-export const startOfYear = (date?: dayjs.ConfigType) => dayjs(date).startOf('year')
+export const startOfYear = (date?: dayjs.ConfigType) =>
+  dayjs(date).startOf('year')
 
 export const endOfYear = (date?: dayjs.ConfigType) => dayjs(date).endOf('year')
 
@@ -104,7 +142,10 @@ export const fromTimestamp17 = (timestamp: string): Date => {
   return date
 }
 
-export const formatTimestamp17 = (timestamp: string, formatStr?: string): string => {
+export const formatTimestamp17 = (
+  timestamp: string,
+  formatStr?: string,
+): string => {
   const date = fromTimestamp17(timestamp)
   return dayjs(date).format(formatStr || 'YYYY-MM-DD HH:mm:ss.SSS')
 }

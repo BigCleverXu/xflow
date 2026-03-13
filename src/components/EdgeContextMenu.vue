@@ -17,7 +17,7 @@ const props = withDefaults(defineProps<Props>(), {
   visible: false,
   x: 0,
   y: 0,
-  edgeId: ''
+  edgeId: '',
 })
 
 const emit = defineEmits<Emits>()
@@ -38,7 +38,9 @@ const handleDelete = () => {
       :style="{ left: `${x}px`, top: `${y}px` }"
       @click.stop
     >
-      <div class="context-menu-content min-w-32 bg-white border border-gray-200 rounded-lg shadow-lg overflow-hidden">
+      <div
+        class="context-menu-content min-w-32 bg-white border border-gray-200 rounded-lg shadow-lg overflow-hidden"
+      >
         <div
           class="flex items-center gap-2 px-3 py-2 text-sm text-red-600 cursor-pointer hover:bg-red-50 transition-colors"
           @click="handleDelete"

@@ -4,7 +4,9 @@ import type { HTMLAttributes } from 'vue'
 import { CalendarGridRow, useForwardProps } from 'reka-ui'
 import { cn } from '@/lib/utils'
 
-const props = defineProps<CalendarGridRowProps & { class?: HTMLAttributes['class'] }>()
+const props = defineProps<
+  CalendarGridRowProps & { class?: HTMLAttributes['class'] }
+>()
 
 const forwardedProps = useForwardProps(props)
 </script>

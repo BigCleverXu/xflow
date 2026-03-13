@@ -1,7 +1,16 @@
 export interface ConfigField {
   key: string
   label: string
-  type: 'text' | 'number' | 'textarea' | 'select' | 'boolean' | 'url-with-selector' | 'body-params-editor' | 'header-params-editor' | 'auth-params-editor'
+  type:
+    | 'text'
+    | 'number'
+    | 'textarea'
+    | 'select'
+    | 'boolean'
+    | 'url-with-selector'
+    | 'body-params-editor'
+    | 'header-params-editor'
+    | 'auth-params-editor'
   options?: any[]
   required?: boolean
 }
@@ -12,21 +21,47 @@ import { HTTP_METHODS } from './httpConfig'
 
 const nodeConfigSchemas: Record<string, NodeConfigSchema> = {
   'start-node': [],
-  'end-node': [{ key: 'outputFormat', label: '输出格式', type: 'select', options: ['json', 'text'], required: false }],
+  'end-node': [
+    {
+      key: 'outputFormat',
+      label: '输出格式',
+      type: 'select',
+      options: ['json', 'text'],
+      required: false,
+    },
+  ],
   'http-node': [
-    { key: 'method', label: '请求方法', type: 'select', options: [...HTTP_METHODS], required: false },
+    {
+      key: 'method',
+      label: '请求方法',
+      type: 'select',
+      options: [...HTTP_METHODS],
+      required: false,
+    },
     { key: 'url', label: 'URL', type: 'url-with-selector', required: false },
-    { key: 'timeout', label: '超时(ms)', type: 'number', required: false }
+    { key: 'timeout', label: '超时(ms)', type: 'number', required: false },
   ],
   'condition-node': [
     { key: 'condition', label: '条件表达式', type: 'text', required: false },
-    { key: 'output', label: '输出类型', type: 'select', options: ['boolean', 'value'], required: false }
+    {
+      key: 'output',
+      label: '输出类型',
+      type: 'select',
+      options: ['boolean', 'value'],
+      required: false,
+    },
   ],
   'switch-node': [],
   'delay-node': [
     { key: 'timeout', label: '延迟时间', type: 'number', required: false },
-    { key: 'units', label: '单位', type: 'select', options: ['milliseconds', 'seconds', 'minutes'], required: false }
-  ]
+    {
+      key: 'units',
+      label: '单位',
+      type: 'select',
+      options: ['milliseconds', 'seconds', 'minutes'],
+      required: false,
+    },
+  ],
 }
 
 export function getNodeConfigSchema(nodeType: string): NodeConfigSchema {

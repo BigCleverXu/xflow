@@ -35,7 +35,10 @@ export const getNestedValue = (obj: any, path: string): any => {
   return result
 }
 
-export const convertToType = (value: any, targetType: 'boolean' | 'number' | 'string'): any => {
+export const convertToType = (
+  value: any,
+  targetType: 'boolean' | 'number' | 'string',
+): any => {
   if (value === undefined || value === null) return value
 
   switch (targetType) {
@@ -60,8 +63,19 @@ export const convertToType = (value: any, targetType: 'boolean' | 'number' | 'st
   }
 }
 
-export const convertValueToType = (value: any, targetType: DataType, varName?: string): TypeConversionResult => {
-  const originalType = value === null ? 'null' : value === undefined ? 'undefined' : Array.isArray(value) ? 'array' : typeof value
+export const convertValueToType = (
+  value: any,
+  targetType: DataType,
+  varName?: string,
+): TypeConversionResult => {
+  const originalType =
+    value === null
+      ? 'null'
+      : value === undefined
+        ? 'undefined'
+        : Array.isArray(value)
+          ? 'array'
+          : typeof value
 
   if (value === undefined || value === null) {
     return {
@@ -70,7 +84,7 @@ export const convertValueToType = (value: any, targetType: DataType, varName?: s
       success: true,
       originalType,
       convertedType: originalType,
-      wasConverted: false
+      wasConverted: false,
     }
   }
 
@@ -81,7 +95,7 @@ export const convertValueToType = (value: any, targetType: DataType, varName?: s
       success: true,
       originalType,
       convertedType: originalType,
-      wasConverted: false
+      wasConverted: false,
     }
   }
 
@@ -93,7 +107,7 @@ export const convertValueToType = (value: any, targetType: DataType, varName?: s
       success: true,
       originalType,
       convertedType: 'string',
-      wasConverted: originalType !== 'string'
+      wasConverted: originalType !== 'string',
     }
   }
 
@@ -105,7 +119,7 @@ export const convertValueToType = (value: any, targetType: DataType, varName?: s
         success: true,
         originalType,
         convertedType: 'number',
-        wasConverted: false
+        wasConverted: false,
       }
     }
     const num = Number(value)
@@ -116,7 +130,7 @@ export const convertValueToType = (value: any, targetType: DataType, varName?: s
       success,
       originalType,
       convertedType: 'number',
-      wasConverted: true
+      wasConverted: true,
     }
   }
 
@@ -128,7 +142,7 @@ export const convertValueToType = (value: any, targetType: DataType, varName?: s
         success: true,
         originalType,
         convertedType: 'boolean',
-        wasConverted: false
+        wasConverted: false,
       }
     }
     let convertedValue: boolean
@@ -143,7 +157,7 @@ export const convertValueToType = (value: any, targetType: DataType, varName?: s
       success: true,
       originalType,
       convertedType: 'boolean',
-      wasConverted: true
+      wasConverted: true,
     }
   }
 
@@ -155,17 +169,21 @@ export const convertValueToType = (value: any, targetType: DataType, varName?: s
         success: true,
         originalType,
         convertedType: 'array',
-        wasConverted: false
+        wasConverted: false,
       }
     }
-    if (targetType === DataType.OBJECT && typeof value === 'object' && !Array.isArray(value)) {
+    if (
+      targetType === DataType.OBJECT &&
+      typeof value === 'object' &&
+      !Array.isArray(value)
+    ) {
       return {
         value,
         originalValue: value,
         success: true,
         originalType,
         convertedType: 'object',
-        wasConverted: false
+        wasConverted: false,
       }
     }
     if (typeof value === 'string') {
@@ -177,7 +195,7 @@ export const convertValueToType = (value: any, targetType: DataType, varName?: s
           success: true,
           originalType,
           convertedType: Array.isArray(parsed) ? 'array' : 'object',
-          wasConverted: true
+          wasConverted: true,
         }
       } catch {
         return {
@@ -186,7 +204,7 @@ export const convertValueToType = (value: any, targetType: DataType, varName?: s
           success: false,
           originalType,
           convertedType: targetType,
-          wasConverted: false
+          wasConverted: false,
         }
       }
     }
@@ -196,7 +214,7 @@ export const convertValueToType = (value: any, targetType: DataType, varName?: s
       success: false,
       originalType,
       convertedType: targetType,
-      wasConverted: false
+      wasConverted: false,
     }
   }
 
@@ -206,7 +224,7 @@ export const convertValueToType = (value: any, targetType: DataType, varName?: s
     success: true,
     originalType,
     convertedType: originalType,
-    wasConverted: false
+    wasConverted: false,
   }
 }
 

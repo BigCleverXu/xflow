@@ -5,29 +5,29 @@ const router = createRouter({
   routes: [
     {
       path: '/',
-      redirect: '/workflows'
+      redirect: '/workflows',
     },
     {
       path: '/workflows',
       name: 'WorkflowList',
-      component: () => import('@/views/WorkflowList.vue')
+      component: () => import('@/views/WorkflowList.vue'),
     },
     {
       path: '/workflows/:id',
       name: 'WorkflowEditor',
-      component: () => import('@/views/WorkflowEditor.vue')
+      component: () => import('@/views/WorkflowEditor.vue'),
     },
     {
       path: '/workflows/:id/executions',
       name: 'ExecutionList',
-      component: () => import('@/views/ExecutionList.vue')
+      component: () => import('@/views/ExecutionList.vue'),
     },
     {
       path: '/executions/:id',
       name: 'ExecutionDetail',
-      component: () => import('@/views/ExecutionDetail.vue')
-    }
-  ]
+      component: () => import('@/views/ExecutionDetail.vue'),
+    },
+  ],
 })
 
 export default router

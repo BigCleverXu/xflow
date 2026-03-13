@@ -7,7 +7,11 @@ import { registerAllNodes } from '@/nodes'
 import { useAppStore } from '@/stores/app'
 import { useFlowStore } from '@/stores/flow'
 import { toast } from 'vue-sonner'
-import { validateEdgeConnection, getNodeById, isProtectedNode } from '@/utils/flowUtils'
+import {
+  validateEdgeConnection,
+  getNodeById,
+  isProtectedNode,
+} from '@/utils/flowUtils'
 import { getProtectedNodeName } from '@/config/nodeConstants'
 import { COLORS } from '@/config/colors'
 import { ANIMATION } from '@/config/ui'
@@ -54,33 +58,33 @@ export function useLogicFlow(options: UseLogicFlowOptions) {
         type: 'dot',
         config: {
           color: '#e0e0e0',
-          thickness: 1
-        }
+          thickness: 1,
+        },
       },
       tools: {
-        select: true
+        select: true,
       },
       style: {
         nodeText: {
           fontSize: 14,
-          fill: '#262626'
+          fill: '#262626',
         },
         edgeText: {
           fontSize: 12,
           fill: '#666',
-          textWidth: 100
+          textWidth: 100,
         },
         bezier: {
           strokeWidth: 2,
           stroke: '#bfbfbf',
           strokeDasharray: '',
           hoverStroke: COLORS.primary,
-          selectedStroke: COLORS.primary
+          selectedStroke: COLORS.primary,
         },
         outline: {
           stroke: 'transparent',
-          strokeWidth: 0
-        }
+          strokeWidth: 0,
+        },
       },
       edgeEditable: false,
       nodeTextEdit: false,
@@ -90,7 +94,7 @@ export function useLogicFlow(options: UseLogicFlowOptions) {
       isSilentMode: disabled,
       stopScrollGraph: disabled,
       stopZoomGraph: disabled,
-      stopMoveGraph: disabled
+      stopMoveGraph: disabled,
     })
 
     registerAllNodes(lf)
@@ -162,7 +166,7 @@ export function useLogicFlow(options: UseLogicFlowOptions) {
           sourceNode,
           targetNode,
           data.sourceAnchorId,
-          data.targetAnchorId
+          data.targetAnchorId,
         )
 
         if (validation.error) {
@@ -200,7 +204,9 @@ export function useLogicFlow(options: UseLogicFlowOptions) {
     lf.on('node:before-delete', ({ data }: any) => {
       if (isProtectedNode(data.type)) {
         const nodeName = getProtectedNodeName(data.type)
-        toast.error(`${nodeName}不可删除`, { description: '开始节点和结束节点是流程的必需节点，无法删除' })
+        toast.error(`${nodeName}不可删除`, {
+          description: '开始节点和结束节点是流程的必需节点，无法删除',
+        })
         setStatusText(`${nodeName}不可删除`)
         return false
       }
@@ -235,22 +241,26 @@ export function useLogicFlow(options: UseLogicFlowOptions) {
     try {
       edgeModel.setStyles({
         stroke: '#ef4444',
-        strokeWidth: 3
+        strokeWidth: 3,
       })
 
       const flashCount = 3
       for (let i = 0; i < flashCount; i++) {
-        await new Promise(resolve => setTimeout(resolve, ANIMATION.EDGE_FLASH_DURATION))
+        await new Promise((resolve) =>
+          setTimeout(resolve, ANIMATION.EDGE_FLASH_DURATION),
+        )
         edgeModel.setStyles({
           stroke: '#ef4444',
           strokeWidth: 3,
-          strokeOpacity: 0.3
+          strokeOpacity: 0.3,
         })
-        await new Promise(resolve => setTimeout(resolve, ANIMATION.EDGE_FLASH_DURATION))
+        await new Promise((resolve) =>
+          setTimeout(resolve, ANIMATION.EDGE_FLASH_DURATION),
+        )
         edgeModel.setStyles({
           stroke: '#ef4444',
           strokeWidth: 3,
-          strokeOpacity: 1
+          strokeOpacity: 1,
         })
       }
 
@@ -258,22 +268,28 @@ export function useLogicFlow(options: UseLogicFlowOptions) {
         stroke: '#ef4444',
         strokeWidth: 2,
         strokeDasharray: '5,5',
-        strokeOpacity: 0.7
+        strokeOpacity: 0.7,
       })
 
-      await new Promise(resolve => setTimeout(resolve, ANIMATION.EDGE_FLASH_DURATION))
+      await new Promise((resolve) =>
+        setTimeout(resolve, ANIMATION.EDGE_FLASH_DURATION),
+      )
 
       edgeModel.setStyles({
-        strokeOpacity: 0.4
+        strokeOpacity: 0.4,
       })
 
-      await new Promise(resolve => setTimeout(resolve, ANIMATION.EDGE_FLASH_DURATION))
+      await new Promise((resolve) =>
+        setTimeout(resolve, ANIMATION.EDGE_FLASH_DURATION),
+      )
 
       edgeModel.setStyles({
-        strokeOpacity: 0.1
+        strokeOpacity: 0.1,
       })
 
-      await new Promise(resolve => setTimeout(resolve, ANIMATION.EDGE_FLASH_DURATION))
+      await new Promise((resolve) =>
+        setTimeout(resolve, ANIMATION.EDGE_FLASH_DURATION),
+      )
 
       lfInstance.value.deleteEdge(edgeId)
     } catch (error) {
@@ -310,6 +326,6 @@ export function useLogicFlow(options: UseLogicFlowOptions) {
     contextMenuPosition,
     contextMenuEdgeId,
     deleteEdgeWithFeedback,
-    closeContextMenu
+    closeContextMenu,
   }
 }

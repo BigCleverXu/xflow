@@ -1,6 +1,9 @@
 import { DataType } from '@/types/model/node'
 import { isTypeCompatible } from '@/utils/typeUtils'
-import { PROTECTED_NODE_TYPES, getProtectedNodeName } from '@/config/nodeConstants'
+import {
+  PROTECTED_NODE_TYPES,
+  getProtectedNodeName,
+} from '@/config/nodeConstants'
 import { NODE_LAYOUT } from '@/config/ui'
 import { toMillis } from '@/utils/dateUtils'
 
@@ -27,7 +30,7 @@ function validateAnchorType(
   sourceAnchorId: string | undefined,
   targetAnchorId: string | undefined,
   sourceNodeType: string,
-  targetNodeType: string
+  targetNodeType: string,
 ): { valid: boolean; error?: string } {
   const sourceAnchorType = getNodeAnchorType(sourceAnchorId || '')
   const targetAnchorType = getNodeAnchorType(targetAnchorId || '')
@@ -36,13 +39,13 @@ function validateAnchorType(
     if (isStartNode(targetNodeType)) {
       return {
         valid: false,
-        error: '开始节点不能连接到开始节点'
+        error: '开始节点不能连接到开始节点',
       }
     }
     if (targetAnchorType === 'output') {
       return {
         valid: false,
-        error: '连接方向错误：入站锚点不能连接到出站锚点'
+        error: '连接方向错误：入站锚点不能连接到出站锚点',
       }
     }
     return { valid: true }
@@ -52,13 +55,13 @@ function validateAnchorType(
     if (isEndNode(sourceNodeType)) {
       return {
         valid: false,
-        error: '结束节点不能连接到结束节点'
+        error: '结束节点不能连接到结束节点',
       }
     }
     if (sourceAnchorType === 'input') {
       return {
         valid: false,
-        error: '连接方向错误：入站锚点不能连接到出站锚点'
+        error: '连接方向错误：入站锚点不能连接到出站锚点',
       }
     }
     return { valid: true }
@@ -67,14 +70,14 @@ function validateAnchorType(
   if (isEndNode(sourceNodeType)) {
     return {
       valid: false,
-      error: '结束节点不能创建出站连接'
+      error: '结束节点不能创建出站连接',
     }
   }
 
   if (isStartNode(targetNodeType)) {
     return {
       valid: false,
-      error: '开始节点不能接受入站连接'
+      error: '开始节点不能接受入站连接',
     }
   }
 
@@ -89,21 +92,21 @@ function validateAnchorType(
   if (sourceAnchorType === 'output' && targetAnchorType === 'output') {
     return {
       valid: false,
-      error: '连接方向错误：出站锚点不能连接到出站锚点'
+      error: '连接方向错误：出站锚点不能连接到出站锚点',
     }
   }
 
   if (sourceAnchorType === 'input' && targetAnchorType === 'input') {
     return {
       valid: false,
-      error: '连接方向错误：入站锚点不能连接到入站锚点'
+      error: '连接方向错误：入站锚点不能连接到入站锚点',
     }
   }
 
   if (sourceAnchorType === 'input' && targetAnchorType === 'output') {
     return {
       valid: false,
-      error: '连接方向错误：入站锚点不能连接到出站锚点'
+      error: '连接方向错误：入站锚点不能连接到出站锚点',
     }
   }
 
@@ -114,7 +117,7 @@ export function validateEdgeConnection(
   sourceNode: any,
   targetNode: any,
   sourceAnchorId?: string,
-  targetAnchorId?: string
+  targetAnchorId?: string,
 ): { valid: boolean; error?: string; warning?: string } {
   const sourceNodeType = sourceNode?.type
   const targetNodeType = targetNode?.type
@@ -123,13 +126,13 @@ export function validateEdgeConnection(
     sourceAnchorId,
     targetAnchorId,
     sourceNodeType,
-    targetNodeType
+    targetNodeType,
   )
 
   if (!anchorValidation.valid) {
     return {
       valid: false,
-      error: anchorValidation.error
+      error: anchorValidation.error,
     }
   }
 
@@ -139,7 +142,7 @@ export function validateEdgeConnection(
   if (!isTypeCompatible(sourceType, targetType)) {
     return {
       valid: true,
-      warning: `数据类型不匹配: "${sourceNode.text || sourceNode.type}" 输出 ${sourceType} → "${targetNode.text || targetNode.type}" 期望 ${targetType}`
+      warning: `数据类型不匹配: "${sourceNode.text || sourceNode.type}" 输出 ${sourceType} → "${targetNode.text || targetNode.type}" 期望 ${targetType}`,
     }
   }
 
@@ -152,7 +155,10 @@ export function getNodeById(lfInstance: any, nodeId: string): any {
   return graphData.nodes?.find((n: any) => n.id === nodeId)
 }
 
-export function filterProtectedNodes(nodes: any[]): { protected: any[]; deletable: any[] } {
+export function filterProtectedNodes(nodes: any[]): {
+  protected: any[]
+  deletable: any[]
+} {
   const protectedNodes: any[] = []
   const deletableNodes: any[] = []
 
@@ -168,16 +174,23 @@ export function filterProtectedNodes(nodes: any[]): { protected: any[]; deletabl
 }
 
 export function getProtectedNodeNames(nodes: any[]): string {
-  return nodes.map(n => getProtectedNodeName(n.type)).join('、')
+  return nodes.map((n) => getProtectedNodeName(n.type)).join('、')
 }
 
 export function calculateNodeSpacing(containerWidth: number): number {
-  const { HORIZONTAL_SPACING_MIN, HORIZONTAL_SPACING_MAX, SPACING_RATIO } = NODE_LAYOUT
+  const { HORIZONTAL_SPACING_MIN, HORIZONTAL_SPACING_MAX, SPACING_RATIO } =
+    NODE_LAYOUT
   const calculated = containerWidth * SPACING_RATIO
-  return Math.max(HORIZONTAL_SPACING_MIN, Math.min(HORIZONTAL_SPACING_MAX, calculated))
+  return Math.max(
+    HORIZONTAL_SPACING_MIN,
+    Math.min(HORIZONTAL_SPACING_MAX, calculated),
+  )
 }
 
-export function createDefaultFlowData(options?: { containerWidth?: number; containerHeight?: number }): any {
+export function createDefaultFlowData(options?: {
+  containerWidth?: number
+  containerHeight?: number
+}): any {
   const containerWidth = options?.containerWidth || 800
   const containerHeight = options?.containerHeight || 600
 
@@ -196,8 +209,8 @@ export function createDefaultFlowData(options?: { containerWidth?: number; conta
         text: '开始',
         properties: {
           data: '',
-          text: '开始'
-        }
+          text: '开始',
+        },
       },
       {
         id: 'end-node-' + toMillis(),
@@ -207,11 +220,11 @@ export function createDefaultFlowData(options?: { containerWidth?: number; conta
         text: '结束',
         properties: {
           data: '',
-          text: '结束'
-        }
-      }
+          text: '结束',
+        },
+      },
     ],
-    edges: []
+    edges: [],
   }
 }
 
@@ -222,7 +235,7 @@ export function createClearedFlowData(graphData: any): any {
 
   return {
     nodes: reservedNodes,
-    edges: []
+    edges: [],
   }
 }
 

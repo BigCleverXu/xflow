@@ -1,4 +1,8 @@
-import type { NodeExecutionContext, NodeExecutionResult, NodeExecutor } from '@/types/executor'
+import type {
+  NodeExecutionContext,
+  NodeExecutionResult,
+  NodeExecutor,
+} from '@/types/executor'
 import { nodeRegistry } from './registry'
 import { nodeExecutorList } from './nodes'
 import { getNodeText } from './utils'
@@ -7,7 +11,9 @@ for (const { type, executor, description } of nodeExecutorList) {
   nodeRegistry.register({ type, executor, description })
 }
 
-export const executeNode = async (context: NodeExecutionContext): Promise<NodeExecutionResult> => {
+export const executeNode = async (
+  context: NodeExecutionContext,
+): Promise<NodeExecutionResult> => {
   const executor = nodeRegistry.getExecutor(context.nodeType)
 
   if (!executor) {
@@ -19,7 +25,11 @@ export const executeNode = async (context: NodeExecutionContext): Promise<NodeEx
     return await executor(context)
   } catch (error) {
     const errorMessage = `节点执行失败: ${error instanceof Error ? error.message : String(error)}`
-    return { success: false, outputData: context.inputData, error: errorMessage }
+    return {
+      success: false,
+      outputData: context.inputData,
+      error: errorMessage,
+    }
   }
 }
 

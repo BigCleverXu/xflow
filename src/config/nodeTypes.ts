@@ -12,7 +12,7 @@ export const NODE_TYPE_LABELS: Record<string, string> = {
   'http-node': 'HTTP请求',
   'condition-node': '条件判断',
   'switch-node': '开关',
-  'delay-node': '延迟'
+  'delay-node': '延迟',
 }
 
 /**
@@ -29,7 +29,7 @@ export const NODE_TYPE_CATEGORIES: Record<string, NodeCategory> = {
   'http-node': 'http',
   'condition-node': 'flow',
   'switch-node': 'flow',
-  'delay-node': 'flow'
+  'delay-node': 'flow',
 }
 
 /**
@@ -42,7 +42,10 @@ export const PROTECTED_NODE_TYPES: string[] = ['start-node', 'end-node']
  */
 export const HIDDEN_NODE_TYPES: string[] = ['start-node', 'end-node']
 
-export function getNodeTypeLabel(nodeType: string, customLabel?: string): string {
+export function getNodeTypeLabel(
+  nodeType: string,
+  customLabel?: string,
+): string {
   if (customLabel) {
     return customLabel
   }

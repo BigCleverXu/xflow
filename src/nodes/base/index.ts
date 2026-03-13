@@ -10,7 +10,7 @@ nodeRegistry.registerNode({
   category: NODE_TYPE_CATEGORIES['start-node'],
   model: StartNodeModel,
   view: StartNodeView,
-  outputDataType: DataType.ANY
+  outputDataType: DataType.ANY,
 })
 
 nodeRegistry.registerNode({
@@ -18,7 +18,7 @@ nodeRegistry.registerNode({
   category: NODE_TYPE_CATEGORIES['end-node'],
   model: EndNodeModel,
   view: EndNodeView,
-  outputDataType: DataType.ANY
+  outputDataType: DataType.ANY,
 })
 
 export * from './BaseHtmlNodeModel'

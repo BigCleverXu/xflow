@@ -15,7 +15,7 @@ class HttpNodeModel extends BaseHtmlNodeModel {
       url: 'https://jsonplaceholder.typicode.com/todos/1',
       headers: '{}',
       body: '',
-      timeout: 5000
+      timeout: 5000,
     }
   }
 
@@ -29,20 +29,20 @@ class HttpNodeModel extends BaseHtmlNodeModel {
         id: `${this.id}_data`,
         name: 'data',
         type: DataType.STRING,
-        required: false
+        required: false,
       },
       {
         id: `${this.id}_headers`,
         name: 'headers',
         type: DataType.STRING,
-        required: false
+        required: false,
       },
       {
         id: `${this.id}_status`,
         name: 'status',
         type: DataType.NUMBER,
-        required: false
-      }
+        required: false,
+      },
     ]
   }
 
@@ -52,7 +52,7 @@ class HttpNodeModel extends BaseHtmlNodeModel {
     this._outputProperties = this.getOutputProperties()
     this.properties = {
       ...this.properties,
-      outputProperties: this._outputProperties
+      outputProperties: this._outputProperties,
     }
   }
 }
@@ -63,7 +63,7 @@ nodeRegistry.registerNode({
   model: HttpNodeModel,
   category: NODE_TYPE_CATEGORIES['http-node'],
   description: 'HTTP请求节点',
-  outputDataType: DataType.OBJECT
+  outputDataType: DataType.OBJECT,
 })
 
 export { HttpNodeModel }

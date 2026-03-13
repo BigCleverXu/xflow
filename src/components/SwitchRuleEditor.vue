@@ -1,298 +1,351 @@
 <script setup lang="ts">
-  import type { SwitchRuleItem, SwitchConditionGroup } from '@/types/model/node'
-  import { ConditionOperator, DataType, type LogicRelation, isSwitchRule, isSwitchConditionGroup } from '@/types/model/node'
-  import { ChevronDown, ChevronRight, Plus, X, Link, GripVertical, ArrowUp, ArrowDown } from 'lucide-vue-next'
-  import { computed, ref, toRef } from 'vue'
-  import { cn } from '@/lib/utils'
-  import Button from './ui/button/Button.vue'
-  import Input from './ui/input/Input.vue'
-  import Select from './ui/select/Select.vue'
-  import SelectContent from './ui/select/SelectContent.vue'
-  import SelectItem from './ui/select/SelectItem.vue'
-  import SelectTrigger from './ui/select/SelectTrigger.vue'
-  import SelectValue from './ui/select/SelectValue.vue'
-  import { getTypeLabel, getTypeColor } from '@/utils/dataTypeHelpers'
-  import { generateId } from '@/utils/typeUtils'
-  import { useUpstreamNodes } from '@/composables/useUpstreamNodes'
-  import type { SwitchRule } from '@/types/model/node'
-  import ValueSourceSelector from './ValueSourceSelector.vue'
-  import UpstreamNodeSelector from './UpstreamNodeSelector.vue'
+import type { SwitchRuleItem, SwitchConditionGroup } from '@/types/model/node'
+import {
+  ConditionOperator,
+  DataType,
+  type LogicRelation,
+  isSwitchRule,
+  isSwitchConditionGroup,
+} from '@/types/model/node'
+import {
+  ChevronDown,
+  ChevronRight,
+  Plus,
+  X,
+  Link,
+  GripVertical,
+  ArrowUp,
+  ArrowDown,
+} from 'lucide-vue-next'
+import { computed, ref, toRef } from 'vue'
+import { cn } from '@/lib/utils'
+import Button from './ui/button/Button.vue'
+import Input from './ui/input/Input.vue'
+import Select from './ui/select/Select.vue'
+import SelectContent from './ui/select/SelectContent.vue'
+import SelectItem from './ui/select/SelectItem.vue'
+import SelectTrigger from './ui/select/SelectTrigger.vue'
+import SelectValue from './ui/select/SelectValue.vue'
+import { getTypeLabel, getTypeColor } from '@/utils/dataTypeHelpers'
+import { generateId } from '@/utils/typeUtils'
+import { useUpstreamNodes } from '@/composables/useUpstreamNodes'
+import type { SwitchRule } from '@/types/model/node'
+import ValueSourceSelector from './ValueSourceSelector.vue'
+import UpstreamNodeSelector from './UpstreamNodeSelector.vue'
 
-  type ValueSource = {
-    valueType: 'node' | 'fixed'
-    sourceNodeId?: string
-    sourceFieldPath?: string
-    fixedValue?: any
-    sourceDataType?: DataType
+type ValueSource = {
+  valueType: 'node' | 'fixed'
+  sourceNodeId?: string
+  sourceFieldPath?: string
+  fixedValue?: any
+  sourceDataType?: DataType
+}
+
+const switchRuleToValueSource = (rule: SwitchRule): ValueSource => ({
+  valueType: rule.targetType || 'fixed',
+  sourceNodeId: rule.targetNodeId,
+  sourceFieldPath: rule.targetFieldPath,
+  fixedValue: rule.fixedValue,
+  sourceDataType: rule.sourceDataType,
+})
+
+const valueSourceToSwitchRule = (
+  rule: SwitchRule,
+  valueSource: ValueSource,
+): SwitchRule => ({
+  ...rule,
+  targetType: valueSource.valueType,
+  targetNodeId: valueSource.sourceNodeId,
+  targetFieldPath: valueSource.sourceFieldPath,
+  fixedValue: valueSource.fixedValue,
+})
+
+interface Props {
+  modelValue: SwitchRuleItem[]
+  lf: any
+  nodeId: string
+}
+
+const props = defineProps<Props>()
+
+const emit = defineEmits<{
+  (e: 'update:modelValue', value: SwitchRuleItem[]): void
+}>()
+
+const lfRef = toRef(props, 'lf')
+const nodeIdRef = toRef(props, 'nodeId')
+
+const { upstreamNodes } = useUpstreamNodes(lfRef, nodeIdRef)
+
+const switchRules = computed({
+  get: () => props.modelValue,
+  set: (value) => emit('update:modelValue', value),
+})
+
+const operatorOptions = [
+  { value: ConditionOperator.EQ, label: '等于' },
+  { value: ConditionOperator.NE, label: '不等于' },
+  { value: ConditionOperator.GT, label: '大于' },
+  { value: ConditionOperator.LT, label: '小于' },
+  { value: ConditionOperator.GTE, label: '大于等于' },
+  { value: ConditionOperator.LTE, label: '小于等于' },
+  { value: ConditionOperator.CONTAINS, label: '包含' },
+  { value: ConditionOperator.NOT_CONTAINS, label: '不包含' },
+  { value: ConditionOperator.IS_EMPTY, label: '为空' },
+  { value: ConditionOperator.IS_NOT_EMPTY, label: '不为空' },
+]
+
+const getFilteredOperatorOptions = (sourceDataType?: DataType) => {
+  if (sourceDataType === DataType.BOOLEAN) {
+    return operatorOptions.filter((option) =>
+      [
+        ConditionOperator.EQ,
+        ConditionOperator.NE,
+        ConditionOperator.IS_EMPTY,
+        ConditionOperator.IS_NOT_EMPTY,
+      ].includes(option.value),
+    )
   }
+  return operatorOptions
+}
 
-  const switchRuleToValueSource = (rule: SwitchRule): ValueSource => ({
-    valueType: rule.targetType || 'fixed',
-    sourceNodeId: rule.targetNodeId,
-    sourceFieldPath: rule.targetFieldPath,
-    fixedValue: rule.fixedValue,
-    sourceDataType: rule.sourceDataType
-  })
+const hasUpstreamNodes = computed(() => upstreamNodes.value.length > 0)
 
-  const valueSourceToSwitchRule = (rule: SwitchRule, valueSource: ValueSource): SwitchRule => ({
+const getSourceDisplay = (rule: SwitchRule): string => {
+  if (!rule.sourceNodeId) return '选择源属性...'
+  const node = upstreamNodes.value.find((n) => n.id === rule.sourceNodeId)
+  if (!node) return '选择源属性...'
+  if (rule.sourceFieldPath) {
+    return `${node.label}.${rule.sourceFieldPath}`
+  }
+  return node.label
+}
+
+const getTargetDisplay = (rule: SwitchRule): string => {
+  if (rule.targetType === 'fixed') {
+    return rule.fixedValue !== undefined
+      ? String(rule.fixedValue)
+      : '输入固定值...'
+  }
+  if (!rule.targetNodeId) return '选择目标属性...'
+  const node = upstreamNodes.value.find((n) => n.id === rule.targetNodeId)
+  if (!node) return '选择目标属性...'
+  if (rule.targetFieldPath) {
+    return `${node.label}.${rule.targetFieldPath}`
+  }
+  return node.label
+}
+
+const getOperatorLabel = (operator: ConditionOperator): string => {
+  const option = operatorOptions.find((o) => o.value === operator)
+  return option ? option.label : operator
+}
+
+const getRulePreview = (rule: SwitchRule): string => {
+  const source = getSourceDisplay(rule)
+  const operator = getOperatorLabel(rule.operator)
+  if (operator === '为空' || operator === '不为空') {
+    return `${source} ${operator}`
+  }
+  const target = getTargetDisplay(rule)
+  return `${source} ${operator} ${target}`
+}
+
+const userGuideText = computed(() => {
+  const count = switchRules.value.filter(isSwitchRule).length
+  if (count === 0) return '请添加至少一条条件规则'
+  return '条件按从上到下顺序匹配，匹配成功后输出到对应端口'
+})
+
+const sourcePopoverOpen = ref<Record<string, boolean>>({})
+
+const handleSourceSelect = (
+  ruleIndex: number,
+  rule: SwitchRule,
+  selection: { nodeId: string; fieldPath?: string; dataType?: DataType },
+) => {
+  const newDataType = selection.dataType
+  const filteredOptions = getFilteredOperatorOptions(newDataType)
+  const currentOperator = rule.operator
+  const newOperator = filteredOptions.some(
+    (opt) => opt.value === currentOperator,
+  )
+    ? currentOperator
+    : ConditionOperator.EQ
+
+  updateRule(ruleIndex, {
     ...rule,
-    targetType: valueSource.valueType,
-    targetNodeId: valueSource.sourceNodeId,
-    targetFieldPath: valueSource.sourceFieldPath,
-    fixedValue: valueSource.fixedValue
+    sourceNodeId: selection.nodeId,
+    sourceFieldPath: selection.fieldPath,
+    sourceDataType: newDataType,
+    operator: newOperator,
   })
+}
 
-  interface Props {
-    modelValue: SwitchRuleItem[]
-    lf: any
-    nodeId: string
+const addRule = () => {
+  const count = switchRules.value.filter(isSwitchRule).length + 1
+  const newRule: SwitchRule = {
+    id: generateId('switch-rule'),
+    label: `条件 ${count}`,
+    operator: ConditionOperator.EQ,
+    targetType: 'fixed',
+    fixedValue: '',
   }
+  switchRules.value = [...switchRules.value, newRule]
+}
 
-  const props = defineProps<Props>()
+const updateRule = (index: number, rule: SwitchRule) => {
+  const newList = [...switchRules.value]
+  newList[index] = rule
+  switchRules.value = newList
+}
 
-  const emit = defineEmits<{
-    (e: 'update:modelValue', value: SwitchRuleItem[]): void
-  }>()
+const deleteRule = (index: number) => {
+  const newList = [...switchRules.value]
+  newList.splice(index, 1)
+  switchRules.value = newList
+}
 
-  const lfRef = toRef(props, 'lf')
-  const nodeIdRef = toRef(props, 'nodeId')
+const moveRuleUp = (index: number) => {
+  if (index <= 0) return
+  const newList = [...switchRules.value]
+  ;[newList[index - 1], newList[index]] = [newList[index], newList[index - 1]]
+  switchRules.value = newList
+}
 
-  const { upstreamNodes } = useUpstreamNodes(lfRef, nodeIdRef)
+const moveRuleDown = (index: number) => {
+  if (index >= switchRules.value.length - 1) return
+  const newList = [...switchRules.value]
+  ;[newList[index], newList[index + 1]] = [newList[index + 1], newList[index]]
+  switchRules.value = newList
+}
 
-  const switchRules = computed({
-    get: () => props.modelValue,
-    set: value => emit('update:modelValue', value)
-  })
+const isNoTargetOperator = (operator: ConditionOperator): boolean => {
+  return (
+    operator === ConditionOperator.IS_EMPTY ||
+    operator === ConditionOperator.IS_NOT_EMPTY
+  )
+}
 
-  const operatorOptions = [
-    { value: ConditionOperator.EQ, label: '等于' },
-    { value: ConditionOperator.NE, label: '不等于' },
-    { value: ConditionOperator.GT, label: '大于' },
-    { value: ConditionOperator.LT, label: '小于' },
-    { value: ConditionOperator.GTE, label: '大于等于' },
-    { value: ConditionOperator.LTE, label: '小于等于' },
-    { value: ConditionOperator.CONTAINS, label: '包含' },
-    { value: ConditionOperator.NOT_CONTAINS, label: '不包含' },
-    { value: ConditionOperator.IS_EMPTY, label: '为空' },
-    { value: ConditionOperator.IS_NOT_EMPTY, label: '不为空' }
-  ]
+const groupCollapsedState = ref<Record<string, boolean>>({})
 
-  const getFilteredOperatorOptions = (sourceDataType?: DataType) => {
-    if (sourceDataType === DataType.BOOLEAN) {
-      return operatorOptions.filter(option => [ConditionOperator.EQ, ConditionOperator.NE, ConditionOperator.IS_EMPTY, ConditionOperator.IS_NOT_EMPTY].includes(option.value))
-    }
-    return operatorOptions
+const createRule = (): SwitchRule => {
+  const count = switchRules.value.filter(isSwitchRule).length + 1
+  return {
+    id: generateId('switch-rule'),
+    label: `条件 ${count}`,
+    operator: ConditionOperator.EQ,
+    targetType: 'fixed',
+    fixedValue: '',
   }
+}
 
-  const hasUpstreamNodes = computed(() => upstreamNodes.value.length > 0)
+const createConditionGroup = (): SwitchConditionGroup => ({
+  id: generateId('group'),
+  logic: 'AND',
+  rules: [],
+})
 
-  const getSourceDisplay = (rule: SwitchRule): string => {
-    if (!rule.sourceNodeId) return '选择源属性...'
-    const node = upstreamNodes.value.find(n => n.id === rule.sourceNodeId)
-    if (!node) return '选择源属性...'
-    if (rule.sourceFieldPath) {
-      return `${node.label}.${rule.sourceFieldPath}`
-    }
-    return node.label
+const addConditionGroup = () => {
+  const groupCount = switchRules.value.filter(isSwitchConditionGroup).length + 1
+  const newGroup: SwitchConditionGroup = {
+    id: generateId('group'),
+    label: `条件组${groupCount}`,
+    logic: 'AND',
+    rules: [],
   }
+  switchRules.value = [...switchRules.value, newGroup]
+}
 
-  const getTargetDisplay = (rule: SwitchRule): string => {
-    if (rule.targetType === 'fixed') {
-      return rule.fixedValue !== undefined ? String(rule.fixedValue) : '输入固定值...'
-    }
-    if (!rule.targetNodeId) return '选择目标属性...'
-    const node = upstreamNodes.value.find(n => n.id === rule.targetNodeId)
-    if (!node) return '选择目标属性...'
-    if (rule.targetFieldPath) {
-      return `${node.label}.${rule.targetFieldPath}`
-    }
-    return node.label
+const toggleGroupCollapse = (groupId: string) => {
+  groupCollapsedState.value[groupId] = !groupCollapsedState.value[groupId]
+}
+
+const isGroupCollapsed = (groupId: string): boolean => {
+  return groupCollapsedState.value[groupId] ?? false
+}
+
+const updateSwitchRules = () => {
+  switchRules.value = [...switchRules.value]
+}
+
+const updateGroupLogic = (
+  group: SwitchConditionGroup,
+  logic: LogicRelation,
+) => {
+  group.logic = logic
+  updateSwitchRules()
+}
+
+const updateGroupLabel = (group: SwitchConditionGroup, label: string) => {
+  group.label = label
+  updateSwitchRules()
+}
+
+const addRuleToGroup = (group: SwitchConditionGroup) => {
+  const count = group.rules.length + 1
+  const newRule: SwitchRule = {
+    id: generateId('switch-rule'),
+    label: `条件${count}`,
+    operator: ConditionOperator.EQ,
+    targetType: 'fixed',
+    fixedValue: '',
   }
+  group.rules.push(newRule)
+  updateSwitchRules()
+}
 
-  const getOperatorLabel = (operator: ConditionOperator): string => {
-    const option = operatorOptions.find(o => o.value === operator)
-    return option ? option.label : operator
-  }
-
-  const getRulePreview = (rule: SwitchRule): string => {
-    const source = getSourceDisplay(rule)
-    const operator = getOperatorLabel(rule.operator)
-    if (operator === '为空' || operator === '不为空') {
-      return `${source} ${operator}`
-    }
-    const target = getTargetDisplay(rule)
-    return `${source} ${operator} ${target}`
-  }
-
-  const userGuideText = computed(() => {
-    const count = switchRules.value.filter(isSwitchRule).length
-    if (count === 0) return '请添加至少一条条件规则'
-    return '条件按从上到下顺序匹配，匹配成功后输出到对应端口'
-  })
-
-  const sourcePopoverOpen = ref<Record<string, boolean>>({})
-
-  const handleSourceSelect = (ruleIndex: number, rule: SwitchRule, selection: { nodeId: string; fieldPath?: string; dataType?: DataType }) => {
-    const newDataType = selection.dataType
-    const filteredOptions = getFilteredOperatorOptions(newDataType)
-    const currentOperator = rule.operator
-    const newOperator = filteredOptions.some(opt => opt.value === currentOperator) ? currentOperator : ConditionOperator.EQ
-
-    updateRule(ruleIndex, {
-      ...rule,
-      sourceNodeId: selection.nodeId,
-      sourceFieldPath: selection.fieldPath,
-      sourceDataType: newDataType,
-      operator: newOperator
-    })
-  }
-
-  const addRule = () => {
-    const count = switchRules.value.filter(isSwitchRule).length + 1
-    const newRule: SwitchRule = {
-      id: generateId('switch-rule'),
-      label: `条件 ${count}`,
-      operator: ConditionOperator.EQ,
-      targetType: 'fixed',
-      fixedValue: ''
-    }
-    switchRules.value = [...switchRules.value, newRule]
-  }
-
-  const updateRule = (index: number, rule: SwitchRule) => {
-    const newList = [...switchRules.value]
-    newList[index] = rule
-    switchRules.value = newList
-  }
-
-  const deleteRule = (index: number) => {
+const deleteGroup = (groupId: string) => {
+  const index = switchRules.value.findIndex((item) => item.id === groupId)
+  if (index !== -1) {
     const newList = [...switchRules.value]
     newList.splice(index, 1)
     switchRules.value = newList
   }
+}
 
-  const moveRuleUp = (index: number) => {
-    if (index <= 0) return
-    const newList = [...switchRules.value]
-    ;[newList[index - 1], newList[index]] = [newList[index], newList[index - 1]]
-    switchRules.value = newList
+const deleteRuleFromGroup = (group: SwitchConditionGroup, ruleId: string) => {
+  const index = group.rules.findIndex((r) => r.id === ruleId)
+  if (index !== -1) {
+    group.rules.splice(index, 1)
+    updateSwitchRules()
   }
+}
 
-  const moveRuleDown = (index: number) => {
-    if (index >= switchRules.value.length - 1) return
-    const newList = [...switchRules.value]
-    ;[newList[index], newList[index + 1]] = [newList[index + 1], newList[index]]
-    switchRules.value = newList
+const updateRuleInGroup = (
+  group: SwitchConditionGroup,
+  ruleId: string,
+  rule: SwitchRule,
+) => {
+  const index = group.rules.findIndex((r) => r.id === ruleId)
+  if (index !== -1) {
+    group.rules[index] = rule
+    updateSwitchRules()
   }
+}
 
-  const isNoTargetOperator = (operator: ConditionOperator): boolean => {
-    return operator === ConditionOperator.IS_EMPTY || operator === ConditionOperator.IS_NOT_EMPTY
-  }
+const handleSourceSelectInGroup = (
+  group: SwitchConditionGroup,
+  rule: SwitchRule,
+  selection: { nodeId: string; fieldPath?: string; dataType?: DataType },
+) => {
+  const newDataType = selection.dataType
+  const filteredOptions = getFilteredOperatorOptions(newDataType)
+  const currentOperator = rule.operator
+  const newOperator = filteredOptions.some(
+    (opt) => opt.value === currentOperator,
+  )
+    ? currentOperator
+    : ConditionOperator.EQ
 
-  const groupCollapsedState = ref<Record<string, boolean>>({})
-
-  const createRule = (): SwitchRule => {
-    const count = switchRules.value.filter(isSwitchRule).length + 1
-    return {
-      id: generateId('switch-rule'),
-      label: `条件 ${count}`,
-      operator: ConditionOperator.EQ,
-      targetType: 'fixed',
-      fixedValue: ''
-    }
-  }
-
-  const createConditionGroup = (): SwitchConditionGroup => ({
-    id: generateId('group'),
-    logic: 'AND',
-    rules: []
+  updateRuleInGroup(group, rule.id, {
+    ...rule,
+    sourceNodeId: selection.nodeId,
+    sourceFieldPath: selection.fieldPath,
+    sourceDataType: newDataType,
+    operator: newOperator,
   })
-
-  const addConditionGroup = () => {
-    const groupCount = switchRules.value.filter(isSwitchConditionGroup).length + 1
-    const newGroup: SwitchConditionGroup = {
-      id: generateId('group'),
-      label: `条件组${groupCount}`,
-      logic: 'AND',
-      rules: []
-    }
-    switchRules.value = [...switchRules.value, newGroup]
-  }
-
-  const toggleGroupCollapse = (groupId: string) => {
-    groupCollapsedState.value[groupId] = !groupCollapsedState.value[groupId]
-  }
-
-  const isGroupCollapsed = (groupId: string): boolean => {
-    return groupCollapsedState.value[groupId] ?? false
-  }
-
-  const updateSwitchRules = () => {
-    switchRules.value = [...switchRules.value]
-  }
-
-  const updateGroupLogic = (group: SwitchConditionGroup, logic: LogicRelation) => {
-    group.logic = logic
-    updateSwitchRules()
-  }
-
-  const updateGroupLabel = (group: SwitchConditionGroup, label: string) => {
-    group.label = label
-    updateSwitchRules()
-  }
-
-  const addRuleToGroup = (group: SwitchConditionGroup) => {
-    const count = group.rules.length + 1
-    const newRule: SwitchRule = {
-      id: generateId('switch-rule'),
-      label: `条件${count}`,
-      operator: ConditionOperator.EQ,
-      targetType: 'fixed',
-      fixedValue: ''
-    }
-    group.rules.push(newRule)
-    updateSwitchRules()
-  }
-
-  const deleteGroup = (groupId: string) => {
-    const index = switchRules.value.findIndex(item => item.id === groupId)
-    if (index !== -1) {
-      const newList = [...switchRules.value]
-      newList.splice(index, 1)
-      switchRules.value = newList
-    }
-  }
-
-  const deleteRuleFromGroup = (group: SwitchConditionGroup, ruleId: string) => {
-    const index = group.rules.findIndex(r => r.id === ruleId)
-    if (index !== -1) {
-      group.rules.splice(index, 1)
-      updateSwitchRules()
-    }
-  }
-
-  const updateRuleInGroup = (group: SwitchConditionGroup, ruleId: string, rule: SwitchRule) => {
-    const index = group.rules.findIndex(r => r.id === ruleId)
-    if (index !== -1) {
-      group.rules[index] = rule
-      updateSwitchRules()
-    }
-  }
-
-  const handleSourceSelectInGroup = (group: SwitchConditionGroup, rule: SwitchRule, selection: { nodeId: string; fieldPath?: string; dataType?: DataType }) => {
-    const newDataType = selection.dataType
-    const filteredOptions = getFilteredOperatorOptions(newDataType)
-    const currentOperator = rule.operator
-    const newOperator = filteredOptions.some(opt => opt.value === currentOperator) ? currentOperator : ConditionOperator.EQ
-
-    updateRuleInGroup(group, rule.id, {
-      ...rule,
-      sourceNodeId: selection.nodeId,
-      sourceFieldPath: selection.fieldPath,
-      sourceDataType: newDataType,
-      operator: newOperator
-    })
-  }
+}
 </script>
 
 <template>
@@ -301,7 +354,12 @@
       <div class="flex items-center justify-between mb-1">
         <h3 class="text-sm font-medium">条件规则</h3>
         <div class="flex items-center gap-2">
-          <Button variant="outline" size="sm" class="h-8" @click="addConditionGroup">
+          <Button
+            variant="outline"
+            size="sm"
+            class="h-8"
+            @click="addConditionGroup"
+          >
             <Plus class="w-4 h-4 mr-1" />
             创建条件组
           </Button>
@@ -316,23 +374,48 @@
       </p>
     </div>
 
-
-
     <div v-if="switchRules.length > 0" class="space-y-3">
       <template v-for="(item, index) in switchRules" :key="item.id">
-        <div v-if="isSwitchRule(item)" class="bg-white border rounded-lg p-3 shadow-sm transition-opacity">
+        <div
+          v-if="isSwitchRule(item)"
+          class="bg-white border rounded-lg p-3 shadow-sm transition-opacity"
+        >
           <div class="flex items-center justify-between mb-3">
             <div class="flex items-center gap-2">
-              <Input :model-value="item.label" class="w-24 h-6 text-xs" @update:model-value="value => updateRule(index, { ...item, label: String(value) })" />
+              <Input
+                :model-value="item.label"
+                class="w-24 h-6 text-xs"
+                @update:model-value="
+                  (value) =>
+                    updateRule(index, { ...item, label: String(value) })
+                "
+              />
             </div>
             <div class="flex items-center gap-1">
-              <Button variant="ghost" size="icon-sm" class="shrink-0 text-muted-foreground hover:text-foreground" :disabled="index === 0" @click="moveRuleUp(index)">
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                class="shrink-0 text-muted-foreground hover:text-foreground"
+                :disabled="index === 0"
+                @click="moveRuleUp(index)"
+              >
                 <ArrowUp class="w-4 h-4" />
               </Button>
-              <Button variant="ghost" size="icon-sm" class="shrink-0 text-muted-foreground hover:text-foreground" :disabled="index === switchRules.length - 1" @click="moveRuleDown(index)">
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                class="shrink-0 text-muted-foreground hover:text-foreground"
+                :disabled="index === switchRules.length - 1"
+                @click="moveRuleDown(index)"
+              >
                 <ArrowDown class="w-4 h-4" />
               </Button>
-              <Button variant="ghost" size="icon-sm" class="shrink-0 text-muted-foreground hover:text-destructive" @click="deleteRule(index)">
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                class="shrink-0 text-muted-foreground hover:text-destructive"
+                @click="deleteRule(index)"
+              >
                 <X class="w-4 h-4" />
               </Button>
             </div>
@@ -340,7 +423,14 @@
 
           <div class="space-y-3">
             <div class="grid grid-cols-[1fr,auto,1fr] gap-2 items-center">
-              <UpstreamNodeSelector :open="sourcePopoverOpen[item.id] || false" :upstream-nodes="upstreamNodes" @update:open="(v: boolean) => (sourcePopoverOpen[item.id] = v)" @select="selection => handleSourceSelect(index, item, selection)">
+              <UpstreamNodeSelector
+                :open="sourcePopoverOpen[item.id] || false"
+                :upstream-nodes="upstreamNodes"
+                @update:open="(v: boolean) => (sourcePopoverOpen[item.id] = v)"
+                @select="
+                  (selection) => handleSourceSelect(index, item, selection)
+                "
+              >
                 <Button
                   variant="ghost"
                   size="icon-sm"
@@ -351,7 +441,9 @@
                       'hover:bg-accent hover:text-accent-foreground',
                       'focus:outline-none focus:ring-1 focus:ring-ring',
                       !hasUpstreamNodes ? 'opacity-50 cursor-not-allowed' : '',
-                      item.sourceNodeId ? 'border-blue-300 bg-blue-50/50 text-blue-700' : 'border-input bg-transparent text-muted-foreground'
+                      item.sourceNodeId
+                        ? 'border-blue-300 bg-blue-50/50 text-blue-700'
+                        : 'border-input bg-transparent text-muted-foreground',
                     )
                   "
                 >
@@ -363,36 +455,98 @@
                 </Button>
               </UpstreamNodeSelector>
 
-              <Select :model-value="item.operator" @update:model-value="value => updateRule(index, { ...item, operator: value as ConditionOperator, targetNodeId: undefined, targetFieldPath: undefined, fixedValue: undefined })">
+              <Select
+                :model-value="item.operator"
+                @update:model-value="
+                  (value) =>
+                    updateRule(index, {
+                      ...item,
+                      operator: value as ConditionOperator,
+                      targetNodeId: undefined,
+                      targetFieldPath: undefined,
+                      fixedValue: undefined,
+                    })
+                "
+              >
                 <SelectTrigger class="w-32 h-8 text-xs">
                   <SelectValue placeholder="运算符" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem v-for="option in getFilteredOperatorOptions(item.sourceDataType)" :key="option.value" :value="option.value">
+                  <SelectItem
+                    v-for="option in getFilteredOperatorOptions(
+                      item.sourceDataType,
+                    )"
+                    :key="option.value"
+                    :value="option.value"
+                  >
                     {{ option.label }}
                   </SelectItem>
                 </SelectContent>
               </Select>
 
               <div v-if="!isNoTargetOperator(item.operator)" class="w-full">
-                <ValueSourceSelector :model-value="switchRuleToValueSource(item)" :lf="lf" :node-id="nodeId" placeholder="选择目标值..." @update:model-value="(valueSource: ValueSource) => updateRule(index, valueSourceToSwitchRule(item, valueSource))" />
+                <ValueSourceSelector
+                  :model-value="switchRuleToValueSource(item)"
+                  :lf="lf"
+                  :node-id="nodeId"
+                  placeholder="选择目标值..."
+                  @update:model-value="
+                    (valueSource: ValueSource) =>
+                      updateRule(
+                        index,
+                        valueSourceToSwitchRule(item, valueSource),
+                      )
+                  "
+                />
               </div>
-              <div v-else class="w-full h-8 flex items-center text-xs text-muted-foreground">此运算符无需目标值</div>
+              <div
+                v-else
+                class="w-full h-8 flex items-center text-xs text-muted-foreground"
+              >
+                此运算符无需目标值
+              </div>
             </div>
 
-            <div class="text-xs text-muted-foreground bg-gray-50 rounded px-2 py-1.5">预览: {{ getRulePreview(item) }}</div>
+            <div
+              class="text-xs text-muted-foreground bg-gray-50 rounded px-2 py-1.5"
+            >
+              预览: {{ getRulePreview(item) }}
+            </div>
           </div>
         </div>
 
-        <div v-else-if="isSwitchConditionGroup(item)" class="condition-group border rounded-lg p-3 bg-gray-50 shadow-sm transition-opacity">
+        <div
+          v-else-if="isSwitchConditionGroup(item)"
+          class="condition-group border rounded-lg p-3 bg-gray-50 shadow-sm transition-opacity"
+        >
           <div class="flex items-center justify-between mb-3">
             <div class="flex items-center gap-2">
-              <Button variant="ghost" size="icon-sm" class="shrink-0 h-5 w-5" @click="toggleGroupCollapse(item.id)">
-                <ChevronRight v-if="isGroupCollapsed(item.id)" class="w-4 h-4" />
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                class="shrink-0 h-5 w-5"
+                @click="toggleGroupCollapse(item.id)"
+              >
+                <ChevronRight
+                  v-if="isGroupCollapsed(item.id)"
+                  class="w-4 h-4"
+                />
                 <ChevronDown v-else class="w-4 h-4" />
               </Button>
-              <Input :model-value="item.label || ''" placeholder="条件组名称" class="w-24 h-6 text-xs" @update:model-value="value => updateGroupLabel(item, String(value))" />
-              <Select :model-value="item.logic" @update:model-value="value => updateGroupLogic(item, value as LogicRelation)">
+              <Input
+                :model-value="item.label || ''"
+                placeholder="条件组名称"
+                class="w-24 h-6 text-xs"
+                @update:model-value="
+                  (value) => updateGroupLabel(item, String(value))
+                "
+              />
+              <Select
+                :model-value="item.logic"
+                @update:model-value="
+                  (value) => updateGroupLogic(item, value as LogicRelation)
+                "
+              >
                 <SelectTrigger class="w-20 h-6 text-xs">
                   <SelectValue />
                 </SelectTrigger>
@@ -403,33 +557,76 @@
               </Select>
             </div>
             <div class="flex items-center gap-1">
-              <Button variant="outline" size="sm" class="h-6 text-xs" :disabled="isGroupCollapsed(item.id)" @click="addRuleToGroup(item)">
+              <Button
+                variant="outline"
+                size="sm"
+                class="h-6 text-xs"
+                :disabled="isGroupCollapsed(item.id)"
+                @click="addRuleToGroup(item)"
+              >
                 <Plus class="w-3 h-3 mr-1" />
                 添加条件
               </Button>
-              <Button variant="ghost" size="icon-sm" class="shrink-0 text-muted-foreground hover:text-destructive" @click="deleteGroup(item.id)">
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                class="shrink-0 text-muted-foreground hover:text-destructive"
+                @click="deleteGroup(item.id)"
+              >
                 <X class="w-4 h-4" />
               </Button>
             </div>
           </div>
 
-          <div v-show="!isGroupCollapsed(item.id)" class="space-y-2 pl-4 border-l-2 border-gray-200">
+          <div
+            v-show="!isGroupCollapsed(item.id)"
+            class="space-y-2 pl-4 border-l-2 border-gray-200"
+          >
             <template v-for="(rule, ruleIndex) in item.rules" :key="rule.id">
-              <div class="bg-white border rounded-lg p-2 shadow-sm transition-opacity">
+              <div
+                class="bg-white border rounded-lg p-2 shadow-sm transition-opacity"
+              >
                 <div class="flex items-center justify-between mb-2">
                   <div class="flex items-center gap-2">
-                    <GripVertical class="w-3 h-3 text-muted-foreground cursor-grab" />
-                    <Input :model-value="rule.label" class="w-20 h-5 text-xs" @update:model-value="value => updateRuleInGroup(item, rule.id, { ...rule, label: String(value) })" />
+                    <GripVertical
+                      class="w-3 h-3 text-muted-foreground cursor-grab"
+                    />
+                    <Input
+                      :model-value="rule.label"
+                      class="w-20 h-5 text-xs"
+                      @update:model-value="
+                        (value) =>
+                          updateRuleInGroup(item, rule.id, {
+                            ...rule,
+                            label: String(value),
+                          })
+                      "
+                    />
                   </div>
                   <div class="flex items-center gap-1">
-                    <Button variant="ghost" size="icon-sm" class="shrink-0 text-muted-foreground hover:text-destructive h-5 w-5" @click="deleteRuleFromGroup(item, rule.id)">
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      class="shrink-0 text-muted-foreground hover:text-destructive h-5 w-5"
+                      @click="deleteRuleFromGroup(item, rule.id)"
+                    >
                       <X class="w-3 h-3" />
                     </Button>
                   </div>
                 </div>
 
                 <div class="grid grid-cols-[1fr,auto,1fr] gap-2 items-center">
-                  <UpstreamNodeSelector :open="sourcePopoverOpen[rule.id] || false" :upstream-nodes="upstreamNodes" @update:open="(v: boolean) => (sourcePopoverOpen[rule.id] = v)" @select="selection => handleSourceSelectInGroup(item, rule, selection)">
+                  <UpstreamNodeSelector
+                    :open="sourcePopoverOpen[rule.id] || false"
+                    :upstream-nodes="upstreamNodes"
+                    @update:open="
+                      (v: boolean) => (sourcePopoverOpen[rule.id] = v)
+                    "
+                    @select="
+                      (selection) =>
+                        handleSourceSelectInGroup(item, rule, selection)
+                    "
+                  >
                     <Button
                       variant="ghost"
                       size="icon-sm"
@@ -439,8 +636,12 @@
                           'flex h-6 w-full items-center justify-between whitespace-nowrap rounded-md border px-2 py-1 text-xs shadow-sm',
                           'hover:bg-accent hover:text-accent-foreground',
                           'focus:outline-none focus:ring-1 focus:ring-ring',
-                          !hasUpstreamNodes ? 'opacity-50 cursor-not-allowed' : '',
-                          rule.sourceNodeId ? 'border-blue-300 bg-blue-50/50 text-blue-700' : 'border-input bg-transparent text-muted-foreground'
+                          !hasUpstreamNodes
+                            ? 'opacity-50 cursor-not-allowed'
+                            : '',
+                          rule.sourceNodeId
+                            ? 'border-blue-300 bg-blue-50/50 text-blue-700'
+                            : 'border-input bg-transparent text-muted-foreground',
                         )
                       "
                     >
@@ -452,21 +653,57 @@
                     </Button>
                   </UpstreamNodeSelector>
 
-                  <Select :model-value="rule.operator" @update:model-value="value => updateRuleInGroup(item, rule.id, { ...rule, operator: value as ConditionOperator, targetNodeId: undefined, targetFieldPath: undefined, fixedValue: undefined })">
+                  <Select
+                    :model-value="rule.operator"
+                    @update:model-value="
+                      (value) =>
+                        updateRuleInGroup(item, rule.id, {
+                          ...rule,
+                          operator: value as ConditionOperator,
+                          targetNodeId: undefined,
+                          targetFieldPath: undefined,
+                          fixedValue: undefined,
+                        })
+                    "
+                  >
                     <SelectTrigger class="w-28 h-6 text-xs">
                       <SelectValue placeholder="运算符" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem v-for="option in getFilteredOperatorOptions(rule.sourceDataType)" :key="option.value" :value="option.value">
+                      <SelectItem
+                        v-for="option in getFilteredOperatorOptions(
+                          rule.sourceDataType,
+                        )"
+                        :key="option.value"
+                        :value="option.value"
+                      >
                         {{ option.label }}
                       </SelectItem>
                     </SelectContent>
                   </Select>
 
                   <div v-if="!isNoTargetOperator(rule.operator)" class="w-full">
-                    <ValueSourceSelector :model-value="switchRuleToValueSource(rule)" :lf="lf" :node-id="nodeId" placeholder="选择目标值..." @update:model-value="(valueSource: ValueSource) => updateRuleInGroup(item, rule.id, valueSourceToSwitchRule(rule, valueSource))" />
+                    <ValueSourceSelector
+                      :model-value="switchRuleToValueSource(rule)"
+                      :lf="lf"
+                      :node-id="nodeId"
+                      placeholder="选择目标值..."
+                      @update:model-value="
+                        (valueSource: ValueSource) =>
+                          updateRuleInGroup(
+                            item,
+                            rule.id,
+                            valueSourceToSwitchRule(rule, valueSource),
+                          )
+                      "
+                    />
                   </div>
-                  <div v-else class="w-full h-6 flex items-center text-xs text-muted-foreground">无需目标值</div>
+                  <div
+                    v-else
+                    class="w-full h-6 flex items-center text-xs text-muted-foreground"
+                  >
+                    无需目标值
+                  </div>
                 </div>
               </div>
             </template>
@@ -475,13 +712,23 @@
       </template>
     </div>
 
-    <div v-else class="flex flex-col items-center justify-center py-8 border rounded-lg border-dashed bg-gray-50/50">
+    <div
+      v-else
+      class="flex flex-col items-center justify-center py-8 border rounded-lg border-dashed bg-gray-50/50"
+    >
       <p class="text-sm text-muted-foreground mb-2">暂无条件规则</p>
-      <p class="text-xs text-muted-foreground/70">点击上方按钮添加条件或创建条件组</p>
+      <p class="text-xs text-muted-foreground/70">
+        点击上方按钮添加条件或创建条件组
+      </p>
     </div>
 
-    <div v-if="!hasUpstreamNodes && switchRules.length > 0" class="mt-3 p-2 bg-yellow-50 border border-yellow-200 rounded-lg">
-      <p class="text-xs text-yellow-700">提示：当前节点没有上游连接，无法选择节点属性。请先连接上游节点。</p>
+    <div
+      v-if="!hasUpstreamNodes && switchRules.length > 0"
+      class="mt-3 p-2 bg-yellow-50 border border-yellow-200 rounded-lg"
+    >
+      <p class="text-xs text-yellow-700">
+        提示：当前节点没有上游连接，无法选择节点属性。请先连接上游节点。
+      </p>
     </div>
   </div>
 </template>

@@ -13,39 +13,39 @@ vi.mock('@/api', () => ({
     create: vi.fn(),
     publish: vi.fn(),
     remove: vi.fn(),
-    getExecutionInfoByInstanceId: vi.fn()
-  }
+    getExecutionInfoByInstanceId: vi.fn(),
+  },
 }))
 
 vi.mock('vue-router', () => ({
   useRouter: () => ({
-    push: mockRouterPush
+    push: mockRouterPush,
   }),
   useRoute: () => ({
-    params: {}
-  })
+    params: {},
+  }),
 }))
 
 vi.mock('vue-sonner', () => ({
   toast: {
     success: vi.fn(),
     error: vi.fn(),
-    info: vi.fn()
-  }
+    info: vi.fn(),
+  },
 }))
 
 const commonStubs = {
   Button: {
     template: '<button><slot /></button>',
-    props: ['disabled', 'variant', 'size']
+    props: ['disabled', 'variant', 'size'],
   },
   Input: {
     template: '<input />',
-    props: ['modelValue']
+    props: ['modelValue'],
   },
   Badge: {
     template: '<span :data-variant="variant"><slot /></span>',
-    props: ['variant']
+    props: ['variant'],
   },
   Table: { template: '<table><slot /></table>' },
   TableHeader: { template: '<thead><slot /></thead>' },
@@ -55,7 +55,7 @@ const commonStubs = {
   TableCell: { template: '<td><slot /></td>' },
   Dialog: {
     template: '<div><slot /></div>',
-    props: ['open']
+    props: ['open'],
   },
   DialogContent: { template: '<div><slot /></div>' },
   DialogHeader: { template: '<div><slot /></div>' },
@@ -82,7 +82,10 @@ const commonStubs = {
   TooltipTrigger: { template: '<div><slot /></div>' },
   TooltipContent: { template: '<div><slot /></div>' },
   TooltipProvider: { template: '<div><slot /></div>' },
-  ExecutionInfoDialog: { template: '<div></div>', props: ['open', 'instanceId', 'inputVariables', 'outputProperties'] }
+  ExecutionInfoDialog: {
+    template: '<div></div>',
+    props: ['open', 'instanceId', 'inputVariables', 'outputProperties'],
+  },
 }
 
 describe('WorkflowList', () => {
@@ -102,8 +105,8 @@ describe('WorkflowList', () => {
           creatorId: 'user-1',
           creatorName: 'Test User',
           createdAt: '2024-01-01T00:00:00.000Z',
-          updatedAt: '2024-01-01T00:00:00.000Z'
-        }
+          updatedAt: '2024-01-01T00:00:00.000Z',
+        },
       ]
 
       vi.mocked(workflowApi.list).mockResolvedValue({
@@ -111,15 +114,15 @@ describe('WorkflowList', () => {
         message: 'success',
         data: {
           items: mockWorkflows,
-          total: 1
-        }
+          total: 1,
+        },
       })
 
       const wrapper = mount(WorkflowList, {
         global: {
           plugins: [createPinia()],
-          stubs: commonStubs
-        }
+          stubs: commonStubs,
+        },
       })
 
       await flushPromises()
@@ -139,8 +142,8 @@ describe('WorkflowList', () => {
           creatorId: 'user-1',
           creatorName: 'Test User',
           createdAt: '2024-01-01T00:00:00.000Z',
-          updatedAt: '2024-01-01T00:00:00.000Z'
-        }
+          updatedAt: '2024-01-01T00:00:00.000Z',
+        },
       ]
 
       vi.mocked(workflowApi.list).mockResolvedValue({
@@ -148,15 +151,15 @@ describe('WorkflowList', () => {
         message: 'success',
         data: {
           items: mockWorkflows,
-          total: 1
-        }
+          total: 1,
+        },
       })
 
       const wrapper = mount(WorkflowList, {
         global: {
           plugins: [createPinia()],
-          stubs: commonStubs
-        }
+          stubs: commonStubs,
+        },
       })
 
       await flushPromises()
@@ -176,7 +179,7 @@ describe('WorkflowList', () => {
           creatorId: 'user-1',
           creatorName: 'User 1',
           createdAt: '2024-01-01T00:00:00.000Z',
-          updatedAt: '2024-01-01T00:00:00.000Z'
+          updatedAt: '2024-01-01T00:00:00.000Z',
         },
         {
           id: 'workflow-2',
@@ -186,8 +189,8 @@ describe('WorkflowList', () => {
           creatorId: 'user-2',
           creatorName: 'User 2',
           createdAt: '2024-01-02T00:00:00.000Z',
-          updatedAt: '2024-01-02T00:00:00.000Z'
-        }
+          updatedAt: '2024-01-02T00:00:00.000Z',
+        },
       ]
 
       vi.mocked(workflowApi.list).mockResolvedValue({
@@ -195,15 +198,15 @@ describe('WorkflowList', () => {
         message: 'success',
         data: {
           items: mockWorkflows,
-          total: 2
-        }
+          total: 2,
+        },
       })
 
       const wrapper = mount(WorkflowList, {
         global: {
           plugins: [createPinia()],
-          stubs: commonStubs
-        }
+          stubs: commonStubs,
+        },
       })
 
       await flushPromises()
@@ -224,8 +227,8 @@ describe('WorkflowList', () => {
           creatorId: 'user-1',
           creatorName: 'User 1',
           createdAt: '2024-01-01T00:00:00.000Z',
-          updatedAt: '2024-01-01T00:00:00.000Z'
-        }
+          updatedAt: '2024-01-01T00:00:00.000Z',
+        },
       ]
 
       vi.mocked(workflowApi.list).mockResolvedValue({
@@ -233,15 +236,15 @@ describe('WorkflowList', () => {
         message: 'success',
         data: {
           items: mockWorkflows,
-          total: 1
-        }
+          total: 1,
+        },
       })
 
       const wrapper = mount(WorkflowList, {
         global: {
           plugins: [createPinia()],
-          stubs: commonStubs
-        }
+          stubs: commonStubs,
+        },
       })
 
       await flushPromises()
@@ -261,8 +264,8 @@ describe('WorkflowList', () => {
           creatorId: 'user-1',
           creatorName: 'User 1',
           createdAt: '2024-01-01T00:00:00.000Z',
-          updatedAt: '2024-01-01T00:00:00.000Z'
-        }
+          updatedAt: '2024-01-01T00:00:00.000Z',
+        },
       ]
 
       vi.mocked(workflowApi.list).mockResolvedValue({
@@ -270,22 +273,22 @@ describe('WorkflowList', () => {
         message: 'success',
         data: {
           items: mockWorkflows,
-          total: 1
-        }
+          total: 1,
+        },
       })
 
       const wrapper = mount(WorkflowList, {
         global: {
           plugins: [createPinia()],
-          stubs: commonStubs
-        }
+          stubs: commonStubs,
+        },
       })
 
       await flushPromises()
       await wrapper.vm.$nextTick()
 
       const buttons = wrapper.findAll('button')
-      const publishButton = buttons.find(btn => btn.text().includes('发布'))
+      const publishButton = buttons.find((btn) => btn.text().includes('发布'))
       expect(publishButton).toBeUndefined()
     })
 
@@ -299,8 +302,8 @@ describe('WorkflowList', () => {
           creatorId: 'user-1',
           creatorName: 'User 1',
           createdAt: '2024-01-01T00:00:00.000Z',
-          updatedAt: '2024-01-01T00:00:00.000Z'
-        }
+          updatedAt: '2024-01-01T00:00:00.000Z',
+        },
       ]
 
       vi.mocked(workflowApi.list).mockResolvedValue({
@@ -308,15 +311,15 @@ describe('WorkflowList', () => {
         message: 'success',
         data: {
           items: mockWorkflows,
-          total: 1
-        }
+          total: 1,
+        },
       })
 
       const wrapper = mount(WorkflowList, {
         global: {
           plugins: [createPinia()],
-          stubs: commonStubs
-        }
+          stubs: commonStubs,
+        },
       })
 
       await flushPromises()
@@ -338,8 +341,8 @@ describe('WorkflowList', () => {
           creatorId: 'user-1',
           creatorName: 'User 1',
           createdAt: '2024-01-01T00:00:00.000Z',
-          updatedAt: '2024-01-01T00:00:00.000Z'
-        }
+          updatedAt: '2024-01-01T00:00:00.000Z',
+        },
       ]
 
       vi.mocked(workflowApi.list).mockResolvedValue({
@@ -347,15 +350,15 @@ describe('WorkflowList', () => {
         message: 'success',
         data: {
           items: mockWorkflows,
-          total: 1
-        }
+          total: 1,
+        },
       })
 
       const wrapper = mount(WorkflowList, {
         global: {
           plugins: [createPinia()],
-          stubs: commonStubs
-        }
+          stubs: commonStubs,
+        },
       })
 
       await flushPromises()
@@ -375,8 +378,8 @@ describe('WorkflowList', () => {
           creatorId: 'user-1',
           creatorName: 'User 1',
           createdAt: '2024-01-01T00:00:00.000Z',
-          updatedAt: '2024-01-01T00:00:00.000Z'
-        }
+          updatedAt: '2024-01-01T00:00:00.000Z',
+        },
       ]
 
       vi.mocked(workflowApi.list).mockResolvedValue({
@@ -384,8 +387,8 @@ describe('WorkflowList', () => {
         message: 'success',
         data: {
           items: mockWorkflows,
-          total: 1
-        }
+          total: 1,
+        },
       })
 
       mockRouterPush.mockClear()
@@ -393,8 +396,8 @@ describe('WorkflowList', () => {
       const wrapper = mount(WorkflowList, {
         global: {
           plugins: [createPinia()],
-          stubs: commonStubs
-        }
+          stubs: commonStubs,
+        },
       })
 
       await flushPromises()
@@ -404,7 +407,7 @@ describe('WorkflowList', () => {
 
       expect(mockRouterPush).toHaveBeenCalledWith({
         name: 'ExecutionList',
-        params: { id: 'workflow-1' }
+        params: { id: 'workflow-1' },
       })
     })
   })
@@ -420,8 +423,8 @@ describe('WorkflowList', () => {
           creatorId: 'user-1',
           creatorName: 'User 1',
           createdAt: '2024-01-01T00:00:00.000Z',
-          updatedAt: '2024-01-01T00:00:00.000Z'
-        }
+          updatedAt: '2024-01-01T00:00:00.000Z',
+        },
       ]
 
       vi.mocked(workflowApi.list).mockResolvedValue({
@@ -429,15 +432,15 @@ describe('WorkflowList', () => {
         message: 'success',
         data: {
           items: mockWorkflows,
-          total: 1
-        }
+          total: 1,
+        },
       })
 
       const wrapper = mount(WorkflowList, {
         global: {
           plugins: [createPinia()],
-          stubs: commonStubs
-        }
+          stubs: commonStubs,
+        },
       })
 
       await flushPromises()
@@ -450,8 +453,8 @@ describe('WorkflowList', () => {
 
       expect(workflowApi.list).toHaveBeenCalledWith(
         expect.objectContaining({
-          name: 'test'
-        })
+          name: 'test',
+        }),
       )
     })
 
@@ -463,15 +466,15 @@ describe('WorkflowList', () => {
         message: 'success',
         data: {
           items: mockWorkflows,
-          total: 0
-        }
+          total: 0,
+        },
       })
 
       const wrapper = mount(WorkflowList, {
         global: {
           plugins: [createPinia()],
-          stubs: commonStubs
-        }
+          stubs: commonStubs,
+        },
       })
 
       await flushPromises()
@@ -480,17 +483,17 @@ describe('WorkflowList', () => {
 
       vi.mocked(workflowApi.list).mockImplementation(
         () =>
-          new Promise(resolve =>
+          new Promise((resolve) =>
             setTimeout(
               () =>
                 resolve({
                   code: 0,
                   message: 'success',
-                  data: { items: [], total: 0 }
+                  data: { items: [], total: 0 },
                 }),
-              100
-            )
-          )
+              100,
+            ),
+          ),
       )
 
       wrapper.vm.handleSearch()
@@ -498,7 +501,7 @@ describe('WorkflowList', () => {
       expect(wrapper.vm.loading).toBe(true)
 
       await flushPromises()
-      await new Promise(resolve => setTimeout(resolve, 150))
+      await new Promise((resolve) => setTimeout(resolve, 150))
 
       expect(wrapper.vm.loading).toBe(false)
     })
@@ -511,15 +514,15 @@ describe('WorkflowList', () => {
         message: 'success',
         data: {
           items: mockWorkflows,
-          total: 0
-        }
+          total: 0,
+        },
       })
 
       const wrapper = mount(WorkflowList, {
         global: {
           plugins: [createPinia()],
-          stubs: commonStubs
-        }
+          stubs: commonStubs,
+        },
       })
 
       await flushPromises()
@@ -542,8 +545,8 @@ describe('WorkflowList', () => {
           creatorId: 'user-1',
           creatorName: 'User 1',
           createdAt: '2024-01-01T00:00:00.000Z',
-          updatedAt: '2024-01-01T00:00:00.000Z'
-        }
+          updatedAt: '2024-01-01T00:00:00.000Z',
+        },
       ]
 
       vi.mocked(workflowApi.list).mockResolvedValue({
@@ -551,15 +554,15 @@ describe('WorkflowList', () => {
         message: 'success',
         data: {
           items: mockWorkflows,
-          total: 1
-        }
+          total: 1,
+        },
       })
 
       const wrapper = mount(WorkflowList, {
         global: {
           plugins: [createPinia()],
-          stubs: commonStubs
-        }
+          stubs: commonStubs,
+        },
       })
 
       await flushPromises()

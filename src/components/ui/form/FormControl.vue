@@ -19,7 +19,8 @@ const modelValue = useVModel(props, 'modelValue', emits, {
   defaultValue: props.defaultValue,
 })
 
-const { formItemId, formDescriptionId, formMessageId, error } = injectFormField()
+const { formItemId, formDescriptionId, formMessageId, error } =
+  injectFormField()
 </script>
 
 <template>
@@ -29,10 +30,13 @@ const { formItemId, formDescriptionId, formMessageId, error } = injectFormField(
     :aria-describedby="formDescriptionId"
     :aria-invalid="!!error"
     :aria-errormessage="formMessageId"
-    :class="cn(
-      error && 'ring-1 ring-red-300 border-red-300 focus-visible:ring-red-300',
-      props.class
-    )"
+    :class="
+      cn(
+        error &&
+          'ring-1 ring-red-300 border-red-300 focus-visible:ring-red-300',
+        props.class,
+      )
+    "
     @update:model-value="modelValue = $event"
   />
 </template>

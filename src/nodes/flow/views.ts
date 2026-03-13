@@ -1,5 +1,9 @@
 import { BaseNodeView } from '@/nodes/base/BaseNodeView'
-import type { ConditionRule, SwitchRule, SwitchRuleItem } from '@/types/model/node'
+import type {
+  ConditionRule,
+  SwitchRule,
+  SwitchRuleItem,
+} from '@/types/model/node'
 import { isSwitchRule, isSwitchConditionGroup } from '@/types/model/node'
 import { DELAY_UNIT_LABELS } from '@/config/colors'
 
@@ -10,7 +14,13 @@ function getNodeName(graphModel: any, nodeId: string | undefined): string {
   return (nodeModel as any).text?.value || (nodeModel as any).text || nodeId
 }
 
-function formatTargetValue(targetType: string | undefined, targetNodeId: string | undefined, targetFieldPath: string | undefined, fixedValue: any, graphModel: any): string {
+function formatTargetValue(
+  targetType: string | undefined,
+  targetNodeId: string | undefined,
+  targetFieldPath: string | undefined,
+  fixedValue: any,
+  graphModel: any,
+): string {
   if (targetType === 'fixed') {
     if (fixedValue === null || fixedValue === undefined) return '空'
     if (typeof fixedValue === 'string') return `"${fixedValue}"`
@@ -24,9 +34,17 @@ function formatTargetValue(targetType: string | undefined, targetNodeId: string 
 function formatSwitchRule(rule: SwitchRule, graphModel: any): string {
   const sourceNodeName = getNodeName(graphModel, rule.sourceNodeId)
   const sourceField = rule.sourceFieldPath || ''
-  const source = sourceField ? `${sourceNodeName}.${sourceField}` : sourceNodeName
+  const source = sourceField
+    ? `${sourceNodeName}.${sourceField}`
+    : sourceNodeName
   const operator = rule.operator
-  const target = formatTargetValue(rule.targetType, rule.targetNodeId, rule.targetFieldPath, rule.fixedValue, graphModel)
+  const target = formatTargetValue(
+    rule.targetType,
+    rule.targetNodeId,
+    rule.targetFieldPath,
+    rule.fixedValue,
+    graphModel,
+  )
 
   if (operator === 'is_empty') return `${source} 为空`
   if (operator === 'is_not_empty') return `${source} 不为空`
@@ -40,7 +58,9 @@ function formatSwitchRuleItem(item: SwitchRuleItem, graphModel: any): string {
   }
   if (isSwitchConditionGroup(item)) {
     const logicLabel = item.logic === 'OR' ? '或' : '且'
-    const rulesStr = item.rules.map(r => formatSwitchRule(r, graphModel)).join(` ${logicLabel} `)
+    const rulesStr = item.rules
+      .map((r) => formatSwitchRule(r, graphModel))
+      .join(` ${logicLabel} `)
     return rulesStr
   }
   return '未知规则'
@@ -52,13 +72,21 @@ export class ConditionNodeView extends BaseNodeView {
   }
 
   private formatTargetValue(rule: ConditionRule): string {
-    return formatTargetValue(rule.targetType, rule.targetNodeId, rule.targetFieldPath, rule.fixedValue, this.props.graphModel)
+    return formatTargetValue(
+      rule.targetType,
+      rule.targetNodeId,
+      rule.targetFieldPath,
+      rule.fixedValue,
+      this.props.graphModel,
+    )
   }
 
   private formatConditionRule(rule: ConditionRule): string {
     const sourceNodeName = this.getNodeName(rule.sourceNodeId)
     const sourceField = rule.sourceFieldPath || ''
-    const source = sourceField ? `${sourceNodeName}.${sourceField}` : sourceNodeName
+    const source = sourceField
+      ? `${sourceNodeName}.${sourceField}`
+      : sourceNodeName
     const operator = rule.operator
 
     if (operator === 'is_empty') return `${source} 为空`
@@ -83,7 +111,10 @@ export class ConditionNodeView extends BaseNodeView {
     const ruleItems = conditionRules
       .map((rule, index) => {
         const expression = this.formatConditionRule(rule)
-        const logicLabel = index < conditionRules.length - 1 ? `<span style="color: #1890ff; font-size: 12px; margin-left: 4px;">${this.getLogicRelationLabel(conditionRules[index + 1]?.logicRelation)}</span>` : ''
+        const logicLabel =
+          index < conditionRules.length - 1
+            ? `<span style="color: #1890ff; font-size: 12px; margin-left: 4px;">${this.getLogicRelationLabel(conditionRules[index + 1]?.logicRelation)}</span>`
+            : ''
         return `<div style="display: flex; align-items: center; gap: 4px;">
         <span style="background: #f0f5ff; color: #2f54eb; padding: 2px 8px; border-radius: 4px; font-size: 12px; white-space: nowrap; overflow: visible; text-overflow: ellipsis; max-width: 200px;">${expression}</span>
         ${logicLabel}
@@ -113,7 +144,10 @@ export class SwitchNodeView extends BaseNodeView {
     const ruleItems = switchRules
       .map((item, index) => {
         const expression = formatSwitchRuleItem(item, this.props.graphModel)
-        const logicLabel = index < switchRules.length - 1 ? `<span style="color: #1890ff; font-size: 12px; margin-left: 4px;">${this.getLogicRelationLabel()}</span>` : ''
+        const logicLabel =
+          index < switchRules.length - 1
+            ? `<span style="color: #1890ff; font-size: 12px; margin-left: 4px;">${this.getLogicRelationLabel()}</span>`
+            : ''
         return `<div style="display: flex; align-items: center; gap: 4px;">
         <span style="background: #e6f7ff; color: #1890ff; padding: 2px 8px; border-radius: 4px; font-size: 12px; white-space: nowrap; overflow: visible; text-overflow: ellipsis; max-width: 220px;">${expression}</span>
         ${logicLabel}

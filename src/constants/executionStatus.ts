@@ -8,11 +8,14 @@ export const ExecutionStatus = {
   RUNNING: 'running',
   COMPLETED: 'completed',
   ERROR: 'error',
-  SKIPPED: 'skipped'
+  SKIPPED: 'skipped',
 } as const
 
-export type ExecutionStatusValue = (typeof ExecutionStatus)[keyof typeof ExecutionStatus]
+export type ExecutionStatusValue =
+  (typeof ExecutionStatus)[keyof typeof ExecutionStatus]
 
-export const isExecutionStatus = (value: string): value is ExecutionStatusValue => {
+export const isExecutionStatus = (
+  value: string,
+): value is ExecutionStatusValue => {
   return Object.values(ExecutionStatus).includes(value as ExecutionStatusValue)
 }

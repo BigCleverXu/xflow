@@ -10,8 +10,16 @@ import { StartNodeView, EndNodeView } from '@/nodes/base/BaseNodeViews'
 import { HttpNodeModel } from '@/nodes/http'
 import { HttpNodeView } from '@/nodes/http/views'
 
-import { ConditionNodeModel, SwitchNodeModel, DelayNodeModel } from '@/nodes/flow'
-import { ConditionNodeView, SwitchNodeView, DelayNodeView } from '@/nodes/flow/views'
+import {
+  ConditionNodeModel,
+  SwitchNodeModel,
+  DelayNodeModel,
+} from '@/nodes/flow'
+import {
+  ConditionNodeView,
+  SwitchNodeView,
+  DelayNodeView,
+} from '@/nodes/flow/views'
 
 interface NodeLibraryItem {
   type: string
@@ -23,33 +31,33 @@ const NODE_LIBRARY_ITEMS: NodeLibraryItem[] = [
   {
     type: 'start-node',
     description: '开始节点',
-    outputDataType: DataType.ANY
+    outputDataType: DataType.ANY,
   },
   {
     type: 'end-node',
     description: '结束节点',
-    outputDataType: DataType.ANY
+    outputDataType: DataType.ANY,
   },
   {
     type: 'http-node',
     description: 'HTTP请求节点',
-    outputDataType: DataType.OBJECT
+    outputDataType: DataType.OBJECT,
   },
   {
     type: 'condition-node',
     description: '条件判断节点',
-    outputDataType: DataType.ANY
+    outputDataType: DataType.ANY,
   },
   {
     type: 'switch-node',
     description: '开关节点',
-    outputDataType: DataType.ANY
+    outputDataType: DataType.ANY,
   },
   {
     type: 'delay-node',
     description: '延迟节点',
-    outputDataType: DataType.ANY
-  }
+    outputDataType: DataType.ANY,
+  },
 ]
 
 function getNodeCategory(nodeType: string): string {
@@ -62,7 +70,7 @@ const nodeViewMap: Record<string, any> = {
   'http-node': HttpNodeView,
   'condition-node': ConditionNodeView,
   'switch-node': SwitchNodeView,
-  'delay-node': DelayNodeView
+  'delay-node': DelayNodeView,
 }
 
 const nodeModelMap: Record<string, any> = {
@@ -71,7 +79,7 @@ const nodeModelMap: Record<string, any> = {
   'http-node': HttpNodeModel,
   'condition-node': ConditionNodeModel,
   'switch-node': SwitchNodeModel,
-  'delay-node': DelayNodeModel
+  'delay-node': DelayNodeModel,
 }
 
 function registerNodeFromConfig(item: NodeLibraryItem): void {
@@ -91,16 +99,16 @@ function registerNodeFromConfig(item: NodeLibraryItem): void {
     model,
     category,
     description: item.description,
-    outputDataType: item.outputDataType
+    outputDataType: item.outputDataType,
   })
 }
 
 function initializeNodeLibrary(): void {
-  NODE_CATEGORIES.forEach(category => {
+  NODE_CATEGORIES.forEach((category) => {
     nodeRegistry.registerCategory(category)
   })
 
-  NODE_LIBRARY_ITEMS.forEach(item => {
+  NODE_LIBRARY_ITEMS.forEach((item) => {
     registerNodeFromConfig(item)
   })
 }

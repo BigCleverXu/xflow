@@ -1,0 +1,8 @@
+node_modules
+dist
+*.local
+*.log*
+.eslintrc.cjs
+.eslintrc-auto-import.json
+src/types/auto-imports.d.ts
+public

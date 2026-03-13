@@ -13,12 +13,7 @@ const props = defineProps<Props>()
 
 <template>
   <RekaDialogDescription
-    :class="
-      cn(
-        'text-sm text-muted-foreground',
-        props.class,
-      )
-    "
+    :class="cn('text-sm text-muted-foreground', props.class)"
   >
     <slot />
   </RekaDialogDescription>

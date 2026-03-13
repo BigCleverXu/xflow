@@ -221,8 +221,8 @@ export function formatErrorMessage(error: AppError): string {
       message: string
     }>
     if (details && details.length > 0) {
-      const detailMessages = details.map(d =>
-        d.field ? `${d.field}: ${d.message}` : d.message
+      const detailMessages = details.map((d) =>
+        d.field ? `${d.field}: ${d.message}` : d.message,
       )
       return `${baseMessage}\n${detailMessages.join(', ')}`
     }
@@ -275,7 +275,7 @@ export function logError(error: AppError, context?: string): void {
 
 export function calculateBackoffDelay(
   attempt: number,
-  config: RetryConfig
+  config: RetryConfig,
 ): number {
   const delay =
     config.initialDelay * Math.pow(config.backoffFactor, attempt - 1)
@@ -283,12 +283,12 @@ export function calculateBackoffDelay(
 }
 
 export async function sleep(ms: number): Promise<void> {
-  return new Promise(resolve => setTimeout(resolve, ms))
+  return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
 export async function withRetry<T>(
   task: () => Promise<T>,
-  config?: Partial<RetryConfig>
+  config?: Partial<RetryConfig>,
 ): Promise<T> {
   const retryConfig = { ...DEFAULT_RETRY_CONFIG, ...config }
   let lastError: AppError | undefined
@@ -316,7 +316,7 @@ export async function withRetry<T>(
 
       if (import.meta.env.DEV) {
         console.log(
-          `[Retry] Attempt ${attempt}/${retryConfig.maxRetries}, retrying in ${delay}ms`
+          `[Retry] Attempt ${attempt}/${retryConfig.maxRetries}, retrying in ${delay}ms`,
         )
       }
 
@@ -329,7 +329,7 @@ export async function withRetry<T>(
 
 export async function handleApiError<T>(
   promise: Promise<T>,
-  config?: ErrorHandlerConfig
+  config?: ErrorHandlerConfig,
 ): Promise<T> {
   const { showToast = true, logError: shouldLog = true, onError } = config || {}
 
@@ -354,7 +354,7 @@ export async function handleApiError<T>(
 
 export async function handleApiErrorWithRetry<T>(
   promise: () => Promise<T>,
-  config?: ErrorHandlerConfig & { retryConfig?: Partial<RetryConfig> }
+  config?: ErrorHandlerConfig & { retryConfig?: Partial<RetryConfig> },
 ): Promise<T> {
   const {
     showToast = true,
@@ -383,7 +383,7 @@ export async function handleApiErrorWithRetry<T>(
 }
 
 export function createErrorBoundary(
-  handler?: (error: AppError) => void
+  handler?: (error: AppError) => void,
 ): (error: unknown) => void {
   return (error: unknown) => {
     const appError = classifyError(error)

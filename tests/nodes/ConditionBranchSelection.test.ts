@@ -16,8 +16,8 @@ vi.mock('@/stores/log', () => ({
     info: vi.fn(),
     error: vi.fn(),
     warning: vi.fn(),
-    debug: vi.fn()
-  })
+    debug: vi.fn(),
+  }),
 }))
 
 vi.mock('@/stores/execution', () => ({
@@ -32,20 +32,20 @@ vi.mock('@/stores/execution', () => ({
     setNodeDependencies: vi.fn(),
     getNodeDependencies: vi.fn(() => []),
     pauseExecution: vi.fn(),
-    resetExecution: vi.fn()
-  })
+    resetExecution: vi.fn(),
+  }),
 }))
 
 vi.mock('@/stores/app', () => ({
   useAppStore: () => ({
-    enableAnimations: false
-  })
+    enableAnimations: false,
+  }),
 }))
 
 vi.mock('@/utils/asyncTask', () => ({
   AsyncTaskRunner: {
-    run: vi.fn(fn => fn())
-  }
+    run: vi.fn((fn) => fn()),
+  },
 }))
 
 describe('Flow Executor - Condition Branch Selection', () => {
@@ -55,7 +55,7 @@ describe('Flow Executor - Condition Branch Selection', () => {
         id: 'edge-1',
         sourceNodeId: 'condition-node',
         targetNodeId: 'true-target',
-        sourceAnchorId: 'condition-node_output_true'
+        sourceAnchorId: 'condition-node_output_true',
       }
 
       const isTrueBranch = edge.sourceAnchorId?.includes('_output_true')
@@ -67,7 +67,7 @@ describe('Flow Executor - Condition Branch Selection', () => {
         id: 'edge-2',
         sourceNodeId: 'condition-node',
         targetNodeId: 'false-target',
-        sourceAnchorId: 'condition-node_output_false'
+        sourceAnchorId: 'condition-node_output_false',
       }
 
       const isFalseBranch = edge.sourceAnchorId?.includes('_output_false')
@@ -79,7 +79,7 @@ describe('Flow Executor - Condition Branch Selection', () => {
         id: 'edge-1',
         sourceNodeId: 'condition-node',
         targetNodeId: 'true-target',
-        sourceAnchorId: 'condition-node_output_true'
+        sourceAnchorId: 'condition-node_output_true',
       }
 
       const isFalseBranch = edge.sourceAnchorId?.includes('_output_false')
@@ -91,7 +91,7 @@ describe('Flow Executor - Condition Branch Selection', () => {
         id: 'edge-2',
         sourceNodeId: 'condition-node',
         targetNodeId: 'false-target',
-        sourceAnchorId: 'condition-node_output_false'
+        sourceAnchorId: 'condition-node_output_false',
       }
 
       const isTrueBranch = edge.sourceAnchorId?.includes('_output_true')
@@ -107,17 +107,17 @@ describe('Flow Executor - Condition Branch Selection', () => {
           id: 'edge-1',
           sourceNodeId: 'condition-node',
           targetNodeId: 'true-target',
-          sourceAnchorId: 'condition-node_output_true'
+          sourceAnchorId: 'condition-node_output_true',
         },
         {
           id: 'edge-2',
           sourceNodeId: 'condition-node',
           targetNodeId: 'false-target',
-          sourceAnchorId: 'condition-node_output_false'
-        }
+          sourceAnchorId: 'condition-node_output_false',
+        },
       ]
 
-      const selectedEdges = edges.filter(edge => {
+      const selectedEdges = edges.filter((edge) => {
         if (!edge.sourceAnchorId) return true
 
         const isTrueBranch = edge.sourceAnchorId.includes('_output_true')
@@ -143,17 +143,17 @@ describe('Flow Executor - Condition Branch Selection', () => {
           id: 'edge-1',
           sourceNodeId: 'condition-node',
           targetNodeId: 'true-target',
-          sourceAnchorId: 'condition-node_output_true'
+          sourceAnchorId: 'condition-node_output_true',
         },
         {
           id: 'edge-2',
           sourceNodeId: 'condition-node',
           targetNodeId: 'false-target',
-          sourceAnchorId: 'condition-node_output_false'
-        }
+          sourceAnchorId: 'condition-node_output_false',
+        },
       ]
 
-      const selectedEdges = edges.filter(edge => {
+      const selectedEdges = edges.filter((edge) => {
         if (!edge.sourceAnchorId) return true
 
         const isTrueBranch = edge.sourceAnchorId.includes('_output_true')
@@ -178,16 +178,16 @@ describe('Flow Executor - Condition Branch Selection', () => {
         {
           id: 'edge-1',
           sourceNodeId: 'condition-node',
-          targetNodeId: 'target-1'
+          targetNodeId: 'target-1',
         },
         {
           id: 'edge-2',
           sourceNodeId: 'condition-node',
-          targetNodeId: 'target-2'
-        }
+          targetNodeId: 'target-2',
+        },
       ]
 
-      const selectedEdges = edges.filter(edge => {
+      const selectedEdges = edges.filter((edge) => {
         if (!edge.sourceAnchorId) return true
 
         const isTrueBranch = edge.sourceAnchorId.includes('_output_true')
@@ -212,11 +212,11 @@ describe('Flow Executor - Condition Branch Selection', () => {
           id: 'edge-1',
           sourceNodeId: 'condition-node',
           targetNodeId: 'true-target',
-          sourceAnchorId: 'condition-node_output_true'
-        }
+          sourceAnchorId: 'condition-node_output_true',
+        },
       ]
 
-      const selectedEdges = edges.filter(edge => {
+      const selectedEdges = edges.filter((edge) => {
         if (!edge.sourceAnchorId) return true
 
         const isTrueBranch = edge.sourceAnchorId.includes('_output_true')
@@ -241,11 +241,11 @@ describe('Flow Executor - Condition Branch Selection', () => {
           id: 'edge-2',
           sourceNodeId: 'condition-node',
           targetNodeId: 'false-target',
-          sourceAnchorId: 'condition-node_output_false'
-        }
+          sourceAnchorId: 'condition-node_output_false',
+        },
       ]
 
-      const selectedEdges = edges.filter(edge => {
+      const selectedEdges = edges.filter((edge) => {
         if (!edge.sourceAnchorId) return true
 
         const isTrueBranch = edge.sourceAnchorId.includes('_output_true')
@@ -269,7 +269,7 @@ describe('Flow Executor - Condition Branch Selection', () => {
       const outputData = {
         condition: 'msg.payload > 1',
         result: true,
-        payload: 5
+        payload: 5,
       }
 
       expect(outputData.result).toBe(true)
@@ -281,7 +281,7 @@ describe('Flow Executor - Condition Branch Selection', () => {
       const outputData = {
         condition: 'msg.payload > 1',
         result: false,
-        payload: 0
+        payload: 0,
       }
 
       expect(outputData.result).toBe(false)

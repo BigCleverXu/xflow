@@ -1,6 +1,14 @@
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest'
 import { executeSwitchNode, type NodeExecutionContext } from '@/nodes/executors'
-import { ConditionOperator, type SwitchRule, type SwitchConditionGroup, type SwitchRuleItem, isSwitchRule, isSwitchConditionGroup, type ExtendedAnchorConfig } from '@/types/model/node'
+import {
+  ConditionOperator,
+  type SwitchRule,
+  type SwitchConditionGroup,
+  type SwitchRuleItem,
+  isSwitchRule,
+  isSwitchConditionGroup,
+  type ExtendedAnchorConfig,
+} from '@/types/model/node'
 import '@/nodes/flow'
 import { nodeRegistry } from '@/nodes/registry'
 
@@ -9,7 +17,7 @@ const mockLogStore = {
   error: vi.fn(),
   warning: vi.fn(),
   debug: vi.fn(),
-  execution: vi.fn()
+  execution: vi.fn(),
 }
 
 const mockExecutionStore = {
@@ -19,7 +27,7 @@ const mockExecutionStore = {
     return undefined
   }),
   hasNodeOutput: vi.fn(),
-  setNodeOutput: vi.fn()
+  setNodeOutput: vi.fn(),
 }
 
 const mockFlowStore = {
@@ -27,19 +35,19 @@ const mockFlowStore = {
     if (nodeId === 'node-1') return { id: 'node-1', text: 'Node 1' }
     if (nodeId === 'node-2') return { id: 'node-2', text: 'Node 2' }
     return undefined
-  })
+  }),
 }
 
 vi.mock('@/stores/log', () => ({
-  useLogStore: () => mockLogStore
+  useLogStore: () => mockLogStore,
 }))
 
 vi.mock('@/stores/execution', () => ({
-  useExecutionStore: () => mockExecutionStore
+  useExecutionStore: () => mockExecutionStore,
 }))
 
 vi.mock('@/stores/flow', () => ({
-  useFlowStore: () => mockFlowStore
+  useFlowStore: () => mockFlowStore,
 }))
 
 describe('SwitchRule Types', () => {
@@ -61,7 +69,7 @@ describe('SwitchRule Types', () => {
       id: 'rule-1',
       label: 'Test Rule',
       operator: ConditionOperator.EQ,
-      targetType: 'fixed'
+      targetType: 'fixed',
     }
     expect(isSwitchRule(rule)).toBe(true)
   })
@@ -70,7 +78,7 @@ describe('SwitchRule Types', () => {
     const group: SwitchConditionGroup = {
       id: 'group-1',
       logic: 'AND',
-      rules: []
+      rules: [],
     }
     expect(isSwitchConditionGroup(group)).toBe(true)
   })
@@ -79,7 +87,7 @@ describe('SwitchRule Types', () => {
     const group: SwitchConditionGroup = {
       id: 'group-1',
       logic: 'AND',
-      rules: []
+      rules: [],
     }
     expect(isSwitchRule(group)).toBe(false)
   })
@@ -111,8 +119,8 @@ describe('Switch Logic Node - Dynamic Output Ports', () => {
         y: y,
         id: `${id}_input`,
         type: 'input' as const,
-        name: '输入'
-      }
+        name: '输入',
+      },
     ]
 
     const switchRules = properties.switchRules as SwitchRuleItem[]
@@ -124,26 +132,32 @@ describe('Switch Logic Node - Dynamic Output Ports', () => {
     for (let i = 0; i < switchRules.length; i++) {
       const rule = switchRules[i]
       const label = getRuleLabel(rule)
-      const yPos = y + contentStartY + i * (RULE_ITEM_HEIGHT + RULE_ITEM_GAP) + RULE_ITEM_HEIGHT / 2
+      const yPos =
+        y +
+        contentStartY +
+        i * (RULE_ITEM_HEIGHT + RULE_ITEM_GAP) +
+        RULE_ITEM_HEIGHT / 2
       outputAnchors.push({
         x: x + FIXED_WIDTH / 2,
         y: yPos,
         id: `${id}_output_${i}`,
         type: 'http' as const,
-        name: label
+        name: label,
       })
     }
 
-    const defaultYPos = y + contentStartY 
-      + switchRules.length * (RULE_ITEM_HEIGHT + RULE_ITEM_GAP) 
-      + RULE_ITEM_HEIGHT / 2 
-      + BOTTOM_MARGIN_FOR_DEFAULT
+    const defaultYPos =
+      y +
+      contentStartY +
+      switchRules.length * (RULE_ITEM_HEIGHT + RULE_ITEM_GAP) +
+      RULE_ITEM_HEIGHT / 2 +
+      BOTTOM_MARGIN_FOR_DEFAULT
     outputAnchors.push({
       x: x + FIXED_WIDTH / 2,
       y: defaultYPos,
       id: `${id}_output_default`,
       type: 'http' as const,
-      name: '默认'
+      name: '默认',
     })
 
     return [...anchors, ...outputAnchors]
@@ -151,7 +165,9 @@ describe('Switch Logic Node - Dynamic Output Ports', () => {
 
   it('should have default properties with empty switchRules', () => {
     const logicNodes = nodeRegistry.getNodesByCategory('flow')
-    const switchLogicNode = logicNodes.find(node => node.type === 'switch-node')
+    const switchLogicNode = logicNodes.find(
+      (node) => node.type === 'switch-node',
+    )
 
     const ModelClass = switchLogicNode?.model
     const proto = ModelClass!.prototype as any
@@ -168,10 +184,20 @@ describe('Switch Logic Node - Dynamic Output Ports', () => {
       height: 114,
       properties: {
         switchRules: [
-          { id: 'rule-1', label: 'Rule 1', operator: ConditionOperator.EQ, targetType: 'fixed' },
-          { id: 'rule-2', label: 'Rule 2', operator: ConditionOperator.GT, targetType: 'fixed' }
-        ]
-      }
+          {
+            id: 'rule-1',
+            label: 'Rule 1',
+            operator: ConditionOperator.EQ,
+            targetType: 'fixed',
+          },
+          {
+            id: 'rule-2',
+            label: 'Rule 2',
+            operator: ConditionOperator.GT,
+            targetType: 'fixed',
+          },
+        ],
+      },
     }
 
     const anchors = getDefaultAnchor(mockThis)
@@ -192,13 +218,22 @@ describe('Switch Logic Node - Dynamic Output Ports', () => {
       y: 100,
       height: 114,
       properties: {
-        switchRules: [{ id: 'rule-1', label: 'Rule 1', operator: ConditionOperator.EQ, targetType: 'fixed' }]
-      }
+        switchRules: [
+          {
+            id: 'rule-1',
+            label: 'Rule 1',
+            operator: ConditionOperator.EQ,
+            targetType: 'fixed',
+          },
+        ],
+      },
     }
 
     const anchors = getDefaultAnchor(mockThis)
     const outputPorts = anchors.filter((a: any) => a.type === 'http')
-    const defaultPort = outputPorts.find((a: any) => a.id.includes('_output_default'))
+    const defaultPort = outputPorts.find((a: any) =>
+      a.id.includes('_output_default'),
+    )
 
     expect(outputPorts.length).toBe(2)
     expect(defaultPort).toBeDefined()
@@ -212,19 +247,40 @@ describe('Switch Logic Node - Dynamic Output Ports', () => {
       height: 114,
       properties: {
         switchRules: [
-          { id: 'rule-1', label: 'Rule 1', operator: ConditionOperator.EQ, targetType: 'fixed' },
-          { id: 'rule-2', label: 'Rule 2', operator: ConditionOperator.GT, targetType: 'fixed' }
-        ]
-      }
+          {
+            id: 'rule-1',
+            label: 'Rule 1',
+            operator: ConditionOperator.EQ,
+            targetType: 'fixed',
+          },
+          {
+            id: 'rule-2',
+            label: 'Rule 2',
+            operator: ConditionOperator.GT,
+            targetType: 'fixed',
+          },
+        ],
+      },
     }
 
     const anchors = getDefaultAnchor(mockThis)
     const outputPorts = anchors.filter((a: any) => a.type === 'http')
 
-    const contentStartY = -mockThis.height / 2 + HEADER_HEIGHT + CONTENT_PADDING_TOP
+    const contentStartY =
+      -mockThis.height / 2 + HEADER_HEIGHT + CONTENT_PADDING_TOP
 
-    expect(outputPorts[0].y).toBe(mockThis.y + contentStartY + 0 * (RULE_ITEM_HEIGHT + RULE_ITEM_GAP) + RULE_ITEM_HEIGHT / 2)
-    expect(outputPorts[1].y).toBe(mockThis.y + contentStartY + 1 * (RULE_ITEM_HEIGHT + RULE_ITEM_GAP) + RULE_ITEM_HEIGHT / 2)
+    expect(outputPorts[0].y).toBe(
+      mockThis.y +
+        contentStartY +
+        0 * (RULE_ITEM_HEIGHT + RULE_ITEM_GAP) +
+        RULE_ITEM_HEIGHT / 2,
+    )
+    expect(outputPorts[1].y).toBe(
+      mockThis.y +
+        contentStartY +
+        1 * (RULE_ITEM_HEIGHT + RULE_ITEM_GAP) +
+        RULE_ITEM_HEIGHT / 2,
+    )
   })
 
   it('should position default anchor with bottom margin', () => {
@@ -235,19 +291,29 @@ describe('Switch Logic Node - Dynamic Output Ports', () => {
       height: 114,
       properties: {
         switchRules: [
-          { id: 'rule-1', label: 'Rule 1', operator: ConditionOperator.EQ, targetType: 'fixed' }
-        ]
-      }
+          {
+            id: 'rule-1',
+            label: 'Rule 1',
+            operator: ConditionOperator.EQ,
+            targetType: 'fixed',
+          },
+        ],
+      },
     }
 
     const anchors = getDefaultAnchor(mockThis)
-    const defaultPort = anchors.find((a: any) => a.id.includes('_output_default'))
+    const defaultPort = anchors.find((a: any) =>
+      a.id.includes('_output_default'),
+    )
 
-    const contentStartY = -mockThis.height / 2 + HEADER_HEIGHT + CONTENT_PADDING_TOP
-    const expectedDefaultY = mockThis.y + contentStartY 
-      + 1 * (RULE_ITEM_HEIGHT + RULE_ITEM_GAP) 
-      + RULE_ITEM_HEIGHT / 2 
-      + BOTTOM_MARGIN_FOR_DEFAULT
+    const contentStartY =
+      -mockThis.height / 2 + HEADER_HEIGHT + CONTENT_PADDING_TOP
+    const expectedDefaultY =
+      mockThis.y +
+      contentStartY +
+      1 * (RULE_ITEM_HEIGHT + RULE_ITEM_GAP) +
+      RULE_ITEM_HEIGHT / 2 +
+      BOTTOM_MARGIN_FOR_DEFAULT
 
     expect(defaultPort!.y).toBe(expectedDefaultY)
   })
@@ -260,9 +326,14 @@ describe('Switch Logic Node - Dynamic Output Ports', () => {
       height: 114,
       properties: {
         switchRules: [
-          { id: 'rule-1', label: 'Rule 1', operator: ConditionOperator.EQ, targetType: 'fixed' }
-        ]
-      }
+          {
+            id: 'rule-1',
+            label: 'Rule 1',
+            operator: ConditionOperator.EQ,
+            targetType: 'fixed',
+          },
+        ],
+      },
     }
 
     const anchors = getDefaultAnchor(mockThis)
@@ -295,14 +366,22 @@ describe('Switch Node Executor', () => {
   })
 
   it('should return matched index for EQ operator', async () => {
-    const rules: SwitchRule[] = [{ id: 'rule-1', label: 'Equal 10', operator: ConditionOperator.EQ, targetType: 'fixed', fixedValue: 10 }]
+    const rules: SwitchRule[] = [
+      {
+        id: 'rule-1',
+        label: 'Equal 10',
+        operator: ConditionOperator.EQ,
+        targetType: 'fixed',
+        fixedValue: 10,
+      },
+    ]
 
     const context: NodeExecutionContext = {
       nodeId: 'switch-1',
       nodeType: 'switch-node',
       nodeText: 'Test Switch',
       properties: { switchRules: rules },
-      inputData: 10
+      inputData: 10,
     }
 
     const result = await executeSwitchNode(context)
@@ -312,14 +391,22 @@ describe('Switch Node Executor', () => {
   })
 
   it('should return -1 for default when no match', async () => {
-    const rules: SwitchRule[] = [{ id: 'rule-1', label: 'Equal 10', operator: ConditionOperator.EQ, targetType: 'fixed', fixedValue: 10 }]
+    const rules: SwitchRule[] = [
+      {
+        id: 'rule-1',
+        label: 'Equal 10',
+        operator: ConditionOperator.EQ,
+        targetType: 'fixed',
+        fixedValue: 10,
+      },
+    ]
 
     const context: NodeExecutionContext = {
       nodeId: 'switch-1',
       nodeType: 'switch-node',
       nodeText: 'Test Switch',
       properties: { switchRules: rules },
-      inputData: 20
+      inputData: 20,
     }
 
     const result = await executeSwitchNode(context)
@@ -328,14 +415,22 @@ describe('Switch Node Executor', () => {
   })
 
   it('should evaluate CONTAINS operator correctly', async () => {
-    const rules: SwitchRule[] = [{ id: 'rule-1', label: 'Contains hello', operator: ConditionOperator.CONTAINS, targetType: 'fixed', fixedValue: 'hello' }]
+    const rules: SwitchRule[] = [
+      {
+        id: 'rule-1',
+        label: 'Contains hello',
+        operator: ConditionOperator.CONTAINS,
+        targetType: 'fixed',
+        fixedValue: 'hello',
+      },
+    ]
 
     const context: NodeExecutionContext = {
       nodeId: 'switch-1',
       nodeType: 'switch-node',
       nodeText: 'Test Switch',
       properties: { switchRules: rules },
-      inputData: 'hello world'
+      inputData: 'hello world',
     }
 
     const result = await executeSwitchNode(context)
@@ -345,8 +440,20 @@ describe('Switch Node Executor', () => {
 
   it('should return correct index for second rule', async () => {
     const rules: SwitchRule[] = [
-      { id: 'rule-1', label: 'Equal 10', operator: ConditionOperator.EQ, targetType: 'fixed', fixedValue: 10 },
-      { id: 'rule-2', label: 'Equal 20', operator: ConditionOperator.EQ, targetType: 'fixed', fixedValue: 20 }
+      {
+        id: 'rule-1',
+        label: 'Equal 10',
+        operator: ConditionOperator.EQ,
+        targetType: 'fixed',
+        fixedValue: 10,
+      },
+      {
+        id: 'rule-2',
+        label: 'Equal 20',
+        operator: ConditionOperator.EQ,
+        targetType: 'fixed',
+        fixedValue: 20,
+      },
     ]
 
     const context: NodeExecutionContext = {
@@ -354,7 +461,7 @@ describe('Switch Node Executor', () => {
       nodeType: 'switch-node',
       nodeText: 'Test Switch',
       properties: { switchRules: rules },
-      inputData: 20
+      inputData: 20,
     }
 
     const result = await executeSwitchNode(context)
@@ -364,14 +471,22 @@ describe('Switch Node Executor', () => {
   })
 
   it('should handle string comparison correctly', async () => {
-    const rules: SwitchRule[] = [{ id: 'rule-1', label: 'Equal hello', operator: ConditionOperator.EQ, targetType: 'fixed', fixedValue: 'hello' }]
+    const rules: SwitchRule[] = [
+      {
+        id: 'rule-1',
+        label: 'Equal hello',
+        operator: ConditionOperator.EQ,
+        targetType: 'fixed',
+        fixedValue: 'hello',
+      },
+    ]
 
     const context: NodeExecutionContext = {
       nodeId: 'switch-1',
       nodeType: 'switch-node',
       nodeText: 'Test Switch',
       properties: { switchRules: rules },
-      inputData: 'hello'
+      inputData: 'hello',
     }
 
     const result = await executeSwitchNode(context)
@@ -380,14 +495,22 @@ describe('Switch Node Executor', () => {
   })
 
   it('should handle empty string fixedValue correctly', async () => {
-    const rules: SwitchRule[] = [{ id: 'rule-1', label: 'Equal empty', operator: ConditionOperator.EQ, targetType: 'fixed', fixedValue: '' }]
+    const rules: SwitchRule[] = [
+      {
+        id: 'rule-1',
+        label: 'Equal empty',
+        operator: ConditionOperator.EQ,
+        targetType: 'fixed',
+        fixedValue: '',
+      },
+    ]
 
     const context: NodeExecutionContext = {
       nodeId: 'switch-1',
       nodeType: 'switch-node',
       nodeText: 'Test Switch',
       properties: { switchRules: rules },
-      inputData: ''
+      inputData: '',
     }
 
     const result = await executeSwitchNode(context)
@@ -396,14 +519,24 @@ describe('Switch Node Executor', () => {
   })
 
   it('should handle object inputData with sourceNodeId', async () => {
-    const rules: SwitchRule[] = [{ id: 'rule-1', label: 'Equal 10', operator: ConditionOperator.EQ, targetType: 'fixed', fixedValue: 10, sourceNodeId: 'node-1', sourceFieldPath: 'value' }]
+    const rules: SwitchRule[] = [
+      {
+        id: 'rule-1',
+        label: 'Equal 10',
+        operator: ConditionOperator.EQ,
+        targetType: 'fixed',
+        fixedValue: 10,
+        sourceNodeId: 'node-1',
+        sourceFieldPath: 'value',
+      },
+    ]
 
     const context: NodeExecutionContext = {
       nodeId: 'switch-1',
       nodeType: 'switch-node',
       nodeText: 'Test Switch',
       properties: { switchRules: rules },
-      inputData: { value: 100 }
+      inputData: { value: 100 },
     }
 
     const result = await executeSwitchNode(context)
@@ -412,14 +545,23 @@ describe('Switch Node Executor', () => {
   })
 
   it('should handle sourceNodeId without sourceFieldPath', async () => {
-    const rules: SwitchRule[] = [{ id: 'rule-1', label: 'Equal object', operator: ConditionOperator.EQ, targetType: 'fixed', fixedValue: { value: 10 }, sourceNodeId: 'node-1' }]
+    const rules: SwitchRule[] = [
+      {
+        id: 'rule-1',
+        label: 'Equal object',
+        operator: ConditionOperator.EQ,
+        targetType: 'fixed',
+        fixedValue: { value: 10 },
+        sourceNodeId: 'node-1',
+      },
+    ]
 
     const context: NodeExecutionContext = {
       nodeId: 'switch-1',
       nodeType: 'switch-node',
       nodeText: 'Test Switch',
       properties: { switchRules: rules },
-      inputData: { value: 100 }
+      inputData: { value: 100 },
     }
 
     const result = await executeSwitchNode(context)
@@ -428,14 +570,22 @@ describe('Switch Node Executor', () => {
   })
 
   it('should use inputData when no sourceNodeId', async () => {
-    const rules: SwitchRule[] = [{ id: 'rule-1', label: 'Equal 10', operator: ConditionOperator.EQ, targetType: 'fixed', fixedValue: 10 }]
+    const rules: SwitchRule[] = [
+      {
+        id: 'rule-1',
+        label: 'Equal 10',
+        operator: ConditionOperator.EQ,
+        targetType: 'fixed',
+        fixedValue: 10,
+      },
+    ]
 
     const context: NodeExecutionContext = {
       nodeId: 'switch-1',
       nodeType: 'switch-node',
       nodeText: 'Test Switch',
       properties: { switchRules: rules },
-      inputData: 10
+      inputData: 10,
     }
 
     const result = await executeSwitchNode(context)
@@ -444,14 +594,22 @@ describe('Switch Node Executor', () => {
   })
 
   it('should extract payload from inputData object when no sourceNodeId', async () => {
-    const rules: SwitchRule[] = [{ id: 'rule-1', label: 'Equal test', operator: ConditionOperator.EQ, targetType: 'fixed', fixedValue: 'test' }]
+    const rules: SwitchRule[] = [
+      {
+        id: 'rule-1',
+        label: 'Equal test',
+        operator: ConditionOperator.EQ,
+        targetType: 'fixed',
+        fixedValue: 'test',
+      },
+    ]
 
     const context: NodeExecutionContext = {
       nodeId: 'switch-1',
       nodeType: 'switch-node',
       nodeText: 'Test Switch',
       properties: { switchRules: rules },
-      inputData: { payload: 'test' }
+      inputData: { payload: 'test' },
     }
 
     const result = await executeSwitchNode(context)
@@ -460,14 +618,22 @@ describe('Switch Node Executor', () => {
   })
 
   it('should extract data from inputData object when no sourceNodeId', async () => {
-    const rules: SwitchRule[] = [{ id: 'rule-1', label: 'Equal 42', operator: ConditionOperator.EQ, targetType: 'fixed', fixedValue: 42 }]
+    const rules: SwitchRule[] = [
+      {
+        id: 'rule-1',
+        label: 'Equal 42',
+        operator: ConditionOperator.EQ,
+        targetType: 'fixed',
+        fixedValue: 42,
+      },
+    ]
 
     const context: NodeExecutionContext = {
       nodeId: 'switch-1',
       nodeType: 'switch-node',
       nodeText: 'Test Switch',
       properties: { switchRules: rules },
-      inputData: { data: 42 }
+      inputData: { data: 42 },
     }
 
     const result = await executeSwitchNode(context)
@@ -476,14 +642,22 @@ describe('Switch Node Executor', () => {
   })
 
   it('should extract value from inputData object when no sourceNodeId', async () => {
-    const rules: SwitchRule[] = [{ id: 'rule-1', label: 'GT 5', operator: ConditionOperator.GT, targetType: 'fixed', fixedValue: 5 }]
+    const rules: SwitchRule[] = [
+      {
+        id: 'rule-1',
+        label: 'GT 5',
+        operator: ConditionOperator.GT,
+        targetType: 'fixed',
+        fixedValue: 5,
+      },
+    ]
 
     const context: NodeExecutionContext = {
       nodeId: 'switch-1',
       nodeType: 'switch-node',
       nodeText: 'Test Switch',
       properties: { switchRules: rules },
-      inputData: { value: 10 }
+      inputData: { value: 10 },
     }
 
     const result = await executeSwitchNode(context)
@@ -492,14 +666,22 @@ describe('Switch Node Executor', () => {
   })
 
   it('should handle GT operator with string numbers', async () => {
-    const rules: SwitchRule[] = [{ id: 'rule-1', label: 'GT 5', operator: ConditionOperator.GT, targetType: 'fixed', fixedValue: 5 }]
+    const rules: SwitchRule[] = [
+      {
+        id: 'rule-1',
+        label: 'GT 5',
+        operator: ConditionOperator.GT,
+        targetType: 'fixed',
+        fixedValue: 5,
+      },
+    ]
 
     const context: NodeExecutionContext = {
       nodeId: 'switch-1',
       nodeType: 'switch-node',
       nodeText: 'Test Switch',
       properties: { switchRules: rules },
-      inputData: 10
+      inputData: 10,
     }
 
     const result = await executeSwitchNode(context)
@@ -508,14 +690,21 @@ describe('Switch Node Executor', () => {
   })
 
   it('should handle IS_EMPTY operator correctly', async () => {
-    const rules: SwitchRule[] = [{ id: 'rule-1', label: 'Is empty', operator: ConditionOperator.IS_EMPTY, targetType: 'fixed' }]
+    const rules: SwitchRule[] = [
+      {
+        id: 'rule-1',
+        label: 'Is empty',
+        operator: ConditionOperator.IS_EMPTY,
+        targetType: 'fixed',
+      },
+    ]
 
     const context: NodeExecutionContext = {
       nodeId: 'switch-1',
       nodeType: 'switch-node',
       nodeText: 'Test Switch',
       properties: { switchRules: rules },
-      inputData: ''
+      inputData: '',
     }
 
     const result = await executeSwitchNode(context)
@@ -524,14 +713,21 @@ describe('Switch Node Executor', () => {
   })
 
   it('should handle IS_NOT_EMPTY operator correctly', async () => {
-    const rules: SwitchRule[] = [{ id: 'rule-1', label: 'Is not empty', operator: ConditionOperator.IS_NOT_EMPTY, targetType: 'fixed' }]
+    const rules: SwitchRule[] = [
+      {
+        id: 'rule-1',
+        label: 'Is not empty',
+        operator: ConditionOperator.IS_NOT_EMPTY,
+        targetType: 'fixed',
+      },
+    ]
 
     const context: NodeExecutionContext = {
       nodeId: 'switch-1',
       nodeType: 'switch-node',
       nodeText: 'Test Switch',
       properties: { switchRules: rules },
-      inputData: 'hello'
+      inputData: 'hello',
     }
 
     const result = await executeSwitchNode(context)
@@ -556,9 +752,21 @@ describe('Switch Condition Group Evaluation', () => {
       id: 'group-1',
       logic: 'AND',
       rules: [
-        { id: 'rule-1', label: 'GT 5', operator: ConditionOperator.GT, targetType: 'fixed', fixedValue: 5 },
-        { id: 'rule-2', label: 'LT 15', operator: ConditionOperator.LT, targetType: 'fixed', fixedValue: 15 }
-      ]
+        {
+          id: 'rule-1',
+          label: 'GT 5',
+          operator: ConditionOperator.GT,
+          targetType: 'fixed',
+          fixedValue: 5,
+        },
+        {
+          id: 'rule-2',
+          label: 'LT 15',
+          operator: ConditionOperator.LT,
+          targetType: 'fixed',
+          fixedValue: 15,
+        },
+      ],
     }
 
     const context: NodeExecutionContext = {
@@ -566,7 +774,7 @@ describe('Switch Condition Group Evaluation', () => {
       nodeType: 'switch-node',
       nodeText: 'Test Switch',
       properties: { switchRules: [group] },
-      inputData: 10
+      inputData: 10,
     }
 
     const result = await executeSwitchNode(context)
@@ -579,9 +787,21 @@ describe('Switch Condition Group Evaluation', () => {
       id: 'group-1',
       logic: 'OR',
       rules: [
-        { id: 'rule-1', label: 'EQ 5', operator: ConditionOperator.EQ, targetType: 'fixed', fixedValue: 5 },
-        { id: 'rule-2', label: 'EQ 10', operator: ConditionOperator.EQ, targetType: 'fixed', fixedValue: 10 }
-      ]
+        {
+          id: 'rule-1',
+          label: 'EQ 5',
+          operator: ConditionOperator.EQ,
+          targetType: 'fixed',
+          fixedValue: 5,
+        },
+        {
+          id: 'rule-2',
+          label: 'EQ 10',
+          operator: ConditionOperator.EQ,
+          targetType: 'fixed',
+          fixedValue: 10,
+        },
+      ],
     }
 
     const context: NodeExecutionContext = {
@@ -589,7 +809,7 @@ describe('Switch Condition Group Evaluation', () => {
       nodeType: 'switch-node',
       nodeText: 'Test Switch',
       properties: { switchRules: [group] },
-      inputData: 10
+      inputData: 10,
     }
 
     const result = await executeSwitchNode(context)
@@ -602,18 +822,42 @@ describe('Switch Condition Group Evaluation', () => {
       id: 'group-1',
       logic: 'AND',
       rules: [
-        { id: 'rule-1', label: 'GT 5', operator: ConditionOperator.GT, targetType: 'fixed', fixedValue: 5 },
-        { id: 'rule-2', label: 'LT 15', operator: ConditionOperator.LT, targetType: 'fixed', fixedValue: 15 }
-      ]
+        {
+          id: 'rule-1',
+          label: 'GT 5',
+          operator: ConditionOperator.GT,
+          targetType: 'fixed',
+          fixedValue: 5,
+        },
+        {
+          id: 'rule-2',
+          label: 'LT 15',
+          operator: ConditionOperator.LT,
+          targetType: 'fixed',
+          fixedValue: 15,
+        },
+      ],
     }
 
     const group2: SwitchConditionGroup = {
       id: 'group-2',
       logic: 'OR',
       rules: [
-        { id: 'rule-3', label: 'EQ 100', operator: ConditionOperator.EQ, targetType: 'fixed', fixedValue: 100 },
-        { id: 'rule-4', label: 'EQ 200', operator: ConditionOperator.EQ, targetType: 'fixed', fixedValue: 200 }
-      ]
+        {
+          id: 'rule-3',
+          label: 'EQ 100',
+          operator: ConditionOperator.EQ,
+          targetType: 'fixed',
+          fixedValue: 100,
+        },
+        {
+          id: 'rule-4',
+          label: 'EQ 200',
+          operator: ConditionOperator.EQ,
+          targetType: 'fixed',
+          fixedValue: 200,
+        },
+      ],
     }
 
     const context: NodeExecutionContext = {
@@ -621,14 +865,13 @@ describe('Switch Condition Group Evaluation', () => {
       nodeType: 'switch-node',
       nodeText: 'Test Switch',
       properties: { switchRules: [group1, group2] },
-      inputData: 10
+      inputData: 10,
     }
 
     const result = await executeSwitchNode(context)
     expect(result.success).toBe(true)
     expect(result.outputData.matchedIndex).toBe(0)
   })
-
 })
 
 describe('Mixed Rules and Condition Groups', () => {
@@ -648,16 +891,28 @@ describe('Mixed Rules and Condition Groups', () => {
       label: 'EQ 100',
       operator: ConditionOperator.EQ,
       targetType: 'fixed',
-      fixedValue: 100
+      fixedValue: 100,
     }
 
     const group1: SwitchConditionGroup = {
       id: 'group-1',
       logic: 'AND',
       rules: [
-        { id: 'rule-2', label: 'GT 5', operator: ConditionOperator.GT, targetType: 'fixed', fixedValue: 5 },
-        { id: 'rule-3', label: 'LT 15', operator: ConditionOperator.LT, targetType: 'fixed', fixedValue: 15 }
-      ]
+        {
+          id: 'rule-2',
+          label: 'GT 5',
+          operator: ConditionOperator.GT,
+          targetType: 'fixed',
+          fixedValue: 5,
+        },
+        {
+          id: 'rule-3',
+          label: 'LT 15',
+          operator: ConditionOperator.LT,
+          targetType: 'fixed',
+          fixedValue: 15,
+        },
+      ],
     }
 
     const context: NodeExecutionContext = {
@@ -665,7 +920,7 @@ describe('Mixed Rules and Condition Groups', () => {
       nodeType: 'switch-node',
       nodeText: 'Test Switch',
       properties: { switchRules: [rule1, group1] },
-      inputData: 10
+      inputData: 10,
     }
 
     const result = await executeSwitchNode(context)
@@ -679,16 +934,28 @@ describe('Mixed Rules and Condition Groups', () => {
       label: 'EQ 10',
       operator: ConditionOperator.EQ,
       targetType: 'fixed',
-      fixedValue: 10
+      fixedValue: 10,
     }
 
     const group1: SwitchConditionGroup = {
       id: 'group-1',
       logic: 'AND',
       rules: [
-        { id: 'rule-2', label: 'GT 5', operator: ConditionOperator.GT, targetType: 'fixed', fixedValue: 5 },
-        { id: 'rule-3', label: 'LT 15', operator: ConditionOperator.LT, targetType: 'fixed', fixedValue: 15 }
-      ]
+        {
+          id: 'rule-2',
+          label: 'GT 5',
+          operator: ConditionOperator.GT,
+          targetType: 'fixed',
+          fixedValue: 5,
+        },
+        {
+          id: 'rule-3',
+          label: 'LT 15',
+          operator: ConditionOperator.LT,
+          targetType: 'fixed',
+          fixedValue: 15,
+        },
+      ],
     }
 
     const context: NodeExecutionContext = {
@@ -696,7 +963,7 @@ describe('Mixed Rules and Condition Groups', () => {
       nodeType: 'switch-node',
       nodeText: 'Test Switch',
       properties: { switchRules: [rule1, group1] },
-      inputData: 10
+      inputData: 10,
     }
 
     const result = await executeSwitchNode(context)
@@ -711,16 +978,28 @@ describe('Mixed Rules and Condition Groups', () => {
       label: 'EQ 100',
       operator: ConditionOperator.EQ,
       targetType: 'fixed',
-      fixedValue: 100
+      fixedValue: 100,
     }
 
     const group1: SwitchConditionGroup = {
       id: 'group-1',
       logic: 'AND',
       rules: [
-        { id: 'rule-2', label: 'GT 5', operator: ConditionOperator.GT, targetType: 'fixed', fixedValue: 5 },
-        { id: 'rule-3', label: 'LT 15', operator: ConditionOperator.LT, targetType: 'fixed', fixedValue: 15 }
-      ]
+        {
+          id: 'rule-2',
+          label: 'GT 5',
+          operator: ConditionOperator.GT,
+          targetType: 'fixed',
+          fixedValue: 5,
+        },
+        {
+          id: 'rule-3',
+          label: 'LT 15',
+          operator: ConditionOperator.LT,
+          targetType: 'fixed',
+          fixedValue: 15,
+        },
+      ],
     }
 
     const rule2: SwitchRule = {
@@ -728,7 +1007,7 @@ describe('Mixed Rules and Condition Groups', () => {
       label: 'EQ 200',
       operator: ConditionOperator.EQ,
       targetType: 'fixed',
-      fixedValue: 200
+      fixedValue: 200,
     }
 
     const context: NodeExecutionContext = {
@@ -736,7 +1015,7 @@ describe('Mixed Rules and Condition Groups', () => {
       nodeType: 'switch-node',
       nodeText: 'Test Switch',
       properties: { switchRules: [rule1, group1, rule2] },
-      inputData: 10
+      inputData: 10,
     }
 
     const result = await executeSwitchNode(context)
@@ -751,16 +1030,28 @@ describe('Mixed Rules and Condition Groups', () => {
       label: 'EQ 100',
       operator: ConditionOperator.EQ,
       targetType: 'fixed',
-      fixedValue: 100
+      fixedValue: 100,
     }
 
     const group1: SwitchConditionGroup = {
       id: 'group-1',
       logic: 'AND',
       rules: [
-        { id: 'rule-2', label: 'GT 100', operator: ConditionOperator.GT, targetType: 'fixed', fixedValue: 100 },
-        { id: 'rule-3', label: 'LT 200', operator: ConditionOperator.LT, targetType: 'fixed', fixedValue: 200 }
-      ]
+        {
+          id: 'rule-2',
+          label: 'GT 100',
+          operator: ConditionOperator.GT,
+          targetType: 'fixed',
+          fixedValue: 100,
+        },
+        {
+          id: 'rule-3',
+          label: 'LT 200',
+          operator: ConditionOperator.LT,
+          targetType: 'fixed',
+          fixedValue: 200,
+        },
+      ],
     }
 
     const context: NodeExecutionContext = {
@@ -768,7 +1059,7 @@ describe('Mixed Rules and Condition Groups', () => {
       nodeType: 'switch-node',
       nodeText: 'Test Switch',
       properties: { switchRules: [rule1, group1] },
-      inputData: 50
+      inputData: 50,
     }
 
     const result = await executeSwitchNode(context)
@@ -782,16 +1073,28 @@ describe('Mixed Rules and Condition Groups', () => {
       label: 'EQ 100',
       operator: ConditionOperator.EQ,
       targetType: 'fixed',
-      fixedValue: 100
+      fixedValue: 100,
     }
 
     const group1: SwitchConditionGroup = {
       id: 'group-1',
       logic: 'OR',
       rules: [
-        { id: 'rule-2', label: 'EQ 10', operator: ConditionOperator.EQ, targetType: 'fixed', fixedValue: 10 },
-        { id: 'rule-3', label: 'EQ 20', operator: ConditionOperator.EQ, targetType: 'fixed', fixedValue: 20 }
-      ]
+        {
+          id: 'rule-2',
+          label: 'EQ 10',
+          operator: ConditionOperator.EQ,
+          targetType: 'fixed',
+          fixedValue: 10,
+        },
+        {
+          id: 'rule-3',
+          label: 'EQ 20',
+          operator: ConditionOperator.EQ,
+          targetType: 'fixed',
+          fixedValue: 20,
+        },
+      ],
     }
 
     const context: NodeExecutionContext = {
@@ -799,7 +1102,7 @@ describe('Mixed Rules and Condition Groups', () => {
       nodeType: 'switch-node',
       nodeText: 'Test Switch',
       properties: { switchRules: [rule1, group1] },
-      inputData: 20
+      inputData: 20,
     }
 
     const result = await executeSwitchNode(context)

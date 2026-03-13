@@ -15,7 +15,8 @@ export class HttpNodeView extends BaseNodeView {
       const propertyPath = parts.slice(1).join('.')
       const nodeModel = graphModel.getNodeModelById(nodeId)
       if (nodeModel) {
-        const nodeName = (nodeModel as any).text?.value || (nodeModel as any).text || nodeId
+        const nodeName =
+          (nodeModel as any).text?.value || (nodeModel as any).text || nodeId
         return `{${nodeName}.${propertyPath}}`
       }
       return `{${nodeId}.${propertyPath}}`

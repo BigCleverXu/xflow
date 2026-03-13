@@ -1,6 +1,13 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { authProviderRegistry, BearerAuthProvider, BasicAuthProvider } from '@/nodes/auth/AuthProvider'
-import { AuthPriorityManager, PriorityStrategy } from '@/nodes/auth/AuthPriorityManager'
+import {
+  authProviderRegistry,
+  BearerAuthProvider,
+  BasicAuthProvider,
+} from '@/nodes/auth/AuthProvider'
+import {
+  AuthPriorityManager,
+  PriorityStrategy,
+} from '@/nodes/auth/AuthPriorityManager'
 import { ReplayProtection } from '@/nodes/auth/ReplayProtection'
 
 describe('BearerAuthProvider', () => {
@@ -19,14 +26,14 @@ describe('BearerAuthProvider', () => {
       authType: 'bearer' as const,
       authSource: 'header' as const,
       tokenSource: 'fixed' as const,
-      tokenValue: 'my-secret-token'
+      tokenValue: 'my-secret-token',
     }
 
     const result = provider.applyAuth(config, null)
 
     expect(result.isValid).toBe(true)
     expect(result.headers).toEqual({
-      Authorization: 'Bearer my-secret-token'
+      Authorization: 'Bearer my-secret-token',
     })
   })
 
@@ -35,14 +42,14 @@ describe('BearerAuthProvider', () => {
       authType: 'bearer' as const,
       authSource: 'query' as const,
       tokenSource: 'fixed' as const,
-      tokenValue: 'my-secret-token'
+      tokenValue: 'my-secret-token',
     }
 
     const result = provider.applyAuth(config, null)
 
     expect(result.isValid).toBe(true)
     expect(result.query).toEqual({
-      access_token: 'my-secret-token'
+      access_token: 'my-secret-token',
     })
   })
 
@@ -52,14 +59,14 @@ describe('BearerAuthProvider', () => {
       authSource: 'query' as const,
       authKey: 'token',
       tokenSource: 'fixed' as const,
-      tokenValue: 'my-secret-token'
+      tokenValue: 'my-secret-token',
     }
 
     const result = provider.applyAuth(config, null)
 
     expect(result.isValid).toBe(true)
     expect(result.query).toEqual({
-      token: 'my-secret-token'
+      token: 'my-secret-token',
     })
   })
 
@@ -68,14 +75,14 @@ describe('BearerAuthProvider', () => {
       getVariable: vi.fn((name: string) => {
         if (name === 'authToken') return 'variable-token'
         return undefined
-      })
+      }),
     }
 
     const config = {
       authType: 'bearer' as const,
       authSource: 'header' as const,
       tokenSource: 'variable' as const,
-      tokenVariable: 'authToken'
+      tokenVariable: 'authToken',
     }
 
     const result = provider.applyAuth(config, mockExecutionStore)
@@ -83,7 +90,7 @@ describe('BearerAuthProvider', () => {
     expect(mockExecutionStore.getVariable).toHaveBeenCalledWith('authToken')
     expect(result.isValid).toBe(true)
     expect(result.headers).toEqual({
-      Authorization: 'Bearer variable-token'
+      Authorization: 'Bearer variable-token',
     })
   })
 
@@ -92,7 +99,7 @@ describe('BearerAuthProvider', () => {
       authType: 'bearer' as const,
       authSource: 'header' as const,
       tokenSource: 'fixed' as const,
-      tokenValue: ''
+      tokenValue: '',
     }
 
     const result = provider.applyAuth(config, null)
@@ -100,7 +107,7 @@ describe('BearerAuthProvider', () => {
     expect(result.isValid).toBe(false)
     expect(result.error).toEqual({
       code: 'AUTH_MISSING',
-      message: 'Bearer token is required but not provided'
+      message: 'Bearer token is required but not provided',
     })
   })
 
@@ -128,14 +135,14 @@ describe('BasicAuthProvider', () => {
       authType: 'basic' as const,
       authSource: 'header' as const,
       tokenSource: 'fixed' as const,
-      tokenValue: encodedCredentials
+      tokenValue: encodedCredentials,
     }
 
     const result = provider.applyAuth(config, null)
 
     expect(result.isValid).toBe(true)
     expect(result.headers).toEqual({
-      Authorization: `Basic ${encodedCredentials}`
+      Authorization: `Basic ${encodedCredentials}`,
     })
   })
 
@@ -146,14 +153,14 @@ describe('BasicAuthProvider', () => {
       authType: 'basic' as const,
       authSource: 'query' as const,
       tokenSource: 'fixed' as const,
-      tokenValue: encodedCredentials
+      tokenValue: encodedCredentials,
     }
 
     const result = provider.applyAuth(config, null)
 
     expect(result.isValid).toBe(true)
     expect(result.query).toEqual({
-      auth: encodedCredentials
+      auth: encodedCredentials,
     })
   })
 
@@ -165,14 +172,14 @@ describe('BasicAuthProvider', () => {
       authSource: 'query' as const,
       authKey: 'credentials',
       tokenSource: 'fixed' as const,
-      tokenValue: encodedCredentials
+      tokenValue: encodedCredentials,
     }
 
     const result = provider.applyAuth(config, null)
 
     expect(result.isValid).toBe(true)
     expect(result.query).toEqual({
-      credentials: encodedCredentials
+      credentials: encodedCredentials,
     })
   })
 
@@ -184,7 +191,7 @@ describe('BasicAuthProvider', () => {
       authType: 'basic' as const,
       authSource: 'header' as const,
       tokenSource: 'fixed' as const,
-      tokenValue: encoded
+      tokenValue: encoded,
     }
 
     const result = provider.applyAuth(config, null)
@@ -197,7 +204,7 @@ describe('BasicAuthProvider', () => {
       authType: 'basic' as const,
       authSource: 'header' as const,
       tokenSource: 'fixed' as const,
-      tokenValue: ''
+      tokenValue: '',
     }
 
     const result = provider.applyAuth(config, null)
@@ -205,7 +212,7 @@ describe('BasicAuthProvider', () => {
     expect(result.isValid).toBe(false)
     expect(result.error).toEqual({
       code: 'AUTH_MISSING',
-      message: 'Basic auth credentials are required but not provided'
+      message: 'Basic auth credentials are required but not provided',
     })
   })
 
@@ -216,7 +223,7 @@ describe('BasicAuthProvider', () => {
       authType: 'basic' as const,
       authSource: 'header' as const,
       tokenSource: 'fixed' as const,
-      tokenValue: invalidCredentials
+      tokenValue: invalidCredentials,
     }
 
     const result = provider.applyAuth(config, null)
@@ -224,7 +231,7 @@ describe('BasicAuthProvider', () => {
     expect(result.isValid).toBe(false)
     expect(result.error).toEqual({
       code: 'AUTH_MISSING',
-      message: 'Basic auth credentials are required but not provided'
+      message: 'Basic auth credentials are required but not provided',
     })
   })
 
@@ -266,22 +273,29 @@ describe('AuthPriorityManager', () => {
   })
 
   it('should get priority by source', () => {
-    expect(AuthPriorityManager.getPriorityBySource('header')).toBe(PriorityStrategy.HEADER)
-    expect(AuthPriorityManager.getPriorityBySource('query')).toBe(PriorityStrategy.QUERY)
+    expect(AuthPriorityManager.getPriorityBySource('header')).toBe(
+      PriorityStrategy.HEADER,
+    )
+    expect(AuthPriorityManager.getPriorityBySource('query')).toBe(
+      PriorityStrategy.QUERY,
+    )
   })
 
   it('should select header over query when both valid', () => {
     const headerResult = {
       isValid: true,
-      headers: { Authorization: 'Bearer token' }
+      headers: { Authorization: 'Bearer token' },
     }
 
     const queryResult = {
       isValid: true,
-      query: { access_token: 'token' }
+      query: { access_token: 'token' },
     }
 
-    const result = AuthPriorityManager.selectHigherPriority(headerResult, queryResult)
+    const result = AuthPriorityManager.selectHigherPriority(
+      headerResult,
+      queryResult,
+    )
     expect(result.headers).toBeDefined()
     expect(result.query).toBeUndefined()
   })
@@ -289,15 +303,18 @@ describe('AuthPriorityManager', () => {
   it('should merge auth results correctly', () => {
     const headerResult = {
       isValid: true,
-      headers: { Authorization: 'Bearer token' }
+      headers: { Authorization: 'Bearer token' },
     }
 
     const queryResult = {
       isValid: true,
-      query: { access_token: 'token' }
+      query: { access_token: 'token' },
     }
 
-    const merged = AuthPriorityManager.mergeAuthResults(headerResult, queryResult)
+    const merged = AuthPriorityManager.mergeAuthResults(
+      headerResult,
+      queryResult,
+    )
 
     expect(merged.isValid).toBe(true)
     expect(merged.headers).toEqual({ Authorization: 'Bearer token' })
@@ -307,15 +324,18 @@ describe('AuthPriorityManager', () => {
   it('should return invalid when both results are invalid', () => {
     const headerResult: any = {
       isValid: false,
-      error: { code: 'AUTH_MISSING', message: 'Missing token' }
+      error: { code: 'AUTH_MISSING', message: 'Missing token' },
     }
 
     const queryResult: any = {
       isValid: false,
-      error: { code: 'AUTH_MISSING', message: 'Missing token' }
+      error: { code: 'AUTH_MISSING', message: 'Missing token' },
     }
 
-    const merged = AuthPriorityManager.mergeAuthResults(headerResult, queryResult)
+    const merged = AuthPriorityManager.mergeAuthResults(
+      headerResult,
+      queryResult,
+    )
 
     expect(merged.isValid).toBe(false)
     expect(merged.error).toBeDefined()
@@ -324,15 +344,18 @@ describe('AuthPriorityManager', () => {
   it('should select by source priority with header priority', () => {
     const headerResult = {
       isValid: true,
-      headers: { Authorization: 'Bearer token' }
+      headers: { Authorization: 'Bearer token' },
     }
 
     const queryResult = {
       isValid: true,
-      query: { access_token: 'token' }
+      query: { access_token: 'token' },
     }
 
-    const result = AuthPriorityManager.selectBySourcePriority(headerResult, queryResult)
+    const result = AuthPriorityManager.selectBySourcePriority(
+      headerResult,
+      queryResult,
+    )
 
     expect(result.headers).toBeDefined()
   })
@@ -340,15 +363,18 @@ describe('AuthPriorityManager', () => {
   it('should fallback to query when header is invalid', () => {
     const headerResult: any = {
       isValid: false,
-      error: { code: 'AUTH_MISSING', message: 'Missing token' }
+      error: { code: 'AUTH_MISSING', message: 'Missing token' },
     }
 
     const queryResult = {
       isValid: true,
-      query: { access_token: 'token' }
+      query: { access_token: 'token' },
     }
 
-    const result = AuthPriorityManager.selectBySourcePriority(headerResult, queryResult)
+    const result = AuthPriorityManager.selectBySourcePriority(
+      headerResult,
+      queryResult,
+    )
 
     expect(result.isValid).toBe(true)
     expect(result.query).toBeDefined()
@@ -357,15 +383,18 @@ describe('AuthPriorityManager', () => {
   it('should return invalid when both are invalid in selectBySourcePriority', () => {
     const headerResult: any = {
       isValid: false,
-      error: { code: 'AUTH_MISSING', message: 'Missing header token' }
+      error: { code: 'AUTH_MISSING', message: 'Missing header token' },
     }
 
     const queryResult: any = {
       isValid: false,
-      error: { code: 'AUTH_MISSING', message: 'Missing query token' }
+      error: { code: 'AUTH_MISSING', message: 'Missing query token' },
     }
 
-    const result = AuthPriorityManager.selectBySourcePriority(headerResult, queryResult)
+    const result = AuthPriorityManager.selectBySourcePriority(
+      headerResult,
+      queryResult,
+    )
 
     expect(result.isValid).toBe(false)
     expect(result.error).toBeDefined()
@@ -376,7 +405,7 @@ describe('ReplayProtection', () => {
   it('should generate timestamp header', () => {
     const protection = new ReplayProtection({
       enableTimestamp: true,
-      enableNonce: false
+      enableNonce: false,
     })
 
     const headers = protection.generateProtectedHeaders()
@@ -388,7 +417,7 @@ describe('ReplayProtection', () => {
   it('should generate nonce header', () => {
     const protection = new ReplayProtection({
       enableTimestamp: false,
-      enableNonce: true
+      enableNonce: true,
     })
 
     const headers = protection.generateProtectedHeaders()
@@ -400,7 +429,7 @@ describe('ReplayProtection', () => {
   it('should generate both timestamp and nonce headers', () => {
     const protection = new ReplayProtection({
       enableTimestamp: true,
-      enableNonce: true
+      enableNonce: true,
     })
 
     const headers = protection.generateProtectedHeaders()
@@ -414,7 +443,7 @@ describe('ReplayProtection', () => {
       enableTimestamp: true,
       timestampHeader: 'X-Custom-Timestamp',
       enableNonce: true,
-      nonceHeader: 'X-Custom-Nonce'
+      nonceHeader: 'X-Custom-Nonce',
     })
 
     const headers = protection.generateProtectedHeaders()
@@ -429,7 +458,7 @@ describe('ReplayProtection', () => {
     const protection = new ReplayProtection({
       enableTimestamp: true,
       timestampWindow: 5 * 60 * 1000,
-      enableNonce: false
+      enableNonce: false,
     })
 
     const timestamp = Date.now().toString()
@@ -442,7 +471,7 @@ describe('ReplayProtection', () => {
   it('should reject missing timestamp', () => {
     const protection = new ReplayProtection({
       enableTimestamp: true,
-      enableNonce: false
+      enableNonce: false,
     })
 
     const result = protection.validateRequest({})
@@ -454,7 +483,7 @@ describe('ReplayProtection', () => {
   it('should reject invalid timestamp format', () => {
     const protection = new ReplayProtection({
       enableTimestamp: true,
-      enableNonce: false
+      enableNonce: false,
     })
 
     const result = protection.validateRequest({ 'X-Timestamp': 'invalid' })
@@ -467,11 +496,13 @@ describe('ReplayProtection', () => {
     const protection = new ReplayProtection({
       enableTimestamp: true,
       timestampWindow: 5 * 60 * 1000,
-      enableNonce: false
+      enableNonce: false,
     })
 
     const expiredTimestamp = (Date.now() - 10 * 60 * 1000).toString()
-    const result = protection.validateRequest({ 'X-Timestamp': expiredTimestamp })
+    const result = protection.validateRequest({
+      'X-Timestamp': expiredTimestamp,
+    })
 
     expect(result.valid).toBe(false)
     expect(result.error).toContain('Request timestamp expired')
@@ -480,7 +511,7 @@ describe('ReplayProtection', () => {
   it('should validate valid nonce', () => {
     const protection = new ReplayProtection({
       enableTimestamp: false,
-      enableNonce: true
+      enableNonce: true,
     })
 
     const nonce = 'abc123def456789012345678901234'
@@ -492,7 +523,7 @@ describe('ReplayProtection', () => {
   it('should reject missing nonce', () => {
     const protection = new ReplayProtection({
       enableTimestamp: false,
-      enableNonce: true
+      enableNonce: true,
     })
 
     const result = protection.validateRequest({})
@@ -504,7 +535,7 @@ describe('ReplayProtection', () => {
   it('should reject reused nonce', () => {
     const protection = new ReplayProtection({
       enableTimestamp: false,
-      enableNonce: true
+      enableNonce: true,
     })
 
     const nonce = 'reuseable12345678901234567890123'
@@ -519,7 +550,7 @@ describe('ReplayProtection', () => {
   it('should clear nonce cache', () => {
     const protection = new ReplayProtection({
       enableTimestamp: false,
-      enableNonce: true
+      enableNonce: true,
     })
 
     const nonce = 'clearable1234567890123456789012'
@@ -534,7 +565,7 @@ describe('ReplayProtection', () => {
   it('should allow disabling timestamp validation', () => {
     const protection = new ReplayProtection({
       enableTimestamp: false,
-      enableNonce: false
+      enableNonce: false,
     })
 
     const result = protection.validateRequest({})
@@ -546,7 +577,7 @@ describe('ReplayProtection', () => {
     const protection = new ReplayProtection({
       enableTimestamp: true,
       timestampWindow: 5 * 60 * 1000,
-      enableNonce: false
+      enableNonce: false,
     })
 
     protection.setTimestampWindow(10 * 60 * 1000)

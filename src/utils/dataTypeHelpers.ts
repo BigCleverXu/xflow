@@ -8,7 +8,7 @@ const TYPE_LABELS: Record<DataType, string> = {
   [DataType.ARRAY]: 'Array',
   [DataType.NULL]: 'Null',
   [DataType.UNDEFINED]: 'Undefined',
-  [DataType.ANY]: 'Any'
+  [DataType.ANY]: 'Any',
 }
 
 const TYPE_LABELS_CN: Record<DataType, string> = {
@@ -19,7 +19,7 @@ const TYPE_LABELS_CN: Record<DataType, string> = {
   [DataType.ARRAY]: '数组',
   [DataType.NULL]: '空值',
   [DataType.UNDEFINED]: '未定义',
-  [DataType.ANY]: '任意'
+  [DataType.ANY]: '任意',
 }
 
 const TYPE_COLORS: Record<DataType, string> = {
@@ -30,7 +30,7 @@ const TYPE_COLORS: Record<DataType, string> = {
   [DataType.ARRAY]: 'bg-cyan-100 text-cyan-700',
   [DataType.NULL]: 'bg-gray-100 text-gray-700',
   [DataType.UNDEFINED]: 'bg-gray-100 text-gray-700',
-  [DataType.ANY]: 'bg-gray-100 text-gray-700'
+  [DataType.ANY]: 'bg-gray-100 text-gray-700',
 }
 
 const TYPE_STYLES: Record<DataType, string> = {
@@ -41,7 +41,7 @@ const TYPE_STYLES: Record<DataType, string> = {
   [DataType.ARRAY]: 'bg-cyan-100 text-cyan-700',
   [DataType.NULL]: 'bg-gray-100 text-gray-700',
   [DataType.UNDEFINED]: 'bg-gray-100 text-gray-700',
-  [DataType.ANY]: 'bg-gray-100 text-gray-700'
+  [DataType.ANY]: 'bg-gray-100 text-gray-700',
 }
 
 export function getTypeLabel(type?: DataType): string {
@@ -70,5 +70,5 @@ export const TYPE_SELECT_OPTIONS = [
   { value: DataType.BOOLEAN, label: 'Boolean' },
   { value: DataType.ARRAY, label: 'Array' },
   { value: DataType.OBJECT, label: 'Object' },
-  { value: DataType.ANY, label: 'Any' }
+  { value: DataType.ANY, label: 'Any' },
 ]

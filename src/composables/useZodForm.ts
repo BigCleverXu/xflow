@@ -11,13 +11,18 @@ interface UseZodFormOptions<T extends ZodType<any>> {
   onInvalidSubmit?: (values: Record<string, any>) => void
 }
 
-export function useZodForm<T extends ZodType<any>>(options: UseZodFormOptions<T>) {
+export function useZodForm<T extends ZodType<any>>(
+  options: UseZodFormOptions<T>,
+) {
   const { schema, initialValues, onSubmit, onInvalidSubmit } = options
 
   const form = useForm({
     validationSchema: toTypedSchema(schema),
-    initialValues: initialValues && 'value' in initialValues ? initialValues.value : initialValues,
-    keepValuesOnUnmount: false
+    initialValues:
+      initialValues && 'value' in initialValues
+        ? initialValues.value
+        : initialValues,
+    keepValuesOnUnmount: false,
   })
 
   const isValid = computed(() => form.meta.value.valid)
@@ -25,7 +30,7 @@ export function useZodForm<T extends ZodType<any>>(options: UseZodFormOptions<T>
   const isSubmitting = computed(() => form.isSubmitting.value)
 
   const handleSubmit = form.handleSubmit(
-    async values => {
+    async (values) => {
       if (onSubmit) {
         await onSubmit(values as z.infer<T>)
       }
@@ -34,24 +39,28 @@ export function useZodForm<T extends ZodType<any>>(options: UseZodFormOptions<T>
       if (onInvalidSubmit) {
         onInvalidSubmit(values)
       }
-    }
+    },
   )
 
   const resetForm = (newValues?: any) => {
     form.resetForm({
-      values: newValues ?? (initialValues && 'value' in initialValues ? initialValues.value : initialValues)
+      values:
+        newValues ??
+        (initialValues && 'value' in initialValues
+          ? initialValues.value
+          : initialValues),
     })
   }
 
   if (initialValues && 'value' in initialValues) {
     watch(
       initialValues,
-      newValues => {
+      (newValues) => {
         if (newValues && !form.meta.value.dirty) {
           form.resetForm({ values: newValues })
         }
       },
-      { deep: true }
+      { deep: true },
     )
   }
 
@@ -63,6 +72,6 @@ export function useZodForm<T extends ZodType<any>>(options: UseZodFormOptions<T>
     handleSubmit,
     resetForm,
     values: form.values,
-    errors: form.errors
+    errors: form.errors,
   }
 }

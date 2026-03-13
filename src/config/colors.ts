@@ -13,7 +13,7 @@ export const DATA_TYPE_COLORS: Record<string, string> = {
   boolean: '#fa8c16',
   object: '#722ed1',
   array: '#eb2f96',
-  any: '#8c8c8c'
+  any: '#8c8c8c',
 }
 
 /**
@@ -22,7 +22,7 @@ export const DATA_TYPE_COLORS: Record<string, string> = {
 export const DELAY_UNIT_LABELS: Record<string, string> = {
   milliseconds: '毫秒',
   seconds: '秒',
-  minutes: '分钟'
+  minutes: '分钟',
 }
 
 /**
@@ -41,7 +41,7 @@ export const COLORS = {
   text: '#595959',
   textSecondary: '#8c8c8c',
   edgeFlow: '#1890ff',
-  edgeFlowGlow: 'rgba(24, 144, 255, 0.3)'
+  edgeFlowGlow: 'rgba(24, 144, 255, 0.3)',
 } as const
 
 /**
@@ -52,32 +52,32 @@ export const NODE_COLORS = {
     fill: '#f6ffed',
     stroke: '#52c41a',
     iconColor: '#52c41a',
-    headerBg: '#d9f7be'
+    headerBg: '#d9f7be',
   },
   end: {
     fill: '#fff1f0',
     stroke: '#ff4d4f',
     iconColor: '#ff4d4f',
-    headerBg: '#ffccc7'
+    headerBg: '#ffccc7',
   },
   output: {
     fill: '#e6f7ff',
     stroke: '#1890ff',
     iconColor: '#1890ff',
-    headerBg: '#bae7ff'
+    headerBg: '#bae7ff',
   },
   logic: {
     fill: '#fff7e6',
     stroke: '#fa8c16',
     iconColor: '#fa8c16',
-    headerBg: '#ffe7ba'
+    headerBg: '#ffe7ba',
   },
   custom: {
     fill: '#fafafa',
     stroke: '#8c8c8c',
     iconColor: '#8c8c8c',
-    headerBg: '#f0f0f0'
-  }
+    headerBg: '#f0f0f0',
+  },
 } as const
 
 /**
@@ -87,6 +87,7 @@ export const SHADOWS = {
   small: '0 2px 8px rgba(140, 140, 140, 0.15)',
   medium: '0 4px 16px rgba(140, 140, 140, 0.25)',
   hover: '0 4px 16px rgba(24, 144, 255, 0.25)',
-  panel: '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)',
-  selected: '0 0 0 2px rgba(24, 144, 255, 0.2)'
+  panel:
+    '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)',
+  selected: '0 0 0 2px rgba(24, 144, 255, 0.2)',
 } as const

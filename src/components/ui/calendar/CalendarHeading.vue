@@ -4,7 +4,9 @@ import type { HTMLAttributes } from 'vue'
 import { CalendarHeading, useForwardProps } from 'reka-ui'
 import { cn } from '@/lib/utils'
 
-const props = defineProps<CalendarHeadingProps & { class?: HTMLAttributes['class'] }>()
+const props = defineProps<
+  CalendarHeadingProps & { class?: HTMLAttributes['class'] }
+>()
 
 const forwardedProps = useForwardProps(props)
 </script>

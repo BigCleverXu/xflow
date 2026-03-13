@@ -13,7 +13,9 @@ export interface NodeExecutionResult {
   error?: string
 }
 
-export type NodeExecutor = (context: NodeExecutionContext) => Promise<NodeExecutionResult>
+export type NodeExecutor = (
+  context: NodeExecutionContext,
+) => Promise<NodeExecutionResult>
 
 export interface NodeRegistryItem {
   type: string

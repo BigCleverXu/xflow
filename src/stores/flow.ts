@@ -32,7 +32,7 @@ export const useFlowStore = defineStore('flow', () => {
     // 创建新的对象引用，确保shallowRef正确更新
     graphData.value = {
       nodes: [...(data.nodes || [])],
-      edges: [...(data.edges || [])]
+      edges: [...(data.edges || [])],
     }
   }
 
@@ -46,21 +46,25 @@ export const useFlowStore = defineStore('flow', () => {
   }
 
   const getNodeById = (nodeId: string): FlowNode | undefined => {
-    return graphData.value?.nodes?.find(node => node.id === nodeId)
+    return graphData.value?.nodes?.find((node) => node.id === nodeId)
   }
 
   const getEdgeById = (edgeId: string): FlowEdge | undefined => {
-    return graphData.value?.edges?.find(edge => edge.id === edgeId)
+    return graphData.value?.edges?.find((edge) => edge.id === edgeId)
   }
 
   const getNodesByType = (nodeType: string): FlowNode[] => {
-    return graphData.value?.nodes?.filter(node => node.type === nodeType) || []
+    return (
+      graphData.value?.nodes?.filter((node) => node.type === nodeType) || []
+    )
   }
 
   const getConnectedEdges = (nodeId: string): FlowEdge[] => {
-    return graphData.value?.edges?.filter(
-      edge => edge.sourceNodeId === nodeId || edge.targetNodeId === nodeId
-    ) || []
+    return (
+      graphData.value?.edges?.filter(
+        (edge) => edge.sourceNodeId === nodeId || edge.targetNodeId === nodeId,
+      ) || []
+    )
   }
 
   const $reset = () => {
@@ -86,6 +90,6 @@ export const useFlowStore = defineStore('flow', () => {
     getEdgeById,
     getNodesByType,
     getConnectedEdges,
-    $reset
+    $reset,
   }
 })

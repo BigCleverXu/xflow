@@ -8,7 +8,7 @@ const mockExecutionStore = {
       return {
         status: 200,
         data: { name: 'John', age: 30 },
-        headers: { 'content-type': 'application/json' }
+        headers: { 'content-type': 'application/json' },
       }
     }
     if (nodeId === 'http-node-2') {
@@ -17,7 +17,7 @@ const mockExecutionStore = {
     return undefined
   }),
   hasNodeOutput: vi.fn(),
-  setNodeOutput: vi.fn()
+  setNodeOutput: vi.fn(),
 }
 
 const mockFlowStore = {
@@ -29,15 +29,15 @@ const mockFlowStore = {
       return { id: 'http-node-2', text: 'HTTP请求2' }
     }
     return undefined
-  })
+  }),
 }
 
 vi.mock('@/stores/execution', () => ({
-  useExecutionStore: () => mockExecutionStore
+  useExecutionStore: () => mockExecutionStore,
 }))
 
 vi.mock('@/stores/flow', () => ({
-  useFlowStore: () => mockFlowStore
+  useFlowStore: () => mockFlowStore,
 }))
 
 describe('EndNode Executor - inputData Recording', () => {
@@ -51,7 +51,7 @@ describe('EndNode Executor - inputData Recording', () => {
     nodeText: '结束节点',
     properties,
     inputData: { defaultInput: 'value' },
-    traceId: 'trace-123'
+    traceId: 'trace-123',
   })
 
   describe('固定值变量记录', () => {
@@ -62,8 +62,8 @@ describe('EndNode Executor - inputData Recording', () => {
           name: '固定值变量',
           type: DataType.STRING,
           isFixedValue: true,
-          fixedValue: 'test-value'
-        }
+          fixedValue: 'test-value',
+        },
       ]
 
       const context = createMockContext({ outputVariables })
@@ -71,7 +71,7 @@ describe('EndNode Executor - inputData Recording', () => {
 
       expect(result.success).toBe(true)
       expect(result.outputData).toEqual({
-        固定值变量: 'test-value'
+        固定值变量: 'test-value',
       })
     })
 
@@ -82,15 +82,15 @@ describe('EndNode Executor - inputData Recording', () => {
           name: '变量1',
           type: DataType.STRING,
           isFixedValue: true,
-          fixedValue: 'value1'
+          fixedValue: 'value1',
         },
         {
           id: 'var-2',
           name: '变量2',
           type: DataType.NUMBER,
           isFixedValue: true,
-          fixedValue: '123'
-        }
+          fixedValue: '123',
+        },
       ]
 
       const context = createMockContext({ outputVariables })
@@ -99,7 +99,7 @@ describe('EndNode Executor - inputData Recording', () => {
       expect(result.success).toBe(true)
       expect(result.outputData).toEqual({
         变量1: 'value1',
-        变量2: 123
+        变量2: 123,
       })
     })
   })
@@ -112,8 +112,8 @@ describe('EndNode Executor - inputData Recording', () => {
           name: '完整输出变量',
           type: DataType.OBJECT,
           isFixedValue: false,
-          sourceNodeId: 'http-node-1'
-        }
+          sourceNodeId: 'http-node-1',
+        },
       ]
 
       const context = createMockContext({ outputVariables })
@@ -124,7 +124,7 @@ describe('EndNode Executor - inputData Recording', () => {
       expect(result.outputData['完整输出变量']).toEqual({
         status: 200,
         data: { name: 'John', age: 30 },
-        headers: { 'content-type': 'application/json' }
+        headers: { 'content-type': 'application/json' },
       })
     })
 
@@ -136,8 +136,8 @@ describe('EndNode Executor - inputData Recording', () => {
           type: DataType.STRING,
           isFixedValue: false,
           sourceNodeId: 'http-node-1',
-          sourceFieldPath: 'data.name'
-        }
+          sourceFieldPath: 'data.name',
+        },
       ]
 
       const context = createMockContext({ outputVariables })
@@ -156,14 +156,14 @@ describe('EndNode Executor - inputData Recording', () => {
           name: '固定值',
           type: DataType.STRING,
           isFixedValue: true,
-          fixedValue: 'fixed'
+          fixedValue: 'fixed',
         },
         {
           id: 'var-2',
           name: '上游节点输出',
           type: DataType.OBJECT,
           isFixedValue: false,
-          sourceNodeId: 'http-node-1'
+          sourceNodeId: 'http-node-1',
         },
         {
           id: 'var-3',
@@ -171,8 +171,8 @@ describe('EndNode Executor - inputData Recording', () => {
           type: DataType.NUMBER,
           isFixedValue: false,
           sourceNodeId: 'http-node-2',
-          sourceFieldPath: 'value'
-        }
+          sourceFieldPath: 'value',
+        },
       ]
 
       const context = createMockContext({ outputVariables })
@@ -183,7 +183,7 @@ describe('EndNode Executor - inputData Recording', () => {
       expect(result.outputData['上游节点输出']).toEqual({
         status: 200,
         data: { name: 'John', age: 30 },
-        headers: { 'content-type': 'application/json' }
+        headers: { 'content-type': 'application/json' },
       })
       expect(result.outputData['上游节点属性']).toBe(42)
     })
@@ -215,7 +215,7 @@ describe('EndNode Executor - inputData Recording', () => {
           name: 'output1',
           type: DataType.STRING,
           isFixedValue: true,
-          fixedValue: 'test'
+          fixedValue: 'test',
         },
         {
           id: 'var-2',
@@ -223,8 +223,8 @@ describe('EndNode Executor - inputData Recording', () => {
           type: DataType.NUMBER,
           isFixedValue: false,
           sourceNodeId: 'http-node-2',
-          sourceFieldPath: 'value'
-        }
+          sourceFieldPath: 'value',
+        },
       ]
 
       const context = createMockContext({ outputVariables })
@@ -233,7 +233,7 @@ describe('EndNode Executor - inputData Recording', () => {
       expect(result.success).toBe(true)
       expect(result.outputData).toEqual({
         output1: 'test',
-        output2: 42
+        output2: 42,
       })
     })
   })

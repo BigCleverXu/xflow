@@ -6,34 +6,50 @@ import type { UpstreamNode, CascaderOption } from '@/types/composables/upstream'
 
 export type { UpstreamNode, CascaderOption }
 
-function convertInputVariablesToOutputProperties(inputVariables: InputVariable[]): OutputProperty[] {
-  return inputVariables.map(variable => ({
+function convertInputVariablesToOutputProperties(
+  inputVariables: InputVariable[],
+): OutputProperty[] {
+  return inputVariables.map((variable) => ({
     id: variable.id,
     name: variable.name,
     type: variable.type,
     required: variable.required,
-    children: variable.children ? convertInputVariablesToOutputProperties(variable.children) : undefined
+    children: variable.children
+      ? convertInputVariablesToOutputProperties(variable.children)
+      : undefined,
   }))
 }
 
-export function buildNestedOptions(properties: OutputProperty[], parentPath: string = ''): CascaderOption[] {
+export function buildNestedOptions(
+  properties: OutputProperty[],
+  parentPath: string = '',
+): CascaderOption[] {
   const options: CascaderOption[] = []
 
   for (const property of properties) {
-    const fullPath = parentPath ? `${parentPath}.${property.name}` : property.name
+    const fullPath = parentPath
+      ? `${parentPath}.${property.name}`
+      : property.name
     const option: CascaderOption = {
       value: fullPath,
       label: property.name,
-      dataType: property.type
+      dataType: property.type,
     }
 
-    if (property.type === DataType.OBJECT && property.children && property.children.length > 0) {
+    if (
+      property.type === DataType.OBJECT &&
+      property.children &&
+      property.children.length > 0
+    ) {
       const selfOption: CascaderOption = {
         value: '',
         label: '(对象本身)',
-        dataType: property.type
+        dataType: property.type,
       }
-      option.children = [selfOption, ...buildNestedOptions(property.children, fullPath)]
+      option.children = [
+        selfOption,
+        ...buildNestedOptions(property.children, fullPath),
+      ]
     }
 
     options.push(option)
@@ -47,7 +63,11 @@ export const LOGIC_NODE_TYPES = ['condition-node', 'switch-node', 'delay-node']
 function buildPropertyOptions(node: UpstreamNode): CascaderOption[] {
   const options: CascaderOption[] = []
 
-  if (node.outputType === DataType.OBJECT && node.outputProperties && node.outputProperties.length > 0) {
+  if (
+    node.outputType === DataType.OBJECT &&
+    node.outputProperties &&
+    node.outputProperties.length > 0
+  ) {
     const propertyOptions = buildNestedOptions(node.outputProperties)
     options.push(...propertyOptions)
   } else if (node.outputProperties && node.outputProperties.length > 0) {
@@ -59,15 +79,18 @@ function buildPropertyOptions(node: UpstreamNode): CascaderOption[] {
 }
 
 export function buildCascaderOptions(nodes: UpstreamNode[]): CascaderOption[] {
-  return nodes.map(node => ({
+  return nodes.map((node) => ({
     value: node.id,
     label: node.label,
     dataType: node.outputType,
-    children: buildPropertyOptions(node)
+    children: buildPropertyOptions(node),
   }))
 }
 
-export function useUpstreamNodes(lf: Ref<any>, nodeId: Ref<string | undefined> | string) {
+export function useUpstreamNodes(
+  lf: Ref<any>,
+  nodeId: Ref<string | undefined> | string,
+) {
   const flowStore = useFlowStore()
   const upstreamNodes = ref<UpstreamNode[]>([])
 
@@ -84,7 +107,9 @@ export function useUpstreamNodes(lf: Ref<any>, nodeId: Ref<string | undefined> |
     const result: UpstreamNode[] = []
 
     function findUpstreamNodes(currentNodeId: string, distance: number = 1) {
-      const directUpstreamIds = edges.filter((edge: any) => edge.targetNodeId === currentNodeId).map((edge: any) => edge.sourceNodeId)
+      const directUpstreamIds = edges
+        .filter((edge: any) => edge.targetNodeId === currentNodeId)
+        .map((edge: any) => edge.sourceNodeId)
 
       for (const sourceId of directUpstreamIds) {
         if (visitedIds.has(sourceId)) {
@@ -94,19 +119,25 @@ export function useUpstreamNodes(lf: Ref<any>, nodeId: Ref<string | undefined> |
 
         const node = nodes.find((n: any) => n.id === sourceId)
         if (node) {
-          const label = typeof node.text === 'string' ? node.text : node.text?.value || node.type
+          const label =
+            typeof node.text === 'string'
+              ? node.text
+              : node.text?.value || node.type
           const properties = node.properties || {}
           const nodeType = node.type
           const isStartNode = nodeType === 'start-node'
 
           let outputType = properties.outputDataType || DataType.ANY
-          let outputProperties = properties.outputProperties || properties.outputDataConfig?.properties
+          let outputProperties =
+            properties.outputProperties ||
+            properties.outputDataConfig?.properties
 
           if (isStartNode) {
             const inputVars = properties.inputVariables || []
             if (inputVars.length > 0) {
               outputType = DataType.OBJECT
-              outputProperties = convertInputVariablesToOutputProperties(inputVars)
+              outputProperties =
+                convertInputVariablesToOutputProperties(inputVars)
             }
           }
 
@@ -121,7 +152,7 @@ export function useUpstreamNodes(lf: Ref<any>, nodeId: Ref<string | undefined> |
             type: nodeType,
             outputType,
             outputProperties,
-            distance
+            distance,
           })
 
           findUpstreamNodes(sourceId, distance + 1)
@@ -143,13 +174,13 @@ export function useUpstreamNodes(lf: Ref<any>, nodeId: Ref<string | undefined> |
     () => {
       refreshUpstreamNodes()
     },
-    { immediate: true, deep: true }
+    { immediate: true, deep: true },
   )
 
   return {
     upstreamNodes,
     refreshUpstreamNodes,
     getAllUpstreamNodes,
-    buildCascaderOptions: () => buildCascaderOptions(upstreamNodes.value)
+    buildCascaderOptions: () => buildCascaderOptions(upstreamNodes.value),
   }
 }

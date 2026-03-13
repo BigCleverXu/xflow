@@ -1,6 +1,9 @@
 import { defineStore } from 'pinia'
 import { ref, shallowRef, computed } from 'vue'
-import type { ExecutionPath as StoreExecutionPath, ExecutionBreakpoint as StoreExecutionBreakpoint } from '@/types/model/execution'
+import type {
+  ExecutionPath as StoreExecutionPath,
+  ExecutionBreakpoint as StoreExecutionBreakpoint,
+} from '@/types/model/execution'
 import { toDate, toMillis, toTimestamp17 } from '@/utils/dateUtils'
 
 export type ExecutionPath = StoreExecutionPath
@@ -17,9 +20,15 @@ export const useExecutionStore = defineStore('execution', () => {
   const nodeDependencies = shallowRef<Map<string, string[]>>(new Map())
 
   const hasError = computed(() => error.value !== null)
-  const executedNodeCount = computed(() => executionPath.value.filter(p => p.status === 'completed').length)
-  const errorCount = computed(() => executionPath.value.filter(p => p.status === 'error').length)
-  const startedNodeCount = computed(() => executionPath.value.filter(p => p.status === 'started').length)
+  const executedNodeCount = computed(
+    () => executionPath.value.filter((p) => p.status === 'completed').length,
+  )
+  const errorCount = computed(
+    () => executionPath.value.filter((p) => p.status === 'error').length,
+  )
+  const startedNodeCount = computed(
+    () => executionPath.value.filter((p) => p.status === 'started').length,
+  )
   const hasBreakpoint = computed(() => breakpoint.value !== null)
 
   const getNodeOutput = (nodeId: string): any => {
@@ -48,7 +57,9 @@ export const useExecutionStore = defineStore('execution', () => {
     clearOutputCache()
   }
 
-  const startExecutionFromBreakpoint = (breakpointData: ExecutionBreakpoint) => {
+  const startExecutionFromBreakpoint = (
+    breakpointData: ExecutionBreakpoint,
+  ) => {
     isRunning.value = true
     error.value = null
     executionPath.value = [...breakpointData.executionPath]
@@ -70,7 +81,7 @@ export const useExecutionStore = defineStore('execution', () => {
       nodeId,
       executionPath: [...executionPath.value],
       outputCache: new Map(outputCache.value),
-      timestamp: toDate()
+      timestamp: toDate(),
     }
   }
 
@@ -88,15 +99,19 @@ export const useExecutionStore = defineStore('execution', () => {
     currentNodeId.value = nodeId
   }
 
-  const recordExecution = (nodeId: string, status: 'started' | 'completed' | 'error', edgeId?: string) => {
+  const recordExecution = (
+    nodeId: string,
+    status: 'started' | 'completed' | 'error',
+    edgeId?: string,
+  ) => {
     executionPath.value = [
       ...executionPath.value,
       {
         nodeId,
         edgeId,
         timestamp: toTimestamp17(),
-        status
-      }
+        status,
+      },
     ]
   }
 
@@ -167,6 +182,6 @@ export const useExecutionStore = defineStore('execution', () => {
     getNodeDependencies,
     getBreakpoint,
     clearBreakpoint,
-    $reset
+    $reset,
   }
 })

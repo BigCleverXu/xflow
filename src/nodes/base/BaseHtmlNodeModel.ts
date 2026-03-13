@@ -1,12 +1,22 @@
 import { HtmlNodeModel, type Point } from '@logicflow/core'
-import { DataType, type OutputProperty, type FieldMapping } from '@/types/model/node'
-import { NodeStyleCategory, NodeStyleConfigItem, NodeStyleConfig } from '@/types/node/style'
+import {
+  DataType,
+  type OutputProperty,
+  type FieldMapping,
+} from '@/types/model/node'
+import {
+  NodeStyleCategory,
+  NodeStyleConfigItem,
+  NodeStyleConfig,
+} from '@/types/node/style'
 
 export type { NodeStyleCategory }
 export type { NodeStyleConfigItem }
 export { NodeStyleConfig }
 
-export function getNodeStyleByCategory(category: NodeStyleCategory): NodeStyleConfigItem {
+export function getNodeStyleByCategory(
+  category: NodeStyleCategory,
+): NodeStyleConfigItem {
   return NodeStyleConfig[category] || NodeStyleConfig.flow
 }
 
@@ -44,18 +54,21 @@ export class BaseHtmlNodeModel extends HtmlNodeModel {
     }
 
     if (data.text) {
-      const textValue = typeof data.text === 'string' ? data.text : data.text?.value
+      const textValue =
+        typeof data.text === 'string' ? data.text : data.text?.value
       if (textValue) {
         this.text.value = textValue
       }
     }
 
-    this._outputDataType = data.properties?.outputDataType || this.getDefaultOutputDataType()
+    this._outputDataType =
+      data.properties?.outputDataType || this.getDefaultOutputDataType()
     this._outputProperties = data.properties?.outputProperties || []
     this._inputFieldMappings = data.properties?.inputFieldMappings || []
     this._ports = data.properties?.ports || []
     this._savedHeight = data.properties?.height || data.height || null
-    this._hasCompletedFirstRender = data.properties?._hasCompletedFirstRender || false
+    this._hasCompletedFirstRender =
+      data.properties?._hasCompletedFirstRender || false
 
     this.properties = {
       data: data.properties?.data || '',
@@ -64,7 +77,7 @@ export class BaseHtmlNodeModel extends HtmlNodeModel {
       inputFieldMappings: this._inputFieldMappings,
       ports: this._ports,
       ...this.getDefaultProperties(),
-      ...data.properties
+      ...data.properties,
     }
 
     this.onCreate()
@@ -82,13 +95,19 @@ export class BaseHtmlNodeModel extends HtmlNodeModel {
         if (!port.x || !port.y || port.x === x || port.y === y) {
           if (port.type === 'input') {
             portX = x - width / 2
-            const inputPorts = this._ports.filter((p: any) => p.type === 'input')
+            const inputPorts = this._ports.filter(
+              (p: any) => p.type === 'input',
+            )
             const portIndex = inputPorts.findIndex((p: any) => p.id === port.id)
             portY = y - 20 + portIndex * 20
           } else if (port.type === 'output') {
             portX = x + width / 2
-            const outputPorts = this._ports.filter((p: any) => p.type === 'output')
-            const portIndex = outputPorts.findIndex((p: any) => p.id === port.id)
+            const outputPorts = this._ports.filter(
+              (p: any) => p.type === 'output',
+            )
+            const portIndex = outputPorts.findIndex(
+              (p: any) => p.id === port.id,
+            )
             portY = y - 20 + portIndex * 20
           }
         }
@@ -99,7 +118,7 @@ export class BaseHtmlNodeModel extends HtmlNodeModel {
           id: port.id,
           type: port.type,
           name: port.name,
-          dataType: port.dataType
+          dataType: port.dataType,
         }
       })
     }
@@ -110,15 +129,15 @@ export class BaseHtmlNodeModel extends HtmlNodeModel {
         y: y,
         id: `${id}_input`,
         type: 'input' as const,
-        name: '输入'
+        name: '输入',
       },
       {
         x: x + width / 2,
         y: y,
         id: `${id}_output`,
         type: 'output' as const,
-        name: '输出'
-      }
+        name: '输出',
+      },
     ]
   }
 
@@ -150,7 +169,7 @@ export class BaseHtmlNodeModel extends HtmlNodeModel {
     this._outputDataType = type
     this.properties = {
       ...this.properties,
-      outputDataType: type
+      outputDataType: type,
     }
     this.onUpdate()
   }
@@ -167,7 +186,7 @@ export class BaseHtmlNodeModel extends HtmlNodeModel {
     this._outputProperties = properties
     this.properties = {
       ...this.properties,
-      outputProperties: properties
+      outputProperties: properties,
     }
     this.onUpdate()
   }
@@ -182,8 +201,8 @@ export class BaseHtmlNodeModel extends HtmlNodeModel {
         id: `${this.id}_output`,
         name: 'output',
         type: outputType,
-        required: false
-      }
+        required: false,
+      },
     ]
   }
 
@@ -199,7 +218,7 @@ export class BaseHtmlNodeModel extends HtmlNodeModel {
     this._inputFieldMappings = mappings
     this.properties = {
       ...this.properties,
-      inputFieldMappings: mappings
+      inputFieldMappings: mappings,
     }
     this.onUpdate()
   }
@@ -211,7 +230,7 @@ export class BaseHtmlNodeModel extends HtmlNodeModel {
   setProperty(key: string, value: any): void {
     this.properties = {
       ...this.properties,
-      [key]: value
+      [key]: value,
     }
     this.onUpdate()
   }
@@ -219,7 +238,7 @@ export class BaseHtmlNodeModel extends HtmlNodeModel {
   setAllProperties(properties: Record<string, any>): void {
     this.properties = {
       ...this.properties,
-      ...properties
+      ...properties,
     }
     this.onUpdate()
   }
@@ -228,7 +247,7 @@ export class BaseHtmlNodeModel extends HtmlNodeModel {
     this._savedHeight = height
     this.properties = {
       ...this.properties,
-      height: height
+      height: height,
     }
   }
 
@@ -236,7 +255,7 @@ export class BaseHtmlNodeModel extends HtmlNodeModel {
     this._hasCompletedFirstRender = value
     this.properties = {
       ...this.properties,
-      _hasCompletedFirstRender: value
+      _hasCompletedFirstRender: value,
     }
   }
 
@@ -264,8 +283,8 @@ export class BaseHtmlNodeModel extends HtmlNodeModel {
         fill: categoryStyle.stroke,
         fillOpacity: 0.3,
         stroke: categoryStyle.stroke,
-        strokeWidth: 2
-      }
+        strokeWidth: 2,
+      },
     }
   }
 
@@ -274,7 +293,7 @@ export class BaseHtmlNodeModel extends HtmlNodeModel {
     return {
       stroke: categoryStyle.stroke,
       strokeWidth: 2,
-      strokeDasharray: '3,3'
+      strokeDasharray: '3,3',
     }
   }
 
@@ -305,11 +324,11 @@ export class BaseHtmlNodeModel extends HtmlNodeModel {
   updateText(text: string) {
     this.text = {
       ...this.text,
-      value: text
+      value: text,
     }
     this.properties = {
       ...this.properties,
-      text: text
+      text: text,
     }
     this.onUpdate()
   }

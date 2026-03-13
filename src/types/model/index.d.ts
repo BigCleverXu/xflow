@@ -3,5 +3,5 @@
  * 导出所有模型相关的类型定义
  */
 
-export * from './node';
-export * from './log';
+export * from './node'
+export * from './log'

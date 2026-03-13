@@ -20,7 +20,7 @@ export function getEditorLanguage(fieldKey: string): string {
     query: 'sql',
     template: 'mustache',
     cases: 'json',
-    payload: 'json'
+    payload: 'json',
   }
   return keyToLanguage[fieldKey] || 'plaintext'
 }

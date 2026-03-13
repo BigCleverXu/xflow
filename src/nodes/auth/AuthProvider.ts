@@ -1,4 +1,9 @@
-import type { AuthProvider, AuthConfig, AuthResult, AuthType } from '@/types/node/auth'
+import type {
+  AuthProvider,
+  AuthConfig,
+  AuthResult,
+  AuthType,
+} from '@/types/node/auth'
 
 function btoaEncode(str: string): string {
   return btoa(str)
@@ -13,7 +18,9 @@ class AuthProviderRegistryImpl {
 
   registerAuthProvider(provider: AuthProvider): void {
     if (this.providers.has(provider.type)) {
-      console.warn(`Auth provider for type "${provider.type}" is already registered, overwriting...`)
+      console.warn(
+        `Auth provider for type "${provider.type}" is already registered, overwriting...`,
+      )
     }
     this.providers.set(provider.type, provider)
   }
@@ -68,7 +75,10 @@ class BearerAuthProvider implements AuthProvider {
     return !!token && token.length > 0
   }
 
-  private getToken(config: AuthConfig, executionStore: any): string | undefined {
+  private getToken(
+    config: AuthConfig,
+    executionStore: any,
+  ): string | undefined {
     if (config.tokenSource === 'fixed') {
       return config.tokenValue
     }
@@ -97,7 +107,9 @@ class BasicAuthProvider implements AuthProvider {
       }
     }
 
-    const encoded = btoaEncode(`${credentials.username}:${credentials.password}`)
+    const encoded = btoaEncode(
+      `${credentials.username}:${credentials.password}`,
+    )
 
     if (config.authSource === 'header') {
       return {

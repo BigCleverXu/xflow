@@ -1,7 +1,12 @@
 import { ref, shallowRef, computed, watchEffect } from 'vue'
 import { useDebounceFn } from '@vueuse/core'
 import { nodeRegistry } from '@/nodes'
-import { getNodeIcon, getNodeLabel, HIDDEN_NODE_TYPES, DEFAULT_NODE_PROPERTIES } from '@/config/nodeConstants'
+import {
+  getNodeIcon,
+  getNodeLabel,
+  HIDDEN_NODE_TYPES,
+  DEFAULT_NODE_PROPERTIES,
+} from '@/config/nodeConstants'
 import { COLORS } from '@/config/colors'
 
 interface NodeCategory {
@@ -28,43 +33,46 @@ export function useNodeLibrary() {
     const keyword = debouncedSearchKeyword.value.toLowerCase().trim()
 
     const filterNodes = (nodes: any[]) => {
-      return nodes.filter(node => !HIDDEN_NODE_TYPES.includes(node.type))
+      return nodes.filter((node) => !HIDDEN_NODE_TYPES.includes(node.type))
     }
 
     if (!keyword) {
       return allCategories.value
-        .map(category => ({
+        .map((category) => ({
           ...category,
-          nodes: filterNodes(category.nodes)
+          nodes: filterNodes(category.nodes),
         }))
-        .filter(category => category.nodes.length > 0)
+        .filter((category) => category.nodes.length > 0)
     }
 
     return allCategories.value
-      .map(category => {
-        const filteredNodes = category.nodes.filter(node =>
-          !HIDDEN_NODE_TYPES.includes(node.type) &&
-          (node.type.toLowerCase().includes(keyword) || (node.description && node.description.toLowerCase().includes(keyword)))
+      .map((category) => {
+        const filteredNodes = category.nodes.filter(
+          (node) =>
+            !HIDDEN_NODE_TYPES.includes(node.type) &&
+            (node.type.toLowerCase().includes(keyword) ||
+              (node.description &&
+                node.description.toLowerCase().includes(keyword))),
         )
         return {
           ...category,
-          nodes: filteredNodes
+          nodes: filteredNodes,
         }
       })
-      .filter(category => category.nodes.length > 0)
+      .filter((category) => category.nodes.length > 0)
   })
 
   const nodeTypes = computed(() => {
-    return allCategories.value.flatMap(category => category.nodes)
+    return allCategories.value.flatMap((category) => category.nodes)
   })
 
   const getNodeLabelByType = (nodeType: string): string => {
-    const node = nodeTypes.value.find(n => n.type === nodeType)
+    const node = nodeTypes.value.find((n) => n.type === nodeType)
     return getNodeLabel(nodeType, node?.description)
   }
 
   const getNodeColor = (categoryId: string): string => {
-    const category = allCategories.value.find(c => c.id === categoryId)
+    const category = allCategories.value.find((c) => c.id === categoryId)
     return category ? category.color : COLORS.gray
   }
 
@@ -78,7 +86,7 @@ export function useNodeLibrary() {
       x,
       y,
       text: getNodeLabelByType(nodeType),
-      properties: { ...DEFAULT_NODE_PROPERTIES }
+      properties: { ...DEFAULT_NODE_PROPERTIES },
     }
   }
 
@@ -88,6 +96,6 @@ export function useNodeLibrary() {
     getNodeLabel: getNodeLabelByType,
     getNodeColor,
     getNodeIcon: getNodeIconByType,
-    createNodeConfig
+    createNodeConfig,
   }
 }

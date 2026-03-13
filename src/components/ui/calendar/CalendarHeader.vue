@@ -8,7 +8,11 @@ const props = defineProps<{
 </script>
 
 <template>
-  <div :class="cn('relative flex w-full items-center justify-between pt-1', props.class)">
+  <div
+    :class="
+      cn('relative flex w-full items-center justify-between pt-1', props.class)
+    "
+  >
     <slot />
   </div>
 </template>

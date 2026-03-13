@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   isInvalidPropertyName,
-  getPropertyNameError
+  getPropertyNameError,
 } from '@/utils/validationUtils'
 
 describe('validationUtils', () => {
@@ -54,11 +54,15 @@ describe('validationUtils', () => {
 
     describe('边界情况', () => {
       it('应返回错误信息当属性名为空', () => {
-        expect(getPropertyNameError('')).toBe('变量key名称为必填属性，请补充完整')
+        expect(getPropertyNameError('')).toBe(
+          '变量key名称为必填属性，请补充完整',
+        )
       })
 
       it('应返回错误信息当属性名只有空格', () => {
-        expect(getPropertyNameError('   ')).toBe('变量key名称为必填属性，请补充完整')
+        expect(getPropertyNameError('   ')).toBe(
+          '变量key名称为必填属性，请补充完整',
+        )
       })
 
       it('应返回错误信息当属性名以数字开头', () => {
@@ -66,17 +70,27 @@ describe('validationUtils', () => {
       })
 
       it('应返回错误信息当属性名包含非法字符', () => {
-        expect(getPropertyNameError('my-key')).toBe('只能包含字母、数字或下划线')
-        expect(getPropertyNameError('my prop')).toBe('只能包含字母、数字或下划线')
-        expect(getPropertyNameError('my.key')).toBe('只能包含字母、数字或下划线')
+        expect(getPropertyNameError('my-key')).toBe(
+          '只能包含字母、数字或下划线',
+        )
+        expect(getPropertyNameError('my prop')).toBe(
+          '只能包含字母、数字或下划线',
+        )
+        expect(getPropertyNameError('my.key')).toBe(
+          '只能包含字母、数字或下划线',
+        )
       })
 
       it('应返回错误信息当属性名为 null', () => {
-        expect(getPropertyNameError(null as any)).toBe('变量key名称为必填属性，请补充完整')
+        expect(getPropertyNameError(null as any)).toBe(
+          '变量key名称为必填属性，请补充完整',
+        )
       })
 
       it('应返回错误信息当属性名为 undefined', () => {
-        expect(getPropertyNameError(undefined as any)).toBe('变量key名称为必填属性，请补充完整')
+        expect(getPropertyNameError(undefined as any)).toBe(
+          '变量key名称为必填属性，请补充完整',
+        )
       })
     })
 
@@ -92,11 +106,11 @@ describe('validationUtils', () => {
         const emptyError = getPropertyNameError('')
         const numberError = getPropertyNameError('123')
         const specialCharError = getPropertyNameError('my-key')
-        
+
         expect(emptyError).toBe('变量key名称为必填属性，请补充完整')
         expect(numberError).toBe('只能以字母或下划线开头')
         expect(specialCharError).toBe('只能包含字母、数字或下划线')
-        
+
         expect(emptyError).not.toBe(numberError)
         expect(numberError).not.toBe(specialCharError)
       })

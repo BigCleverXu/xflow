@@ -30,7 +30,7 @@ export const inputVariableSchema: z.ZodType<{
   sourceNodeId: z.string().optional(),
   sourceFieldPath: z.string().optional(),
   value: z.any().optional(),
-  children: z.lazy(() => inputVariableSchema.array()).optional()
+  children: z.lazy(() => inputVariableSchema.array()).optional(),
 })
 
 export const outputPropertySchema: z.ZodType<{
@@ -46,7 +46,7 @@ export const outputPropertySchema: z.ZodType<{
   type: dataTypeSchema,
   required: z.boolean().optional().default(false),
   description: z.string().optional(),
-  children: z.lazy(() => outputPropertySchema.array()).optional()
+  children: z.lazy(() => outputPropertySchema.array()).optional(),
 })
 
 export const inputVariablesSchema = z.array(inputVariableSchema)
@@ -55,10 +55,13 @@ export const outputPropertiesSchema = z.array(outputPropertySchema)
 
 export function createUniqueVariableNamesSchema() {
   return z.custom<InputVariable[]>(
-    variables => {
+    (variables) => {
       if (!Array.isArray(variables)) return true
 
-      const collectNames = (vars: InputVariable[], names: string[]): string[] => {
+      const collectNames = (
+        vars: InputVariable[],
+        names: string[],
+      ): string[] => {
         for (const v of vars) {
           if (v.name) {
             names.push(v.name)
@@ -75,17 +78,20 @@ export function createUniqueVariableNamesSchema() {
       return names.length === uniqueNames.size
     },
     {
-      message: '存在重复的变量名'
-    }
+      message: '存在重复的变量名',
+    },
   )
 }
 
 export function createUniquePropertyNamesSchema() {
   return z.custom<OutputProperty[]>(
-    properties => {
+    (properties) => {
       if (!Array.isArray(properties)) return true
 
-      const collectNames = (props: OutputProperty[], names: string[]): string[] => {
+      const collectNames = (
+        props: OutputProperty[],
+        names: string[],
+      ): string[] => {
         for (const p of props) {
           if (p.name) {
             names.push(p.name)
@@ -102,8 +108,8 @@ export function createUniquePropertyNamesSchema() {
       return names.length === uniqueNames.size
     },
     {
-      message: '存在重复的属性名'
-    }
+      message: '存在重复的属性名',
+    },
   )
 }
 

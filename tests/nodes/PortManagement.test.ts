@@ -1,5 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { DataType, type PortConfig, type ExtendedAnchorConfig, type AnchorType } from '@/types/model/node'
+import {
+  DataType,
+  type PortConfig,
+  type ExtendedAnchorConfig,
+  type AnchorType,
+} from '@/types/model/node'
 
 vi.mock('@logicflow/core', () => {
   class MockHtmlNodeModel {
@@ -60,12 +65,11 @@ vi.mock('@logicflow/core', () => {
       return {}
     }
 
-    setIsShowAnchor(_show: boolean) {
-    }
+    setIsShowAnchor(_show: boolean) {}
   }
 
   return {
-    HtmlNodeModel: MockHtmlNodeModel
+    HtmlNodeModel: MockHtmlNodeModel,
   }
 })
 
@@ -108,7 +112,7 @@ class TestNodeModel extends BaseHtmlNodeModel {
       name: port.name || `Port ${this._ports.length + 1}`,
       x: port.x ?? this.x,
       y: port.y ?? this.y,
-      isDynamic: true
+      isDynamic: true,
     }
 
     this._ports.push(newPort)
@@ -119,7 +123,7 @@ class TestNodeModel extends BaseHtmlNodeModel {
 
   removePort(portId: string): boolean {
     const initialLength = this._ports.length
-    this._ports = this._ports.filter(port => port.id !== portId)
+    this._ports = this._ports.filter((port) => port.id !== portId)
 
     if (this._ports.length !== initialLength) {
       this.setProperty('ports', [...this._ports])
@@ -130,26 +134,29 @@ class TestNodeModel extends BaseHtmlNodeModel {
   }
 
   updatePort(portId: string, updates: Partial<PortConfig>): boolean {
-    const portIndex = this._ports.findIndex(port => port.id === portId)
+    const portIndex = this._ports.findIndex((port) => port.id === portId)
 
     if (portIndex !== -1) {
       this._ports[portIndex] = {
         ...this._ports[portIndex],
-        ...updates
+        ...updates,
       }
       this.setProperty('ports', [...this._ports])
-      this.emit('node:portUpdate', { node: this, port: this._ports[portIndex] })
+      this.emit('node:portUpdate', {
+        node: this,
+        port: this._ports[portIndex],
+      })
       return true
     }
     return false
   }
 
   getPort(portId: string): PortConfig | undefined {
-    return this._ports.find(port => port.id === portId)
+    return this._ports.find((port) => port.id === portId)
   }
 
   getPortsByType(type: AnchorType): PortConfig[] {
-    return this._ports.filter(port => port.type === type)
+    return this._ports.filter((port) => port.type === type)
   }
 
   routeDataToPort(portId: string, data: any): boolean {
@@ -164,20 +171,20 @@ class TestNodeModel extends BaseHtmlNodeModel {
     const { x, y, width, id } = this
 
     if (this._ports && this._ports.length > 0) {
-      return this._ports.map(port => {
+      return this._ports.map((port) => {
         let portX = port.x || x
         let portY = port.y || y
 
         if (!port.x || !port.y || port.x === x || port.y === y) {
           if (port.type === 'input') {
             portX = x - width / 2
-            const inputPorts = this._ports.filter(p => p.type === 'input')
-            const portIndex = inputPorts.findIndex(p => p.id === port.id)
+            const inputPorts = this._ports.filter((p) => p.type === 'input')
+            const portIndex = inputPorts.findIndex((p) => p.id === port.id)
             portY = y - 20 + portIndex * 20
           } else if (port.type === 'output') {
             portX = x + width / 2
-            const outputPorts = this._ports.filter(p => p.type === 'output')
-            const portIndex = outputPorts.findIndex(p => p.id === port.id)
+            const outputPorts = this._ports.filter((p) => p.type === 'output')
+            const portIndex = outputPorts.findIndex((p) => p.id === port.id)
             portY = y - 20 + portIndex * 20
           }
         }
@@ -188,7 +195,7 @@ class TestNodeModel extends BaseHtmlNodeModel {
           id: port.id,
           type: port.type,
           name: port.name,
-          dataType: port.dataType
+          dataType: port.dataType,
         }
       })
     }
@@ -199,15 +206,15 @@ class TestNodeModel extends BaseHtmlNodeModel {
         y: y,
         id: `${id}_input`,
         type: 'input' as const,
-        name: '输入'
+        name: '输入',
       },
       {
         x: x + width / 2,
         y: y,
         id: `${id}_output`,
         type: 'output' as const,
-        name: '输出'
-      }
+        name: '输出',
+      },
     ]
   }
 }
@@ -220,8 +227,8 @@ function createTestNodeModel(ports: PortConfig[] = []): TestNodeModel {
     width: 360,
     height: 114,
     properties: {
-      ports
-    }
+      ports,
+    },
   }
   return new TestNodeModel(nodeData, {})
 }
@@ -238,7 +245,7 @@ describe('Port Management', () => {
       const portId = nodeModel.addPort({
         name: 'Input 1',
         type: 'input',
-        dataType: DataType.STRING
+        dataType: DataType.STRING,
       })
 
       expect(portId).toBeDefined()
@@ -259,7 +266,7 @@ describe('Port Management', () => {
       const portId = nodeModel.addPort({
         name: 'Output 1',
         type: 'output',
-        dataType: DataType.NUMBER
+        dataType: DataType.NUMBER,
       })
 
       const ports = nodeModel.getPorts()
@@ -291,9 +298,9 @@ describe('Port Management', () => {
           node: nodeModel,
           port: expect.objectContaining({
             name: 'Test Port',
-            type: 'input'
-          })
-        })
+            type: 'input',
+          }),
+        }),
       )
     })
   })
@@ -303,7 +310,7 @@ describe('Port Management', () => {
       const nodeModel = createTestNodeModel()
       const portId = nodeModel.addPort({
         name: 'Test Port',
-        type: 'input'
+        type: 'input',
       })
 
       expect(nodeModel.getPorts()).toHaveLength(1)
@@ -333,8 +340,8 @@ describe('Port Management', () => {
         'node:portRemove',
         expect.objectContaining({
           node: nodeModel,
-          portId
-        })
+          portId,
+        }),
       )
     })
   })
@@ -345,12 +352,12 @@ describe('Port Management', () => {
       const portId = nodeModel.addPort({
         name: 'Old Name',
         type: 'input',
-        dataType: DataType.STRING
+        dataType: DataType.STRING,
       })
 
       const result = nodeModel.updatePort(portId, {
         name: 'New Name',
-        dataType: DataType.NUMBER
+        dataType: DataType.NUMBER,
       })
 
       expect(result).toBe(true)
@@ -363,7 +370,9 @@ describe('Port Management', () => {
     it('should return false when updating non-existent port', () => {
       const nodeModel = createTestNodeModel()
 
-      const result = nodeModel.updatePort('non-existent-port', { name: 'New Name' })
+      const result = nodeModel.updatePort('non-existent-port', {
+        name: 'New Name',
+      })
 
       expect(result).toBe(false)
     })
@@ -381,9 +390,9 @@ describe('Port Management', () => {
           node: nodeModel,
           port: expect.objectContaining({
             id: portId,
-            name: 'New Name'
-          })
-        })
+            name: 'New Name',
+          }),
+        }),
       )
     })
   })
@@ -398,7 +407,7 @@ describe('Port Management', () => {
       const inputPorts = nodeModel.getPortsByType('input')
 
       expect(inputPorts).toHaveLength(2)
-      expect(inputPorts.every(port => port.type === 'input')).toBe(true)
+      expect(inputPorts.every((port) => port.type === 'input')).toBe(true)
     })
 
     it('should return only output ports', () => {
@@ -410,7 +419,7 @@ describe('Port Management', () => {
       const outputPorts = nodeModel.getPortsByType('output')
 
       expect(outputPorts).toHaveLength(2)
-      expect(outputPorts.every(port => port.type === 'output')).toBe(true)
+      expect(outputPorts.every((port) => port.type === 'output')).toBe(true)
     })
 
     it('should return empty array when no ports of specified type', () => {
@@ -437,15 +446,17 @@ describe('Port Management', () => {
         expect.objectContaining({
           node: nodeModel,
           portId,
-          data: { test: 'data' }
-        })
+          data: { test: 'data' },
+        }),
       )
     })
 
     it('should return false for non-existent port', () => {
       const nodeModel = createTestNodeModel()
 
-      const result = nodeModel.routeDataToPort('invalid-port-id', { test: 'data' })
+      const result = nodeModel.routeDataToPort('invalid-port-id', {
+        test: 'data',
+      })
 
       expect(result).toBe(false)
     })
@@ -475,8 +486,8 @@ describe('Port Management', () => {
 
       expect(anchors).toHaveLength(4)
 
-      const inputAnchors = anchors.filter(a => a.type === 'input')
-      const outputAnchors = anchors.filter(a => a.type === 'output')
+      const inputAnchors = anchors.filter((a) => a.type === 'input')
+      const outputAnchors = anchors.filter((a) => a.type === 'output')
 
       expect(inputAnchors).toHaveLength(2)
       expect(outputAnchors).toHaveLength(2)
@@ -488,7 +499,7 @@ describe('Port Management', () => {
       nodeModel.addPort({ name: 'Input 2', type: 'input' })
 
       const anchors = nodeModel.getDefaultAnchor() as ExtendedAnchorConfig[]
-      const inputAnchors = anchors.filter(a => a.type === 'input')
+      const inputAnchors = anchors.filter((a) => a.type === 'input')
 
       expect(inputAnchors[0].x).toBe(nodeModel.x - nodeModel.width / 2)
       expect(inputAnchors[1].x).toBe(nodeModel.x - nodeModel.width / 2)
@@ -501,7 +512,7 @@ describe('Port Management', () => {
       nodeModel.addPort({ name: 'Output 2', type: 'output' })
 
       const anchors = nodeModel.getDefaultAnchor() as ExtendedAnchorConfig[]
-      const outputAnchors = anchors.filter(a => a.type === 'output')
+      const outputAnchors = anchors.filter((a) => a.type === 'output')
 
       expect(outputAnchors[0].x).toBe(nodeModel.x + nodeModel.width / 2)
       expect(outputAnchors[1].x).toBe(nodeModel.x + nodeModel.width / 2)
@@ -513,7 +524,7 @@ describe('Port Management', () => {
       nodeModel.addPort({
         name: 'Typed Port',
         type: 'input',
-        dataType: DataType.STRING
+        dataType: DataType.STRING,
       })
 
       const anchors = nodeModel.getDefaultAnchor() as ExtendedAnchorConfig[]
@@ -527,7 +538,7 @@ describe('Port Management', () => {
       const nodeModel = createTestNodeModel()
       const newPorts: PortConfig[] = [
         { id: 'port-1', name: 'Port 1', type: 'input', x: 0, y: 0 },
-        { id: 'port-2', name: 'Port 2', type: 'output', x: 100, y: 0 }
+        { id: 'port-2', name: 'Port 2', type: 'output', x: 100, y: 0 },
       ]
 
       nodeModel.setPorts(newPorts)

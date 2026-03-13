@@ -1,7 +1,12 @@
 import type { languages } from 'monaco-editor'
 import { registerCompletionProvider } from './completions'
 
-export type SupportedLanguage = 'javascript' | 'json' | 'sql' | 'mustache' | 'plaintext'
+export type SupportedLanguage =
+  | 'javascript'
+  | 'json'
+  | 'sql'
+  | 'mustache'
+  | 'plaintext'
 
 export interface LanguageConfig {
   id: string
@@ -29,7 +34,7 @@ export const languageMap: Record<SupportedLanguage, LanguageConfig> = {
     extensions: ['.js', '.jsx', '.mjs'],
     aliases: ['JavaScript', 'js'],
     mimetypes: ['text/javascript'],
-    hasCompletions: true
+    hasCompletions: true,
   },
   json: {
     id: 'json',
@@ -41,9 +46,9 @@ export const languageMap: Record<SupportedLanguage, LanguageConfig> = {
       schemas: [],
       enableSchemaRequest: false,
       allowComments: true,
-      trailingCommas: 'ignore'
+      trailingCommas: 'ignore',
     },
-    hasCompletions: true
+    hasCompletions: true,
   },
   sql: {
     id: 'sql',
@@ -56,72 +61,138 @@ export const languageMap: Record<SupportedLanguage, LanguageConfig> = {
       ignoreCase: true,
       brackets: [
         { open: '[', close: ']', token: 'delimiter.square' },
-        { open: '(', close: ')', token: 'delimiter.parenthesis' }
+        { open: '(', close: ')', token: 'delimiter.parenthesis' },
       ],
       keywords: [
-        'SELECT', 'FROM', 'WHERE', 'AND', 'OR', 'NOT', 'IN', 'IS', 'NULL',
-        'INSERT', 'INTO', 'VALUES', 'UPDATE', 'SET', 'DELETE', 'CREATE',
-        'TABLE', 'DROP', 'ALTER', 'INDEX', 'VIEW', 'JOIN', 'LEFT', 'RIGHT',
-        'INNER', 'OUTER', 'ON', 'AS', 'ORDER', 'BY', 'GROUP', 'HAVING',
-        'LIMIT', 'OFFSET', 'UNION', 'DISTINCT', 'COUNT', 'SUM', 'AVG',
-        'MAX', 'MIN', 'CASE', 'WHEN', 'THEN', 'ELSE', 'END', 'ASC', 'DESC'
+        'SELECT',
+        'FROM',
+        'WHERE',
+        'AND',
+        'OR',
+        'NOT',
+        'IN',
+        'IS',
+        'NULL',
+        'INSERT',
+        'INTO',
+        'VALUES',
+        'UPDATE',
+        'SET',
+        'DELETE',
+        'CREATE',
+        'TABLE',
+        'DROP',
+        'ALTER',
+        'INDEX',
+        'VIEW',
+        'JOIN',
+        'LEFT',
+        'RIGHT',
+        'INNER',
+        'OUTER',
+        'ON',
+        'AS',
+        'ORDER',
+        'BY',
+        'GROUP',
+        'HAVING',
+        'LIMIT',
+        'OFFSET',
+        'UNION',
+        'DISTINCT',
+        'COUNT',
+        'SUM',
+        'AVG',
+        'MAX',
+        'MIN',
+        'CASE',
+        'WHEN',
+        'THEN',
+        'ELSE',
+        'END',
+        'ASC',
+        'DESC',
       ],
       operators: [
-        '=', '>', '<', '<=', '>=', '<>', '!=', '+', '-', '*', '/', '%',
-        '||', '&&', '!', 'LIKE', 'BETWEEN', 'EXISTS'
+        '=',
+        '>',
+        '<',
+        '<=',
+        '>=',
+        '<>',
+        '!=',
+        '+',
+        '-',
+        '*',
+        '/',
+        '%',
+        '||',
+        '&&',
+        '!',
+        'LIKE',
+        'BETWEEN',
+        'EXISTS',
       ],
       symbols: /[=><!~&|+\-*\/\^%]+/,
-      escapes: /\\(?:[abfnrtv\\"']|x[0-9A-Fa-f]{1,4}|u[0-9A-Fa-f]{4}|U[0-9A-Fa-f]{8})/,
+      escapes:
+        /\\(?:[abfnrtv\\"']|x[0-9A-Fa-f]{1,4}|u[0-9A-Fa-f]{4}|U[0-9A-Fa-f]{8})/,
       tokenizer: {
         root: [
           { include: '@comments' },
           { include: '@whitespace' },
           { include: '@strings' },
           [/[{}()\[\]]/, '@brackets'],
-          [/@symbols/, {
-            cases: {
-              '@operators': 'operator',
-              '@default': ''
-            }
-          }],
-          [/[a-zA-Z_]\w*/, {
-            cases: {
-              '@keywords': 'keyword',
-              '@default': 'identifier'
-            }
-          }],
+          [
+            /@symbols/,
+            {
+              cases: {
+                '@operators': 'operator',
+                '@default': '',
+              },
+            },
+          ],
+          [
+            /[a-zA-Z_]\w*/,
+            {
+              cases: {
+                '@keywords': 'keyword',
+                '@default': 'identifier',
+              },
+            },
+          ],
           [/[;,.]/, 'delimiter'],
-          [/[0-9]+/, 'number']
+          [/[0-9]+/, 'number'],
         ],
-        whitespace: [
-          [/\s+/, 'white']
-        ],
+        whitespace: [[/\s+/, 'white']],
         comments: [
           [/--+.*/, 'comment'],
-          [/\/\*/, { token: 'comment.quote', bracket: '@open', next: '@comment' }]
+          [
+            /\/\*/,
+            { token: 'comment.quote', bracket: '@open', next: '@comment' },
+          ],
         ],
         comment: [
           [/[^*/]+/, 'comment'],
           [/\*\//, { token: 'comment.quote', bracket: '@close', next: '@pop' }],
-          [/[/*]/, 'comment']
+          [/[/*]/, 'comment'],
         ],
         strings: [
           [/'/, { token: 'string', bracket: '@open', next: '@stringSingle' }],
-          [/"/, { token: 'string', bracket: '@open', next: '@stringDouble' }]
+          [/"/, { token: 'string', bracket: '@open', next: '@stringDouble' }],
         ],
         stringSingle: [
           [/[^']+/, 'string'],
           [/''/, 'string.escape'],
-          [/'/, { token: 'string', bracket: '@close', next: '@pop' }]
+          [/'/, { token: 'string', bracket: '@close', next: '@pop' }],
         ],
         stringDouble: [
           [/[^"]+/, 'string'],
           [/""/, 'string.escape'],
-          [/"/, { token: 'string', bracket: '@close', next: '@pop' }]
-        ]
-      }
+          [/"/, { token: 'string', bracket: '@close', next: '@pop' }],
+        ],
+      },
     },
-    hasCompletions: true
+    hasCompletions: true,
   },
   mustache: {
     id: 'mustache',
@@ -133,49 +204,67 @@ export const languageMap: Record<SupportedLanguage, LanguageConfig> = {
       tokenPostfix: '',
       brackets: [
         { open: '{{', close: '}}', token: 'delimiter.curly' },
-        { open: '{{{', close: '}}}', token: 'delimiter.curly' }
+        { open: '{{{', close: '}}}', token: 'delimiter.curly' },
       ],
       start: 'root',
       tokenizer: {
         root: [
-          [/\{\{\{/, { token: 'delimiter.curly', bracket: '@open', next: '@unescaped' }],
-          [/\{\{/, { token: 'delimiter.curly', bracket: '@open', next: '@tag' }],
+          [
+            /\{\{\{/,
+            { token: 'delimiter.curly', bracket: '@open', next: '@unescaped' },
+          ],
+          [
+            /\{\{/,
+            { token: 'delimiter.curly', bracket: '@open', next: '@tag' },
+          ],
           [/[^{]+/, 'text'],
-          [/\{/, 'text']
+          [/\{/, 'text'],
         ],
         tag: [
-          [/\}\}/, { token: 'delimiter.curly', bracket: '@close', next: '@pop' }],
+          [
+            /\}\}/,
+            { token: 'delimiter.curly', bracket: '@close', next: '@pop' },
+          ],
           [/\s+/, 'white'],
           [/#/, 'keyword', '@section'],
           [/\//, 'keyword', '@closeTag'],
           [/&/, 'keyword'],
           [/>/, 'keyword'],
-          [/\w+/, 'variable']
+          [/\w+/, 'variable'],
         ],
         unescaped: [
-          [/\}\}\}/, { token: 'delimiter.curly', bracket: '@close', next: '@pop' }],
-          [/\w+/, 'variable']
+          [
+            /\}\}\}/,
+            { token: 'delimiter.curly', bracket: '@close', next: '@pop' },
+          ],
+          [/\w+/, 'variable'],
         ],
         section: [
-          [/\}\}/, { token: 'delimiter.curly', bracket: '@close', next: '@pop' }],
+          [
+            /\}\}/,
+            { token: 'delimiter.curly', bracket: '@close', next: '@pop' },
+          ],
           [/\s+/, 'white'],
-          [/\w+/, 'type']
+          [/\w+/, 'type'],
         ],
         closeTag: [
-          [/\}\}/, { token: 'delimiter.curly', bracket: '@close', next: '@pop' }],
+          [
+            /\}\}/,
+            { token: 'delimiter.curly', bracket: '@close', next: '@pop' },
+          ],
           [/\s+/, 'white'],
-          [/\w+/, 'type']
-        ]
-      }
+          [/\w+/, 'type'],
+        ],
+      },
     },
-    hasCompletions: true
+    hasCompletions: true,
   },
   plaintext: {
     id: 'plaintext',
     extensions: ['.txt'],
     aliases: ['Plain Text', 'text'],
-    mimetypes: ['text/plain']
-  }
+    mimetypes: ['text/plain'],
+  },
 }
 
 export function isLanguageRegistered(languageId: string): boolean {
@@ -184,7 +273,7 @@ export function isLanguageRegistered(languageId: string): boolean {
 
 export function registerLanguage(
   monaco: typeof import('monaco-editor'),
-  language: SupportedLanguage
+  language: SupportedLanguage,
 ): void {
   const config = languageMap[language]
 
@@ -192,17 +281,20 @@ export function registerLanguage(
     return
   }
 
-  if (!monaco.languages.getLanguages().some(lang => lang.id === config.id)) {
+  if (!monaco.languages.getLanguages().some((lang) => lang.id === config.id)) {
     monaco.languages.register({
       id: config.id,
       extensions: config.extensions,
       aliases: config.aliases,
-      mimetypes: config.mimetypes
+      mimetypes: config.mimetypes,
     })
   }
 
   if (config.monarchTokensProvider) {
-    monaco.languages.setMonarchTokensProvider(config.id, config.monarchTokensProvider)
+    monaco.languages.setMonarchTokensProvider(
+      config.id,
+      config.monarchTokensProvider,
+    )
   }
 
   if (config.hasCompletions) {
@@ -212,13 +304,18 @@ export function registerLanguage(
   registeredLanguages.add(config.id)
 }
 
-export function registerAllLanguages(monaco: typeof import('monaco-editor')): void {
-  (Object.keys(languageMap) as SupportedLanguage[]).forEach(language => {
+export function registerAllLanguages(
+  monaco: typeof import('monaco-editor'),
+): void {
+  ;(Object.keys(languageMap) as SupportedLanguage[]).forEach((language) => {
     registerLanguage(monaco, language)
   })
 }
 
-export function getLanguageFromField(fieldKey: string, _nodeType?: string): SupportedLanguage {
+export function getLanguageFromField(
+  fieldKey: string,
+  _nodeType?: string,
+): SupportedLanguage {
   const keyToLanguage: Record<string, SupportedLanguage> = {
     function: 'javascript',
     headers: 'json',
@@ -227,7 +324,7 @@ export function getLanguageFromField(fieldKey: string, _nodeType?: string): Supp
     query: 'sql',
     template: 'mustache',
     cases: 'json',
-    payload: 'json'
+    payload: 'json',
   }
 
   return keyToLanguage[fieldKey] || 'plaintext'

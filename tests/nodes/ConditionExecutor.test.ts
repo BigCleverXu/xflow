@@ -1,5 +1,8 @@
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest'
-import { executeConditionNode, type NodeExecutionContext } from '@/nodes/executors'
+import {
+  executeConditionNode,
+  type NodeExecutionContext,
+} from '@/nodes/executors'
 import { ConditionOperator, type LogicRelation } from '@/types/model/node'
 
 const mockLogStore = {
@@ -7,28 +10,28 @@ const mockLogStore = {
   error: vi.fn(),
   warning: vi.fn(),
   debug: vi.fn(),
-  execution: vi.fn()
+  execution: vi.fn(),
 }
 
 const mockExecutionStore = {
   getNodeOutput: vi.fn(),
   hasNodeOutput: vi.fn(),
-  setNodeOutput: vi.fn()
+  setNodeOutput: vi.fn(),
 }
 
 vi.mock('@/stores/log', () => ({
-  useLogStore: () => mockLogStore
+  useLogStore: () => mockLogStore,
 }))
 
 vi.mock('@/stores/execution', () => ({
-  useExecutionStore: () => mockExecutionStore
+  useExecutionStore: () => mockExecutionStore,
 }))
 
 vi.mock('@/stores/flow', () => ({
   useFlowStore: () => ({
     getNodeById: vi.fn(),
-    getNodes: vi.fn().mockReturnValue([])
-  })
+    getNodes: vi.fn().mockReturnValue([]),
+  }),
 }))
 
 describe('Condition Node Executor', () => {
@@ -58,9 +61,9 @@ describe('Condition Node Executor', () => {
         nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
-          condition: 'msg.payload > 1'
+          condition: 'msg.payload > 1',
         },
-        inputData: 2
+        inputData: 2,
       }
 
       const result = await executeConditionNode(context)
@@ -78,9 +81,9 @@ describe('Condition Node Executor', () => {
         nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
-          condition: 'msg.payload > 1'
+          condition: 'msg.payload > 1',
         },
-        inputData: 0
+        inputData: 0,
       }
 
       const result = await executeConditionNode(context)
@@ -98,9 +101,9 @@ describe('Condition Node Executor', () => {
         nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
-          condition: 'msg.payload > 1'
+          condition: 'msg.payload > 1',
         },
-        inputData: 1
+        inputData: 1,
       }
 
       const result = await executeConditionNode(context)
@@ -120,9 +123,9 @@ describe('Condition Node Executor', () => {
         nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
-          condition: 'msg.payload > 1'
+          condition: 'msg.payload > 1',
         },
-        inputData: -5
+        inputData: -5,
       }
 
       const result = await executeConditionNode(context)
@@ -137,9 +140,9 @@ describe('Condition Node Executor', () => {
         nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
-          condition: 'msg.payload > 1'
+          condition: 'msg.payload > 1',
         },
-        inputData: 1.5
+        inputData: 1.5,
       }
 
       const result = await executeConditionNode(context)
@@ -154,9 +157,9 @@ describe('Condition Node Executor', () => {
         nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
-          condition: 'msg.payload === "hello"'
+          condition: 'msg.payload === "hello"',
         },
-        inputData: 'hello'
+        inputData: 'hello',
       }
 
       const result = await executeConditionNode(context)
@@ -171,9 +174,9 @@ describe('Condition Node Executor', () => {
         nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
-          condition: 'msg.payload.value > 10'
+          condition: 'msg.payload.value > 10',
         },
-        inputData: { value: 15 }
+        inputData: { value: 15 },
       }
 
       const result = await executeConditionNode(context)
@@ -188,9 +191,9 @@ describe('Condition Node Executor', () => {
         nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
-          condition: 'msg.payload !== null'
+          condition: 'msg.payload !== null',
         },
-        inputData: null
+        inputData: null,
       }
 
       const result = await executeConditionNode(context)
@@ -205,9 +208,9 @@ describe('Condition Node Executor', () => {
         nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
-          condition: 'msg.payload !== undefined'
+          condition: 'msg.payload !== undefined',
         },
-        inputData: undefined
+        inputData: undefined,
       }
 
       const result = await executeConditionNode(context)
@@ -224,9 +227,9 @@ describe('Condition Node Executor', () => {
         nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
-          condition: 'msg.payload >= 1'
+          condition: 'msg.payload >= 1',
         },
-        inputData: 1
+        inputData: 1,
       }
 
       const result = await executeConditionNode(context)
@@ -241,9 +244,9 @@ describe('Condition Node Executor', () => {
         nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
-          condition: 'msg.payload < 1'
+          condition: 'msg.payload < 1',
         },
-        inputData: 0
+        inputData: 0,
       }
 
       const result = await executeConditionNode(context)
@@ -258,9 +261,9 @@ describe('Condition Node Executor', () => {
         nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
-          condition: 'msg.payload <= 1'
+          condition: 'msg.payload <= 1',
         },
-        inputData: 1
+        inputData: 1,
       }
 
       const result = await executeConditionNode(context)
@@ -275,9 +278,9 @@ describe('Condition Node Executor', () => {
         nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
-          condition: 'msg.payload === 1'
+          condition: 'msg.payload === 1',
         },
-        inputData: 1
+        inputData: 1,
       }
 
       const result = await executeConditionNode(context)
@@ -292,9 +295,9 @@ describe('Condition Node Executor', () => {
         nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
-          condition: 'msg.payload !== 1'
+          condition: 'msg.payload !== 1',
         },
-        inputData: 2
+        inputData: 2,
       }
 
       const result = await executeConditionNode(context)
@@ -309,9 +312,9 @@ describe('Condition Node Executor', () => {
         nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
-          condition: 'msg.payload > 1 && msg.payload < 10'
+          condition: 'msg.payload > 1 && msg.payload < 10',
         },
-        inputData: 5
+        inputData: 5,
       }
 
       const result = await executeConditionNode(context)
@@ -326,9 +329,9 @@ describe('Condition Node Executor', () => {
         nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
-          condition: 'msg.payload < 1 || msg.payload > 10'
+          condition: 'msg.payload < 1 || msg.payload > 10',
         },
-        inputData: 15
+        inputData: 15,
       }
 
       const result = await executeConditionNode(context)
@@ -345,9 +348,9 @@ describe('Condition Node Executor', () => {
         nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
-          condition: 'msg.payload > > 1'
+          condition: 'msg.payload > > 1',
         },
-        inputData: 5
+        inputData: 5,
       }
 
       const result = await executeConditionNode(context)
@@ -362,7 +365,7 @@ describe('Condition Node Executor', () => {
         nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {},
-        inputData: 5
+        inputData: 5,
       }
 
       const result = await executeConditionNode(context)
@@ -379,9 +382,9 @@ describe('Condition Node Executor', () => {
         nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
-          condition: 'msg.payload > 1'
+          condition: 'msg.payload > 1',
         },
-        inputData: 1
+        inputData: 1,
       }
 
       const result = await executeConditionNode(context)
@@ -396,9 +399,9 @@ describe('Condition Node Executor', () => {
         nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
-          condition: 'msg.payload > 1'
+          condition: 'msg.payload > 1',
         },
-        inputData: 1.001
+        inputData: 1.001,
       }
 
       const result = await executeConditionNode(context)
@@ -413,9 +416,9 @@ describe('Condition Node Executor', () => {
         nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
-          condition: 'msg.payload > 1'
+          condition: 'msg.payload > 1',
         },
-        inputData: 0.999
+        inputData: 0.999,
       }
 
       const result = await executeConditionNode(context)
@@ -430,9 +433,9 @@ describe('Condition Node Executor', () => {
         nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
-          condition: 'msg.payload > 1'
+          condition: 'msg.payload > 1',
         },
-        inputData: Number.MAX_SAFE_INTEGER
+        inputData: Number.MAX_SAFE_INTEGER,
       }
 
       const result = await executeConditionNode(context)
@@ -447,9 +450,9 @@ describe('Condition Node Executor', () => {
         nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
-          condition: 'msg.payload > 1'
+          condition: 'msg.payload > 1',
         },
-        inputData: Number.MIN_SAFE_INTEGER
+        inputData: Number.MIN_SAFE_INTEGER,
       }
 
       const result = await executeConditionNode(context)
@@ -464,9 +467,9 @@ describe('Condition Node Executor', () => {
         nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
-          condition: 'msg.payload > 1'
+          condition: 'msg.payload > 1',
         },
-        inputData: 0
+        inputData: 0,
       }
 
       const result = await executeConditionNode(context)
@@ -488,11 +491,11 @@ describe('Condition Node Executor', () => {
               id: 'rule-1',
               operator: ConditionOperator.GT,
               targetType: 'fixed',
-              fixedValue: 1
-            }
-          ]
+              fixedValue: 1,
+            },
+          ],
         },
-        inputData: 5
+        inputData: 5,
       }
 
       const result = await executeConditionNode(context)
@@ -512,11 +515,11 @@ describe('Condition Node Executor', () => {
               id: 'rule-1',
               operator: ConditionOperator.LT,
               targetType: 'fixed',
-              fixedValue: 10
-            }
-          ]
+              fixedValue: 10,
+            },
+          ],
         },
-        inputData: 5
+        inputData: 5,
       }
 
       const result = await executeConditionNode(context)
@@ -536,11 +539,11 @@ describe('Condition Node Executor', () => {
               id: 'rule-1',
               operator: ConditionOperator.EQ,
               targetType: 'fixed',
-              fixedValue: 5
-            }
-          ]
+              fixedValue: 5,
+            },
+          ],
         },
-        inputData: 5
+        inputData: 5,
       }
 
       const result = await executeConditionNode(context)
@@ -560,11 +563,11 @@ describe('Condition Node Executor', () => {
               id: 'rule-1',
               operator: ConditionOperator.NE,
               targetType: 'fixed',
-              fixedValue: 5
-            }
-          ]
+              fixedValue: 5,
+            },
+          ],
         },
-        inputData: 3
+        inputData: 3,
       }
 
       const result = await executeConditionNode(context)
@@ -584,11 +587,11 @@ describe('Condition Node Executor', () => {
               id: 'rule-1',
               operator: ConditionOperator.GTE,
               targetType: 'fixed',
-              fixedValue: 5
-            }
-          ]
+              fixedValue: 5,
+            },
+          ],
         },
-        inputData: 5
+        inputData: 5,
       }
 
       const result = await executeConditionNode(context)
@@ -608,11 +611,11 @@ describe('Condition Node Executor', () => {
               id: 'rule-1',
               operator: ConditionOperator.LTE,
               targetType: 'fixed',
-              fixedValue: 5
-            }
-          ]
+              fixedValue: 5,
+            },
+          ],
         },
-        inputData: 5
+        inputData: 5,
       }
 
       const result = await executeConditionNode(context)
@@ -632,11 +635,11 @@ describe('Condition Node Executor', () => {
               id: 'rule-1',
               operator: ConditionOperator.GT,
               targetType: 'fixed',
-              fixedValue: 10
-            }
-          ]
+              fixedValue: 10,
+            },
+          ],
         },
-        inputData: 5
+        inputData: 5,
       }
 
       const result = await executeConditionNode(context)
@@ -656,17 +659,17 @@ describe('Condition Node Executor', () => {
               id: 'rule-1',
               operator: ConditionOperator.GT,
               targetType: 'fixed',
-              fixedValue: 1
+              fixedValue: 1,
             },
             {
               id: 'rule-2',
               operator: ConditionOperator.LT,
               targetType: 'fixed',
-              fixedValue: 10
-            }
-          ]
+              fixedValue: 10,
+            },
+          ],
         },
-        inputData: 5
+        inputData: 5,
       }
 
       const result = await executeConditionNode(context)
@@ -686,17 +689,17 @@ describe('Condition Node Executor', () => {
               id: 'rule-1',
               operator: ConditionOperator.GT,
               targetType: 'fixed',
-              fixedValue: 1
+              fixedValue: 1,
             },
             {
               id: 'rule-2',
               operator: ConditionOperator.LT,
               targetType: 'fixed',
-              fixedValue: 3
-            }
-          ]
+              fixedValue: 3,
+            },
+          ],
         },
-        inputData: 5
+        inputData: 5,
       }
 
       const result = await executeConditionNode(context)
@@ -720,18 +723,20 @@ describe('Condition Node Executor', () => {
               sourceFieldPath: 'value',
               operator: ConditionOperator.GT,
               targetType: 'fixed',
-              fixedValue: 10
-            }
-          ]
+              fixedValue: 10,
+            },
+          ],
         },
-        inputData: {}
+        inputData: {},
       }
 
       const result = await executeConditionNode(context)
 
       expect(result.success).toBe(true)
       expect(result.outputData.result).toBe(true)
-      expect(mockExecutionStore.getNodeOutput).toHaveBeenCalledWith('upstream-node-1')
+      expect(mockExecutionStore.getNodeOutput).toHaveBeenCalledWith(
+        'upstream-node-1',
+      )
     })
 
     it('should evaluate conditionRules with targetNodeId', async () => {
@@ -754,11 +759,11 @@ describe('Condition Node Executor', () => {
               operator: ConditionOperator.GT,
               targetType: 'node',
               targetNodeId: 'target-node',
-              targetFieldPath: 'value'
-            }
-          ]
+              targetFieldPath: 'value',
+            },
+          ],
         },
-        inputData: {}
+        inputData: {},
       }
 
       const result = await executeConditionNode(context)
@@ -781,11 +786,11 @@ describe('Condition Node Executor', () => {
               sourceNodeId: 'non-existent-node',
               operator: ConditionOperator.GT,
               targetType: 'fixed',
-              fixedValue: 10
-            }
-          ]
+              fixedValue: 10,
+            },
+          ],
         },
-        inputData: {}
+        inputData: {},
       }
 
       const result = await executeConditionNode(context)
@@ -805,11 +810,11 @@ describe('Condition Node Executor', () => {
               id: 'rule-1',
               operator: ConditionOperator.GT,
               targetType: 'fixed',
-              fixedValue: '10'
-            }
-          ]
+              fixedValue: '10',
+            },
+          ],
         },
-        inputData: 15
+        inputData: 15,
       }
 
       const result = await executeConditionNode(context)
@@ -830,11 +835,11 @@ describe('Condition Node Executor', () => {
               id: 'rule-1',
               operator: ConditionOperator.GT,
               targetType: 'fixed',
-              fixedValue: 1
-            }
-          ]
+              fixedValue: 1,
+            },
+          ],
         },
-        inputData: 5
+        inputData: 5,
       }
 
       const result = await executeConditionNode(context)
@@ -857,25 +862,25 @@ describe('Condition Node Executor', () => {
               id: 'rule-1',
               operator: ConditionOperator.GT,
               targetType: 'fixed',
-              fixedValue: 1
+              fixedValue: 1,
             },
             {
               id: 'rule-2',
               operator: ConditionOperator.LT,
               targetType: 'fixed',
               fixedValue: 10,
-              logicRelation: 'AND' as LogicRelation
+              logicRelation: 'AND' as LogicRelation,
             },
             {
               id: 'rule-3',
               operator: ConditionOperator.NE,
               targetType: 'fixed',
               fixedValue: 5,
-              logicRelation: 'AND' as LogicRelation
-            }
-          ]
+              logicRelation: 'AND' as LogicRelation,
+            },
+          ],
         },
-        inputData: 3
+        inputData: 3,
       }
 
       const result = await executeConditionNode(context)
@@ -895,25 +900,25 @@ describe('Condition Node Executor', () => {
               id: 'rule-1',
               operator: ConditionOperator.GT,
               targetType: 'fixed',
-              fixedValue: 1
+              fixedValue: 1,
             },
             {
               id: 'rule-2',
               operator: ConditionOperator.LT,
               targetType: 'fixed',
               fixedValue: 10,
-              logicRelation: 'AND' as LogicRelation
+              logicRelation: 'AND' as LogicRelation,
             },
             {
               id: 'rule-3',
               operator: ConditionOperator.EQ,
               targetType: 'fixed',
               fixedValue: 5,
-              logicRelation: 'AND' as LogicRelation
-            }
-          ]
+              logicRelation: 'AND' as LogicRelation,
+            },
+          ],
         },
-        inputData: 3
+        inputData: 3,
       }
 
       const result = await executeConditionNode(context)
@@ -933,18 +938,18 @@ describe('Condition Node Executor', () => {
               id: 'rule-1',
               operator: ConditionOperator.GT,
               targetType: 'fixed',
-              fixedValue: 100
+              fixedValue: 100,
             },
             {
               id: 'rule-2',
               operator: ConditionOperator.LT,
               targetType: 'fixed',
               fixedValue: 10,
-              logicRelation: 'AND' as LogicRelation
-            }
-          ]
+              logicRelation: 'AND' as LogicRelation,
+            },
+          ],
         },
-        inputData: 5
+        inputData: 5,
       }
 
       const result = await executeConditionNode(context)
@@ -964,25 +969,25 @@ describe('Condition Node Executor', () => {
               id: 'rule-1',
               operator: ConditionOperator.GT,
               targetType: 'fixed',
-              fixedValue: 1
+              fixedValue: 1,
             },
             {
               id: 'rule-2',
               operator: ConditionOperator.GT,
               targetType: 'fixed',
               fixedValue: 100,
-              logicRelation: 'AND' as LogicRelation
+              logicRelation: 'AND' as LogicRelation,
             },
             {
               id: 'rule-3',
               operator: ConditionOperator.LT,
               targetType: 'fixed',
               fixedValue: 10,
-              logicRelation: 'AND' as LogicRelation
-            }
-          ]
+              logicRelation: 'AND' as LogicRelation,
+            },
+          ],
         },
-        inputData: 5
+        inputData: 5,
       }
 
       const result = await executeConditionNode(context)
@@ -1004,25 +1009,25 @@ describe('Condition Node Executor', () => {
               id: 'rule-1',
               operator: ConditionOperator.GT,
               targetType: 'fixed',
-              fixedValue: 100
+              fixedValue: 100,
             },
             {
               id: 'rule-2',
               operator: ConditionOperator.LT,
               targetType: 'fixed',
               fixedValue: 0,
-              logicRelation: 'OR' as LogicRelation
+              logicRelation: 'OR' as LogicRelation,
             },
             {
               id: 'rule-3',
               operator: ConditionOperator.EQ,
               targetType: 'fixed',
               fixedValue: 999,
-              logicRelation: 'OR' as LogicRelation
-            }
-          ]
+              logicRelation: 'OR' as LogicRelation,
+            },
+          ],
         },
-        inputData: 5
+        inputData: 5,
       }
 
       const result = await executeConditionNode(context)
@@ -1042,25 +1047,25 @@ describe('Condition Node Executor', () => {
               id: 'rule-1',
               operator: ConditionOperator.GT,
               targetType: 'fixed',
-              fixedValue: 100
+              fixedValue: 100,
             },
             {
               id: 'rule-2',
               operator: ConditionOperator.LT,
               targetType: 'fixed',
               fixedValue: 10,
-              logicRelation: 'OR' as LogicRelation
+              logicRelation: 'OR' as LogicRelation,
             },
             {
               id: 'rule-3',
               operator: ConditionOperator.EQ,
               targetType: 'fixed',
               fixedValue: 999,
-              logicRelation: 'OR' as LogicRelation
-            }
-          ]
+              logicRelation: 'OR' as LogicRelation,
+            },
+          ],
         },
-        inputData: 5
+        inputData: 5,
       }
 
       const result = await executeConditionNode(context)
@@ -1080,25 +1085,25 @@ describe('Condition Node Executor', () => {
               id: 'rule-1',
               operator: ConditionOperator.GT,
               targetType: 'fixed',
-              fixedValue: 1
+              fixedValue: 1,
             },
             {
               id: 'rule-2',
               operator: ConditionOperator.LT,
               targetType: 'fixed',
               fixedValue: 0,
-              logicRelation: 'OR' as LogicRelation
+              logicRelation: 'OR' as LogicRelation,
             },
             {
               id: 'rule-3',
               operator: ConditionOperator.EQ,
               targetType: 'fixed',
               fixedValue: 999,
-              logicRelation: 'OR' as LogicRelation
-            }
-          ]
+              logicRelation: 'OR' as LogicRelation,
+            },
+          ],
         },
-        inputData: 5
+        inputData: 5,
       }
 
       const result = await executeConditionNode(context)
@@ -1118,25 +1123,25 @@ describe('Condition Node Executor', () => {
               id: 'rule-1',
               operator: ConditionOperator.GT,
               targetType: 'fixed',
-              fixedValue: 100
+              fixedValue: 100,
             },
             {
               id: 'rule-2',
               operator: ConditionOperator.LT,
               targetType: 'fixed',
               fixedValue: 0,
-              logicRelation: 'OR' as LogicRelation
+              logicRelation: 'OR' as LogicRelation,
             },
             {
               id: 'rule-3',
               operator: ConditionOperator.EQ,
               targetType: 'fixed',
               fixedValue: 5,
-              logicRelation: 'OR' as LogicRelation
-            }
-          ]
+              logicRelation: 'OR' as LogicRelation,
+            },
+          ],
         },
-        inputData: 5
+        inputData: 5,
       }
 
       const result = await executeConditionNode(context)
@@ -1158,25 +1163,25 @@ describe('Condition Node Executor', () => {
               id: 'rule-1',
               operator: ConditionOperator.GT,
               targetType: 'fixed',
-              fixedValue: 1
+              fixedValue: 1,
             },
             {
               id: 'rule-2',
               operator: ConditionOperator.LT,
               targetType: 'fixed',
               fixedValue: 10,
-              logicRelation: 'AND' as LogicRelation
+              logicRelation: 'AND' as LogicRelation,
             },
             {
               id: 'rule-3',
               operator: ConditionOperator.EQ,
               targetType: 'fixed',
               fixedValue: 999,
-              logicRelation: 'OR' as LogicRelation
-            }
-          ]
+              logicRelation: 'OR' as LogicRelation,
+            },
+          ],
         },
-        inputData: 5
+        inputData: 5,
       }
 
       const result = await executeConditionNode(context)
@@ -1196,25 +1201,25 @@ describe('Condition Node Executor', () => {
               id: 'rule-1',
               operator: ConditionOperator.GT,
               targetType: 'fixed',
-              fixedValue: 1
+              fixedValue: 1,
             },
             {
               id: 'rule-2',
               operator: ConditionOperator.GT,
               targetType: 'fixed',
               fixedValue: 100,
-              logicRelation: 'AND' as LogicRelation
+              logicRelation: 'AND' as LogicRelation,
             },
             {
               id: 'rule-3',
               operator: ConditionOperator.LT,
               targetType: 'fixed',
               fixedValue: 10,
-              logicRelation: 'OR' as LogicRelation
-            }
-          ]
+              logicRelation: 'OR' as LogicRelation,
+            },
+          ],
         },
-        inputData: 5
+        inputData: 5,
       }
 
       const result = await executeConditionNode(context)
@@ -1234,25 +1239,25 @@ describe('Condition Node Executor', () => {
               id: 'rule-1',
               operator: ConditionOperator.GT,
               targetType: 'fixed',
-              fixedValue: 100
+              fixedValue: 100,
             },
             {
               id: 'rule-2',
               operator: ConditionOperator.LT,
               targetType: 'fixed',
               fixedValue: 10,
-              logicRelation: 'AND' as LogicRelation
+              logicRelation: 'AND' as LogicRelation,
             },
             {
               id: 'rule-3',
               operator: ConditionOperator.EQ,
               targetType: 'fixed',
               fixedValue: 999,
-              logicRelation: 'OR' as LogicRelation
-            }
-          ]
+              logicRelation: 'OR' as LogicRelation,
+            },
+          ],
         },
-        inputData: 5
+        inputData: 5,
       }
 
       const result = await executeConditionNode(context)
@@ -1272,32 +1277,32 @@ describe('Condition Node Executor', () => {
               id: 'rule-1',
               operator: ConditionOperator.GT,
               targetType: 'fixed',
-              fixedValue: 100
+              fixedValue: 100,
             },
             {
               id: 'rule-2',
               operator: ConditionOperator.LT,
               targetType: 'fixed',
               fixedValue: 10,
-              logicRelation: 'OR' as LogicRelation
+              logicRelation: 'OR' as LogicRelation,
             },
             {
               id: 'rule-3',
               operator: ConditionOperator.GT,
               targetType: 'fixed',
               fixedValue: 1,
-              logicRelation: 'AND' as LogicRelation
+              logicRelation: 'AND' as LogicRelation,
             },
             {
               id: 'rule-4',
               operator: ConditionOperator.EQ,
               targetType: 'fixed',
               fixedValue: 999,
-              logicRelation: 'OR' as LogicRelation
-            }
-          ]
+              logicRelation: 'OR' as LogicRelation,
+            },
+          ],
         },
-        inputData: 5
+        inputData: 5,
       }
 
       const result = await executeConditionNode(context)
@@ -1317,32 +1322,32 @@ describe('Condition Node Executor', () => {
               id: 'rule-1',
               operator: ConditionOperator.GT,
               targetType: 'fixed',
-              fixedValue: 100
+              fixedValue: 100,
             },
             {
               id: 'rule-2',
               operator: ConditionOperator.LT,
               targetType: 'fixed',
               fixedValue: 10,
-              logicRelation: 'OR' as LogicRelation
+              logicRelation: 'OR' as LogicRelation,
             },
             {
               id: 'rule-3',
               operator: ConditionOperator.GT,
               targetType: 'fixed',
               fixedValue: 1,
-              logicRelation: 'AND' as LogicRelation
+              logicRelation: 'AND' as LogicRelation,
             },
             {
               id: 'rule-4',
               operator: ConditionOperator.EQ,
               targetType: 'fixed',
               fixedValue: 999,
-              logicRelation: 'OR' as LogicRelation
-            }
-          ]
+              logicRelation: 'OR' as LogicRelation,
+            },
+          ],
         },
-        inputData: 5
+        inputData: 5,
       }
 
       const result = await executeConditionNode(context)
@@ -1362,32 +1367,32 @@ describe('Condition Node Executor', () => {
               id: 'rule-1',
               operator: ConditionOperator.GT,
               targetType: 'fixed',
-              fixedValue: 1
+              fixedValue: 1,
             },
             {
               id: 'rule-2',
               operator: ConditionOperator.GT,
               targetType: 'fixed',
               fixedValue: 100,
-              logicRelation: 'AND' as LogicRelation
+              logicRelation: 'AND' as LogicRelation,
             },
             {
               id: 'rule-3',
               operator: ConditionOperator.LT,
               targetType: 'fixed',
               fixedValue: 10,
-              logicRelation: 'AND' as LogicRelation
+              logicRelation: 'AND' as LogicRelation,
             },
             {
               id: 'rule-4',
               operator: ConditionOperator.EQ,
               targetType: 'fixed',
               fixedValue: 5,
-              logicRelation: 'OR' as LogicRelation
-            }
-          ]
+              logicRelation: 'OR' as LogicRelation,
+            },
+          ],
         },
-        inputData: 5
+        inputData: 5,
       }
 
       const result = await executeConditionNode(context)
@@ -1404,9 +1409,9 @@ describe('Condition Node Executor', () => {
         nodeType: 'condition-node',
         nodeText: '条件判断',
         properties: {
-          conditionRules: []
+          conditionRules: [],
         },
-        inputData: 5
+        inputData: 5,
       }
 
       const result = await executeConditionNode(context)
@@ -1426,11 +1431,11 @@ describe('Condition Node Executor', () => {
               id: 'rule-1',
               operator: ConditionOperator.GT,
               targetType: 'fixed',
-              fixedValue: 1
-            }
-          ]
+              fixedValue: 1,
+            },
+          ],
         },
-        inputData: 5
+        inputData: 5,
       }
 
       const result = await executeConditionNode(context)
@@ -1450,11 +1455,11 @@ describe('Condition Node Executor', () => {
               id: 'rule-1',
               operator: ConditionOperator.GT,
               targetType: 'fixed',
-              fixedValue: 100
-            }
-          ]
+              fixedValue: 100,
+            },
+          ],
         },
-        inputData: 5
+        inputData: 5,
       }
 
       const result = await executeConditionNode(context)
@@ -1474,17 +1479,17 @@ describe('Condition Node Executor', () => {
               id: 'rule-1',
               operator: ConditionOperator.GT,
               targetType: 'fixed',
-              fixedValue: 1
+              fixedValue: 1,
             },
             {
               id: 'rule-2',
               operator: ConditionOperator.LT,
               targetType: 'fixed',
-              fixedValue: 10
-            }
-          ]
+              fixedValue: 10,
+            },
+          ],
         },
-        inputData: 5
+        inputData: 5,
       }
 
       const result = await executeConditionNode(context)
@@ -1504,18 +1509,18 @@ describe('Condition Node Executor', () => {
               id: 'rule-1',
               operator: ConditionOperator.GT,
               targetType: 'fixed',
-              fixedValue: 1
+              fixedValue: 1,
             },
             {
               id: 'rule-2',
               operator: ConditionOperator.LT,
               targetType: 'fixed',
               fixedValue: 10,
-              logicRelation: undefined
-            }
-          ]
+              logicRelation: undefined,
+            },
+          ],
         },
-        inputData: 5
+        inputData: 5,
       }
 
       const result = await executeConditionNode(context)
@@ -1535,24 +1540,24 @@ describe('Condition Node Executor', () => {
               id: 'rule-1',
               operator: ConditionOperator.GT,
               targetType: 'fixed',
-              fixedValue: 1
+              fixedValue: 1,
             },
             {
               id: 'rule-2',
               operator: ConditionOperator.LT,
               targetType: 'fixed',
-              fixedValue: 10
+              fixedValue: 10,
             },
             {
               id: 'rule-3',
               operator: ConditionOperator.NE,
               targetType: 'fixed',
               fixedValue: 7,
-              logicRelation: 'AND' as LogicRelation
-            }
-          ]
+              logicRelation: 'AND' as LogicRelation,
+            },
+          ],
         },
-        inputData: 5
+        inputData: 5,
       }
 
       const result = await executeConditionNode(context)
@@ -1572,18 +1577,18 @@ describe('Condition Node Executor', () => {
               id: 'rule-1',
               operator: ConditionOperator.GT,
               targetType: 'fixed',
-              fixedValue: 100
+              fixedValue: 100,
             },
             {
               id: 'rule-2',
               operator: ConditionOperator.LT,
               targetType: 'fixed',
               fixedValue: 10,
-              logicRelation: 'OR' as LogicRelation
-            }
-          ]
+              logicRelation: 'OR' as LogicRelation,
+            },
+          ],
         },
-        inputData: 5
+        inputData: 5,
       }
 
       const result = await executeConditionNode(context)
@@ -1603,18 +1608,18 @@ describe('Condition Node Executor', () => {
               id: 'rule-1',
               operator: ConditionOperator.GT,
               targetType: 'fixed',
-              fixedValue: 1
+              fixedValue: 1,
             },
             {
               id: 'rule-2',
               operator: ConditionOperator.LT,
               targetType: 'fixed',
               fixedValue: 10,
-              logicRelation: 'AND' as LogicRelation
-            }
-          ]
+              logicRelation: 'AND' as LogicRelation,
+            },
+          ],
         },
-        inputData: 5
+        inputData: 5,
       }
 
       const result = await executeConditionNode(context)
@@ -1637,11 +1642,11 @@ describe('Condition Node Executor', () => {
                 id: 'rule-1',
                 operator: ConditionOperator.CONTAINS,
                 targetType: 'fixed',
-                fixedValue: 'world'
-              }
-            ]
+                fixedValue: 'world',
+              },
+            ],
           },
-          inputData: 'hello world'
+          inputData: 'hello world',
         }
 
         const result = await executeConditionNode(context)
@@ -1661,11 +1666,11 @@ describe('Condition Node Executor', () => {
                 id: 'rule-1',
                 operator: ConditionOperator.CONTAINS,
                 targetType: 'fixed',
-                fixedValue: 'foo'
-              }
-            ]
+                fixedValue: 'foo',
+              },
+            ],
           },
-          inputData: 'hello world'
+          inputData: 'hello world',
         }
 
         const result = await executeConditionNode(context)
@@ -1685,11 +1690,11 @@ describe('Condition Node Executor', () => {
                 id: 'rule-1',
                 operator: ConditionOperator.CONTAINS,
                 targetType: 'fixed',
-                fixedValue: 'World'
-              }
-            ]
+                fixedValue: 'World',
+              },
+            ],
           },
-          inputData: 'hello world'
+          inputData: 'hello world',
         }
 
         const result = await executeConditionNode(context)
@@ -1709,11 +1714,11 @@ describe('Condition Node Executor', () => {
                 id: 'rule-1',
                 operator: ConditionOperator.CONTAINS,
                 targetType: 'fixed',
-                fixedValue: ''
-              }
-            ]
+                fixedValue: '',
+              },
+            ],
           },
-          inputData: 'hello world'
+          inputData: 'hello world',
         }
 
         const result = await executeConditionNode(context)
@@ -1735,11 +1740,11 @@ describe('Condition Node Executor', () => {
                 id: 'rule-1',
                 operator: ConditionOperator.NOT_CONTAINS,
                 targetType: 'fixed',
-                fixedValue: 'foo'
-              }
-            ]
+                fixedValue: 'foo',
+              },
+            ],
           },
-          inputData: 'hello world'
+          inputData: 'hello world',
         }
 
         const result = await executeConditionNode(context)
@@ -1759,11 +1764,11 @@ describe('Condition Node Executor', () => {
                 id: 'rule-1',
                 operator: ConditionOperator.NOT_CONTAINS,
                 targetType: 'fixed',
-                fixedValue: 'world'
-              }
-            ]
+                fixedValue: 'world',
+              },
+            ],
           },
-          inputData: 'hello world'
+          inputData: 'hello world',
         }
 
         const result = await executeConditionNode(context)
@@ -1785,11 +1790,11 @@ describe('Condition Node Executor', () => {
                 id: 'rule-1',
                 operator: ConditionOperator.CONTAINS,
                 targetType: 'fixed',
-                fixedValue: 2
-              }
-            ]
+                fixedValue: 2,
+              },
+            ],
           },
-          inputData: [1, 2, 3]
+          inputData: [1, 2, 3],
         }
 
         const result = await executeConditionNode(context)
@@ -1809,11 +1814,11 @@ describe('Condition Node Executor', () => {
                 id: 'rule-1',
                 operator: ConditionOperator.CONTAINS,
                 targetType: 'fixed',
-                fixedValue: 5
-              }
-            ]
+                fixedValue: 5,
+              },
+            ],
           },
-          inputData: [1, 2, 3]
+          inputData: [1, 2, 3],
         }
 
         const result = await executeConditionNode(context)
@@ -1833,11 +1838,11 @@ describe('Condition Node Executor', () => {
                 id: 'rule-1',
                 operator: ConditionOperator.CONTAINS,
                 targetType: 'fixed',
-                fixedValue: 'apple'
-              }
-            ]
+                fixedValue: 'apple',
+              },
+            ],
           },
-          inputData: ['apple', 'banana', 'orange']
+          inputData: ['apple', 'banana', 'orange'],
         }
 
         const result = await executeConditionNode(context)
@@ -1857,11 +1862,11 @@ describe('Condition Node Executor', () => {
                 id: 'rule-1',
                 operator: ConditionOperator.CONTAINS,
                 targetType: 'fixed',
-                fixedValue: 1
-              }
-            ]
+                fixedValue: 1,
+              },
+            ],
           },
-          inputData: []
+          inputData: [],
         }
 
         const result = await executeConditionNode(context)
@@ -1883,11 +1888,11 @@ describe('Condition Node Executor', () => {
                 id: 'rule-1',
                 operator: ConditionOperator.NOT_CONTAINS,
                 targetType: 'fixed',
-                fixedValue: 5
-              }
-            ]
+                fixedValue: 5,
+              },
+            ],
           },
-          inputData: [1, 2, 3]
+          inputData: [1, 2, 3],
         }
 
         const result = await executeConditionNode(context)
@@ -1907,11 +1912,11 @@ describe('Condition Node Executor', () => {
                 id: 'rule-1',
                 operator: ConditionOperator.NOT_CONTAINS,
                 targetType: 'fixed',
-                fixedValue: 2
-              }
-            ]
+                fixedValue: 2,
+              },
+            ],
           },
-          inputData: [1, 2, 3]
+          inputData: [1, 2, 3],
         }
 
         const result = await executeConditionNode(context)
@@ -1933,11 +1938,11 @@ describe('Condition Node Executor', () => {
                 id: 'rule-1',
                 operator: ConditionOperator.CONTAINS,
                 targetType: 'fixed',
-                fixedValue: 1
-              }
-            ]
+                fixedValue: 1,
+              },
+            ],
           },
-          inputData: 123
+          inputData: 123,
         }
 
         const result = await executeConditionNode(context)
@@ -1957,11 +1962,11 @@ describe('Condition Node Executor', () => {
                 id: 'rule-1',
                 operator: ConditionOperator.NOT_CONTAINS,
                 targetType: 'fixed',
-                fixedValue: 1
-              }
-            ]
+                fixedValue: 1,
+              },
+            ],
           },
-          inputData: 123
+          inputData: 123,
         }
 
         const result = await executeConditionNode(context)
@@ -1981,18 +1986,18 @@ describe('Condition Node Executor', () => {
                 id: 'rule-1',
                 operator: ConditionOperator.CONTAINS,
                 targetType: 'fixed',
-                fixedValue: 'hello'
+                fixedValue: 'hello',
               },
               {
                 id: 'rule-2',
                 operator: ConditionOperator.CONTAINS,
                 targetType: 'fixed',
                 fixedValue: 'world',
-                logicRelation: 'AND' as LogicRelation
-              }
-            ]
+                logicRelation: 'AND' as LogicRelation,
+              },
+            ],
           },
-          inputData: 'hello world'
+          inputData: 'hello world',
         }
 
         const result = await executeConditionNode(context)
@@ -2012,18 +2017,18 @@ describe('Condition Node Executor', () => {
                 id: 'rule-1',
                 operator: ConditionOperator.CONTAINS,
                 targetType: 'fixed',
-                fixedValue: 'foo'
+                fixedValue: 'foo',
               },
               {
                 id: 'rule-2',
                 operator: ConditionOperator.CONTAINS,
                 targetType: 'fixed',
                 fixedValue: 'world',
-                logicRelation: 'OR' as LogicRelation
-              }
-            ]
+                logicRelation: 'OR' as LogicRelation,
+              },
+            ],
           },
-          inputData: 'hello world'
+          inputData: 'hello world',
         }
 
         const result = await executeConditionNode(context)
@@ -2046,11 +2051,11 @@ describe('Condition Node Executor', () => {
               {
                 id: 'rule-1',
                 operator: ConditionOperator.IS_EMPTY,
-                targetType: 'fixed'
-              }
-            ]
+                targetType: 'fixed',
+              },
+            ],
           },
-          inputData: null
+          inputData: null,
         }
 
         const result = await executeConditionNode(context)
@@ -2069,11 +2074,11 @@ describe('Condition Node Executor', () => {
               {
                 id: 'rule-1',
                 operator: ConditionOperator.IS_EMPTY,
-                targetType: 'fixed'
-              }
-            ]
+                targetType: 'fixed',
+              },
+            ],
           },
-          inputData: undefined
+          inputData: undefined,
         }
 
         const result = await executeConditionNode(context)
@@ -2092,11 +2097,11 @@ describe('Condition Node Executor', () => {
               {
                 id: 'rule-1',
                 operator: ConditionOperator.IS_EMPTY,
-                targetType: 'fixed'
-              }
-            ]
+                targetType: 'fixed',
+              },
+            ],
           },
-          inputData: ''
+          inputData: '',
         }
 
         const result = await executeConditionNode(context)
@@ -2115,11 +2120,11 @@ describe('Condition Node Executor', () => {
               {
                 id: 'rule-1',
                 operator: ConditionOperator.IS_EMPTY,
-                targetType: 'fixed'
-              }
-            ]
+                targetType: 'fixed',
+              },
+            ],
           },
-          inputData: []
+          inputData: [],
         }
 
         const result = await executeConditionNode(context)
@@ -2138,11 +2143,11 @@ describe('Condition Node Executor', () => {
               {
                 id: 'rule-1',
                 operator: ConditionOperator.IS_EMPTY,
-                targetType: 'fixed'
-              }
-            ]
+                targetType: 'fixed',
+              },
+            ],
           },
-          inputData: 'hello'
+          inputData: 'hello',
         }
 
         const result = await executeConditionNode(context)
@@ -2161,11 +2166,11 @@ describe('Condition Node Executor', () => {
               {
                 id: 'rule-1',
                 operator: ConditionOperator.IS_EMPTY,
-                targetType: 'fixed'
-              }
-            ]
+                targetType: 'fixed',
+              },
+            ],
           },
-          inputData: [1, 2, 3]
+          inputData: [1, 2, 3],
         }
 
         const result = await executeConditionNode(context)
@@ -2184,11 +2189,11 @@ describe('Condition Node Executor', () => {
               {
                 id: 'rule-1',
                 operator: ConditionOperator.IS_EMPTY,
-                targetType: 'fixed'
-              }
-            ]
+                targetType: 'fixed',
+              },
+            ],
           },
-          inputData: 0
+          inputData: 0,
         }
 
         const result = await executeConditionNode(context)
@@ -2209,11 +2214,11 @@ describe('Condition Node Executor', () => {
               {
                 id: 'rule-1',
                 operator: ConditionOperator.IS_NOT_EMPTY,
-                targetType: 'fixed'
-              }
-            ]
+                targetType: 'fixed',
+              },
+            ],
           },
-          inputData: null
+          inputData: null,
         }
 
         const result = await executeConditionNode(context)
@@ -2232,11 +2237,11 @@ describe('Condition Node Executor', () => {
               {
                 id: 'rule-1',
                 operator: ConditionOperator.IS_NOT_EMPTY,
-                targetType: 'fixed'
-              }
-            ]
+                targetType: 'fixed',
+              },
+            ],
           },
-          inputData: undefined
+          inputData: undefined,
         }
 
         const result = await executeConditionNode(context)
@@ -2255,11 +2260,11 @@ describe('Condition Node Executor', () => {
               {
                 id: 'rule-1',
                 operator: ConditionOperator.IS_NOT_EMPTY,
-                targetType: 'fixed'
-              }
-            ]
+                targetType: 'fixed',
+              },
+            ],
           },
-          inputData: ''
+          inputData: '',
         }
 
         const result = await executeConditionNode(context)
@@ -2278,11 +2283,11 @@ describe('Condition Node Executor', () => {
               {
                 id: 'rule-1',
                 operator: ConditionOperator.IS_NOT_EMPTY,
-                targetType: 'fixed'
-              }
-            ]
+                targetType: 'fixed',
+              },
+            ],
           },
-          inputData: []
+          inputData: [],
         }
 
         const result = await executeConditionNode(context)
@@ -2301,11 +2306,11 @@ describe('Condition Node Executor', () => {
               {
                 id: 'rule-1',
                 operator: ConditionOperator.IS_NOT_EMPTY,
-                targetType: 'fixed'
-              }
-            ]
+                targetType: 'fixed',
+              },
+            ],
           },
-          inputData: 'hello'
+          inputData: 'hello',
         }
 
         const result = await executeConditionNode(context)
@@ -2324,11 +2329,11 @@ describe('Condition Node Executor', () => {
               {
                 id: 'rule-1',
                 operator: ConditionOperator.IS_NOT_EMPTY,
-                targetType: 'fixed'
-              }
-            ]
+                targetType: 'fixed',
+              },
+            ],
           },
-          inputData: [1, 2, 3]
+          inputData: [1, 2, 3],
         }
 
         const result = await executeConditionNode(context)
@@ -2347,11 +2352,11 @@ describe('Condition Node Executor', () => {
               {
                 id: 'rule-1',
                 operator: ConditionOperator.IS_NOT_EMPTY,
-                targetType: 'fixed'
-              }
-            ]
+                targetType: 'fixed',
+              },
+            ],
           },
-          inputData: 0
+          inputData: 0,
         }
 
         const result = await executeConditionNode(context)
@@ -2370,11 +2375,11 @@ describe('Condition Node Executor', () => {
               {
                 id: 'rule-1',
                 operator: ConditionOperator.IS_NOT_EMPTY,
-                targetType: 'fixed'
-              }
-            ]
+                targetType: 'fixed',
+              },
+            ],
           },
-          inputData: { key: 'value' }
+          inputData: { key: 'value' },
         }
 
         const result = await executeConditionNode(context)
@@ -2395,18 +2400,18 @@ describe('Condition Node Executor', () => {
               {
                 id: 'rule-1',
                 operator: ConditionOperator.IS_NOT_EMPTY,
-                targetType: 'fixed'
+                targetType: 'fixed',
               },
               {
                 id: 'rule-2',
                 operator: ConditionOperator.GT,
                 targetType: 'fixed',
                 fixedValue: 0,
-                logicRelation: 'AND' as LogicRelation
-              }
-            ]
+                logicRelation: 'AND' as LogicRelation,
+              },
+            ],
           },
-          inputData: 5
+          inputData: 5,
         }
 
         const result = await executeConditionNode(context)
@@ -2425,18 +2430,18 @@ describe('Condition Node Executor', () => {
               {
                 id: 'rule-1',
                 operator: ConditionOperator.IS_EMPTY,
-                targetType: 'fixed'
+                targetType: 'fixed',
               },
               {
                 id: 'rule-2',
                 operator: ConditionOperator.EQ,
                 targetType: 'fixed',
                 fixedValue: 'hello',
-                logicRelation: 'OR' as LogicRelation
-              }
-            ]
+                logicRelation: 'OR' as LogicRelation,
+              },
+            ],
           },
-          inputData: 'hello'
+          inputData: 'hello',
         }
 
         const result = await executeConditionNode(context)

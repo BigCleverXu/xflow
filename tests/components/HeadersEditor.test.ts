@@ -5,19 +5,19 @@ import HeadersEditor from '@/components/HeadersEditor.vue'
 
 vi.mock('@/composables/useUpstreamNodes', () => ({
   useUpstreamNodes: () => ({
-    upstreamNodes: ref([])
+    upstreamNodes: ref([]),
   }),
-  buildCascaderOptions: () => []
+  buildCascaderOptions: () => [],
 }))
 
 const mockLf = {
-  getGraphData: () => ({ nodes: [], edges: [] })
+  getGraphData: () => ({ nodes: [], edges: [] }),
 }
 
 const defaultProps = {
   modelValue: '',
   lf: mockLf,
-  nodeId: 'test-node'
+  nodeId: 'test-node',
 }
 
 describe('HeadersEditor - parseHeaders 函数', () => {
@@ -30,8 +30,8 @@ describe('HeadersEditor - parseHeaders 函数', () => {
       const wrapper = mount(HeadersEditor, {
         props: {
           ...defaultProps,
-          modelValue: '{"Authorization": "{{node-123.token}}"}'
-        }
+          modelValue: '{"Authorization": "{{node-123.token}}"}',
+        },
       })
 
       const vm = wrapper.vm as any
@@ -46,11 +46,13 @@ describe('HeadersEditor - parseHeaders 函数', () => {
 
     it('应该正确解析多层字段路径 {{node-123.data.nested.field}}', () => {
       const wrapper = mount(HeadersEditor, {
-        props: defaultProps
+        props: defaultProps,
       })
 
       const vm = wrapper.vm as any
-      const result = vm.parseHeaders('{"X-Custom": "{{node-123.data.nested.field}}"}')
+      const result = vm.parseHeaders(
+        '{"X-Custom": "{{node-123.data.nested.field}}"}',
+      )
 
       expect(result).toHaveLength(1)
       expect(result[0].valueType).toBe('node')
@@ -62,7 +64,7 @@ describe('HeadersEditor - parseHeaders 函数', () => {
   describe('纯节点引用（无字段路径）', () => {
     it('应该正确解析无字段路径的节点引用 {{node-456}}', () => {
       const wrapper = mount(HeadersEditor, {
-        props: defaultProps
+        props: defaultProps,
       })
 
       const vm = wrapper.vm as any
@@ -77,7 +79,7 @@ describe('HeadersEditor - parseHeaders 函数', () => {
 
     it('应该正确解析带空格的节点引用 {{ node-789 }}', () => {
       const wrapper = mount(HeadersEditor, {
-        props: defaultProps
+        props: defaultProps,
       })
 
       const vm = wrapper.vm as any
@@ -93,7 +95,7 @@ describe('HeadersEditor - parseHeaders 函数', () => {
   describe('固定值解析', () => {
     it('应该正确解析固定值 application/json', () => {
       const wrapper = mount(HeadersEditor, {
-        props: defaultProps
+        props: defaultProps,
       })
 
       const vm = wrapper.vm as any
@@ -107,7 +109,7 @@ describe('HeadersEditor - parseHeaders 函数', () => {
 
     it('应该正确解析空字符串固定值', () => {
       const wrapper = mount(HeadersEditor, {
-        props: defaultProps
+        props: defaultProps,
       })
 
       const vm = wrapper.vm as any
@@ -120,7 +122,7 @@ describe('HeadersEditor - parseHeaders 函数', () => {
 
     it('应该正确解析数字类型的值（转换为字符串）', () => {
       const wrapper = mount(HeadersEditor, {
-        props: defaultProps
+        props: defaultProps,
       })
 
       const vm = wrapper.vm as any
@@ -135,11 +137,13 @@ describe('HeadersEditor - parseHeaders 函数', () => {
   describe('混合格式解析', () => {
     it('应该将前缀+节点引用识别为固定值', () => {
       const wrapper = mount(HeadersEditor, {
-        props: defaultProps
+        props: defaultProps,
       })
 
       const vm = wrapper.vm as any
-      const result = vm.parseHeaders('{"X-Mixed": "prefix{{node-123.field}}suffix"}')
+      const result = vm.parseHeaders(
+        '{"X-Mixed": "prefix{{node-123.field}}suffix"}',
+      )
 
       expect(result).toHaveLength(1)
       expect(result[0].key).toBe('X-Mixed')
@@ -149,11 +153,13 @@ describe('HeadersEditor - parseHeaders 函数', () => {
 
     it('应该将只有前缀的节点引用识别为固定值', () => {
       const wrapper = mount(HeadersEditor, {
-        props: defaultProps
+        props: defaultProps,
       })
 
       const vm = wrapper.vm as any
-      const result = vm.parseHeaders('{"X-Prefix": "Bearer {{node-123.token}}"}')
+      const result = vm.parseHeaders(
+        '{"X-Prefix": "Bearer {{node-123.token}}"}',
+      )
 
       expect(result).toHaveLength(1)
       expect(result[0].valueType).toBe('fixed')
@@ -162,11 +168,13 @@ describe('HeadersEditor - parseHeaders 函数', () => {
 
     it('应该将只有后缀的节点引用识别为固定值', () => {
       const wrapper = mount(HeadersEditor, {
-        props: defaultProps
+        props: defaultProps,
       })
 
       const vm = wrapper.vm as any
-      const result = vm.parseHeaders('{"X-Suffix": "{{node-123.token}}-suffix"}')
+      const result = vm.parseHeaders(
+        '{"X-Suffix": "{{node-123.token}}-suffix"}',
+      )
 
       expect(result).toHaveLength(1)
       expect(result[0].valueType).toBe('fixed')
@@ -175,11 +183,13 @@ describe('HeadersEditor - parseHeaders 函数', () => {
 
     it('应该将多个节点引用识别为固定值', () => {
       const wrapper = mount(HeadersEditor, {
-        props: defaultProps
+        props: defaultProps,
       })
 
       const vm = wrapper.vm as any
-      const result = vm.parseHeaders('{"X-Multi": "{{node-1.field1}}{{node-2.field2}}"}')
+      const result = vm.parseHeaders(
+        '{"X-Multi": "{{node-1.field1}}{{node-2.field2}}"}',
+      )
 
       expect(result).toHaveLength(1)
       expect(result[0].valueType).toBe('fixed')
@@ -190,7 +200,7 @@ describe('HeadersEditor - parseHeaders 函数', () => {
   describe('边界情况', () => {
     it('空字符串输入应返回空数组', () => {
       const wrapper = mount(HeadersEditor, {
-        props: defaultProps
+        props: defaultProps,
       })
 
       const vm = wrapper.vm as any
@@ -201,7 +211,7 @@ describe('HeadersEditor - parseHeaders 函数', () => {
 
     it('只有空格的输入应返回空数组', () => {
       const wrapper = mount(HeadersEditor, {
-        props: defaultProps
+        props: defaultProps,
       })
 
       const vm = wrapper.vm as any
@@ -212,7 +222,7 @@ describe('HeadersEditor - parseHeaders 函数', () => {
 
     it('空对象 {} 应返回空数组', () => {
       const wrapper = mount(HeadersEditor, {
-        props: defaultProps
+        props: defaultProps,
       })
 
       const vm = wrapper.vm as any
@@ -223,7 +233,7 @@ describe('HeadersEditor - parseHeaders 函数', () => {
 
     it('无效 JSON 应返回空数组', () => {
       const wrapper = mount(HeadersEditor, {
-        props: defaultProps
+        props: defaultProps,
       })
 
       const vm = wrapper.vm as any
@@ -234,7 +244,7 @@ describe('HeadersEditor - parseHeaders 函数', () => {
 
     it('非对象 JSON 应返回空数组', () => {
       const wrapper = mount(HeadersEditor, {
-        props: defaultProps
+        props: defaultProps,
       })
 
       const vm = wrapper.vm as any
@@ -247,11 +257,13 @@ describe('HeadersEditor - parseHeaders 函数', () => {
 
     it('多个节点属性引用应正确解析', () => {
       const wrapper = mount(HeadersEditor, {
-        props: defaultProps
+        props: defaultProps,
       })
 
       const vm = wrapper.vm as any
-      const result = vm.parseHeaders('{"Authorization": "{{node-1.token}}", "X-User-Id": "{{node-2.userId}}", "Content-Type": "application/json"}')
+      const result = vm.parseHeaders(
+        '{"Authorization": "{{node-1.token}}", "X-User-Id": "{{node-2.userId}}", "Content-Type": "application/json"}',
+      )
 
       expect(result).toHaveLength(3)
 
@@ -272,11 +284,13 @@ describe('HeadersEditor - parseHeaders 函数', () => {
 
     it('每个解析结果应包含唯一 id', () => {
       const wrapper = mount(HeadersEditor, {
-        props: defaultProps
+        props: defaultProps,
       })
 
       const vm = wrapper.vm as any
-      const result = vm.parseHeaders('{"A": "{{node-1.a}}", "B": "{{node-2.b}}"}')
+      const result = vm.parseHeaders(
+        '{"A": "{{node-1.a}}", "B": "{{node-2.b}}"}',
+      )
 
       expect(result).toHaveLength(2)
       expect(result[0].id).toBeDefined()
@@ -286,11 +300,13 @@ describe('HeadersEditor - parseHeaders 函数', () => {
 
     it('预设请求头应标记 isPreset 为 true', () => {
       const wrapper = mount(HeadersEditor, {
-        props: defaultProps
+        props: defaultProps,
       })
 
       const vm = wrapper.vm as any
-      const result = vm.parseHeaders('{"Content-Type": "application/json", "X-Custom": "value"}')
+      const result = vm.parseHeaders(
+        '{"Content-Type": "application/json", "X-Custom": "value"}',
+      )
 
       expect(result).toHaveLength(2)
       expect(result[0].key).toBe('Content-Type')

@@ -16,11 +16,13 @@ const { formItemId, error } = injectFormField()
 <template>
   <Label
     :for="props.for || formItemId"
-    :class="cn(
-      'text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70',
-      error && 'text-destructive',
-      props.class
-    )"
+    :class="
+      cn(
+        'text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70',
+        error && 'text-destructive',
+        props.class,
+      )
+    "
   >
     <slot />
     <span v-if="required" class="text-red-500 ml-1">*</span>

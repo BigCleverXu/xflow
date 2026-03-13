@@ -7,7 +7,7 @@ interface DialogProps extends DialogRootProps {
 }
 
 const props = withDefaults(defineProps<DialogProps>(), {
-  modal: true
+  modal: true,
 })
 const emits = defineEmits<DialogRootEmits>()
 

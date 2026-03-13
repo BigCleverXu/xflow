@@ -14,10 +14,7 @@ const props = defineProps<Props>()
 <template>
   <RekaDialogTitle
     :class="
-      cn(
-        'text-lg font-semibold leading-none tracking-tight',
-        props.class,
-      )
+      cn('text-lg font-semibold leading-none tracking-tight', props.class)
     "
   >
     <slot />

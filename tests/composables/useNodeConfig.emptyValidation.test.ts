@@ -3,7 +3,7 @@ import { ref, nextTick } from 'vue'
 import {
   findEmptyVariableIds,
   findEmptyKeys,
-  useNodeConfig
+  useNodeConfig,
 } from '@/composables/useNodeConfig'
 import { DataType, type InputVariable } from '@/types/model/node'
 
@@ -20,7 +20,7 @@ describe('findEmptyVariableIds', () => {
       const variables: InputVariable[] = [
         { id: '1', name: '', type: DataType.STRING },
         { id: '2', name: 'validName', type: DataType.STRING },
-        { id: '3', name: '   ', type: DataType.STRING }
+        { id: '3', name: '   ', type: DataType.STRING },
       ]
 
       const result = findEmptyVariableIds(variables)
@@ -32,7 +32,7 @@ describe('findEmptyVariableIds', () => {
       const variables: InputVariable[] = [
         { id: '1', name: 'name1', type: DataType.STRING },
         { id: '2', name: 'name2', type: DataType.NUMBER },
-        { id: '3', name: 'name3', type: DataType.BOOLEAN }
+        { id: '3', name: 'name3', type: DataType.BOOLEAN },
       ]
 
       const result = findEmptyVariableIds(variables)
@@ -44,7 +44,7 @@ describe('findEmptyVariableIds', () => {
       const variables: InputVariable[] = [
         { id: '1', name: '\t', type: DataType.STRING },
         { id: '2', name: '\n', type: DataType.STRING },
-        { id: '3', name: '\r', type: DataType.STRING }
+        { id: '3', name: '\r', type: DataType.STRING },
       ]
 
       const result = findEmptyVariableIds(variables)
@@ -55,7 +55,7 @@ describe('findEmptyVariableIds', () => {
     it('应正确处理null和undefined名称', () => {
       const variables: InputVariable[] = [
         { id: '1', name: null as any, type: DataType.STRING },
-        { id: '2', name: undefined as any, type: DataType.STRING }
+        { id: '2', name: undefined as any, type: DataType.STRING },
       ]
 
       const result = findEmptyVariableIds(variables)
@@ -73,17 +73,15 @@ describe('findEmptyVariableIds', () => {
           type: DataType.OBJECT,
           children: [
             { id: '1-1', name: '', type: DataType.STRING },
-            { id: '1-2', name: 'validChild', type: DataType.STRING }
-          ]
+            { id: '1-2', name: 'validChild', type: DataType.STRING },
+          ],
         },
         {
           id: '2',
           name: 'parent2',
           type: DataType.OBJECT,
-          children: [
-            { id: '2-1', name: '   ', type: DataType.STRING }
-          ]
-        }
+          children: [{ id: '2-1', name: '   ', type: DataType.STRING }],
+        },
       ]
 
       const result = findEmptyVariableIds(variables)
@@ -104,11 +102,11 @@ describe('findEmptyVariableIds', () => {
               type: DataType.OBJECT,
               children: [
                 { id: '1-1-1', name: '', type: DataType.STRING },
-                { id: '1-1-2', name: 'validDeep', type: DataType.STRING }
-              ]
-            }
-          ]
-        }
+                { id: '1-1-2', name: 'validDeep', type: DataType.STRING },
+              ],
+            },
+          ],
+        },
       ]
 
       const result = findEmptyVariableIds(variables)
@@ -122,10 +120,8 @@ describe('findEmptyVariableIds', () => {
           id: '1',
           name: '',
           type: DataType.OBJECT,
-          children: [
-            { id: '1-1', name: '', type: DataType.STRING }
-          ]
-        }
+          children: [{ id: '1-1', name: '', type: DataType.STRING }],
+        },
       ]
 
       const result = findEmptyVariableIds(variables)
@@ -139,8 +135,8 @@ describe('findEmptyVariableIds', () => {
           id: '1',
           name: 'parent',
           type: DataType.OBJECT,
-          children: []
-        }
+          children: [],
+        },
       ]
 
       const result = findEmptyVariableIds(variables)
@@ -160,10 +156,7 @@ describe('findEmptyKeys', () => {
 
   describe('单层参数场景', () => {
     it('应返回true当存在空key', () => {
-      const items = [
-        { key: '' },
-        { key: 'validKey' }
-      ]
+      const items = [{ key: '' }, { key: 'validKey' }]
 
       const result = findEmptyKeys(items)
 
@@ -171,10 +164,7 @@ describe('findEmptyKeys', () => {
     })
 
     it('应返回true当存在仅包含空白字符的key', () => {
-      const items = [
-        { key: '   ' },
-        { key: 'validKey' }
-      ]
+      const items = [{ key: '   ' }, { key: 'validKey' }]
 
       const result = findEmptyKeys(items)
 
@@ -182,11 +172,7 @@ describe('findEmptyKeys', () => {
     })
 
     it('应返回false当所有key都有效', () => {
-      const items = [
-        { key: 'key1' },
-        { key: 'key2' },
-        { key: 'key3' }
-      ]
+      const items = [{ key: 'key1' }, { key: 'key2' }, { key: 'key3' }]
 
       const result = findEmptyKeys(items)
 
@@ -194,10 +180,7 @@ describe('findEmptyKeys', () => {
     })
 
     it('应正确处理制表符和换行符', () => {
-      const items = [
-        { key: '\t' },
-        { key: '\n' }
-      ]
+      const items = [{ key: '\t' }, { key: '\n' }]
 
       expect(findEmptyKeys(items)).toBe(true)
     })
@@ -210,10 +193,7 @@ describe('findEmptyKeys', () => {
 
   describe('边界情况', () => {
     it('应返回true当第一个元素为空', () => {
-      const items = [
-        { key: '' },
-        { key: 'valid' }
-      ]
+      const items = [{ key: '' }, { key: 'valid' }]
 
       const result = findEmptyKeys(items)
 
@@ -221,10 +201,7 @@ describe('findEmptyKeys', () => {
     })
 
     it('应返回true当最后一个元素为空', () => {
-      const items = [
-        { key: 'valid' },
-        { key: '' }
-      ]
+      const items = [{ key: 'valid' }, { key: '' }]
 
       const result = findEmptyKeys(items)
 
@@ -232,11 +209,7 @@ describe('findEmptyKeys', () => {
     })
 
     it('应返回true当中间元素为空', () => {
-      const items = [
-        { key: 'valid1' },
-        { key: '' },
-        { key: 'valid2' }
-      ]
+      const items = [{ key: 'valid1' }, { key: '' }, { key: 'valid2' }]
 
       const result = findEmptyKeys(items)
 
@@ -248,11 +221,11 @@ describe('findEmptyKeys', () => {
 describe('useNodeConfig 空值检测计算属性', () => {
   const createMockLf = () => ({
     getGraphData: () => ({ edges: [], nodes: [] }),
-    getNodeModelById: () => ({ anchors: []}),
+    getNodeModelById: () => ({ anchors: [] }),
     getNodeOutgoingEdge: () => [],
     updateText: () => {},
     setProperties: () => {},
-    deleteEdge: () => {}
+    deleteEdge: () => {},
   })
 
   describe('hasEmptyInputVariableNames', () => {
@@ -262,15 +235,13 @@ describe('useNodeConfig 空值检测计算属性', () => {
         type: 'start-node',
         text: '测试节点',
         properties: {
-          inputVariables: [
-            { id: '1', name: '', type: DataType.STRING }
-          ]
-        }
+          inputVariables: [{ id: '1', name: '', type: DataType.STRING }],
+        },
       })
 
       const { hasEmptyInputVariableNames } = useNodeConfig({
         node,
-        lf: ref(createMockLf())
+        lf: ref(createMockLf()),
       })
 
       await nextTick()
@@ -285,14 +256,14 @@ describe('useNodeConfig 空值检测计算属性', () => {
         text: '测试节点',
         properties: {
           inputVariables: [
-            { id: '1', name: 'validName', type: DataType.STRING }
-          ]
-        }
+            { id: '1', name: 'validName', type: DataType.STRING },
+          ],
+        },
       })
 
       const { hasEmptyInputVariableNames } = useNodeConfig({
         node,
-        lf: ref(createMockLf())
+        lf: ref(createMockLf()),
       })
 
       await nextTick()
@@ -306,13 +277,13 @@ describe('useNodeConfig 空值检测计算属性', () => {
         type: 'start-node',
         text: '测试节点',
         properties: {
-          inputVariables: []
-        }
+          inputVariables: [],
+        },
       })
 
       const { hasEmptyInputVariableNames } = useNodeConfig({
         node,
-        lf: ref(createMockLf())
+        lf: ref(createMockLf()),
       })
 
       await nextTick()
@@ -328,15 +299,13 @@ describe('useNodeConfig 空值检测计算属性', () => {
         type: 'end-node',
         text: '测试节点',
         properties: {
-          outputVariables: [
-            { id: '1', name: '   ', type: DataType.STRING }
-          ]
-        }
+          outputVariables: [{ id: '1', name: '   ', type: DataType.STRING }],
+        },
       })
 
       const { hasEmptyOutputVariableNames } = useNodeConfig({
         node,
-        lf: ref(createMockLf())
+        lf: ref(createMockLf()),
       })
 
       await nextTick()
@@ -351,14 +320,14 @@ describe('useNodeConfig 空值检测计算属性', () => {
         text: '测试节点',
         properties: {
           outputVariables: [
-            { id: '1', name: 'output1', type: DataType.STRING }
-          ]
-        }
+            { id: '1', name: 'output1', type: DataType.STRING },
+          ],
+        },
       })
 
       const { hasEmptyOutputVariableNames } = useNodeConfig({
         node,
-        lf: ref(createMockLf())
+        lf: ref(createMockLf()),
       })
 
       await nextTick()
@@ -374,15 +343,13 @@ describe('useNodeConfig 空值检测计算属性', () => {
         type: 'http-node',
         text: 'HTTP请求',
         properties: {
-          authParams: [
-            { id: '1', key: '', location: 'header' as const }
-          ]
-        }
+          authParams: [{ id: '1', key: '', location: 'header' as const }],
+        },
       })
 
       const { hasEmptyAuthParamKeys } = useNodeConfig({
         node,
-        lf: ref(createMockLf())
+        lf: ref(createMockLf()),
       })
 
       await nextTick()
@@ -397,14 +364,14 @@ describe('useNodeConfig 空值检测计算属性', () => {
         text: 'HTTP请求',
         properties: {
           authParams: [
-            { id: '1', key: 'Authorization', location: 'header' as const }
-          ]
-        }
+            { id: '1', key: 'Authorization', location: 'header' as const },
+          ],
+        },
       })
 
       const { hasEmptyAuthParamKeys } = useNodeConfig({
         node,
-        lf: ref(createMockLf())
+        lf: ref(createMockLf()),
       })
 
       await nextTick()
@@ -418,13 +385,13 @@ describe('useNodeConfig 空值检测计算属性', () => {
         type: 'http-node',
         text: 'HTTP请求',
         properties: {
-          authParams: []
-        }
+          authParams: [],
+        },
       })
 
       const { hasEmptyAuthParamKeys } = useNodeConfig({
         node,
-        lf: ref(createMockLf())
+        lf: ref(createMockLf()),
       })
 
       await nextTick()
@@ -437,12 +404,12 @@ describe('useNodeConfig 空值检测计算属性', () => {
         id: 'test-node',
         type: 'http-node',
         text: 'HTTP请求',
-        properties: {}
+        properties: {},
       })
 
       const { hasEmptyAuthParamKeys } = useNodeConfig({
         node,
-        lf: ref(createMockLf())
+        lf: ref(createMockLf()),
       })
 
       await nextTick()
@@ -458,15 +425,13 @@ describe('useNodeConfig 空值检测计算属性', () => {
         type: 'http-node',
         text: 'HTTP请求',
         properties: {
-          headerParams: [
-            { id: '1', key: '' }
-          ]
-        }
+          headerParams: [{ id: '1', key: '' }],
+        },
       })
 
       const { hasEmptyHeaderParamKeys } = useNodeConfig({
         node,
-        lf: ref(createMockLf())
+        lf: ref(createMockLf()),
       })
 
       await nextTick()
@@ -480,15 +445,13 @@ describe('useNodeConfig 空值检测计算属性', () => {
         type: 'http-node',
         text: 'HTTP请求',
         properties: {
-          headerParams: [
-            { id: '1', key: 'Content-Type' }
-          ]
-        }
+          headerParams: [{ id: '1', key: 'Content-Type' }],
+        },
       })
 
       const { hasEmptyHeaderParamKeys } = useNodeConfig({
         node,
-        lf: ref(createMockLf())
+        lf: ref(createMockLf()),
       })
 
       await nextTick()
@@ -504,15 +467,13 @@ describe('useNodeConfig 空值检测计算属性', () => {
         type: 'http-node',
         text: 'HTTP请求',
         properties: {
-          bodyParams: [
-            { id: '1', key: '   ' }
-          ]
-        }
+          bodyParams: [{ id: '1', key: '   ' }],
+        },
       })
 
       const { hasEmptyBodyParamKeys } = useNodeConfig({
         node,
-        lf: ref(createMockLf())
+        lf: ref(createMockLf()),
       })
 
       await nextTick()
@@ -526,15 +487,13 @@ describe('useNodeConfig 空值检测计算属性', () => {
         type: 'http-node',
         text: 'HTTP请求',
         properties: {
-          bodyParams: [
-            { id: '1', key: 'data' }
-          ]
-        }
+          bodyParams: [{ id: '1', key: 'data' }],
+        },
       })
 
       const { hasEmptyBodyParamKeys } = useNodeConfig({
         node,
-        lf: ref(createMockLf())
+        lf: ref(createMockLf()),
       })
 
       await nextTick()
@@ -551,13 +510,13 @@ describe('useNodeConfig 空值检测计算属性', () => {
         text: '测试节点',
         properties: {
           inputVariables: [{ id: '1', name: '', type: DataType.STRING }],
-          outputVariables: []
-        }
+          outputVariables: [],
+        },
       })
 
       const { hasEmptyVariableNames } = useNodeConfig({
         node,
-        lf: ref(createMockLf())
+        lf: ref(createMockLf()),
       })
 
       await nextTick()
@@ -572,13 +531,13 @@ describe('useNodeConfig 空值检测计算属性', () => {
         text: '测试节点',
         properties: {
           inputVariables: [],
-          outputVariables: [{ id: '1', name: '', type: DataType.STRING }]
-        }
+          outputVariables: [{ id: '1', name: '', type: DataType.STRING }],
+        },
       })
 
       const { hasEmptyVariableNames } = useNodeConfig({
         node,
-        lf: ref(createMockLf())
+        lf: ref(createMockLf()),
       })
 
       await nextTick()
@@ -593,13 +552,13 @@ describe('useNodeConfig 空值检测计算属性', () => {
         text: '测试节点',
         properties: {
           inputVariables: [{ id: '1', name: 'input', type: DataType.STRING }],
-          outputVariables: [{ id: '2', name: 'output', type: DataType.STRING }]
-        }
+          outputVariables: [{ id: '2', name: 'output', type: DataType.STRING }],
+        },
       })
 
       const { hasEmptyVariableNames } = useNodeConfig({
         node,
-        lf: ref(createMockLf())
+        lf: ref(createMockLf()),
       })
 
       await nextTick()
@@ -617,13 +576,13 @@ describe('useNodeConfig 空值检测计算属性', () => {
         properties: {
           authParams: [{ id: '1', key: '', location: 'header' as const }],
           headerParams: [],
-          bodyParams: []
-        }
+          bodyParams: [],
+        },
       })
 
       const { hasEmptyHttpParamKeys } = useNodeConfig({
         node,
-        lf: ref(createMockLf())
+        lf: ref(createMockLf()),
       })
 
       await nextTick()
@@ -639,13 +598,13 @@ describe('useNodeConfig 空值检测计算属性', () => {
         properties: {
           authParams: [],
           headerParams: [{ id: '1', key: '' }],
-          bodyParams: []
-        }
+          bodyParams: [],
+        },
       })
 
       const { hasEmptyHttpParamKeys } = useNodeConfig({
         node,
-        lf: ref(createMockLf())
+        lf: ref(createMockLf()),
       })
 
       await nextTick()
@@ -661,13 +620,13 @@ describe('useNodeConfig 空值检测计算属性', () => {
         properties: {
           authParams: [],
           headerParams: [],
-          bodyParams: [{ id: '1', key: '' }]
-        }
+          bodyParams: [{ id: '1', key: '' }],
+        },
       })
 
       const { hasEmptyHttpParamKeys } = useNodeConfig({
         node,
-        lf: ref(createMockLf())
+        lf: ref(createMockLf()),
       })
 
       await nextTick()
@@ -683,13 +642,13 @@ describe('useNodeConfig 空值检测计算属性', () => {
         properties: {
           authParams: [{ id: '1', key: 'auth', location: 'header' as const }],
           headerParams: [{ id: '2', key: 'header' }],
-          bodyParams: [{ id: '3', key: 'body' }]
-        }
+          bodyParams: [{ id: '3', key: 'body' }],
+        },
       })
 
       const { hasEmptyHttpParamKeys } = useNodeConfig({
         node,
-        lf: ref(createMockLf())
+        lf: ref(createMockLf()),
       })
 
       await nextTick()
@@ -705,13 +664,13 @@ describe('useNodeConfig 空值检测计算属性', () => {
         properties: {
           authParams: [],
           headerParams: [],
-          bodyParams: []
-        }
+          bodyParams: [],
+        },
       })
 
       const { hasEmptyHttpParamKeys } = useNodeConfig({
         node,
-        lf: ref(createMockLf())
+        lf: ref(createMockLf()),
       })
 
       await nextTick()
@@ -724,11 +683,11 @@ describe('useNodeConfig 空值检测计算属性', () => {
 describe('提交按钮禁用逻辑', () => {
   const createMockLf = () => ({
     getGraphData: () => ({ edges: [], nodes: [] }),
-    getNodeModelById: () => ({anchors: []}),
+    getNodeModelById: () => ({ anchors: [] }),
     getNodeOutgoingEdge: () => [],
     updateText: () => {},
     setProperties: () => {},
-    deleteEdge: () => {}
+    deleteEdge: () => {},
   })
 
   describe('开始节点', () => {
@@ -738,18 +697,20 @@ describe('提交按钮禁用逻辑', () => {
         type: 'start-node',
         text: '开始节点',
         properties: {
-          inputVariables: [{ id: '1', name: '', type: DataType.STRING }]
-        }
+          inputVariables: [{ id: '1', name: '', type: DataType.STRING }],
+        },
       })
 
-      const { hasEmptyVariableNames, hasEmptyInputVariableNames } = useNodeConfig({
-        node,
-        lf: ref(createMockLf())
-      })
+      const { hasEmptyVariableNames, hasEmptyInputVariableNames } =
+        useNodeConfig({
+          node,
+          lf: ref(createMockLf()),
+        })
 
       await nextTick()
 
-      const shouldDisable = hasEmptyVariableNames.value || hasEmptyInputVariableNames.value
+      const shouldDisable =
+        hasEmptyVariableNames.value || hasEmptyInputVariableNames.value
 
       expect(shouldDisable).toBe(true)
     })
@@ -760,18 +721,22 @@ describe('提交按钮禁用逻辑', () => {
         type: 'start-node',
         text: '开始节点',
         properties: {
-          inputVariables: [{ id: '1', name: 'validName', type: DataType.STRING }]
-        }
+          inputVariables: [
+            { id: '1', name: 'validName', type: DataType.STRING },
+          ],
+        },
       })
 
-      const { hasEmptyVariableNames, hasEmptyInputVariableNames } = useNodeConfig({
-        node,
-        lf: ref(createMockLf())
-      })
+      const { hasEmptyVariableNames, hasEmptyInputVariableNames } =
+        useNodeConfig({
+          node,
+          lf: ref(createMockLf()),
+        })
 
       await nextTick()
 
-      const shouldDisable = hasEmptyVariableNames.value || hasEmptyInputVariableNames.value
+      const shouldDisable =
+        hasEmptyVariableNames.value || hasEmptyInputVariableNames.value
 
       expect(shouldDisable).toBe(false)
     })
@@ -784,18 +749,20 @@ describe('提交按钮禁用逻辑', () => {
         type: 'end-node',
         text: '结束节点',
         properties: {
-          outputVariables: [{ id: '1', name: '   ', type: DataType.STRING }]
-        }
+          outputVariables: [{ id: '1', name: '   ', type: DataType.STRING }],
+        },
       })
 
-      const { hasEmptyVariableNames, hasEmptyOutputVariableNames } = useNodeConfig({
-        node,
-        lf: ref(createMockLf())
-      })
+      const { hasEmptyVariableNames, hasEmptyOutputVariableNames } =
+        useNodeConfig({
+          node,
+          lf: ref(createMockLf()),
+        })
 
       await nextTick()
 
-      const shouldDisable = hasEmptyVariableNames.value || hasEmptyOutputVariableNames.value
+      const shouldDisable =
+        hasEmptyVariableNames.value || hasEmptyOutputVariableNames.value
 
       expect(shouldDisable).toBe(true)
     })
@@ -806,18 +773,22 @@ describe('提交按钮禁用逻辑', () => {
         type: 'end-node',
         text: '结束节点',
         properties: {
-          outputVariables: [{ id: '1', name: 'outputVar', type: DataType.STRING }]
-        }
+          outputVariables: [
+            { id: '1', name: 'outputVar', type: DataType.STRING },
+          ],
+        },
       })
 
-      const { hasEmptyVariableNames, hasEmptyOutputVariableNames } = useNodeConfig({
-        node,
-        lf: ref(createMockLf())
-      })
+      const { hasEmptyVariableNames, hasEmptyOutputVariableNames } =
+        useNodeConfig({
+          node,
+          lf: ref(createMockLf()),
+        })
 
       await nextTick()
 
-      const shouldDisable = hasEmptyVariableNames.value || hasEmptyOutputVariableNames.value
+      const shouldDisable =
+        hasEmptyVariableNames.value || hasEmptyOutputVariableNames.value
 
       expect(shouldDisable).toBe(false)
     })
@@ -832,13 +803,13 @@ describe('提交按钮禁用逻辑', () => {
         properties: {
           authParams: [{ id: '1', key: '', location: 'header' as const }],
           headerParams: [],
-          bodyParams: []
-        }
+          bodyParams: [],
+        },
       })
 
       const { hasEmptyHttpParamKeys } = useNodeConfig({
         node,
-        lf: ref(createMockLf())
+        lf: ref(createMockLf()),
       })
 
       await nextTick()
@@ -852,15 +823,17 @@ describe('提交按钮禁用逻辑', () => {
         type: 'http-node',
         text: 'HTTP请求',
         properties: {
-          authParams: [{ id: '1', key: 'Authorization', location: 'header' as const }],
+          authParams: [
+            { id: '1', key: 'Authorization', location: 'header' as const },
+          ],
           headerParams: [{ id: '2', key: 'Content-Type' }],
-          bodyParams: [{ id: '3', key: 'data' }]
-        }
+          bodyParams: [{ id: '3', key: 'data' }],
+        },
       })
 
       const { hasEmptyHttpParamKeys } = useNodeConfig({
         node,
-        lf: ref(createMockLf())
+        lf: ref(createMockLf()),
       })
 
       await nextTick()
@@ -876,13 +849,13 @@ describe('提交按钮禁用逻辑', () => {
         properties: {
           authParams: [{ id: '1', key: 'valid', location: 'header' as const }],
           headerParams: [{ id: '2', key: '' }],
-          bodyParams: [{ id: '3', key: 'valid' }]
-        }
+          bodyParams: [{ id: '3', key: 'valid' }],
+        },
       })
 
       const { hasEmptyHttpParamKeys } = useNodeConfig({
         node,
-        lf: ref(createMockLf())
+        lf: ref(createMockLf()),
       })
 
       await nextTick()
@@ -899,13 +872,13 @@ describe('提交按钮禁用逻辑', () => {
         text: 'HTTP请求',
         properties: {
           inputVariables: [{ id: '1', name: '', type: DataType.STRING }],
-          authParams: [{ id: '2', key: '', location: 'header' as const }]
-        }
+          authParams: [{ id: '2', key: '', location: 'header' as const }],
+        },
       })
 
       const { hasEmptyVariableNames, hasEmptyHttpParamKeys } = useNodeConfig({
         node,
-        lf: ref(createMockLf())
+        lf: ref(createMockLf()),
       })
 
       await nextTick()
@@ -921,13 +894,13 @@ describe('提交按钮禁用逻辑', () => {
         text: 'HTTP请求',
         properties: {
           inputVariables: [{ id: '1', name: '', type: DataType.STRING }],
-          authParams: [{ id: '2', key: 'valid', location: 'header' as const }]
-        }
+          authParams: [{ id: '2', key: 'valid', location: 'header' as const }],
+        },
       })
 
       const { hasEmptyVariableNames, hasEmptyHttpParamKeys } = useNodeConfig({
         node,
-        lf: ref(createMockLf())
+        lf: ref(createMockLf()),
       })
 
       await nextTick()
@@ -943,13 +916,13 @@ describe('提交按钮禁用逻辑', () => {
         text: 'HTTP请求',
         properties: {
           inputVariables: [{ id: '1', name: 'valid', type: DataType.STRING }],
-          authParams: [{ id: '2', key: '', location: 'header' as const }]
-        }
+          authParams: [{ id: '2', key: '', location: 'header' as const }],
+        },
       })
 
       const { hasEmptyVariableNames, hasEmptyHttpParamKeys } = useNodeConfig({
         node,
-        lf: ref(createMockLf())
+        lf: ref(createMockLf()),
       })
 
       await nextTick()
@@ -964,17 +937,23 @@ describe('提交按钮禁用逻辑', () => {
         type: 'http-node',
         text: 'HTTP请求',
         properties: {
-          inputVariables: [{ id: '1', name: 'validInput', type: DataType.STRING }],
-          outputVariables: [{ id: '2', name: 'validOutput', type: DataType.STRING }],
-          authParams: [{ id: '3', key: 'validKey', location: 'header' as const }],
+          inputVariables: [
+            { id: '1', name: 'validInput', type: DataType.STRING },
+          ],
+          outputVariables: [
+            { id: '2', name: 'validOutput', type: DataType.STRING },
+          ],
+          authParams: [
+            { id: '3', key: 'validKey', location: 'header' as const },
+          ],
           headerParams: [{ id: '4', key: 'validHeader' }],
-          bodyParams: [{ id: '5', key: 'validBody' }]
-        }
+          bodyParams: [{ id: '5', key: 'validBody' }],
+        },
       })
 
       const { hasEmptyVariableNames, hasEmptyHttpParamKeys } = useNodeConfig({
         node,
-        lf: ref(createMockLf())
+        lf: ref(createMockLf()),
       })
 
       await nextTick()

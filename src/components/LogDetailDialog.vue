@@ -5,7 +5,12 @@ import { ChevronDown, ChevronRight, X, Copy } from 'lucide-vue-next'
 import type { WorkflowExecutionLog, LogLevel } from '@/types/api/index'
 import Button from '@/components/ui/button/Button.vue'
 import Badge from '@/components/ui/badge/Badge.vue'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { formatTimestamp17 } from '@/utils/dateUtils'
 
 const props = defineProps<{
@@ -19,7 +24,7 @@ const emit = defineEmits<{
 
 const dialogOpen = computed({
   get: () => props.open,
-  set: (value: boolean) => emit('update:open', value)
+  set: (value: boolean) => emit('update:open', value),
 })
 
 const metadataExpanded = ref(false)
@@ -29,7 +34,7 @@ const levelColorClass: Record<LogLevel, string> = {
   INFO: 'text-blue-600 bg-blue-100',
   WARNING: 'text-yellow-600 bg-yellow-100',
   ERROR: 'text-red-600 bg-red-100',
-  FATAL: 'text-purple-600 bg-purple-100'
+  FATAL: 'text-purple-600 bg-purple-100',
 }
 
 const formatTimestamp = (timestamp: string | undefined) => {
@@ -92,7 +97,8 @@ const formatLogContent = (log: WorkflowExecutionLog): string => {
     if (log.category) lines.push(`分类: ${log.category}`)
     if (log.source) lines.push(`来源: ${log.source}`)
     if (log.traceId) lines.push(`追踪ID: ${log.traceId}`)
-    if (log.executionTime !== undefined) lines.push(`执行耗时: ${log.executionTime}ms`)
+    if (log.executionTime !== undefined)
+      lines.push(`执行耗时: ${log.executionTime}ms`)
     if (log.tags?.length) lines.push(`标签: ${log.tags.join(', ')}`)
   }
 
@@ -157,7 +163,12 @@ const handleClose = () => {
             >
               <Copy class="h-4 w-4" />
             </Button>
-            <Button variant="ghost" size="sm" class="h-8 w-8 p-0" @click="handleClose">
+            <Button
+              variant="ghost"
+              size="sm"
+              class="h-8 w-8 p-0"
+              @click="handleClose"
+            >
               <X class="h-4 w-4" />
             </Button>
           </div>
@@ -174,12 +185,19 @@ const handleClose = () => {
             </div>
             <div class="space-y-1">
               <span class="text-muted-foreground">执行ID</span>
-              <div class="font-mono text-xs break-all">{{ log.executionId }}</div>
+              <div class="font-mono text-xs break-all">
+                {{ log.executionId }}
+              </div>
             </div>
             <div class="space-y-1">
               <span class="text-muted-foreground">日志级别</span>
               <div>
-                <span :class="['px-2 py-0.5 rounded text-xs font-medium', levelColorClass[log.logLevel]]">
+                <span
+                  :class="[
+                    'px-2 py-0.5 rounded text-xs font-medium',
+                    levelColorClass[log.logLevel],
+                  ]"
+                >
                   {{ log.logLevel }}
                 </span>
               </div>
@@ -190,7 +208,9 @@ const handleClose = () => {
             </div>
             <div class="space-y-1">
               <span class="text-muted-foreground">节点ID</span>
-              <div class="font-mono text-xs break-all">{{ log.nodeId || '-' }}</div>
+              <div class="font-mono text-xs break-all">
+                {{ log.nodeId || '-' }}
+              </div>
             </div>
             <div class="space-y-1">
               <span class="text-muted-foreground">节点类型</span>
@@ -201,7 +221,9 @@ const handleClose = () => {
 
         <div class="space-y-2">
           <h3 class="text-sm font-medium text-muted-foreground">消息内容</h3>
-          <div class="rounded-md border bg-muted/50 p-3 text-sm break-words max-h-40 overflow-y-auto">
+          <div
+            class="rounded-md border bg-muted/50 p-3 text-sm break-words max-h-40 overflow-y-auto"
+          >
             {{ log.message }}
           </div>
         </div>
@@ -211,11 +233,15 @@ const handleClose = () => {
           <div class="grid grid-cols-2 gap-3 text-sm">
             <div v-if="log.operatorId" class="space-y-1">
               <span class="text-muted-foreground">操作者ID</span>
-              <div class="font-mono text-xs break-all">{{ log.operatorId }}</div>
+              <div class="font-mono text-xs break-all">
+                {{ log.operatorId }}
+              </div>
             </div>
             <div v-if="log.instanceId" class="space-y-1">
               <span class="text-muted-foreground">实例ID</span>
-              <div class="font-mono text-xs break-all">{{ log.instanceId }}</div>
+              <div class="font-mono text-xs break-all">
+                {{ log.instanceId }}
+              </div>
             </div>
             <div v-if="log.category" class="space-y-1">
               <span class="text-muted-foreground">分类</span>
@@ -238,14 +264,22 @@ const handleClose = () => {
           <div v-if="log.tags?.length" class="space-y-1">
             <span class="text-sm text-muted-foreground">标签</span>
             <div class="flex flex-wrap gap-1">
-              <Badge v-for="tag in log.tags" :key="tag" variant="outline" class="text-xs">
+              <Badge
+                v-for="tag in log.tags"
+                :key="tag"
+                variant="outline"
+                class="text-xs"
+              >
                 {{ tag }}
               </Badge>
             </div>
           </div>
         </div>
 
-        <div v-if="log.metadata && Object.keys(log.metadata).length > 0" class="space-y-2">
+        <div
+          v-if="log.metadata && Object.keys(log.metadata).length > 0"
+          class="space-y-2"
+        >
           <button
             class="flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
             @click="toggleMetadata"
@@ -258,7 +292,10 @@ const handleClose = () => {
             v-show="metadataExpanded"
             class="rounded-md border bg-muted/30 overflow-hidden"
           >
-            <pre class="p-3 text-xs font-mono overflow-x-auto max-h-60 overflow-y-auto">{{ formatJson(log.metadata) }}</pre>
+            <pre
+              class="p-3 text-xs font-mono overflow-x-auto max-h-60 overflow-y-auto"
+              >{{ formatJson(log.metadata) }}</pre
+            >
           </div>
         </div>
       </div>

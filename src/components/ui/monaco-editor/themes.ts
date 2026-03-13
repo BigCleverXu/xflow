@@ -28,7 +28,7 @@ export const lightTheme: EditorThemeConfig = {
     { token: 'constant', foreground: '005cc5' },
     { token: 'tag', foreground: '22863a' },
     { token: 'attribute.name', foreground: '6f42c1' },
-    { token: 'attribute.value', foreground: '032f62' }
+    { token: 'attribute.value', foreground: '032f62' },
   ],
   colors: {
     'editor.background': '#ffffff',
@@ -44,8 +44,8 @@ export const lightTheme: EditorThemeConfig = {
     'editor.selectionHighlightBackground': '#fffbdd',
     'editorWhitespace.foreground': '#d1d5da',
     'editorBracketMatch.background': '#c8e1ff',
-    'editorBracketMatch.border': '#2188ff'
-  }
+    'editorBracketMatch.border': '#2188ff',
+  },
 }
 
 export const darkTheme: EditorThemeConfig = {
@@ -65,7 +65,7 @@ export const darkTheme: EditorThemeConfig = {
     { token: 'constant', foreground: '79c0ff' },
     { token: 'tag', foreground: '7ee787' },
     { token: 'attribute.name', foreground: 'd2a8ff' },
-    { token: 'attribute.value', foreground: 'a5d6ff' }
+    { token: 'attribute.value', foreground: 'a5d6ff' },
   ],
   colors: {
     'editor.background': '#0d1117',
@@ -81,8 +81,8 @@ export const darkTheme: EditorThemeConfig = {
     'editor.selectionHighlightBackground': '#3b4252',
     'editorWhitespace.foreground': '#30363d',
     'editorBracketMatch.background': '#264f78',
-    'editorBracketMatch.border': '#58a6ff'
-  }
+    'editorBracketMatch.border': '#58a6ff',
+  },
 }
 
 export const customTheme: EditorThemeConfig = {
@@ -102,7 +102,7 @@ export const customTheme: EditorThemeConfig = {
     { token: 'constant', foreground: 'fa8c16' },
     { token: 'tag', foreground: '52c41a' },
     { token: 'attribute.name', foreground: '722ed1' },
-    { token: 'attribute.value', foreground: '52c41a' }
+    { token: 'attribute.value', foreground: '52c41a' },
   ],
   colors: {
     'editor.background': '#fafafa',
@@ -118,21 +118,25 @@ export const customTheme: EditorThemeConfig = {
     'editor.selectionHighlightBackground': '#fffbe6',
     'editorWhitespace.foreground': '#d9d9d9',
     'editorBracketMatch.background': '#bae7ff',
-    'editorBracketMatch.border': '#1890ff'
-  }
+    'editorBracketMatch.border': '#1890ff',
+  },
 }
 
 export const themeMap: Record<EditorThemeName, EditorThemeConfig> = {
   light: lightTheme,
   dark: darkTheme,
-  custom: customTheme
+  custom: customTheme,
 }
 
 export function isThemeDefined(name: EditorThemeName): boolean {
   return definedThemes.has(name)
 }
 
-export function defineTheme(monaco: typeof import('monaco-editor'), name: EditorThemeName, config?: EditorThemeConfig): void {
+export function defineTheme(
+  monaco: typeof import('monaco-editor'),
+  name: EditorThemeName,
+  config?: EditorThemeConfig,
+): void {
   if (definedThemes.has(name)) {
     return
   }
@@ -142,14 +146,14 @@ export function defineTheme(monaco: typeof import('monaco-editor'), name: Editor
     base: themeConfig.base,
     inherit: themeConfig.inherit,
     rules: themeConfig.rules,
-    colors: themeConfig.colors
+    colors: themeConfig.colors,
   })
 
   definedThemes.add(name)
 }
 
 export function defineAllThemes(monaco: typeof import('monaco-editor')): void {
-  (Object.keys(themeMap) as EditorThemeName[]).forEach(name => {
+  ;(Object.keys(themeMap) as EditorThemeName[]).forEach((name) => {
     defineTheme(monaco, name)
   })
 }

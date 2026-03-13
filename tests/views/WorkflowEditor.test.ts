@@ -12,37 +12,43 @@ vi.mock('@/api/workflow-snapshot')
 vi.mock('@/api/workflow-version')
 vi.mock('vue-router', () => ({
   useRoute: () => ({
-    params: { id: 'test-workflow-id' }
+    params: { id: 'test-workflow-id' },
   }),
   useRouter: () => ({
-    push: vi.fn()
-  })
+    push: vi.fn(),
+  }),
 }))
 
 vi.mock('vue-sonner', () => ({
   toast: {
     success: vi.fn(),
     error: vi.fn(),
-    info: vi.fn()
-  }
+    info: vi.fn(),
+  },
 }))
 
-const createMockVersion = (status: 'draft' | 'published' | 'history' = 'draft', versionNumber: number = 1): WorkflowVersion => ({
+const createMockVersion = (
+  status: 'draft' | 'published' | 'history' = 'draft',
+  versionNumber: number = 1,
+): WorkflowVersion => ({
   id: `version-${versionNumber}`,
   workflowId: 'test-workflow-id',
   versionNumber,
   status,
-  createdAt: '2024-01-01T00:00:00.000Z'
+  createdAt: '2024-01-01T00:00:00.000Z',
 })
 
 const createMockSnapshot = () => ({
   id: 'snapshot-id',
   workflowId: 'test-workflow-id',
   definition: { nodes: [], edges: [] },
-  createdAt: '2024-01-01T00:00:00.000Z'
+  createdAt: '2024-01-01T00:00:00.000Z',
 })
 
-const createMockWorkflow = (status: 'draft' | 'published' = 'draft', currentVersion: number = 1) => ({
+const createMockWorkflow = (
+  status: 'draft' | 'published' = 'draft',
+  currentVersion: number = 1,
+) => ({
   id: 'test-workflow-id',
   name: 'Test Workflow',
   status,
@@ -50,7 +56,7 @@ const createMockWorkflow = (status: 'draft' | 'published' = 'draft', currentVers
   creatorId: 'user-id',
   creatorName: 'Test User',
   createdAt: '2024-01-01T00:00:00.000Z',
-  updatedAt: '2024-01-01T00:00:00.000Z'
+  updatedAt: '2024-01-01T00:00:00.000Z',
 })
 
 const commonStubs = {
@@ -58,20 +64,23 @@ const commonStubs = {
   NodeConfig: true,
   Button: {
     template: '<button :disabled="disabled"><slot /></button>',
-    props: ['disabled', 'variant', 'size']
+    props: ['disabled', 'variant', 'size'],
   },
   Badge: {
     template: '<span><slot /></span>',
-    props: ['variant']
+    props: ['variant'],
   },
   Select: true,
   SelectContent: true,
   SelectItem: true,
   SelectTrigger: true,
-  SelectValue: true
+  SelectValue: true,
 }
 
-async function triggerLfReady(wrapper: VueWrapper<any>, lfInstance: any = { render: vi.fn() }) {
+async function triggerLfReady(
+  wrapper: VueWrapper<any>,
+  lfInstance: any = { render: vi.fn() },
+) {
   const vm = wrapper.vm as any
   vm.lfInstance = lfInstance
   await vm.loadInitialSnapshot()
@@ -92,37 +101,37 @@ describe('WorkflowEditor', () => {
       vi.mocked(workflowApi.getById).mockResolvedValue({
         code: 0,
         message: 'success',
-        data: mockWorkflow
+        data: mockWorkflow,
       })
 
       vi.mocked(workflowVersionApi.list).mockResolvedValue({
         code: 0,
         message: 'success',
-        data: [mockVersion]
+        data: [mockVersion],
       })
 
       vi.mocked(workflowVersionApi.getPublished).mockResolvedValue({
         code: -1,
-        message: 'no published version'
+        message: 'no published version',
       })
 
       vi.mocked(workflowVersionApi.getLatest).mockResolvedValue({
         code: 0,
         message: 'success',
-        data: mockVersion
+        data: mockVersion,
       })
 
       vi.mocked(workflowSnapshotApi.getByVersionId).mockResolvedValue({
         code: 0,
         message: 'success',
-        data: createMockSnapshot()
+        data: createMockSnapshot(),
       })
 
       const wrapper = mount(WorkflowEditor, {
         global: {
           plugins: [createPinia()],
-          stubs: commonStubs
-        }
+          stubs: commonStubs,
+        },
       })
 
       await flushPromises()
@@ -139,39 +148,39 @@ describe('WorkflowEditor', () => {
       vi.mocked(workflowApi.getById).mockResolvedValue({
         code: 0,
         message: 'success',
-        data: mockWorkflow
+        data: mockWorkflow,
       })
 
       vi.mocked(workflowVersionApi.list).mockResolvedValue({
         code: 0,
         message: 'success',
-        data: [mockVersion]
+        data: [mockVersion],
       })
 
       vi.mocked(workflowVersionApi.getPublished).mockResolvedValue({
         code: 0,
         message: 'success',
-        data: mockVersion
+        data: mockVersion,
       })
 
       vi.mocked(workflowSnapshotApi.getByVersionId).mockResolvedValue({
         code: 0,
         message: 'success',
-        data: createMockSnapshot()
+        data: createMockSnapshot(),
       })
 
       const wrapper = mount(WorkflowEditor, {
         global: {
           plugins: [createPinia()],
-          stubs: commonStubs
-        }
+          stubs: commonStubs,
+        },
       })
 
       await flushPromises()
       await triggerLfReady(wrapper)
 
       const buttons = wrapper.findAll('button')
-      const publishButton = buttons.find(btn => btn.text().includes('发布'))
+      const publishButton = buttons.find((btn) => btn.text().includes('发布'))
       expect(publishButton).toBeUndefined()
     })
   })
@@ -184,48 +193,48 @@ describe('WorkflowEditor', () => {
       vi.mocked(workflowApi.getById).mockResolvedValue({
         code: 0,
         message: 'success',
-        data: mockWorkflow
+        data: mockWorkflow,
       })
 
       vi.mocked(workflowVersionApi.list).mockResolvedValue({
         code: 0,
         message: 'success',
-        data: [mockVersion]
+        data: [mockVersion],
       })
 
       vi.mocked(workflowVersionApi.getPublished).mockResolvedValue({
         code: -1,
-        message: 'no published version'
+        message: 'no published version',
       })
 
       vi.mocked(workflowVersionApi.getLatest).mockResolvedValue({
         code: 0,
         message: 'success',
-        data: mockVersion
+        data: mockVersion,
       })
 
       vi.mocked(workflowSnapshotApi.getByVersionId).mockResolvedValue({
         code: 0,
         message: 'success',
-        data: createMockSnapshot()
+        data: createMockSnapshot(),
       })
 
       vi.mocked(workflowSnapshotApi.saveDraft).mockResolvedValue({
         code: 0,
         message: 'success',
-        data: createMockSnapshot()
+        data: createMockSnapshot(),
       })
 
       const mockLf = {
         getGraphData: vi.fn().mockReturnValue({ nodes: [], edges: [] }),
-        render: vi.fn()
+        render: vi.fn(),
       }
 
       const wrapper = mount(WorkflowEditor, {
         global: {
           plugins: [createPinia()],
-          stubs: commonStubs
-        }
+          stubs: commonStubs,
+        },
       })
 
       await flushPromises()
@@ -235,7 +244,11 @@ describe('WorkflowEditor', () => {
       await vm.handleSave()
       await flushPromises()
 
-      expect(workflowSnapshotApi.saveDraft).toHaveBeenCalledWith('test-workflow-id', { nodes: [], edges: [] }, mockVersion.id)
+      expect(workflowSnapshotApi.saveDraft).toHaveBeenCalledWith(
+        'test-workflow-id',
+        { nodes: [], edges: [] },
+        mockVersion.id,
+      )
       expect(workflowVersionApi.create).not.toHaveBeenCalled()
     })
   })
@@ -243,30 +256,33 @@ describe('WorkflowEditor', () => {
   describe('版本下拉框状态显示', () => {
     it('版本下拉框应显示版本状态标识（草稿/已发布）', async () => {
       const mockWorkflow = createMockWorkflow('draft', 2)
-      const mockVersions: WorkflowVersion[] = [createMockVersion('published', 1), createMockVersion('draft', 2)]
+      const mockVersions: WorkflowVersion[] = [
+        createMockVersion('published', 1),
+        createMockVersion('draft', 2),
+      ]
 
       vi.mocked(workflowApi.getById).mockResolvedValue({
         code: 0,
         message: 'success',
-        data: mockWorkflow
+        data: mockWorkflow,
       })
 
       vi.mocked(workflowVersionApi.list).mockResolvedValue({
         code: 0,
         message: 'success',
-        data: mockVersions
+        data: mockVersions,
       })
 
       vi.mocked(workflowVersionApi.getLatest).mockResolvedValue({
         code: 0,
         message: 'success',
-        data: mockVersions[1]
+        data: mockVersions[1],
       })
 
       vi.mocked(workflowSnapshotApi.getByVersionId).mockResolvedValue({
         code: 0,
         message: 'success',
-        data: createMockSnapshot()
+        data: createMockSnapshot(),
       })
 
       const wrapper = mount(WorkflowEditor, {
@@ -276,17 +292,17 @@ describe('WorkflowEditor', () => {
             ...commonStubs,
             Badge: {
               template: '<span data-variant="variant"><slot /></span>',
-              props: ['variant']
+              props: ['variant'],
             },
             Select: {
-              template: '<select><slot /></select>'
+              template: '<select><slot /></select>',
             },
             SelectContent: { template: '<div><slot /></div>' },
             SelectItem: { template: '<option><slot /></option>' },
             SelectTrigger: { template: '<div><slot /></div>' },
-            SelectValue: { template: '<span><slot /></span>' }
-          }
-        }
+            SelectValue: { template: '<span><slot /></span>' },
+          },
+        },
       })
 
       await flushPromises()
@@ -295,8 +311,12 @@ describe('WorkflowEditor', () => {
       const vm = wrapper.vm as any
       expect(vm.sortedVersions).toHaveLength(2)
 
-      const version1 = vm.sortedVersions.find((v: WorkflowVersion) => v.versionNumber === 1)
-      const version2 = vm.sortedVersions.find((v: WorkflowVersion) => v.versionNumber === 2)
+      const version1 = vm.sortedVersions.find(
+        (v: WorkflowVersion) => v.versionNumber === 1,
+      )
+      const version2 = vm.sortedVersions.find(
+        (v: WorkflowVersion) => v.versionNumber === 2,
+      )
 
       expect(version1.status).toBe('published')
       expect(version2.status).toBe('draft')
@@ -312,30 +332,33 @@ describe('WorkflowEditor', () => {
 
     it('版本下拉框应显示"最新"标识', async () => {
       const mockWorkflow = createMockWorkflow('draft', 2)
-      const mockVersions: WorkflowVersion[] = [createMockVersion('published', 1), createMockVersion('draft', 2)]
+      const mockVersions: WorkflowVersion[] = [
+        createMockVersion('published', 1),
+        createMockVersion('draft', 2),
+      ]
 
       vi.mocked(workflowApi.getById).mockResolvedValue({
         code: 0,
         message: 'success',
-        data: mockWorkflow
+        data: mockWorkflow,
       })
 
       vi.mocked(workflowVersionApi.list).mockResolvedValue({
         code: 0,
         message: 'success',
-        data: mockVersions
+        data: mockVersions,
       })
 
       vi.mocked(workflowVersionApi.getLatest).mockResolvedValue({
         code: 0,
         message: 'success',
-        data: mockVersions[1]
+        data: mockVersions[1],
       })
 
       vi.mocked(workflowSnapshotApi.getByVersionId).mockResolvedValue({
         code: 0,
         message: 'success',
-        data: createMockSnapshot()
+        data: createMockSnapshot(),
       })
 
       const wrapper = mount(WorkflowEditor, {
@@ -344,14 +367,14 @@ describe('WorkflowEditor', () => {
           stubs: {
             ...commonStubs,
             Select: {
-              template: '<select><slot /></select>'
+              template: '<select><slot /></select>',
             },
             SelectContent: { template: '<div><slot /></div>' },
             SelectItem: { template: '<option><slot /></option>' },
             SelectTrigger: { template: '<div><slot /></div>' },
-            SelectValue: { template: '<span><slot /></span>' }
-          }
-        }
+            SelectValue: { template: '<span><slot /></span>' },
+          },
+        },
       })
 
       await flushPromises()
@@ -370,37 +393,37 @@ describe('WorkflowEditor', () => {
       vi.mocked(workflowApi.getById).mockResolvedValue({
         code: 0,
         message: 'success',
-        data: mockWorkflow
+        data: mockWorkflow,
       })
 
       vi.mocked(workflowVersionApi.list).mockResolvedValue({
         code: 0,
         message: 'success',
-        data: [mockVersion]
+        data: [mockVersion],
       })
 
       vi.mocked(workflowVersionApi.getPublished).mockResolvedValue({
         code: -1,
-        message: 'no published version'
+        message: 'no published version',
       })
 
       vi.mocked(workflowVersionApi.getLatest).mockResolvedValue({
         code: 0,
         message: 'success',
-        data: mockVersion
+        data: mockVersion,
       })
 
       vi.mocked(workflowSnapshotApi.getByVersionId).mockResolvedValue({
         code: 0,
         message: 'success',
-        data: createMockSnapshot()
+        data: createMockSnapshot(),
       })
 
       const wrapper = mount(WorkflowEditor, {
         global: {
           plugins: [createPinia()],
-          stubs: commonStubs
-        }
+          stubs: commonStubs,
+        },
       })
 
       await flushPromises()
@@ -417,32 +440,32 @@ describe('WorkflowEditor', () => {
       vi.mocked(workflowApi.getById).mockResolvedValue({
         code: 0,
         message: 'success',
-        data: mockWorkflow
+        data: mockWorkflow,
       })
 
       vi.mocked(workflowVersionApi.list).mockResolvedValue({
         code: 0,
         message: 'success',
-        data: [mockVersion]
+        data: [mockVersion],
       })
 
       vi.mocked(workflowVersionApi.getPublished).mockResolvedValue({
         code: 0,
         message: 'success',
-        data: mockVersion
+        data: mockVersion,
       })
 
       vi.mocked(workflowSnapshotApi.getByVersionId).mockResolvedValue({
         code: 0,
         message: 'success',
-        data: createMockSnapshot()
+        data: createMockSnapshot(),
       })
 
       const wrapper = mount(WorkflowEditor, {
         global: {
           plugins: [createPinia()],
-          stubs: commonStubs
-        }
+          stubs: commonStubs,
+        },
       })
 
       await flushPromises()
@@ -459,39 +482,39 @@ describe('WorkflowEditor', () => {
       vi.mocked(workflowApi.getById).mockResolvedValue({
         code: 0,
         message: 'success',
-        data: mockWorkflow
+        data: mockWorkflow,
       })
 
       vi.mocked(workflowVersionApi.list).mockResolvedValue({
         code: 0,
         message: 'success',
-        data: [mockVersion]
+        data: [mockVersion],
       })
 
       vi.mocked(workflowVersionApi.getPublished).mockResolvedValue({
         code: 0,
         message: 'success',
-        data: mockVersion
+        data: mockVersion,
       })
 
       vi.mocked(workflowSnapshotApi.getByVersionId).mockResolvedValue({
         code: 0,
         message: 'success',
-        data: createMockSnapshot()
+        data: createMockSnapshot(),
       })
 
       const wrapper = mount(WorkflowEditor, {
         global: {
           plugins: [createPinia()],
-          stubs: commonStubs
-        }
+          stubs: commonStubs,
+        },
       })
 
       await flushPromises()
       await triggerLfReady(wrapper)
 
       const buttons = wrapper.findAll('button')
-      const saveButton = buttons.find(btn => btn.text().includes('保存'))
+      const saveButton = buttons.find((btn) => btn.text().includes('保存'))
 
       expect(saveButton).toBeDefined()
       expect(saveButton?.attributes('disabled')).toBeDefined()
@@ -504,32 +527,32 @@ describe('WorkflowEditor', () => {
       vi.mocked(workflowApi.getById).mockResolvedValue({
         code: 0,
         message: 'success',
-        data: mockWorkflow
+        data: mockWorkflow,
       })
 
       vi.mocked(workflowVersionApi.list).mockResolvedValue({
         code: 0,
         message: 'success',
-        data: [mockVersion]
+        data: [mockVersion],
       })
 
       vi.mocked(workflowVersionApi.getPublished).mockResolvedValue({
         code: 0,
         message: 'success',
-        data: mockVersion
+        data: mockVersion,
       })
 
       vi.mocked(workflowSnapshotApi.getByVersionId).mockResolvedValue({
         code: 0,
         message: 'success',
-        data: createMockSnapshot()
+        data: createMockSnapshot(),
       })
 
       const wrapper = mount(WorkflowEditor, {
         global: {
           plugins: [createPinia()],
-          stubs: commonStubs
-        }
+          stubs: commonStubs,
+        },
       })
 
       await flushPromises()

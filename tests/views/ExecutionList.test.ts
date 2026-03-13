@@ -9,35 +9,35 @@ const mockRouterPush = vi.fn()
 
 vi.mock('@/api/workflow-execution', () => ({
   workflowExecutionApi: {
-    list: vi.fn()
-  }
+    list: vi.fn(),
+  },
 }))
 
 vi.mock('vue-router', () => ({
   useRouter: () => ({
-    push: mockRouterPush
+    push: mockRouterPush,
   }),
   useRoute: () => ({
-    params: { id: 'workflow-1' }
-  })
+    params: { id: 'workflow-1' },
+  }),
 }))
 
 vi.mock('vue-sonner', () => ({
   toast: {
     success: vi.fn(),
     error: vi.fn(),
-    info: vi.fn()
-  }
+    info: vi.fn(),
+  },
 }))
 
 const commonStubs = {
   Button: {
     template: '<button><slot /></button>',
-    props: ['disabled', 'variant', 'size']
+    props: ['disabled', 'variant', 'size'],
   },
   Badge: {
     template: '<span :data-variant="variant"><slot /></span>',
-    props: ['variant']
+    props: ['variant'],
   },
   Table: { template: '<table><slot /></table>' },
   TableHeader: { template: '<thead><slot /></thead>' },
@@ -47,12 +47,12 @@ const commonStubs = {
   TableCell: { template: '<td><slot /></td>' },
   Select: {
     template: '<select><slot /></select>',
-    props: ['modelValue']
+    props: ['modelValue'],
   },
   SelectTrigger: { template: '<div><slot /></div>' },
   SelectContent: { template: '<div><slot /></div>' },
   SelectItem: { template: '<option><slot /></option>' },
-  SelectValue: { template: '<span><slot /></span>' }
+  SelectValue: { template: '<span><slot /></span>' },
 }
 
 describe('ExecutionList', () => {
@@ -73,8 +73,8 @@ describe('ExecutionList', () => {
           executorName: 'User 1',
           startTime: '2024-01-01T10:00:00.000Z',
           endTime: '2024-01-01T10:01:30.000Z',
-          resultSummary: '执行成功'
-        }
+          resultSummary: '执行成功',
+        },
       ]
 
       vi.mocked(workflowExecutionApi.list).mockResolvedValue({
@@ -84,15 +84,15 @@ describe('ExecutionList', () => {
           items: mockExecutions,
           total: 1,
           page: 1,
-          limit: 10
-        }
+          limit: 10,
+        },
       })
 
       const wrapper = mount(ExecutionList, {
         global: {
           plugins: [createPinia()],
-          stubs: commonStubs
-        }
+          stubs: commonStubs,
+        },
       })
 
       await flushPromises()
@@ -113,8 +113,8 @@ describe('ExecutionList', () => {
           executorId: 'user-1',
           executorName: 'User 1',
           startTime: '20240101100000000',
-          endTime: '20240101100130000'
-        }
+          endTime: '20240101100130000',
+        },
       ]
 
       vi.mocked(workflowExecutionApi.list).mockResolvedValue({
@@ -124,15 +124,15 @@ describe('ExecutionList', () => {
           items: mockExecutions,
           total: 1,
           page: 1,
-          limit: 10
-        }
+          limit: 10,
+        },
       })
 
       const wrapper = mount(ExecutionList, {
         global: {
           plugins: [createPinia()],
-          stubs: commonStubs
-        }
+          stubs: commonStubs,
+        },
       })
 
       await flushPromises()
@@ -151,7 +151,7 @@ describe('ExecutionList', () => {
         executorId: 'user-1',
         executorName: 'User 1',
         startTime: '20240101100000000',
-        endTime: '20240101113045000'
+        endTime: '20240101113045000',
       }
 
       vi.mocked(workflowExecutionApi.list).mockResolvedValue({
@@ -161,15 +161,15 @@ describe('ExecutionList', () => {
           items: [execution],
           total: 1,
           page: 1,
-          limit: 10
-        }
+          limit: 10,
+        },
       })
 
       const wrapper = mount(ExecutionList, {
         global: {
           plugins: [createPinia()],
-          stubs: commonStubs
-        }
+          stubs: commonStubs,
+        },
       })
 
       await flushPromises()
@@ -181,16 +181,19 @@ describe('ExecutionList', () => {
 
   describe('分页功能', () => {
     it('当记录数超过每页数量时应显示分页控件', async () => {
-      const mockExecutions: WorkflowExecution[] = Array.from({ length: 10 }, (_, i) => ({
-        id: `execution-${i}`,
-        workflowId: 'workflow-1',
-        status: 'completed' as const,
-        versionNumber: 1,
-        executorId: 'user-1',
-        executorName: `User ${i}`,
-        startTime: '2024-01-01T10:00:00.000Z',
-        endTime: '2024-01-01T10:01:30.000Z'
-      }))
+      const mockExecutions: WorkflowExecution[] = Array.from(
+        { length: 10 },
+        (_, i) => ({
+          id: `execution-${i}`,
+          workflowId: 'workflow-1',
+          status: 'completed' as const,
+          versionNumber: 1,
+          executorId: 'user-1',
+          executorName: `User ${i}`,
+          startTime: '2024-01-01T10:00:00.000Z',
+          endTime: '2024-01-01T10:01:30.000Z',
+        }),
+      )
 
       vi.mocked(workflowExecutionApi.list).mockResolvedValue({
         code: 0,
@@ -199,15 +202,15 @@ describe('ExecutionList', () => {
           items: mockExecutions,
           total: 25,
           page: 1,
-          limit: 10
-        }
+          limit: 10,
+        },
       })
 
       const wrapper = mount(ExecutionList, {
         global: {
           plugins: [createPinia()],
-          stubs: commonStubs
-        }
+          stubs: commonStubs,
+        },
       })
 
       await flushPromises()
@@ -226,15 +229,15 @@ describe('ExecutionList', () => {
           items: mockExecutions,
           total: 25,
           page: 1,
-          limit: 10
-        }
+          limit: 10,
+        },
       })
 
       const wrapper = mount(ExecutionList, {
         global: {
           plugins: [createPinia()],
-          stubs: commonStubs
-        }
+          stubs: commonStubs,
+        },
       })
 
       await flushPromises()
@@ -242,7 +245,7 @@ describe('ExecutionList', () => {
       wrapper.vm.handlePageChange(2)
 
       expect(workflowExecutionApi.list).toHaveBeenCalledWith(
-        expect.objectContaining({ page: 2 })
+        expect.objectContaining({ page: 2 }),
       )
     })
   })
@@ -258,8 +261,8 @@ describe('ExecutionList', () => {
           executorId: 'user-1',
           executorName: 'User 1',
           startTime: '2024-01-01T10:00:00.000Z',
-          endTime: '2024-01-01T10:01:30.000Z'
-        }
+          endTime: '2024-01-01T10:01:30.000Z',
+        },
       ]
 
       vi.mocked(workflowExecutionApi.list).mockResolvedValue({
@@ -269,8 +272,8 @@ describe('ExecutionList', () => {
           items: mockExecutions,
           total: 1,
           page: 1,
-          limit: 10
-        }
+          limit: 10,
+        },
       })
 
       mockRouterPush.mockClear()
@@ -278,8 +281,8 @@ describe('ExecutionList', () => {
       const wrapper = mount(ExecutionList, {
         global: {
           plugins: [createPinia()],
-          stubs: commonStubs
-        }
+          stubs: commonStubs,
+        },
       })
 
       await flushPromises()
@@ -288,7 +291,7 @@ describe('ExecutionList', () => {
 
       expect(mockRouterPush).toHaveBeenCalledWith({
         name: 'ExecutionDetail',
-        params: { id: 'execution-1' }
+        params: { id: 'execution-1' },
       })
     })
   })

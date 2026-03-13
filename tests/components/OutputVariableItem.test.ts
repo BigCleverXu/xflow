@@ -17,14 +17,19 @@ vi.mock('@/composables/useUpstreamNodes', () => ({
         { value: 'active', label: 'active', dataType: DataType.BOOLEAN },
         { value: 'anyField', label: 'anyField', dataType: DataType.ANY },
         { value: 'objField', label: 'objField', dataType: DataType.OBJECT },
-        { value: 'arrField', label: 'arrField', dataType: DataType.ARRAY }
-      ]
-    }
-  ]
+        { value: 'arrField', label: 'arrField', dataType: DataType.ARRAY },
+      ],
+    },
+  ],
 }))
 
 const mockUpstreamNodes = [
-  { id: 'node-1', label: 'HTTP请求', type: 'http-node', outputType: DataType.OBJECT }
+  {
+    id: 'node-1',
+    label: 'HTTP请求',
+    type: 'http-node',
+    outputType: DataType.OBJECT,
+  },
 ]
 
 describe('OutputVariableItem - 类型自动转换', () => {
@@ -33,8 +38,8 @@ describe('OutputVariableItem - 类型自动转换', () => {
       props: {
         variable,
         upstreamNodes: mockUpstreamNodes,
-        depth: 0
-      }
+        depth: 0,
+      },
     })
   }
 
@@ -43,7 +48,7 @@ describe('OutputVariableItem - 类型自动转换', () => {
       const variable: InputVariable = {
         id: 'var-1',
         name: 'testVar',
-        type: DataType.NUMBER
+        type: DataType.NUMBER,
       }
       const wrapper = createWrapper(variable)
 
@@ -51,7 +56,7 @@ describe('OutputVariableItem - 类型自动转换', () => {
       vm.handleSelect({
         nodeId: 'node-1',
         fieldPath: 'name',
-        dataType: DataType.STRING
+        dataType: DataType.STRING,
       })
 
       const emitted = wrapper.emitted('update') as any
@@ -65,7 +70,7 @@ describe('OutputVariableItem - 类型自动转换', () => {
       const variable: InputVariable = {
         id: 'var-1',
         name: 'testVar',
-        type: DataType.STRING
+        type: DataType.STRING,
       }
       const wrapper = createWrapper(variable)
 
@@ -73,7 +78,7 @@ describe('OutputVariableItem - 类型自动转换', () => {
       vm.handleSelect({
         nodeId: 'node-1',
         fieldPath: 'count',
-        dataType: DataType.NUMBER
+        dataType: DataType.NUMBER,
       })
 
       const emitted = wrapper.emitted('update') as any
@@ -87,7 +92,7 @@ describe('OutputVariableItem - 类型自动转换', () => {
       const variable: InputVariable = {
         id: 'var-1',
         name: 'testVar',
-        type: DataType.STRING
+        type: DataType.STRING,
       }
       const wrapper = createWrapper(variable)
 
@@ -95,7 +100,7 @@ describe('OutputVariableItem - 类型自动转换', () => {
       vm.handleSelect({
         nodeId: 'node-1',
         fieldPath: 'active',
-        dataType: DataType.BOOLEAN
+        dataType: DataType.BOOLEAN,
       })
 
       const emitted = wrapper.emitted('update') as any
@@ -107,7 +112,7 @@ describe('OutputVariableItem - 类型自动转换', () => {
       const variable: InputVariable = {
         id: 'var-1',
         name: 'testVar',
-        type: DataType.STRING
+        type: DataType.STRING,
       }
       const wrapper = createWrapper(variable)
 
@@ -115,7 +120,7 @@ describe('OutputVariableItem - 类型自动转换', () => {
       vm.handleSelect({
         nodeId: 'node-1',
         fieldPath: 'name',
-        dataType: DataType.STRING
+        dataType: DataType.STRING,
       })
 
       const emitted = wrapper.emitted('update') as any
@@ -127,7 +132,7 @@ describe('OutputVariableItem - 类型自动转换', () => {
       const variable: InputVariable = {
         id: 'var-1',
         name: 'testVar',
-        type: DataType.NUMBER
+        type: DataType.NUMBER,
       }
       const wrapper = createWrapper(variable)
 
@@ -135,7 +140,7 @@ describe('OutputVariableItem - 类型自动转换', () => {
       vm.handleSelect({
         nodeId: 'node-1',
         fieldPath: 'anyField',
-        dataType: DataType.ANY
+        dataType: DataType.ANY,
       })
 
       const emitted = wrapper.emitted('update') as any
@@ -147,7 +152,7 @@ describe('OutputVariableItem - 类型自动转换', () => {
       const variable: InputVariable = {
         id: 'var-1',
         name: 'testVar',
-        type: DataType.STRING
+        type: DataType.STRING,
       }
       const wrapper = createWrapper(variable)
 
@@ -155,7 +160,7 @@ describe('OutputVariableItem - 类型自动转换', () => {
       vm.handleSelect({
         nodeId: 'node-1',
         fieldPath: 'objField',
-        dataType: DataType.OBJECT
+        dataType: DataType.OBJECT,
       })
 
       const emitted = wrapper.emitted('update') as any
@@ -167,7 +172,7 @@ describe('OutputVariableItem - 类型自动转换', () => {
       const variable: InputVariable = {
         id: 'var-1',
         name: 'testVar',
-        type: DataType.STRING
+        type: DataType.STRING,
       }
       const wrapper = createWrapper(variable)
 
@@ -175,7 +180,7 @@ describe('OutputVariableItem - 类型自动转换', () => {
       vm.handleSelect({
         nodeId: 'node-1',
         fieldPath: 'arrField',
-        dataType: DataType.ARRAY
+        dataType: DataType.ARRAY,
       })
 
       const emitted = wrapper.emitted('update') as any
@@ -187,7 +192,7 @@ describe('OutputVariableItem - 类型自动转换', () => {
       const variable: InputVariable = {
         id: 'var-1',
         name: 'testVar',
-        type: DataType.STRING
+        type: DataType.STRING,
       }
       const wrapper = createWrapper(variable)
 
@@ -195,7 +200,7 @@ describe('OutputVariableItem - 类型自动转换', () => {
       vm.handleSelect({
         nodeId: 'node-1',
         fieldPath: 'name',
-        dataType: DataType.STRING
+        dataType: DataType.STRING,
       })
 
       const emitted = wrapper.emitted('update') as any
@@ -211,7 +216,7 @@ describe('OutputVariableItem - 类型自动转换', () => {
       const variable: InputVariable = {
         id: 'var-1',
         name: 'testVar',
-        type: DataType.OBJECT
+        type: DataType.OBJECT,
       }
       const wrapper = createWrapper(variable)
 
@@ -219,7 +224,7 @@ describe('OutputVariableItem - 类型自动转换', () => {
       vm.handleSelect({
         nodeId: 'node-1',
         fieldPath: 'objField',
-        dataType: DataType.OBJECT
+        dataType: DataType.OBJECT,
       })
 
       const emitted = wrapper.emitted('update') as any
@@ -233,7 +238,7 @@ describe('OutputVariableItem - 类型自动转换', () => {
       const variable: InputVariable = {
         id: 'var-1',
         name: 'testVar',
-        type: DataType.OBJECT
+        type: DataType.OBJECT,
       }
       const wrapper = createWrapper(variable)
 
@@ -241,7 +246,7 @@ describe('OutputVariableItem - 类型自动转换', () => {
       vm.handleSelect({
         nodeId: 'node-1',
         fieldPath: 'objField.nested',
-        dataType: DataType.OBJECT
+        dataType: DataType.OBJECT,
       })
 
       const emitted = wrapper.emitted('update') as any
@@ -255,7 +260,7 @@ describe('OutputVariableItem - 类型自动转换', () => {
       const variable: InputVariable = {
         id: 'var-1',
         name: 'testVar',
-        type: DataType.STRING
+        type: DataType.STRING,
       }
       const wrapper = createWrapper(variable)
 
@@ -263,7 +268,7 @@ describe('OutputVariableItem - 类型自动转换', () => {
       vm.handleSelect({
         nodeId: 'node-1',
         fieldPath: 'objField',
-        dataType: DataType.OBJECT
+        dataType: DataType.OBJECT,
       })
 
       const emitted = wrapper.emitted('update') as any
@@ -275,7 +280,7 @@ describe('OutputVariableItem - 类型自动转换', () => {
       const variable: InputVariable = {
         id: 'var-1',
         name: 'testVar',
-        type: DataType.STRING
+        type: DataType.STRING,
       }
       const wrapper = createWrapper(variable)
 
@@ -283,7 +288,7 @@ describe('OutputVariableItem - 类型自动转换', () => {
       vm.handleSelect({
         nodeId: 'node-1',
         fieldPath: undefined,
-        dataType: DataType.OBJECT
+        dataType: DataType.OBJECT,
       })
 
       const emitted = wrapper.emitted('update') as any

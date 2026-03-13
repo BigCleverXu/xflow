@@ -7,7 +7,7 @@ interface SheetProps extends DialogRootProps {
 }
 
 const props = withDefaults(defineProps<SheetProps>(), {
-  modal: true
+  modal: true,
 })
 const emits = defineEmits<DialogRootEmits>()
 

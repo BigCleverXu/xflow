@@ -12,7 +12,7 @@ const TYPE_LABELS: Record<DataType, string> = {
   [DataType.ARRAY]: '数组',
   [DataType.NULL]: '空值',
   [DataType.UNDEFINED]: '未定义',
-  [DataType.ANY]: '任意类型'
+  [DataType.ANY]: '任意类型',
 }
 
 /**
@@ -25,7 +25,10 @@ const TYPE_LABELS: Record<DataType, string> = {
  * @param targetType - 目标类型
  * @returns 是否兼容
  */
-export function isTypeCompatible(sourceType: DataType, targetType: DataType): boolean {
+export function isTypeCompatible(
+  sourceType: DataType,
+  targetType: DataType,
+): boolean {
   if (sourceType === DataType.ANY || targetType === DataType.ANY) {
     return true
   }

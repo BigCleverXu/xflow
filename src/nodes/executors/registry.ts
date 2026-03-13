@@ -1,4 +1,8 @@
-import type { NodeExecutor, NodeRegistryItem, NodeRegistry } from '@/types/executor'
+import type {
+  NodeExecutor,
+  NodeRegistryItem,
+  NodeRegistry,
+} from '@/types/executor'
 
 class NodeRegistryImpl implements NodeRegistry {
   private executors: Map<string, NodeExecutor> = new Map()
@@ -6,7 +10,9 @@ class NodeRegistryImpl implements NodeRegistry {
 
   register(item: NodeRegistryItem): void {
     if (this.executors.has(item.type)) {
-      console.warn(`Node executor for type "${item.type}" is already registered, overwriting...`)
+      console.warn(
+        `Node executor for type "${item.type}" is already registered, overwriting...`,
+      )
     }
     this.executors.set(item.type, item.executor)
     if (item.description) {

@@ -1,6 +1,14 @@
 import { apiClient } from '@/api'
 import type { ApiResponse, PaginatedResult } from '@/api/types'
-import type { WorkflowExecution, CreateWorkflowExecutionDto, ExecutionStatus, ExecutionProgressDto, NodeExecutionLogDto, QueryExecutionLogsParams, ExecutionLogsResponseDto } from '@/types/api/index'
+import type {
+  WorkflowExecution,
+  CreateWorkflowExecutionDto,
+  ExecutionStatus,
+  ExecutionProgressDto,
+  NodeExecutionLogDto,
+  QueryExecutionLogsParams,
+  ExecutionLogsResponseDto,
+} from '@/types/api/index'
 
 const BASE_PATH = '/workflow-execution'
 
@@ -26,11 +34,15 @@ export interface FailExecutionDto {
 }
 
 export const workflowExecutionApi = {
-  create(data: CreateWorkflowExecutionDto): Promise<ApiResponse<WorkflowExecution>> {
+  create(
+    data: CreateWorkflowExecutionDto,
+  ): Promise<ApiResponse<WorkflowExecution>> {
     return apiClient.post<WorkflowExecution>(BASE_PATH, data)
   },
 
-  list(params: WorkflowExecutionListParams): Promise<ApiResponse<PaginatedResult<WorkflowExecution>>> {
+  list(
+    params: WorkflowExecutionListParams,
+  ): Promise<ApiResponse<PaginatedResult<WorkflowExecution>>> {
     const searchParams = new URLSearchParams()
     if (params.page) searchParams.append('page', String(params.page))
     if (params.limit) searchParams.append('limit', String(params.limit))
@@ -40,18 +52,27 @@ export const workflowExecutionApi = {
     if (params.endTime) searchParams.append('endTime', params.endTime)
 
     const query = searchParams.toString()
-    return apiClient.get<PaginatedResult<WorkflowExecution>>(`${BASE_PATH}${query ? `?${query}` : ''}`)
+    return apiClient.get<PaginatedResult<WorkflowExecution>>(
+      `${BASE_PATH}${query ? `?${query}` : ''}`,
+    )
   },
 
   getById(id: string): Promise<ApiResponse<WorkflowExecution>> {
     return apiClient.get<WorkflowExecution>(`${BASE_PATH}/${id}`)
   },
 
-  getByWorkflowId(workflowId: string): Promise<ApiResponse<WorkflowExecution[]>> {
-    return apiClient.get<WorkflowExecution[]>(`${BASE_PATH}/workflow/${workflowId}`)
+  getByWorkflowId(
+    workflowId: string,
+  ): Promise<ApiResponse<WorkflowExecution[]>> {
+    return apiClient.get<WorkflowExecution[]>(
+      `${BASE_PATH}/workflow/${workflowId}`,
+    )
   },
 
-  updateStatus(id: string, data: UpdateExecutionStatusDto): Promise<ApiResponse<WorkflowExecution>> {
+  updateStatus(
+    id: string,
+    data: UpdateExecutionStatusDto,
+  ): Promise<ApiResponse<WorkflowExecution>> {
     return apiClient.patch<WorkflowExecution>(`${BASE_PATH}/${id}/status`, data)
   },
 
@@ -59,11 +80,20 @@ export const workflowExecutionApi = {
     return apiClient.post<WorkflowExecution>(`${BASE_PATH}/${id}/start`)
   },
 
-  complete(id: string, data: CompleteExecutionDto): Promise<ApiResponse<WorkflowExecution>> {
-    return apiClient.post<WorkflowExecution>(`${BASE_PATH}/${id}/complete`, data)
+  complete(
+    id: string,
+    data: CompleteExecutionDto,
+  ): Promise<ApiResponse<WorkflowExecution>> {
+    return apiClient.post<WorkflowExecution>(
+      `${BASE_PATH}/${id}/complete`,
+      data,
+    )
   },
 
-  fail(id: string, data: FailExecutionDto): Promise<ApiResponse<WorkflowExecution>> {
+  fail(
+    id: string,
+    data: FailExecutionDto,
+  ): Promise<ApiResponse<WorkflowExecution>> {
     return apiClient.post<WorkflowExecution>(`${BASE_PATH}/${id}/fail`, data)
   },
 
@@ -75,7 +105,10 @@ export const workflowExecutionApi = {
     return apiClient.get<ExecutionProgressDto>(`${BASE_PATH}/${id}/progress`)
   },
 
-  getLogs(id: string, params?: QueryExecutionLogsParams): Promise<ApiResponse<ExecutionLogsResponseDto>> {
+  getLogs(
+    id: string,
+    params?: QueryExecutionLogsParams,
+  ): Promise<ApiResponse<ExecutionLogsResponseDto>> {
     const searchParams = new URLSearchParams()
     if (params?.page) searchParams.append('page', String(params.page))
     if (params?.limit) searchParams.append('limit', String(params.limit))
@@ -83,10 +116,17 @@ export const workflowExecutionApi = {
     if (params?.nodeType) searchParams.append('nodeType', params.nodeType)
 
     const query = searchParams.toString()
-    return apiClient.get<ExecutionLogsResponseDto>(`${BASE_PATH}/${id}/logs${query ? `?${query}` : ''}`)
+    return apiClient.get<ExecutionLogsResponseDto>(
+      `${BASE_PATH}/${id}/logs${query ? `?${query}` : ''}`,
+    )
   },
 
-  getNodeLog(executionId: string, nodeId: string): Promise<ApiResponse<NodeExecutionLogDto>> {
-    return apiClient.get<NodeExecutionLogDto>(`${BASE_PATH}/${executionId}/nodes/${nodeId}/log`)
-  }
+  getNodeLog(
+    executionId: string,
+    nodeId: string,
+  ): Promise<ApiResponse<NodeExecutionLogDto>> {
+    return apiClient.get<NodeExecutionLogDto>(
+      `${BASE_PATH}/${executionId}/nodes/${nodeId}/log`,
+    )
+  },
 }

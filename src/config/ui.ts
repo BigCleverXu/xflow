@@ -13,7 +13,7 @@ export const NODE_SIZE = {
   MAX_HEIGHT: 500,
   DEFAULT_WIDTH: 240,
   MIN_WIDTH: 180,
-  MAX_WIDTH: 400
+  MAX_WIDTH: 400,
 } as const
 
 /**
@@ -33,7 +33,7 @@ export const ANIMATION = {
   STAGGER_DELAY: 50,
   EDGE_FLOW_DURATION: 1000,
   EDGE_FLOW_DASH_SIZE: 10,
-  EDGE_FLOW_GAP_SIZE: 5
+  EDGE_FLOW_GAP_SIZE: 5,
 } as const
 
 /**
@@ -41,7 +41,7 @@ export const ANIMATION = {
  */
 export const RUNNING_INDICATOR = {
   SIZE: 8,
-  COLOR: COLORS.success
+  COLOR: COLORS.success,
 } as const
 
 /**
@@ -49,7 +49,7 @@ export const RUNNING_INDICATOR = {
  */
 export const DROPDOWN_MENU = {
   WIDTH: 200,
-  HEIGHT: 180
+  HEIGHT: 180,
 } as const
 
 /**
@@ -60,5 +60,5 @@ export const NODE_LAYOUT = {
   HORIZONTAL_SPACING_MIN: 480,
   HORIZONTAL_SPACING_MAX: 620,
   SPACING_RATIO: 0.35,
-  VERTICAL_OFFSET: 0
+  VERTICAL_OFFSET: 0,
 } as const
