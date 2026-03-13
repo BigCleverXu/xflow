@@ -19,6 +19,7 @@ vi.mock('vue-router', () => ({
   }),
   useRoute: () => ({
     params: { id: 'workflow-1' },
+    query: {},
   }),
 }))
 

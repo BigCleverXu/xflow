@@ -363,5 +363,555 @@ describe('WorkflowExecutionService', () => {
       expect(result.percentage).toBe(40);
       expect(result.endTime).toBeDefined();
     });
+
+    it('should return 0 percentage when totalNodes is 0', async () => {
+      const mockExecution = createMockExecution({
+        status: ExecutionStatus.RUNNING,
+        startTime: '20240101120000000',
+        completedNodes: 0,
+        totalNodes: 0,
+      });
+
+      mockPrismaService.workflowExecution.findUnique.mockResolvedValue(
+        mockExecution,
+      );
+
+      const result = await service.getProgress(mockExecutionId);
+
+      expect(result.percentage).toBe(0);
+    });
+
+    it('should return 100 percentage when all nodes completed', async () => {
+      const mockExecution = createMockExecution({
+        status: ExecutionStatus.COMPLETED,
+        startTime: '20240101120000000',
+        endTime: '20240101120001000',
+        completedNodes: 10,
+        totalNodes: 10,
+      });
+
+      mockPrismaService.workflowExecution.findUnique.mockResolvedValue(
+        mockExecution,
+      );
+
+      const result = await service.getProgress(mockExecutionId);
+
+      expect(result.percentage).toBe(100);
+    });
+  });
+
+  describe('findAll', () => {
+    it('should return paginated executions', async () => {
+      const mockExecution = createMockExecution();
+      mockPaginationService.paginate.mockResolvedValue({
+        items: [mockExecution],
+        total: 1,
+        page: 1,
+        limit: 10,
+      });
+
+      const result = await service.findAll({ page: 1, limit: 10 });
+
+      expect(result.items).toHaveLength(1);
+      expect(result.total).toBe(1);
+    });
+
+    it('should filter by workflowId', async () => {
+      mockPaginationService.paginate.mockResolvedValue({
+        items: [],
+        total: 0,
+        page: 1,
+        limit: 10,
+      });
+
+      await service.findAll({
+        page: 1,
+        limit: 10,
+        workflowId: mockWorkflowId,
+      });
+
+      expect(mockPaginationService.paginate).toHaveBeenCalledWith(
+        mockPrismaService.workflowExecution,
+        expect.objectContaining({
+          where: { workflowId: mockWorkflowId },
+        }),
+      );
+    });
+
+    it('should filter by status', async () => {
+      mockPaginationService.paginate.mockResolvedValue({
+        items: [],
+        total: 0,
+        page: 1,
+        limit: 10,
+      });
+
+      await service.findAll({
+        page: 1,
+        limit: 10,
+        status: ExecutionStatus.COMPLETED,
+      });
+
+      expect(mockPaginationService.paginate).toHaveBeenCalledWith(
+        mockPrismaService.workflowExecution,
+        expect.objectContaining({
+          where: { status: ExecutionStatus.COMPLETED },
+        }),
+      );
+    });
+
+    it('should filter by startTime', async () => {
+      mockPaginationService.paginate.mockResolvedValue({
+        items: [],
+        total: 0,
+        page: 1,
+        limit: 10,
+      });
+
+      await service.findAll({
+        page: 1,
+        limit: 10,
+        startTime: '20240101000000000',
+      });
+
+      expect(mockPaginationService.paginate).toHaveBeenCalledWith(
+        mockPrismaService.workflowExecution,
+        expect.objectContaining({
+          where: { startTime: { gte: '20240101000000000' } },
+        }),
+      );
+    });
+
+    it('should filter by endTime', async () => {
+      mockPaginationService.paginate.mockResolvedValue({
+        items: [],
+        total: 0,
+        page: 1,
+        limit: 10,
+      });
+
+      await service.findAll({
+        page: 1,
+        limit: 10,
+        endTime: '20240101235959999',
+      });
+
+      expect(mockPaginationService.paginate).toHaveBeenCalledWith(
+        mockPrismaService.workflowExecution,
+        expect.objectContaining({
+          where: { endTime: { lte: '20240101235959999' } },
+        }),
+      );
+    });
+  });
+
+  describe('findByWorkflow', () => {
+    it('should return executions for a workflow', async () => {
+      const mockWorkflow = createMockWorkflow();
+      const mockExecution = createMockExecution();
+
+      mockPrismaService.findUniqueWithSoftDelete.mockResolvedValue(mockWorkflow);
+      mockPaginationService.paginate.mockResolvedValue({
+        items: [mockExecution],
+        total: 1,
+        page: 1,
+        limit: 10,
+      });
+
+      const result = await service.findByWorkflow(mockWorkflowId, {
+        page: 1,
+        limit: 10,
+      });
+
+      expect(result.items).toHaveLength(1);
+    });
+
+    it('should throw NotFoundException if workflow not found', async () => {
+      mockPrismaService.findUniqueWithSoftDelete.mockResolvedValue(null);
+
+      await expect(
+        service.findByWorkflow(mockWorkflowId, { page: 1, limit: 10 }),
+      ).rejects.toThrow(NotFoundException);
+    });
+
+    it('should filter by status in findByWorkflow', async () => {
+      const mockWorkflow = createMockWorkflow();
+      mockPrismaService.findUniqueWithSoftDelete.mockResolvedValue(mockWorkflow);
+      mockPaginationService.paginate.mockResolvedValue({
+        items: [],
+        total: 0,
+        page: 1,
+        limit: 10,
+      });
+
+      await service.findByWorkflow(mockWorkflowId, {
+        page: 1,
+        limit: 10,
+        status: ExecutionStatus.RUNNING,
+      });
+
+      expect(mockPaginationService.paginate).toHaveBeenCalledWith(
+        mockPrismaService.workflowExecution,
+        expect.objectContaining({
+          where: { workflowId: mockWorkflowId, status: ExecutionStatus.RUNNING },
+        }),
+      );
+    });
+  });
+
+  describe('updateStatus', () => {
+    it('should update execution status', async () => {
+      const mockExecution = createMockExecution();
+      const updatedExecution = createMockExecution({
+        status: ExecutionStatus.COMPLETED,
+        resultSummary: '{"result": "success"}',
+      });
+
+      mockPrismaService.workflowExecution.findUnique.mockResolvedValue(
+        mockExecution,
+      );
+      mockPrismaService.workflowExecution.update.mockResolvedValue(
+        updatedExecution,
+      );
+
+      const result = await service.updateStatus(
+        mockExecutionId,
+        ExecutionStatus.COMPLETED,
+        '{"result": "success"}',
+      );
+
+      expect(result.status).toBe(ExecutionStatus.COMPLETED);
+      expect(mockPrismaService.workflowExecution.update).toHaveBeenCalledWith({
+        where: { id: mockExecutionId },
+        data: {
+          status: ExecutionStatus.COMPLETED,
+          resultSummary: '{"result": "success"}',
+        },
+      });
+    });
+
+    it('should update execution status with error message', async () => {
+      const mockExecution = createMockExecution();
+      const updatedExecution = createMockExecution({
+        status: ExecutionStatus.FAILED,
+        errorMessage: 'Something went wrong',
+      });
+
+      mockPrismaService.workflowExecution.findUnique.mockResolvedValue(
+        mockExecution,
+      );
+      mockPrismaService.workflowExecution.update.mockResolvedValue(
+        updatedExecution,
+      );
+
+      const result = await service.updateStatus(
+        mockExecutionId,
+        ExecutionStatus.FAILED,
+        undefined,
+        'Something went wrong',
+      );
+
+      expect(result.status).toBe(ExecutionStatus.FAILED);
+      expect(mockPrismaService.workflowExecution.update).toHaveBeenCalledWith({
+        where: { id: mockExecutionId },
+        data: {
+          status: ExecutionStatus.FAILED,
+          errorMessage: 'Something went wrong',
+        },
+      });
+    });
+
+    it('should throw NotFoundException if execution not found', async () => {
+      mockPrismaService.workflowExecution.findUnique.mockResolvedValue(null);
+
+      await expect(
+        service.updateStatus(mockExecutionId, ExecutionStatus.COMPLETED),
+      ).rejects.toThrow(NotFoundException);
+    });
+  });
+
+  describe('start', () => {
+    it('should start a pending execution', async () => {
+      const mockExecution = createMockExecution({
+        status: ExecutionStatus.PENDING,
+      });
+      const mockVersion = createMockVersion();
+      const startedExecution = createMockExecution({
+        status: ExecutionStatus.RUNNING,
+        startTime: '20240101120000000',
+      });
+
+      mockPrismaService.workflowExecution.findUnique.mockResolvedValue(
+        mockExecution,
+      );
+      mockPrismaService.workflowVersion.findFirst.mockResolvedValue(mockVersion);
+      mockPrismaService.workflowExecution.update.mockResolvedValue(
+        startedExecution,
+      );
+
+      const result = await service.start(mockExecutionId);
+
+      expect(result.status).toBe(ExecutionStatus.RUNNING);
+      expect(mockEventEmitter.emit).toHaveBeenCalled();
+    });
+
+    it('should throw error if execution is not pending', async () => {
+      const mockExecution = createMockExecution({
+        status: ExecutionStatus.RUNNING,
+        startTime: '20240101120000000',
+      });
+
+      mockPrismaService.workflowExecution.findUnique.mockResolvedValue(
+        mockExecution,
+      );
+
+      await expect(service.start(mockExecutionId)).rejects.toThrow(
+        'Cannot start execution with status running',
+      );
+    });
+
+    it('should throw BadRequestException if version not published', async () => {
+      const mockExecution = createMockExecution({
+        status: ExecutionStatus.PENDING,
+      });
+      const mockVersion = createMockVersion({
+        status: WorkflowVersionStatus.DRAFT,
+      });
+
+      mockPrismaService.workflowExecution.findUnique.mockResolvedValue(
+        mockExecution,
+      );
+      mockPrismaService.workflowVersion.findFirst.mockResolvedValue(mockVersion);
+
+      await expect(service.start(mockExecutionId)).rejects.toThrow(
+        BadRequestException,
+      );
+    });
+
+    it('should start without publish check when skipPublishCheck is true', async () => {
+      const mockExecution = createMockExecution({
+        status: ExecutionStatus.PENDING,
+        skipPublishCheck: true,
+      });
+      const startedExecution = createMockExecution({
+        status: ExecutionStatus.RUNNING,
+        startTime: '20240101120000000',
+        skipPublishCheck: true,
+      });
+
+      mockPrismaService.workflowExecution.findUnique.mockResolvedValue(
+        mockExecution,
+      );
+      mockPrismaService.workflowExecution.update.mockResolvedValue(
+        startedExecution,
+      );
+
+      const result = await service.start(mockExecutionId);
+
+      expect(result.status).toBe(ExecutionStatus.RUNNING);
+      expect(
+        mockPrismaService.workflowVersion.findFirst,
+      ).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('complete', () => {
+    it('should complete a running execution', async () => {
+      const mockExecution = createMockExecution({
+        status: ExecutionStatus.RUNNING,
+        startTime: '20240101120000000',
+      });
+      const completedExecution = createMockExecution({
+        status: ExecutionStatus.COMPLETED,
+        startTime: '20240101120000000',
+        endTime: '20240101120001000',
+        resultSummary: '{"result": "success"}',
+      });
+
+      mockPrismaService.workflowExecution.findUnique.mockResolvedValue(
+        mockExecution,
+      );
+      mockPrismaService.workflowExecution.update.mockResolvedValue(
+        completedExecution,
+      );
+
+      const result = await service.complete(
+        mockExecutionId,
+        '{"result": "success"}',
+      );
+
+      expect(result.status).toBe(ExecutionStatus.COMPLETED);
+    });
+
+    it('should throw error if execution is not running', async () => {
+      const mockExecution = createMockExecution({
+        status: ExecutionStatus.PENDING,
+      });
+
+      mockPrismaService.workflowExecution.findUnique.mockResolvedValue(
+        mockExecution,
+      );
+
+      await expect(
+        service.complete(mockExecutionId, '{"result": "success"}'),
+      ).rejects.toThrow('Cannot complete execution with status pending');
+    });
+  });
+
+  describe('fail', () => {
+    it('should fail a running execution', async () => {
+      const mockExecution = createMockExecution({
+        status: ExecutionStatus.RUNNING,
+        startTime: '20240101120000000',
+      });
+      const failedExecution = createMockExecution({
+        status: ExecutionStatus.FAILED,
+        startTime: '20240101120000000',
+        endTime: '20240101120001000',
+        errorMessage: 'Execution failed',
+      });
+
+      mockPrismaService.workflowExecution.findUnique.mockResolvedValue(
+        mockExecution,
+      );
+      mockPrismaService.workflowExecution.update.mockResolvedValue(
+        failedExecution,
+      );
+
+      const result = await service.fail(mockExecutionId, 'Execution failed');
+
+      expect(result.status).toBe(ExecutionStatus.FAILED);
+    });
+
+    it('should fail a pending execution', async () => {
+      const mockExecution = createMockExecution({
+        status: ExecutionStatus.PENDING,
+      });
+      const failedExecution = createMockExecution({
+        status: ExecutionStatus.FAILED,
+        endTime: '20240101120001000',
+        errorMessage: 'Execution failed',
+      });
+
+      mockPrismaService.workflowExecution.findUnique.mockResolvedValue(
+        mockExecution,
+      );
+      mockPrismaService.workflowExecution.update.mockResolvedValue(
+        failedExecution,
+      );
+
+      const result = await service.fail(mockExecutionId, 'Execution failed');
+
+      expect(result.status).toBe(ExecutionStatus.FAILED);
+    });
+
+    it('should throw error if execution is completed', async () => {
+      const mockExecution = createMockExecution({
+        status: ExecutionStatus.COMPLETED,
+        startTime: '20240101120000000',
+        endTime: '20240101120001000',
+      });
+
+      mockPrismaService.workflowExecution.findUnique.mockResolvedValue(
+        mockExecution,
+      );
+
+      await expect(
+        service.fail(mockExecutionId, 'Execution failed'),
+      ).rejects.toThrow('Cannot fail execution with status completed');
+    });
+  });
+
+  describe('getLogs', () => {
+    it('should return execution logs', async () => {
+      const mockExecution = createMockExecution();
+      const mockLogs = [
+        {
+          id: 'log-1',
+          executionId: mockExecutionId,
+          nodeId: 'node-1',
+          nodeType: 'start-node',
+          logLevel: 'INFO',
+          message: 'Node started',
+          logTime: '20240101120000000',
+          metadata: { nodeText: 'Start' },
+        },
+      ];
+
+      mockPrismaService.workflowExecution.findUnique.mockResolvedValue(
+        mockExecution,
+      );
+      mockPaginationService.paginate.mockResolvedValue({
+        items: mockLogs,
+        total: 1,
+        page: 1,
+        limit: 10,
+      });
+
+      const result = await service.getLogs(mockExecutionId, {
+        page: 1,
+        limit: 10,
+      });
+
+      expect(result.items).toHaveLength(1);
+    });
+
+    it('should filter logs by nodeType', async () => {
+      const mockExecution = createMockExecution();
+
+      mockPrismaService.workflowExecution.findUnique.mockResolvedValue(
+        mockExecution,
+      );
+      mockPaginationService.paginate.mockResolvedValue({
+        items: [],
+        total: 0,
+        page: 1,
+        limit: 10,
+      });
+
+      await service.getLogs(mockExecutionId, {
+        page: 1,
+        limit: 10,
+        nodeType: 'http-node',
+      });
+
+      expect(mockPaginationService.paginate).toHaveBeenCalledWith(
+        mockPrismaService.workflowExecutionLog,
+        expect.objectContaining({
+          where: expect.objectContaining({
+            nodeType: 'http-node',
+          }),
+        }),
+      );
+    });
+
+    it('should filter logs by status', async () => {
+      const mockExecution = createMockExecution();
+
+      mockPrismaService.workflowExecution.findUnique.mockResolvedValue(
+        mockExecution,
+      );
+      mockPaginationService.paginate.mockResolvedValue({
+        items: [],
+        total: 0,
+        page: 1,
+        limit: 10,
+      });
+
+      await service.getLogs(mockExecutionId, {
+        page: 1,
+        limit: 10,
+        status: 'error' as any,
+      });
+
+      expect(mockPaginationService.paginate).toHaveBeenCalledWith(
+        mockPrismaService.workflowExecutionLog,
+        expect.objectContaining({
+          where: expect.objectContaining({
+            logLevel: 'ERROR',
+          }),
+        }),
+      );
+    });
   });
 });

@@ -1,99 +1,174 @@
-import { describe, it, expect } from 'vitest'
-import { nodeNameSchema } from '@/schemas/nodeSchema'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { ref, computed } from 'vue'
+import { useNodeValidation } from '@/composables/useNodeValidation'
+import { DataType } from '@/types/model/node'
 
-describe('nodeNameSchema', () => {
-  describe('节点名称校验', () => {
-    it('应该拒绝空字符串', () => {
-      const result = nodeNameSchema.safeParse('')
-      expect(result.success).toBe(false)
-      if (!result.success) {
-        expect(result.error.errors[0].message).toBe(
-          '节点key名称为必填属性，请补充完整',
-        )
-      }
+vi.mock('vue-sonner', () => ({
+  toast: {
+    error: vi.fn(),
+    warning: vi.fn(),
+    success: vi.fn(),
+  },
+}))
+
+vi.mock('@/utils/typeUtils', () => ({
+  isTypeCompatible: vi.fn((source, target) => {
+    if (source === target) return true
+    if (source === 'any' || target === 'any') return true
+    return false
+  }),
+  getDataTypeLabel: vi.fn((type) => type),
+}))
+
+describe('useNodeValidation', () => {
+  let options: any
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+
+    options = {
+      nodeName: ref('testNode'),
+      nodeProperties: ref({
+        url: 'http://example.com',
+        method: 'GET',
+      }),
+      configSchema: ref([
+        { key: 'url', required: true },
+        { key: 'method', required: false },
+      ]),
+      selectedSourceNode: computed(() => undefined),
+      outputDataType: ref(DataType.STRING),
+    }
+  })
+
+  describe('validateConfig', () => {
+    it('应该验证通过有效的配置', () => {
+      const { validateConfig } = useNodeValidation(options)
+
+      const result = validateConfig()
+
+      expect(result).toBe(true)
     })
 
-    it('应该拒绝纯空白字符', () => {
-      const result = nodeNameSchema.safeParse('   ')
-      expect(result.success).toBe(false)
-      if (!result.success) {
-        expect(result.error.errors[0].message).toBe(
-          '节点key名称为必填属性，请补充完整',
-        )
-      }
+    it('应该验证失败当节点名称为空', () => {
+      options.nodeName.value = ''
+      const { validateConfig } = useNodeValidation(options)
+
+      const result = validateConfig()
+
+      expect(result).toBe(false)
     })
 
-    it('应该拒绝仅包含制表符和换行符的字符串', () => {
-      const result = nodeNameSchema.safeParse('\t\n\r')
-      expect(result.success).toBe(false)
-      if (!result.success) {
-        expect(result.error.errors[0].message).toBe(
-          '节点key名称为必填属性，请补充完整',
-        )
-      }
+    it('应该验证失败当必填字段为空', () => {
+      options.nodeProperties.value.url = ''
+      const { validateConfig } = useNodeValidation(options)
+
+      const result = validateConfig()
+
+      expect(result).toBe(false)
+    })
+  })
+
+  describe('hasTypeMismatch', () => {
+    it('当没有前置节点时应该返回false', () => {
+      const { hasTypeMismatch } = useNodeValidation(options)
+
+      expect(hasTypeMismatch.value).toBe(false)
     })
 
-    it('应该接受有效的节点名称', () => {
-      const result = nodeNameSchema.safeParse('HTTP请求')
-      expect(result.success).toBe(true)
-      if (result.success) {
-        expect(result.data).toBe('HTTP请求')
-      }
+    it('当类型兼容时应该返回false', () => {
+      options.selectedSourceNode = computed(() => ({
+        id: 'node-1',
+        text: '前置节点',
+        type: 'http-node',
+        outputDataType: DataType.STRING,
+      }))
+      options.outputDataType = ref(DataType.STRING)
+      const { hasTypeMismatch } = useNodeValidation(options)
+
+      expect(hasTypeMismatch.value).toBe(false)
     })
 
-    it('应该接受包含空格的有效节点名称', () => {
-      const result = nodeNameSchema.safeParse('HTTP 请求节点')
-      expect(result.success).toBe(true)
-      if (result.success) {
-        expect(result.data).toBe('HTTP 请求节点')
-      }
+    it('当类型不兼容时应该返回true', () => {
+      options.selectedSourceNode = computed(() => ({
+        id: 'node-1',
+        text: '前置节点',
+        type: 'http-node',
+        outputDataType: DataType.NUMBER,
+      }))
+      options.outputDataType = ref(DataType.STRING)
+      const { hasTypeMismatch } = useNodeValidation(options)
+
+      expect(hasTypeMismatch.value).toBe(true)
+    })
+  })
+
+  describe('validateSingleField', () => {
+    it('应该验证节点名称字段', () => {
+      const { validateSingleField } = useNodeValidation(options)
+
+      const error = validateSingleField('nodeName', '')
+
+      expect(error).not.toBeNull()
     })
 
-    it('应该自动去除首尾空白字符', () => {
-      const result = nodeNameSchema.safeParse('  有效名称  ')
-      expect(result.success).toBe(true)
-      if (result.success) {
-        expect(result.data).toBe('有效名称')
-      }
+    it('应该验证必填字段', () => {
+      const { validateSingleField } = useNodeValidation(options)
+
+      const error = validateSingleField('url', '')
+
+      expect(error).not.toBeNull()
     })
 
-    it('应该拒绝超过50个字符的节点名称', () => {
-      const longName = 'a'.repeat(51)
-      const result = nodeNameSchema.safeParse(longName)
-      expect(result.success).toBe(false)
-      if (!result.success) {
-        expect(result.error.errors[0].message).toBe('节点名称不能超过50个字符')
-      }
+    it('应该通过非必填字段的验证', () => {
+      const { validateSingleField } = useNodeValidation(options)
+
+      const error = validateSingleField('method', '')
+
+      expect(error).toBeNull()
+    })
+  })
+
+  describe('updateTypeWarning', () => {
+    it('当类型不匹配时应该设置警告', () => {
+      options.selectedSourceNode = computed(() => ({
+        id: 'node-1',
+        text: '前置节点',
+        type: 'http-node',
+        outputDataType: DataType.NUMBER,
+      }))
+      options.outputDataType = ref(DataType.STRING)
+      const { typeWarning, updateTypeWarning } = useNodeValidation(options)
+
+      updateTypeWarning()
+
+      expect(typeWarning.value).not.toBeNull()
     })
 
-    it('应该接受正好50个字符的节点名称', () => {
-      const validName = 'a'.repeat(50)
-      const result = nodeNameSchema.safeParse(validName)
-      expect(result.success).toBe(true)
-    })
+    it('当类型匹配时应该清除警告', () => {
+      options.selectedSourceNode = computed(() => ({
+        id: 'node-1',
+        text: '前置节点',
+        type: 'http-node',
+        outputDataType: DataType.STRING,
+      }))
+      options.outputDataType = ref(DataType.STRING)
+      const { typeWarning, updateTypeWarning } = useNodeValidation(options)
 
-    it('应该接受单个字符的节点名称', () => {
-      const result = nodeNameSchema.safeParse('A')
-      expect(result.success).toBe(true)
-      if (result.success) {
-        expect(result.data).toBe('A')
-      }
-    })
+      updateTypeWarning()
 
-    it('应该接受中文字符的节点名称', () => {
-      const result = nodeNameSchema.safeParse('数据处理节点')
-      expect(result.success).toBe(true)
-      if (result.success) {
-        expect(result.data).toBe('数据处理节点')
-      }
+      expect(typeWarning.value).toBeNull()
     })
+  })
 
-    it('应该接受包含特殊字符的节点名称', () => {
-      const result = nodeNameSchema.safeParse('节点-1.0_测试')
-      expect(result.success).toBe(true)
-      if (result.success) {
-        expect(result.data).toBe('节点-1.0_测试')
-      }
+  describe('validationErrors', () => {
+    it('应该收集验证错误', () => {
+      options.nodeName.value = ''
+      const { validateConfig, validationErrors } = useNodeValidation(options)
+
+      validateConfig()
+
+      expect(validationErrors.value.nodeName).toBeDefined()
     })
   })
 })

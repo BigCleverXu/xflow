@@ -87,7 +87,6 @@ describe('useUpstreamNodes - 动态更新', () => {
       { id: 'start-node', type: 'start-node', text: '开始', x: 100, y: 100, properties: { inputVariables: [] } },
       { id: 'node-1', type: 'http-node', text: 'HTTP请求', x: 200, y: 200, properties: { outputDataType: DataType.OBJECT } },
       { id: 'node-2', type: 'function', text: '函数节点', x: 300, y: 300, properties: {} }
-    ]
     ];
 
     const mockLf = ref({

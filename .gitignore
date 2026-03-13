@@ -15,7 +15,7 @@ dist-ssr
 # 环境变量（本地敏感配置）
 .env.local
 .env.*.local
-backend/.env
+.env
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
@@ -26,3 +26,4 @@ backend/.env
 *.njsproj
 *.sln
 *.sw?
+coverage

@@ -277,4 +277,157 @@ describe('WorkflowVersionService', () => {
       expect(Object.values(WorkflowVersionStatus)).toHaveLength(3);
     });
   });
+
+  describe('findPublished', () => {
+    it('应该返回已发布的版本', async () => {
+      const publishedVersion = {
+        ...mockWorkflowVersion,
+        status: WorkflowVersionStatus.PUBLISHED,
+      };
+      mockPrismaService.findUniqueWithSoftDelete.mockResolvedValue(mockWorkflow);
+      mockPrismaService.workflowVersion.findFirst.mockResolvedValue(
+        publishedVersion,
+      );
+
+      const result = await service.findPublished(mockWorkflowId);
+
+      expect(result).toEqual(publishedVersion);
+      expect(mockPrismaService.workflowVersion.findFirst).toHaveBeenCalledWith({
+        where: { workflowId: mockWorkflowId, status: WorkflowVersionStatus.PUBLISHED },
+        orderBy: { createdAt: 'desc' },
+      });
+    });
+
+    it('没有已发布版本时应该返回 null', async () => {
+      mockPrismaService.findUniqueWithSoftDelete.mockResolvedValue(mockWorkflow);
+      mockPrismaService.workflowVersion.findFirst.mockResolvedValue(null);
+
+      const result = await service.findPublished(mockWorkflowId);
+
+      expect(result).toBeNull();
+    });
+
+    it('工作流不存在时应该抛出 NotFoundException', async () => {
+      mockPrismaService.findUniqueWithSoftDelete.mockResolvedValue(null);
+
+      await expect(service.findPublished(mockWorkflowId)).rejects.toThrow(
+        NotFoundException,
+      );
+    });
+  });
+
+  describe('copyVersion', () => {
+    it('应该成功复制版本', async () => {
+      const newVersion = {
+        ...mockWorkflowVersion,
+        id: 'new-version-id',
+        versionNumber: 2,
+        description: '从版本 1 复制',
+      };
+
+      mockPrismaService.findUniqueWithSoftDelete.mockResolvedValue(mockWorkflow);
+      mockPrismaService.workflowVersion.findFirst
+        .mockResolvedValueOnce(mockWorkflowVersion)
+        .mockResolvedValueOnce(mockWorkflowVersion);
+      mockPrismaService.workflowSnapshot.findFirst.mockResolvedValue(
+        mockWorkflowSnapshot,
+      );
+      mockPrismaService.workflowVersion.create.mockResolvedValue(newVersion);
+      mockPrismaService.workflowSnapshot.create.mockResolvedValue({});
+      mockPrismaService.workflow.update.mockResolvedValue({});
+
+      const result = await service.copyVersion(mockWorkflowId, 1);
+
+      expect(result.versionNumber).toBe(2);
+      expect(result.description).toBe('从版本 1 复制');
+    });
+
+    it('工作流不存在时应该抛出 NotFoundException', async () => {
+      mockPrismaService.findUniqueWithSoftDelete.mockResolvedValue(null);
+
+      await expect(service.copyVersion(mockWorkflowId, 1)).rejects.toThrow(
+        NotFoundException,
+      );
+    });
+
+    it('源版本不存在时应该抛出 NotFoundException', async () => {
+      mockPrismaService.findUniqueWithSoftDelete.mockResolvedValue(mockWorkflow);
+      mockPrismaService.workflowVersion.findFirst.mockResolvedValue(null);
+
+      await expect(service.copyVersion(mockWorkflowId, 999)).rejects.toThrow(
+        NotFoundException,
+      );
+    });
+
+    it('源版本快照不存在时应该抛出 NotFoundException', async () => {
+      mockPrismaService.findUniqueWithSoftDelete.mockResolvedValue(mockWorkflow);
+      mockPrismaService.workflowVersion.findFirst.mockResolvedValue(
+        mockWorkflowVersion,
+      );
+      mockPrismaService.workflowSnapshot.findFirst.mockResolvedValue(null);
+
+      await expect(service.copyVersion(mockWorkflowId, 1)).rejects.toThrow(
+        NotFoundException,
+      );
+    });
+
+    it('没有现有版本时应该创建版本号为1', async () => {
+      const newVersion = {
+        ...mockWorkflowVersion,
+        id: 'new-version-id',
+        versionNumber: 1,
+        description: '从版本 1 复制',
+      };
+
+      mockPrismaService.findUniqueWithSoftDelete.mockResolvedValue(mockWorkflow);
+      mockPrismaService.workflowVersion.findFirst
+        .mockResolvedValueOnce(mockWorkflowVersion)
+        .mockResolvedValueOnce(null);
+      mockPrismaService.workflowSnapshot.findFirst.mockResolvedValue(
+        mockWorkflowSnapshot,
+      );
+      mockPrismaService.workflowVersion.create.mockResolvedValue(newVersion);
+      mockPrismaService.workflowSnapshot.create.mockResolvedValue({});
+      mockPrismaService.workflow.update.mockResolvedValue({});
+
+      const result = await service.copyVersion(mockWorkflowId, 1);
+
+      expect(result.versionNumber).toBe(1);
+    });
+  });
+
+  describe('create with existing version', () => {
+    it('版本号已存在时应该抛出 BadRequestException', async () => {
+      mockPrismaService.findUniqueWithSoftDelete.mockResolvedValue(mockWorkflow);
+      mockPrismaService.workflowVersion.findFirst
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce(mockWorkflowVersion);
+
+      await expect(service.create(mockWorkflowId, mockCreateDto)).rejects.toThrow(
+        BadRequestException,
+      );
+    });
+
+    it('没有指定版本号时应该使用下一个版本号', async () => {
+      const createDtoWithoutVersion = {
+        ...mockCreateDto,
+        versionNumber: undefined,
+      } as Omit<CreateWorkflowVersionDto, 'versionNumber'> & { versionNumber?: number };
+      const newVersion = {
+        ...mockWorkflowVersion,
+        versionNumber: 2,
+      };
+
+      mockPrismaService.findUniqueWithSoftDelete.mockResolvedValue(mockWorkflow);
+      mockPrismaService.workflowVersion.findFirst
+        .mockResolvedValueOnce(mockWorkflowVersion)
+        .mockResolvedValueOnce(null);
+      mockPrismaService.workflowVersion.create.mockResolvedValue(newVersion);
+      mockPrismaService.workflow.update.mockResolvedValue({});
+
+      const result = await service.create(mockWorkflowId, createDtoWithoutVersion as CreateWorkflowVersionDto);
+
+      expect(result.versionNumber).toBe(2);
+    });
+  });
 });
