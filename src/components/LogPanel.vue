@@ -61,9 +61,7 @@
 
   const CATEGORY_CONFIG: Record<LogCategory, { label: string; colorClass: string }> = {
     SYSTEM: { label: '系统', colorClass: 'text-slate-600 bg-slate-100' },
-    EXECUTION: { label: '执行', colorClass: 'text-green-600 bg-green-100' },
-    PERFORMANCE: { label: '性能', colorClass: 'text-orange-600 bg-orange-100' },
-    AUDIT: { label: '审计', colorClass: 'text-indigo-600 bg-indigo-100' }
+    EXECUTION: { label: '执行', colorClass: 'text-green-600 bg-green-100' }
   }
 
   const currentTimeRange = computed(() => {
@@ -184,9 +182,7 @@
   const categoryOptions = [
     { value: 'all', label: '全部分类' },
     { value: 'SYSTEM', label: '系统' },
-    { value: 'EXECUTION', label: '执行' },
-    { value: 'PERFORMANCE', label: '性能' },
-    { value: 'AUDIT', label: '审计' }
+    { value: 'EXECUTION', label: '执行' }
   ]
 
   const timeRangeOptions = [
@@ -531,12 +527,6 @@
           </span>
           <span v-if="categoryStats.execution > 0" class="text-green-600">
             <span class="font-medium">{{ categoryStats.execution }}</span> 执行
-          </span>
-          <span v-if="categoryStats.performance > 0" class="text-orange-600">
-            <span class="font-medium">{{ categoryStats.performance }}</span> 性能
-          </span>
-          <span v-if="categoryStats.audit > 0" class="text-indigo-600">
-            <span class="font-medium">{{ categoryStats.audit }}</span> 审计
           </span>
           <span v-if="categoryStats.uncategorized > 0" class="text-gray-500">
             <span class="font-medium">{{ categoryStats.uncategorized }}</span> 未分类

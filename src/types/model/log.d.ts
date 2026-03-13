@@ -1,6 +1,6 @@
 export type LogLevel = 'DEBUG' | 'INFO' | 'WARNING' | 'ERROR' | 'FATAL'
 
-export type LogCategory = 'SYSTEM' | 'EXECUTION' | 'PERFORMANCE' | 'AUDIT'
+export type LogCategory = 'SYSTEM' | 'EXECUTION'
 
 export interface LogEntryDetails {
   nodeId?: string

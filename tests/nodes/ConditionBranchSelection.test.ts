@@ -48,16 +48,6 @@ vi.mock('@/utils/asyncTask', () => ({
   }
 }))
 
-vi.mock('@/utils/performanceMonitor', () => ({
-  performanceMonitor: {
-    startOperation: vi.fn(),
-    endOperation: vi.fn(),
-    recordNodeExecution: vi.fn(),
-    clear: vi.fn(),
-    logSummary: vi.fn()
-  }
-}))
-
 describe('Flow Executor - Condition Branch Selection', () => {
   describe('Edge Filtering Logic', () => {
     it('should correctly identify true branch anchor', () => {

@@ -48,8 +48,6 @@ enum LogLevel {
 enum LogCategory {
   SYSTEM
   EXECUTION
-  PERFORMANCE
-  AUDIT
 }
 
 model Workflow {

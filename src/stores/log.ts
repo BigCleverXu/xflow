@@ -219,8 +219,6 @@ export const useLogStore = defineStore('log', () => {
   const categoryStats = computed(() => ({
     system: logs.value.filter(log => log.category === 'SYSTEM').length,
     execution: logs.value.filter(log => log.category === 'EXECUTION').length,
-    performance: logs.value.filter(log => log.category === 'PERFORMANCE').length,
-    audit: logs.value.filter(log => log.category === 'AUDIT').length,
     uncategorized: logs.value.filter(log => !log.category).length
   }))
 

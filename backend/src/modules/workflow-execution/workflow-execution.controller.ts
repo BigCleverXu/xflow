@@ -63,13 +63,15 @@ export class WorkflowExecutionController {
     name: 'startTime',
     required: false,
     type: String,
-    description: '开始时间(17位时间戳，格式: YYYYMMDDHHmmssSSS)，筛选startTime >= 该值的记录',
+    description:
+      '开始时间(17位时间戳，格式: YYYYMMDDHHmmssSSS)，筛选startTime >= 该值的记录',
   })
   @ApiQuery({
     name: 'endTime',
     required: false,
     type: String,
-    description: '结束时间(17位时间戳，格式: YYYYMMDDHHmmssSSS)，筛选endTime <= 该值的记录',
+    description:
+      '结束时间(17位时间戳，格式: YYYYMMDDHHmmssSSS)，筛选endTime <= 该值的记录',
   })
   async findAll(@Query() query: QueryWorkflowExecutionDto) {
     return await this.executionService.findAll(query);
@@ -152,13 +154,15 @@ export class WorkflowExecutionController {
     name: 'startTime',
     required: false,
     type: String,
-    description: '开始时间(17位时间戳，格式: YYYYMMDDHHmmssSSS)，筛选startTime >= 该值的记录',
+    description:
+      '开始时间(17位时间戳，格式: YYYYMMDDHHmmssSSS)，筛选startTime >= 该值的记录',
   })
   @ApiQuery({
     name: 'endTime',
     required: false,
     type: String,
-    description: '结束时间(17位时间戳，格式: YYYYMMDDHHmmssSSS)，筛选endTime <= 该值的记录',
+    description:
+      '结束时间(17位时间戳，格式: YYYYMMDDHHmmssSSS)，筛选endTime <= 该值的记录',
   })
   async findByWorkflow(
     @Param('workflowId') workflowId: string,

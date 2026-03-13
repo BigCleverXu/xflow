@@ -22,8 +22,6 @@ export enum LogLevel {
 export enum LogCategory {
   SYSTEM = 'SYSTEM',
   EXECUTION = 'EXECUTION',
-  PERFORMANCE = 'PERFORMANCE',
-  AUDIT = 'AUDIT',
 }
 
 export class WorkflowExecutionLog {

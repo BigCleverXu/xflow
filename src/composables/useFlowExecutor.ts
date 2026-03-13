@@ -2,7 +2,6 @@ import { workflowExecutionApi } from '@/api/workflow-execution'
 import { useExecutionStore, type ExecutionPath } from '@/stores/execution'
 import type { ExecutionProgressDto, NodeExecutionLogDto } from '@/types/api/index'
 import { toMillis } from '@/utils/dateUtils'
-import { performanceMonitor } from '@/utils/performanceMonitor'
 import { ref, unref, watch, type ComputedRef, type Ref } from 'vue'
 import { useFlowAnimation, type LogicFlowInstance } from './useFlowAnimation'
 
@@ -406,8 +405,6 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
       }
     }
 
-    performanceMonitor.startOperation('flow:execute:backend')
-
     const traceId = options.traceId || generateTraceId()
     currentTraceId.value = traceId
 
@@ -496,7 +493,6 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
     } catch (error) {
       isRunning.value = false
       currentExecutionId.value = null
-      performanceMonitor.endOperation('flow:execute:backend', { error: String(error) })
       console.error('后端执行失败:', error)
       return {
         success: false,
@@ -531,7 +527,6 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
     flowAnimation.clearAllAnimations()
     currentFlowingEdgeIds.value.clear()
     batchUpdater.clear()
-    performanceMonitor.clear()
     console.warn('流程执行已停止')
     currentTraceId.value = null
     currentExecutionId.value = null
@@ -552,7 +547,6 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
     flowAnimation.clearAllAnimations()
     currentFlowingEdgeIds.value.clear()
     batchUpdater.clear()
-    performanceMonitor.clear()
     clearPollTimer()
     backendProgress.value = null
     currentExecutionId.value = null

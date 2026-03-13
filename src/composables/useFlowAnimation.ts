@@ -20,39 +20,6 @@ export function useFlowAnimation(options: FlowAnimationOptions) {
   const flowingEdges = ref<Set<string>>(new Set())
   const isAnimating = ref(false)
 
-  let animationFrameId: number | null = null
-  let lastFrameTime = 0
-  const frameCount = ref(0)
-  const fps = ref(0)
-
-  const measureFPS = (timestamp: number) => {
-    frameCount.value++
-
-    if (timestamp - lastFrameTime >= 1000) {
-      fps.value = frameCount.value
-      frameCount.value = 0
-      lastFrameTime = timestamp
-    }
-
-    if (activeEdges.value.size > 0 || flowingEdges.value.size > 0) {
-      animationFrameId = requestAnimationFrame(measureFPS)
-    }
-  }
-
-  const startFPSMonitor = () => {
-    if (!animationFrameId) {
-      lastFrameTime = performance.now()
-      animationFrameId = requestAnimationFrame(measureFPS)
-    }
-  }
-
-  const stopFPSMonitor = () => {
-    if (animationFrameId) {
-      cancelAnimationFrame(animationFrameId)
-      animationFrameId = null
-    }
-  }
-
   const highlightEdge = (edgeId: string): boolean => {
     if (!lf.value || !appStore.enableAnimations) return false
 
@@ -63,7 +30,6 @@ export function useFlowAnimation(options: FlowAnimationOptions) {
         if (!activeEdges.value.has(edgeId)) {
           lf.value.openEdgeAnimation(edgeId)
           activeEdges.value.add(edgeId)
-          startFPSMonitor()
         }
         return true
       }
@@ -120,7 +86,6 @@ export function useFlowAnimation(options: FlowAnimationOptions) {
 
           lf.value.openEdgeAnimation(edgeId)
           flowingEdges.value.add(edgeId)
-          startFPSMonitor()
         }
         return true
       }
@@ -293,14 +258,12 @@ export function useFlowAnimation(options: FlowAnimationOptions) {
 
   onBeforeUnmount(() => {
     clearAllAnimations()
-    stopFPSMonitor()
   })
 
   return {
     activeEdges,
     flowingEdges,
     isAnimating,
-    fps,
     highlightEdge,
     unhighlightEdge,
     highlightEdgeBetweenNodes,
@@ -312,8 +275,6 @@ export function useFlowAnimation(options: FlowAnimationOptions) {
     clearAllAnimations,
     animateEdgeWithCallback,
     getActiveEdges,
-    setEdgeAnimationStyle,
-    startFPSMonitor,
-    stopFPSMonitor
+    setEdgeAnimationStyle
   }
 }

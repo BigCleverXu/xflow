@@ -1,0 +1,14 @@
+- [x] `src/utils/performanceMonitor.ts` 文件已被删除
+- [x] `src/main.ts` 中无性能监控相关代码
+- [x] `src/composables/useFlowExecutor.ts` 中无 performanceMonitor 导入和调用
+- [x] `src/composables/useFlowAnimation.ts` 中无 FPS 监控相关代码
+- [x] `src/types/model/log.d.ts` 中 LogCategory 不包含 'PERFORMANCE'
+- [x] `src/types/api/index.ts` 中 LogCategory 不包含 'PERFORMANCE'
+- [x] `backend/src/modules/workflow-execution-log/entities/workflow-execution-log.entity.ts` 中 LogCategory 枚举不包含 PERFORMANCE
+- [x] `backend/prisma/schema.prisma` 中 LogCategory 枚举不包含 PERFORMANCE
+- [x] `src/stores/log.ts` 中 categoryStats 不包含 performance 统计
+- [x] `src/components/LogPanel.vue` 中无性能分类相关 UI 元素
+- [x] `tests/performance-baseline.test.ts` 文件已被删除
+- [x] `tests/nodes/ConditionBranchSelection.test.ts` 中无 performanceMonitor mock
+- [x] 项目能够正常构建（pnpm run build）
+- [x] 项目能够通过 lint 检查（pnpm run lint）

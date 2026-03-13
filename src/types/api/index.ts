@@ -6,7 +6,7 @@ export type ExecutionStatus = 'pending' | 'running' | 'completed' | 'failed' | '
 
 export type LogLevel = 'DEBUG' | 'INFO' | 'WARNING' | 'ERROR' | 'FATAL'
 
-export type LogCategory = 'SYSTEM' | 'EXECUTION' | 'PERFORMANCE' | 'AUDIT'
+export type LogCategory = 'SYSTEM' | 'EXECUTION'
 
 export type DataType = 'any' | 'string' | 'number' | 'boolean' | 'object' | 'array' | 'null' | 'undefined'
 
