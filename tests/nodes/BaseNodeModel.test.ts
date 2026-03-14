@@ -13,6 +13,7 @@ describe('BaseHtmlNodeModel', () => {
           return 'Test Node'
         }
       }
+      return TestNodeModel
     }).not.toThrow()
   })
 })

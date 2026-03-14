@@ -1,4 +1,4 @@
-import { h, type Point } from '@logicflow/core'
+import type { Point } from '@logicflow/core'
 import { BaseHtmlNodeModel } from '@/nodes/base/BaseHtmlNodeModel'
 import { nodeRegistry } from '@/nodes/registry'
 import {

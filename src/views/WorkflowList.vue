@@ -373,7 +373,7 @@ import {
   ChevronLeft,
   ChevronRight,
 } from 'lucide-vue-next'
-import { workflowApi, workflowVersionApi, workflowSnapshotApi } from '@/api'
+import { workflowApi } from '@/api'
 import type { Workflow } from '@/types/api/index'
 import type { InputVariable, OutputProperty } from '@/types/model/node'
 import { useZodForm } from '@/composables/useZodForm'
@@ -407,7 +407,6 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
 import {
   FormField,
@@ -493,7 +492,7 @@ const fetchWorkflows = async () => {
     })
     workflows.value = response.data.items
     total.value = response.data.total
-  } catch (error) {
+  } catch {
     toast.error('加载失败')
   } finally {
     loading.value = false
@@ -531,7 +530,7 @@ const handleDelete = async () => {
     deleteDialogOpen.value = false
     workflowToDelete.value = null
     fetchWorkflows()
-  } catch (error) {
+  } catch {
     toast.error('删除失败')
   }
 }
@@ -550,7 +549,7 @@ const handleViewExecutionInfo = async (workflow: Workflow) => {
     } else {
       toast.error('无法获取执行信息')
     }
-  } catch (error) {
+  } catch {
     toast.error('加载执行信息失败')
   }
 }

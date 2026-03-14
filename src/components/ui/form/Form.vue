@@ -11,6 +11,8 @@ interface Props {
 }
 
 const props = withDefaults(defineProps<Props>(), {
+  schema: undefined,
+  initialValues: undefined,
   keepValues: false,
 })
 
@@ -26,7 +28,7 @@ const validationSchema = computed(() => {
   return undefined
 })
 
-const handleSubmit = (values: Record<string, any>, { resetForm }: any) => {
+const handleSubmit = (values: Record<string, any>) => {
   emit('submit', values)
 }
 </script>

@@ -16,7 +16,7 @@ vi.mock('@/utils/dateUtils', () => ({
   isBefore: vi.fn(() => false),
   isAfter: vi.fn(() => false),
   parse: vi.fn((str) => new Date(str)),
-  format: vi.fn((date, fmt) => '2024-01-01 12:00:00.000'),
+  format: vi.fn(() => '2024-01-01 12:00:00.000'),
   toTimestamp17: vi.fn((ts) => ts || '20240101120000000'),
 }))
 

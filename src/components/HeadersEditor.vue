@@ -8,7 +8,7 @@ import {
   Sparkles,
   Trash2,
 } from 'lucide-vue-next'
-import { computed, ref, toRef, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import Button from './ui/button/Button.vue'
 import {
   Collapsible,
@@ -60,9 +60,6 @@ const props = defineProps<Props>()
 const emit = defineEmits<{
   (e: 'update:modelValue', value: string | HttpHeader[]): void
 }>()
-
-const lfRef = toRef(props, 'lf')
-const nodeIdRef = toRef(props, 'nodeId')
 
 const headers = ref<HttpHeader[]>([])
 const showValueDropdown = ref<string | null>(null)

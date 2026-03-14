@@ -31,11 +31,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip'
-import {
-  getTypeLabel,
-  getTypeColor,
-  TYPE_SELECT_OPTIONS,
-} from '@/utils/dataTypeHelpers'
+import { TYPE_SELECT_OPTIONS } from '@/utils/dataTypeHelpers'
 import { generateId } from '@/utils/typeUtils'
 import {
   getPropertyNameError,

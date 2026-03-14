@@ -24,6 +24,7 @@ interface FlowEditorProps {
 const props = withDefaults(defineProps<FlowEditorProps>(), {
   disabled: false,
   isRunning: false,
+  instanceId: undefined,
 })
 
 const emit = defineEmits<{
@@ -75,8 +76,6 @@ const {
 
 const {
   miniMapVisible,
-  handleSave,
-  handleLoad,
   handleClear,
   handleRun,
   handleZoomIn,

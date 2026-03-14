@@ -67,17 +67,6 @@ export function useNodeValidation(options: UseNodeValidationOptions) {
     return z.object(shape)
   }
 
-  const validateField = (
-    fieldName: string,
-    value: any,
-    isRequired: boolean = false,
-  ): string => {
-    if (isRequired && (value === undefined || value === null || value === '')) {
-      return '此字段为必填项'
-    }
-    return ''
-  }
-
   const validateNodeName = () => {
     const result = nodeNameSchema.safeParse(nodeName.value)
     if (!result.success) {

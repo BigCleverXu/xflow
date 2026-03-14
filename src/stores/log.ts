@@ -5,13 +5,9 @@ import type {
   LogLevel,
   LogFilter,
   LogStats,
-  LogEntryDetails,
   LogCategory,
 } from '@/types/model/log'
 import {
-  toDate,
-  toMillis,
-  subtract,
   isBefore,
   isAfter,
   parse,

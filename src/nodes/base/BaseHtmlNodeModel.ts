@@ -1,4 +1,4 @@
-import { HtmlNodeModel, type Point } from '@logicflow/core'
+import { HtmlNodeModel } from '@logicflow/core'
 import {
   DataType,
   type OutputProperty,
@@ -271,7 +271,7 @@ export class BaseHtmlNodeModel extends HtmlNodeModel {
     return getNodeStyleByCategory(this._category)
   }
 
-  getAnchorStyle(anchorInfo?: Point): Record<string, any> {
+  getAnchorStyle(): Record<string, any> {
     const categoryStyle = this.getStyleConfig()
     return {
       r: 4,
@@ -288,7 +288,7 @@ export class BaseHtmlNodeModel extends HtmlNodeModel {
     }
   }
 
-  getAnchorLineStyle(anchorInfo?: Point): Record<string, any> {
+  getAnchorLineStyle(): Record<string, any> {
     const categoryStyle = this.getStyleConfig()
     return {
       stroke: categoryStyle.stroke,

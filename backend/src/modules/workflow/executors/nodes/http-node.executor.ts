@@ -419,7 +419,8 @@ export const executeHttpNode: NodeExecutor = async (
       const totalAttempts = attemptNumber;
       const message = `${result.response!.status} ${result.response!.statusText} | ${method} ${finalUrl}`;
 
-      const isSuccessStatus = result.response!.status >= 200 && result.response!.status < 300;
+      const isSuccessStatus =
+        result.response!.status >= 200 && result.response!.status < 300;
 
       if (isSuccessStatus) {
         const successMessage =

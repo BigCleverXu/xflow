@@ -263,7 +263,7 @@ describe('Port Management', () => {
     it('should add an output port with correct properties', () => {
       const nodeModel = createTestNodeModel()
 
-      const portId = nodeModel.addPort({
+      nodeModel.addPort({
         name: 'Output 1',
         type: 'output',
         dataType: DataType.NUMBER,
@@ -576,7 +576,7 @@ describe('Port Management', () => {
 
       const port1 = nodeModel.addPort({ name: 'Input 1', type: 'input' })
       const port2 = nodeModel.addPort({ name: 'Input 2', type: 'input' })
-      const port3 = nodeModel.addPort({ name: 'Output 1', type: 'output' })
+      nodeModel.addPort({ name: 'Output 1', type: 'output' })
 
       expect(nodeModel.getPorts()).toHaveLength(3)
 

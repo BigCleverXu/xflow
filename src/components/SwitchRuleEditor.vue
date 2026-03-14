@@ -26,7 +26,6 @@ import SelectContent from './ui/select/SelectContent.vue'
 import SelectItem from './ui/select/SelectItem.vue'
 import SelectTrigger from './ui/select/SelectTrigger.vue'
 import SelectValue from './ui/select/SelectValue.vue'
-import { getTypeLabel, getTypeColor } from '@/utils/dataTypeHelpers'
 import { generateId } from '@/utils/typeUtils'
 import { useUpstreamNodes } from '@/composables/useUpstreamNodes'
 import type { SwitchRule } from '@/types/model/node'
@@ -228,23 +227,6 @@ const isNoTargetOperator = (operator: ConditionOperator): boolean => {
 }
 
 const groupCollapsedState = ref<Record<string, boolean>>({})
-
-const createRule = (): SwitchRule => {
-  const count = switchRules.value.filter(isSwitchRule).length + 1
-  return {
-    id: generateId('switch-rule'),
-    label: `条件 ${count}`,
-    operator: ConditionOperator.EQ,
-    targetType: 'fixed',
-    fixedValue: '',
-  }
-}
-
-const createConditionGroup = (): SwitchConditionGroup => ({
-  id: generateId('group'),
-  logic: 'AND',
-  rules: [],
-})
 
 const addConditionGroup = () => {
   const groupCount = switchRules.value.filter(isSwitchConditionGroup).length + 1
@@ -582,7 +564,7 @@ const handleSourceSelectInGroup = (
             v-show="!isGroupCollapsed(item.id)"
             class="space-y-2 pl-4 border-l-2 border-gray-200"
           >
-            <template v-for="(rule, ruleIndex) in item.rules" :key="rule.id">
+            <template v-for="rule in item.rules" :key="rule.id">
               <div
                 class="bg-white border rounded-lg p-2 shadow-sm transition-opacity"
               >

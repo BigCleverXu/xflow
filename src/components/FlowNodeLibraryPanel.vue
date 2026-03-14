@@ -19,7 +19,7 @@ interface NodeCategory {
   }>
 }
 
-const props = defineProps<{
+defineProps<{
   categories: NodeCategory[]
   searchKeyword?: string
   getNodeLabel: (type: string, description?: string) => string

@@ -1,6 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
 import { nodeRegistry } from '@/nodes/registry'
-import { DataType } from '@/types/model/node'
 
 import '@/nodes/flow'
 

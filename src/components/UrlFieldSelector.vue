@@ -1,14 +1,10 @@
 <script setup lang="ts">
 import { DataType } from '@/types/model/node'
-import { X, Link2, FileInput } from 'lucide-vue-next'
+import { X, Link2 } from 'lucide-vue-next'
 import { computed, ref, toRef } from 'vue'
-import { cn } from '@/lib/utils'
 import Input from './ui/input/Input.vue'
 import { Button } from '@/components/ui/button'
-import {
-  useUpstreamNodes,
-  type UpstreamNode,
-} from '@/composables/useUpstreamNodes'
+import { useUpstreamNodes } from '@/composables/useUpstreamNodes'
 import UpstreamNodeSelector from './UpstreamNodeSelector.vue'
 
 interface Props {

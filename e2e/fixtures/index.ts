@@ -1,4 +1,4 @@
-import { test as base, Page } from '@playwright/test'
+import { test as base } from '@playwright/test'
 
 /**
  * 自定义测试夹具
@@ -6,10 +6,7 @@ import { test as base, Page } from '@playwright/test'
  */
 
 // 定义自定义夹具类型
-type MyFixtures = {
-  // 可以添加自定义夹具，例如：
-  // authenticatedPage: Page
-}
+type MyFixtures = object
 
 // 扩展基础测试
 export const test = base.extend<MyFixtures>({})

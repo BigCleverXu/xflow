@@ -28,7 +28,6 @@ import {
   formatTimestamp17,
   fromTimestamp17,
   toTimestamp17,
-  isAfter,
 } from '@/utils/dateUtils'
 import {
   ArrowLeft,

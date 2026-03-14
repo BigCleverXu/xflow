@@ -454,13 +454,9 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
     if (lf.value) {
       const graphData = lf.value.getGraphData() as any
       const nodes = graphData.nodes || []
-      const edges = graphData.edges || []
 
       const startNode = nodes.find((n: any) => n.type === 'start-node')
       if (startNode) {
-        const outgoingEdges = edges.filter(
-          (e: any) => e.sourceNodeId === startNode.id,
-        )
         const edgeIds = flowAnimation.startFlowAnimationsFromSource(
           startNode.id,
         )

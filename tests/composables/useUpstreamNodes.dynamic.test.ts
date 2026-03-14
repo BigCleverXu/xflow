@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach } from 'vitest'
 import { ref, nextTick } from 'vue'
 import { setActivePinia, createPinia } from 'pinia'
 import {
@@ -267,8 +267,6 @@ describe('useUpstreamNodes - 动态更新', () => {
   })
 
   it('应该正确处理开始节点的输入变量', async () => {
-    const flowStore = useFlowStore()
-
     const mockLf = ref({
       getGraphData: () => ({
         nodes: [
@@ -324,8 +322,6 @@ describe('useUpstreamNodes - 动态更新', () => {
   })
 
   it('应该正确构建级联选择器选项', async () => {
-    const flowStore = useFlowStore()
-
     const mockLf = ref({
       getGraphData: () => ({
         nodes: [

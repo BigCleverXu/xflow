@@ -25,7 +25,6 @@ import {
   Braces,
   ChevronRight,
   CircleAlert,
-  FileCode,
   FileText,
   Hash,
   Play,
@@ -145,7 +144,9 @@ const handleConfirm = () => {
     ) {
       try {
         processedValue = JSON.parse(v.value)
-      } catch {}
+      } catch {
+        processedValue = v.value
+      }
     }
 
     if (v.type === DataType.NUMBER && typeof v.value === 'string') {

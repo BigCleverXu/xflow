@@ -1,6 +1,6 @@
 import { DataType } from '@/types/model/node'
 import { nodeRegistry } from '@/nodes/registry'
-import { NODE_CATEGORIES, type NodeCategoryConfig } from './nodeCategories'
+import { NODE_CATEGORIES } from './nodeCategories'
 import { NODE_TYPE_CATEGORIES } from './nodeTypes'
 
 import { StartNodeModel } from '@/nodes/base/StartNodeModel'

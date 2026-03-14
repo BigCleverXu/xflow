@@ -41,7 +41,6 @@ const {
   setCategoryFilter,
   setTimeRangeFilter,
   clearFilter,
-  formatTimestamp,
   fetchLogsByInstanceId,
   applyFilters,
 } = logStore

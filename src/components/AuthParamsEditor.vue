@@ -140,10 +140,6 @@ const updateKey = (id: string, key: string) => {
   params.value = params.value.map((p) => (p.id === id ? { ...p, key } : p))
 }
 
-const updateLocation = (id: string, location: 'header' | 'query') => {
-  params.value = params.value.map((p) => (p.id === id ? { ...p, location } : p))
-}
-
 const getValueSource = (param: AuthParamMapping): ValueSource => ({
   valueType: param.valueType,
   sourceNodeId: param.sourceNodeId,

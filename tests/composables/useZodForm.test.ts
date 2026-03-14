@@ -8,7 +8,7 @@ vi.mock('vee-validate', () => ({
     isSubmitting: { value: false },
     values: {},
     errors: {},
-    handleSubmit: vi.fn((onSubmit, onInvalidSubmit) => {
+    handleSubmit: vi.fn((onSubmit) => {
       return async () => {
         if (options.validationSchema) {
           await onSubmit({})

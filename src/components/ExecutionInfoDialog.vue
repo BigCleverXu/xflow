@@ -150,7 +150,7 @@ const handleCopyUrl = async () => {
   try {
     await navigator.clipboard.writeText(requestUrl.value)
     toast.success('请求地址已复制到剪贴板')
-  } catch (error) {
+  } catch {
     toast.error('复制失败')
   }
 }

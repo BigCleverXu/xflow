@@ -133,7 +133,7 @@ export const languageMap: Record<SupportedLanguage, LanguageConfig> = {
         'BETWEEN',
         'EXISTS',
       ],
-      symbols: /[=><!~&|+\-*\/\^%]+/,
+      symbols: /[=><!~&|+\-*/^%]+/,
       escapes:
         /\\(?:[abfnrtv\\"']|x[0-9A-Fa-f]{1,4}|u[0-9A-Fa-f]{4}|U[0-9A-Fa-f]{8})/,
       tokenizer: {
@@ -141,7 +141,7 @@ export const languageMap: Record<SupportedLanguage, LanguageConfig> = {
           { include: '@comments' },
           { include: '@whitespace' },
           { include: '@strings' },
-          [/[{}()\[\]]/, '@brackets'],
+          [/[{}()[\]]/, '@brackets'],
           [
             /@symbols/,
             {

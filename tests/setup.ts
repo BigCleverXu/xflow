@@ -1,8 +1,10 @@
+import { vi } from 'vitest'
+
 // 模拟ResizeObserver
 ;(global as any).ResizeObserver = class ResizeObserverMock {
-  callback: Function
+  callback: () => void
 
-  constructor(callback: Function) {
+  constructor(callback: () => void) {
     this.callback = callback
   }
 
@@ -18,12 +20,10 @@
     // 空实现
   }
 }
-
-// 模拟IntersectionObserver
 ;(global as any).IntersectionObserver = class IntersectionObserverMock {
-  callback: Function
+  callback: () => void
 
-  constructor(callback: Function) {
+  constructor(callback: () => void) {
     this.callback = callback
   }
 

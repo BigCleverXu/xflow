@@ -1,8 +1,5 @@
 <script setup lang="ts">
-import type {
-  CascaderOption,
-  UpstreamNode,
-} from '@/composables/useUpstreamNodes'
+import type { CascaderOption } from '@/composables/useUpstreamNodes'
 import {
   buildCascaderOptions,
   useUpstreamNodes,

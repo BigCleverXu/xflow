@@ -20,11 +20,7 @@ import {
 import { generateId } from '@/utils/typeUtils'
 import { paramKeySchema } from '@/schemas/httpParamsSchema'
 import ValueSourceSelector from './ValueSourceSelector.vue'
-import {
-  HTTP_CONTENT_TYPES,
-  type BodyContentType,
-  type ContentTypeOption,
-} from '@/config/httpConfig'
+import { HTTP_CONTENT_TYPES, type BodyContentType } from '@/config/httpConfig'
 
 interface ValueSource {
   valueType: 'node' | 'fixed'

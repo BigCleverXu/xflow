@@ -37,9 +37,12 @@ interface MonacoEditorProps {
 
 const props = withDefaults(defineProps<MonacoEditorProps>(), {
   language: 'json',
+  fieldKey: '',
+  nodeType: '',
   readOnly: false,
   minHeight: '150px',
   maxHeight: '400px',
+  class: '',
   placeholder: '',
   showToolbar: true,
   showHints: true,
@@ -231,12 +234,6 @@ const updateLanguage = (language: SupportedLanguage) => {
   }
 }
 
-const updateTheme = (theme: EditorThemeName) => {
-  if (!monacoInstance.value) return
-
-  monacoInstance.value.editor.setTheme(theme)
-}
-
 const updateReadOnly = (readOnly: boolean) => {
   if (!editorInstance.value) return
 
@@ -357,11 +354,6 @@ const dismissHintPanel = () => {
     clearTimeout(hintPanelTimeout.value)
     hintPanelTimeout.value = null
   }
-}
-
-const setTheme = (theme: EditorThemeName) => {
-  currentTheme.value = theme
-  updateTheme(theme)
 }
 
 const handleToolbarFormat = () => {

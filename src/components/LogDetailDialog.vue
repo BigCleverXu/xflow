@@ -137,7 +137,7 @@ const handleCopy = async () => {
         toast.error('复制失败，请手动复制')
       }
     }
-  } catch (error) {
+  } catch {
     toast.error('复制失败，请手动复制')
   }
 }

@@ -42,7 +42,11 @@ interface Props {
 }
 
 const props = withDefaults(defineProps<Props>(), {
+  modelValue: undefined,
+  defaultValue: undefined,
   placeholder: '选择日期时间',
+  disabled: false,
+  class: '',
   format: 'YYYY-MM-DD HH:mm:ss',
 })
 
