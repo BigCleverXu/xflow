@@ -37,4 +37,10 @@ export const NODE_CATEGORIES: NodeCategoryConfig[] = [
     color: COLORS.warning,
     order: 3,
   },
+  {
+    id: 'data',
+    name: '数据处理',
+    color: COLORS.purple,
+    order: 4,
+  },
 ]

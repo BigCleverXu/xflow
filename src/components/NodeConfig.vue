@@ -39,6 +39,7 @@ import SwitchRuleEditor from '@/components/SwitchRuleEditor.vue'
 import HttpParamsConfig from '@/components/HttpParamsConfig.vue'
 import UrlFieldSelector from '@/components/UrlFieldSelector.vue'
 import RetryCountField from '@/components/RetryCountField.vue'
+import ValueSourceSelector from '@/components/ValueSourceSelector.vue'
 import { DATA_TYPE_OPTIONS } from '@/config/nodeConstants'
 import { getNodeUsageGuide } from '@/config/nodeUsageGuides'
 import { useNodeConfig } from '@/composables/useNodeConfig'
@@ -83,6 +84,7 @@ const {
   isSwitchNode,
   isDelayNode,
   isHttpRequestNode,
+  isSerializeNode,
   hasInputAnchor,
   hasOutputAnchor,
   isOutputObject,
@@ -314,7 +316,8 @@ const getNodeColor = () => {
               !isSwitchNode &&
               !isDelayNode &&
               !isEndNode &&
-              !isHttpRequestNode
+              !isHttpRequestNode &&
+              !isSerializeNode
             "
             class="bg-white p-4 rounded-lg shadow-sm border border-gray-100 transition-all duration-200 hover:shadow-md"
           >
@@ -334,7 +337,8 @@ const getNodeColor = () => {
               !isSwitchNode &&
               !isDelayNode &&
               !isEndNode &&
-              !isHttpRequestNode
+              !isHttpRequestNode &&
+              !isSerializeNode
             "
             class="bg-white p-4 rounded-lg shadow-sm border border-gray-100 transition-all duration-200 hover:shadow-md"
           >
@@ -540,6 +544,14 @@ const getNodeColor = () => {
                 <RetryCountField
                   v-else-if="field.type === 'retry-count'"
                   v-model="nodeProperties[field.key]"
+                  :disabled="disabled"
+                />
+
+                <ValueSourceSelector
+                  v-else-if="field.type === 'value-source-selector'"
+                  v-model="nodeProperties[field.key]"
+                  :lf="lf"
+                  :node-id="node?.id"
                   :disabled="disabled"
                 />
 

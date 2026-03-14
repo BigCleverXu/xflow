@@ -1,6 +1,6 @@
 import { NODE_COLORS, SHADOWS } from '@/config/colors'
 
-export type NodeStyleCategory = 'start' | 'end' | 'http' | 'flow'
+export type NodeStyleCategory = 'start' | 'end' | 'http' | 'flow' | 'data'
 
 export interface NodeStyleConfigItem {
   fill: string
@@ -29,6 +29,14 @@ export const NodeStyleConfig: Record<NodeStyleCategory, NodeStyleConfigItem> = {
   },
   flow: {
     ...NODE_COLORS.logic,
+    shadow: SHADOWS.small,
+    hoverShadow: SHADOWS.medium,
+  },
+  data: {
+    fill: '#f9f0ff',
+    stroke: '#722ed1',
+    iconColor: '#722ed1',
+    headerBg: '#efdbff',
     shadow: SHADOWS.small,
     hoverShadow: SHADOWS.medium,
   },

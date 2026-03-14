@@ -21,6 +21,8 @@ import {
   DelayNodeView,
 } from '@/nodes/flow/views'
 
+import { SerializeNodeModel, SerializeNodeView } from '@/nodes/serialize'
+
 interface NodeLibraryItem {
   type: string
   description: string
@@ -58,6 +60,11 @@ const NODE_LIBRARY_ITEMS: NodeLibraryItem[] = [
     description: '延迟节点',
     outputDataType: DataType.ANY,
   },
+  {
+    type: 'serialize-node',
+    description: '序列化节点',
+    outputDataType: DataType.STRING,
+  },
 ]
 
 function getNodeCategory(nodeType: string): string {
@@ -71,6 +78,7 @@ const nodeViewMap: Record<string, any> = {
   'condition-node': ConditionNodeView,
   'switch-node': SwitchNodeView,
   'delay-node': DelayNodeView,
+  'serialize-node': SerializeNodeView,
 }
 
 const nodeModelMap: Record<string, any> = {
@@ -80,6 +88,7 @@ const nodeModelMap: Record<string, any> = {
   'condition-node': ConditionNodeModel,
   'switch-node': SwitchNodeModel,
   'delay-node': DelayNodeModel,
+  'serialize-node': SerializeNodeModel,
 }
 
 function registerNodeFromConfig(item: NodeLibraryItem): void {

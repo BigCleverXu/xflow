@@ -12,6 +12,7 @@ export interface ConfigField {
     | 'header-params-editor'
     | 'auth-params-editor'
     | 'retry-count'
+    | 'value-source-selector'
   options?: any[]
   required?: boolean
 }
@@ -61,6 +62,14 @@ const nodeConfigSchemas: Record<string, NodeConfigSchema> = {
       label: '单位',
       type: 'select',
       options: ['milliseconds', 'seconds', 'minutes'],
+      required: false,
+    },
+  ],
+  'serialize-node': [
+    {
+      key: 'inputValue',
+      label: '输入数据',
+      type: 'value-source-selector',
       required: false,
     },
   ],

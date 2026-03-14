@@ -4,3 +4,4 @@ export { executeHttpNode } from './http-node.executor';
 export { executeConditionNode } from './condition-node.executor';
 export { executeSwitchNode } from './switch-node.executor';
 export { executeDelayNode } from './delay-node.executor';
+export { executeSerializeNode } from './serialize-node.executor';

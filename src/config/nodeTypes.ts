@@ -13,12 +13,13 @@ export const NODE_TYPE_LABELS: Record<string, string> = {
   'condition-node': '条件判断',
   'switch-node': '开关',
   'delay-node': '延迟',
+  'serialize-node': '序列化',
 }
 
 /**
  * Node type categories for styling purposes.
  */
-export type NodeCategory = 'start' | 'end' | 'http' | 'flow'
+export type NodeCategory = 'start' | 'end' | 'http' | 'flow' | 'data'
 
 /**
  * Node category mappings based on node type.
@@ -30,6 +31,7 @@ export const NODE_TYPE_CATEGORIES: Record<string, NodeCategory> = {
   'condition-node': 'flow',
   'switch-node': 'flow',
   'delay-node': 'flow',
+  'serialize-node': 'data',
 }
 
 /**
