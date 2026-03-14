@@ -8,6 +8,13 @@ import {
   createNodeLogger,
   type NodeExecutionLogger,
 } from '../utils/node-execution-logger';
+import {
+  HttpClientFactory,
+  DEFAULT_HTTP_CLIENT_CONFIG,
+} from '../../../../common/http-client';
+import { ErrorHandler } from '../../../../common/http-client/errors';
+import { setupRetryStrategy } from '../../../../common/http-client/retry';
+import type { AxiosInstance, AxiosRequestConfig } from 'axios';
 
 const HTTP_DEFAULTS = {
   url: 'https://api.example.com',
@@ -56,25 +63,17 @@ interface HttpRequestParams {
   headers: Record<string, string>;
   body: string;
   timeout: number;
+  retry: number;
 }
 
-interface HttpFetchResult {
+interface AttemptResult {
+  attemptNumber: number;
   success: boolean;
-  hasResponse: boolean;
-  result?: {
-    status: number;
-    statusText: string;
-    headers: Record<string, string>;
-    data: string;
-    duration: number;
-  };
+  status?: number;
+  statusText?: string;
   error?: string;
-  response?: {
-    status: number;
-    statusText: string;
-    headers: Record<string, string>;
-    data: any;
-  };
+  duration: number;
+  timestamp: Date;
 }
 
 function getNestedValue(obj: any, path: string): any {
@@ -131,122 +130,150 @@ function resolveVariableReferences(
   });
 }
 
-interface AttemptResult {
-  attemptNumber: number;
-  success: boolean;
-  status?: number;
-  statusText?: string;
-  error?: string;
-  duration: number;
-  timestamp: Date;
+function createHttpClient(timeout: number, retryCount: number): AxiosInstance {
+  const config = {
+    ...DEFAULT_HTTP_CLIENT_CONFIG,
+    timeout,
+    retry: {
+      ...DEFAULT_HTTP_CLIENT_CONFIG.retry,
+      retries: retryCount,
+    },
+  };
+
+  const instance = HttpClientFactory.create(config);
+
+  if (retryCount > 0) {
+    setupRetryStrategy(instance, {
+      retries: retryCount,
+      retryDelay: 1000,
+      retryCondition: (error: any) => {
+        if (!error.response) return true;
+        if (error.response.status >= 500) return true;
+        if (error.response.status === 429) return true;
+        if (error.response.status === 408) return true;
+        return false;
+      },
+      onRetry: (retryCount: number, error: any, requestConfig: any) => {
+        console.warn(
+          `[HTTP Retry] 第${retryCount}次重试 ${requestConfig.method?.toUpperCase()} ${requestConfig.url} - 错误: ${error.message}`,
+        );
+      },
+    });
+  }
+
+  return instance;
 }
 
 async function executeHttpRequest(
   params: HttpRequestParams,
   logger: NodeExecutionLogger,
-  attemptNumber: number,
-  maxAttempts: number,
-): Promise<{ result: HttpFetchResult; attemptResult: AttemptResult }> {
+  httpClient: AxiosInstance,
+): Promise<{
+  success: boolean;
+  result?: {
+    status: number;
+    statusText: string;
+    headers: Record<string, string>;
+    data: string;
+    duration: number;
+  };
+  response?: {
+    status: number;
+    statusText: string;
+    headers: Record<string, string>;
+    data: any;
+  };
+  error?: string;
+  attemptResults: AttemptResult[];
+}> {
   const { method, url, headers, body, timeout } = params;
-  const attemptTimestamp = new Date();
-  const attemptStartTime = Date.now();
-
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), timeout);
+  const attemptResults: AttemptResult[] = [];
+  const startTime = Date.now();
 
   try {
-    const fetchOptions: RequestInit = {
-      method,
+    const requestConfig: AxiosRequestConfig = {
+      method: method.toLowerCase() as any,
+      url,
       headers: {
         'Content-Type': 'application/json',
         ...headers,
       },
-      signal: controller.signal,
+      timeout,
+      validateStatus: () => true,
     };
 
-    if (['POST', 'PUT', 'PATCH'].includes(method) && body) {
-      fetchOptions.body = body;
+    if (['post', 'put', 'patch'].includes(method.toLowerCase()) && body) {
+      try {
+        requestConfig.data = JSON.parse(body);
+      } catch {
+        requestConfig.data = body;
+      }
     }
 
-    const response = await fetch(url, fetchOptions);
-    const responseText = await response.text();
-    let responseData: any;
-    try {
-      responseData = JSON.parse(responseText);
-    } catch {
-      responseData = responseText;
-    }
+    const response = await httpClient.request(requestConfig);
+    const duration = Date.now() - startTime;
 
     const headersObj: Record<string, string> = {};
-    response.headers.forEach((value, key) => {
-      headersObj[key] = value;
-    });
+    if (response.headers) {
+      Object.entries(response.headers).forEach(([key, value]) => {
+        if (value !== undefined) {
+          headersObj[key] = String(value);
+        }
+      });
+    }
 
-    const attemptDuration = Date.now() - attemptStartTime;
-    const result = {
-      status: response.status,
-      statusText: response.statusText,
-      headers: headersObj,
-      data:
-        typeof responseData === 'object'
-          ? JSON.stringify(responseData)
-          : responseData,
-      duration: attemptDuration,
-    };
+    const responseData = response.data;
+    const resultData =
+      typeof responseData === 'object'
+        ? JSON.stringify(responseData)
+        : String(responseData || '');
 
-    clearTimeout(timeoutId);
-
-    const attemptResult: AttemptResult = {
-      attemptNumber,
+    attemptResults.push({
+      attemptNumber: 1,
       success: true,
       status: response.status,
       statusText: response.statusText,
-      duration: attemptDuration,
-      timestamp: attemptTimestamp,
-    };
+      duration,
+      timestamp: new Date(),
+    });
 
-    logger.logInfo(
-      `Attempt ${attemptNumber}/${maxAttempts} - ${response.status} ${response.statusText} (${attemptDuration}ms)`,
-    );
+    logger.logInfo(`${response.status} ${response.statusText} (${duration}ms)`);
 
     return {
+      success: true,
       result: {
-        success: true,
-        hasResponse: true,
-        result,
-        response: {
-          status: response.status,
-          statusText: response.statusText,
-          headers: headersObj,
-          data: responseData,
-        },
+        status: response.status,
+        statusText: response.statusText,
+        headers: headersObj,
+        data: resultData,
+        duration,
       },
-      attemptResult,
+      response: {
+        status: response.status,
+        statusText: response.statusText,
+        headers: headersObj,
+        data: responseData,
+      },
+      attemptResults,
     };
-  } catch (error) {
-    clearTimeout(timeoutId);
-    const errorMessage = error instanceof Error ? error.message : String(error);
-    const attemptDuration = Date.now() - attemptStartTime;
+  } catch (error: any) {
+    const duration = Date.now() - startTime;
+    const httpClientError = ErrorHandler.handle(error);
 
-    const attemptResult: AttemptResult = {
-      attemptNumber,
+    attemptResults.push({
+      attemptNumber: 1,
       success: false,
-      error: errorMessage,
-      duration: attemptDuration,
-      timestamp: attemptTimestamp,
-    };
+      error: httpClientError.message,
+      duration,
+      timestamp: new Date(),
+    });
 
-    logger.logWarning(
-      `Attempt ${attemptNumber}/${maxAttempts} - Error: ${errorMessage} (${attemptDuration}ms)`,
-    );
+    logger.logWarning(`请求错误: ${httpClientError.message} (${duration}ms)`);
 
     return {
-      result: {
-        success: false,
-        hasResponse: false,
-        error: errorMessage,
-      },
-      attemptResult,
+      success: false,
+      error: httpClientError.message,
+      attemptResults,
     };
   }
 }
@@ -389,104 +416,79 @@ export const executeHttpNode: NodeExecutor = async (
       : `${url}?${queryString}`;
   }
 
+  const httpClient = createHttpClient(timeout, retryCount);
+
   const requestParams: HttpRequestParams = {
     method,
     url: finalUrl,
     headers: resolvedHeaders,
     body: requestBody,
     timeout,
+    retry: retryCount,
   };
 
-  const attemptResults: AttemptResult[] = [];
-  let lastResult: HttpFetchResult | null = null;
-  let attemptNumber = 0;
-  const maxAttempts = retryCount + 1;
+  const { success, result, response, error, attemptResults } =
+    await executeHttpRequest(requestParams, logger, httpClient);
 
-  while (attemptNumber < maxAttempts) {
-    attemptNumber++;
+  if (success && result && response) {
+    const message = `${response.status} ${response.statusText} | ${method} ${finalUrl}`;
+    const isSuccessStatus = response.status >= 200 && response.status < 300;
 
-    const { result, attemptResult } = await executeHttpRequest(
-      requestParams,
-      logger,
-      attemptNumber,
-      maxAttempts,
-    );
+    if (isSuccessStatus) {
+      logger.logInfo(`成功`);
 
-    lastResult = result;
-    attemptResults.push(attemptResult);
+      await logger.logSuccess(result, message, {
+        request: {
+          method,
+          url: finalUrl,
+          headers: resolvedHeaders,
+          body: requestBody || undefined,
+        },
+        response,
+        totalAttempts: attemptResults.length,
+        attemptHistory: attemptResults.map((a) => ({
+          attempt: a.attemptNumber,
+          status: a.status,
+          statusText: a.statusText,
+          error: a.error,
+          duration: a.duration,
+          timestamp: a.timestamp,
+        })),
+      });
+    } else {
+      logger.logWarning(
+        `HTTP错误状态码 ${response.status} ${response.statusText}`,
+      );
 
-    if (result.hasResponse) {
-      const totalAttempts = attemptNumber;
-      const message = `${result.response!.status} ${result.response!.statusText} | ${method} ${finalUrl}`;
-
-      const isSuccessStatus =
-        result.response!.status >= 200 && result.response!.status < 300;
-
-      if (isSuccessStatus) {
-        const successMessage =
-          totalAttempts === 1
-            ? `成功（第1次尝试）`
-            : `成功（共${totalAttempts}次尝试）`;
-        logger.logInfo(successMessage);
-
-        await logger.logSuccess(result.result, message, {
-          request: {
-            method,
-            url: finalUrl,
-            headers: resolvedHeaders,
-            body: requestBody || undefined,
-          },
-          response: result.response,
-          totalAttempts,
-          attemptHistory: attemptResults.map((a) => ({
-            attempt: a.attemptNumber,
-            status: a.status,
-            statusText: a.statusText,
-            error: a.error,
-            duration: a.duration,
-            timestamp: a.timestamp,
-          })),
-        });
-      } else {
-        logger.logWarning(
-          `HTTP错误状态码 ${result.response!.status} ${result.response!.statusText}`,
-        );
-
-        await logger.logSuccess(result.result, message, {
-          request: {
-            method,
-            url: finalUrl,
-            headers: resolvedHeaders,
-            body: requestBody || undefined,
-          },
-          response: result.response,
-          totalAttempts,
-          attemptHistory: attemptResults.map((a) => ({
-            attempt: a.attemptNumber,
-            status: a.status,
-            statusText: a.statusText,
-            error: a.error,
-            duration: a.duration,
-            timestamp: a.timestamp,
-          })),
-        });
-      }
-
-      return {
-        success: true,
-        outputData: result.result,
-        logs: logger.getLogs(),
-      };
+      await logger.logSuccess(result, message, {
+        request: {
+          method,
+          url: finalUrl,
+          headers: resolvedHeaders,
+          body: requestBody || undefined,
+        },
+        response,
+        totalAttempts: attemptResults.length,
+        attemptHistory: attemptResults.map((a) => ({
+          attempt: a.attemptNumber,
+          status: a.status,
+          statusText: a.statusText,
+          error: a.error,
+          duration: a.duration,
+          timestamp: a.timestamp,
+        })),
+      });
     }
 
-    if (attemptNumber < maxAttempts) {
-      const errorMsg = result.error || '网络错误';
-      logger.logWarning(`请求失败 (${errorMsg})，准备重试...`);
-    }
+    return {
+      success: true,
+      outputData: result,
+      logs: logger.getLogs(),
+    };
   }
 
-  const totalAttempts = attemptNumber;
-  const errorMessage = lastResult?.error || '网络请求失败';
+  const errorMessage = error || '网络请求失败';
+  const totalAttempts = attemptResults.length;
 
   logger.logError(`所有请求尝试均失败（共${totalAttempts}次尝试）`);
 

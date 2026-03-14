@@ -1,6 +1,0 @@
-- [x] 后端 `ExecutionProgressDto` 包含 `previousNodeId` 字段
-- [x] 后端 `getProgress` API 返回正确的 `previousNodeId` 值
-- [x] 前端类型定义 `ExecutionProgressDto` 包含 `previousNodeId` 字段
-- [x] 前端 `useFlowExecutor.ts` 使用后端返回的 `previousNodeId` 控制动画
-- [x] 连接线动画能够准确反映从上一个节点到当前节点的执行路径
-- [x] 后端单元测试验证 `previousNodeId` 返回正确
