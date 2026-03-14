@@ -1,5 +1,5 @@
 import { Global, Module } from '@nestjs/common';
-import { PaginationService } from './services/pagination.service';
+import { PaginationService } from '@/common/services/pagination.service';
 
 @Global()
 @Module({

@@ -1,8 +1,8 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { WorkflowStatusHistoryService } from './workflow-status-history.service';
-import { WorkflowStatusHistory } from './entities/workflow-status-history.entity';
-import { CreateWorkflowStatusHistoryDto } from './dto/create-workflow-status-history.dto';
-import { PrismaService } from '../../prisma/prisma.service';
+import { WorkflowStatusHistoryService } from '@/modules/workflow-status-history/workflow-status-history.service';
+import { WorkflowStatusHistory } from '@/modules/workflow-status-history/entities/workflow-status-history.entity';
+import { CreateWorkflowStatusHistoryDto } from '@/modules/workflow-status-history/dto/create-workflow-status-history.dto';
+import { PrismaService } from '@/prisma/prisma.service';
 
 describe('WorkflowStatusHistoryService', () => {
   let service: WorkflowStatusHistoryService;

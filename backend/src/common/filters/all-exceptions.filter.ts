@@ -7,7 +7,10 @@ import {
   HttpException,
 } from '@nestjs/common';
 import { Request, Response } from 'express';
-import { ApiResponse, BusinessCode } from '../interfaces/response.interface';
+import {
+  ApiResponse,
+  BusinessCode,
+} from '@/common/interfaces/response.interface';
 
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {

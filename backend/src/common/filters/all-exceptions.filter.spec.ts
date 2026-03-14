@@ -1,4 +1,4 @@
-import { AllExceptionsFilter } from './all-exceptions.filter';
+import { AllExceptionsFilter } from '@/common/filters/all-exceptions.filter';
 import { HttpException, HttpStatus } from '@nestjs/common';
 import { ArgumentsHost } from '@nestjs/common';
 

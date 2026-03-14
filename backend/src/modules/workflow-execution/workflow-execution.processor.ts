@@ -1,12 +1,12 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
-import { WorkflowService } from '../workflow/workflow.service';
-import { WorkflowExecutionService } from './workflow-execution.service';
+import { WorkflowService } from '@/modules/workflow/workflow.service';
+import { WorkflowExecutionService } from '@/modules/workflow-execution/workflow-execution.service';
 import {
   WorkflowExecutionEvent,
   ExecuteWorkflowEventData,
-} from './events/workflow-execution.events';
-import { ExecutionStatus } from './entities/workflow-execution.entity';
+} from '@/modules/workflow-execution/events/workflow-execution.events';
+import { ExecutionStatus } from '@/modules/workflow-execution/entities/workflow-execution.entity';
 
 @Injectable()
 export class WorkflowExecutionProcessor {

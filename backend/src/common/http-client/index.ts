@@ -2,8 +2,8 @@ export {
   HttpClientConfig,
   ConnectionPoolConfig,
   RetryConfig,
-} from './http-client.config';
+} from '@/common/http-client/http-client.config';
 
-export { HttpClientFactory } from './http-client.factory';
+export { HttpClientFactory } from '@/common/http-client/http-client.factory';
 
-export { DEFAULT_HTTP_CLIENT_CONFIG } from './http-client.constants';
+export { DEFAULT_HTTP_CLIENT_CONFIG } from '@/common/http-client/http-client.constants';

@@ -10,7 +10,7 @@ import {
   ApiResponse,
   PaginatedData,
   BusinessCode,
-} from '../interfaces/response.interface';
+} from '@/common/interfaces/response.interface';
 
 @Injectable()
 export class TransformInterceptor<T> implements NestInterceptor<

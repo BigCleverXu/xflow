@@ -2,7 +2,7 @@ import type {
   NodeExecutor,
   NodeRegistryItem,
   NodeRegistry,
-} from './node-executor.interface';
+} from '@/modules/workflow/executors/node-executor.interface';
 
 class NodeRegistryImpl implements NodeRegistry {
   private executors: Map<string, NodeExecutor> = new Map();

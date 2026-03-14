@@ -1,10 +1,10 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { WorkflowSnapshotController } from './workflow-snapshot.controller';
-import { WorkflowSnapshotService } from './workflow-snapshot.service';
-import { CreateWorkflowSnapshotDto } from './dto/create-workflow-snapshot.dto';
-import { WorkflowSnapshot } from './entities/workflow-snapshot.entity';
-import { WorkflowVersion } from '../workflow-version/entities/workflow-version.entity';
-import { Workflow } from '../workflow/entities/workflow.entity';
+import { WorkflowSnapshotController } from '@/modules/workflow-snapshot/workflow-snapshot.controller';
+import { WorkflowSnapshotService } from '@/modules/workflow-snapshot/workflow-snapshot.service';
+import { CreateWorkflowSnapshotDto } from '@/modules/workflow-snapshot/dto/create-workflow-snapshot.dto';
+import { WorkflowSnapshot } from '@/modules/workflow-snapshot/entities/workflow-snapshot.entity';
+import { WorkflowVersion } from '@/modules/workflow-version/entities/workflow-version.entity';
+import { Workflow } from '@/modules/workflow/entities/workflow.entity';
 
 describe('WorkflowSnapshotController', () => {
   let controller: WorkflowSnapshotController;

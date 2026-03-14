@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { NodeExecutionStatus } from './query-execution-logs.dto';
+import { NodeExecutionStatus } from '@/modules/workflow-execution/dto/query-execution-logs.dto';
 
 export class NodeExecutionLogDto {
   @ApiProperty({ description: '日志ID' })

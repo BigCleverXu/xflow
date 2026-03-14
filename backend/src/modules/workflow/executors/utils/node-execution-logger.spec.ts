@@ -7,9 +7,9 @@ import {
 import type {
   NodeExecutionContext,
   NodeExecutionLogDetails,
-} from '../node-executor.interface';
+} from '@/modules/workflow/executors/node-executor.interface';
 
-jest.mock('../../../../common/utils/timestamp.util', () => ({
+jest.mock('@/common/utils/timestamp.util', () => ({
   toTimestamp17: jest.fn().mockReturnValue('20240101123456789'),
 }));
 

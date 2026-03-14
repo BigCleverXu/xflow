@@ -1,8 +1,8 @@
 import { AxiosError } from 'axios';
-import { HttpClientError } from './http-client.error';
-import { TimeoutError } from './timeout.error';
-import { NetworkError } from './network.error';
-import { ServerError } from './server.error';
+import { HttpClientError } from '@/common/http-client/errors/http-client.error';
+import { TimeoutError } from '@/common/http-client/errors/timeout.error';
+import { NetworkError } from '@/common/http-client/errors/network.error';
+import { ServerError } from '@/common/http-client/errors/server.error';
 
 export class ErrorHandler {
   static handle(error: AxiosError): HttpClientError {

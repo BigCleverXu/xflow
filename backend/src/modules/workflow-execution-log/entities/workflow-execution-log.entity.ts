@@ -9,7 +9,7 @@ import {
   IsArray,
   Min,
 } from 'class-validator';
-import { WorkflowExecution } from '../../workflow-execution/entities/workflow-execution.entity';
+import { WorkflowExecution } from '@/modules/workflow-execution/entities/workflow-execution.entity';
 
 export enum LogLevel {
   DEBUG = 'DEBUG',

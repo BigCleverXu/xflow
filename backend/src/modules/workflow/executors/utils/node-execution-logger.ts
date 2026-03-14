@@ -4,8 +4,8 @@ import type {
   NodeExecutionLog,
   NodeExecutionLogDetails,
   NodeExecutionContext,
-} from '../node-executor.interface';
-import { toTimestamp17 } from '../../../../common/utils/timestamp.util';
+} from '@/modules/workflow/executors/node-executor.interface';
+import { toTimestamp17 } from '@/common/utils/timestamp.util';
 
 export interface NodeExecutionLoggerOptions {
   logInputData?: boolean;

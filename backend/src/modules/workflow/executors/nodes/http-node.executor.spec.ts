@@ -1,9 +1,9 @@
 import { executeHttpNode } from './http-node.executor';
-import type { NodeExecutionContext } from '../node-executor.interface';
+import type { NodeExecutionContext } from '@/modules/workflow/executors/node-executor.interface';
 
 const mockAxiosRequest = jest.fn();
 
-jest.mock('../../../../common/http-client/http-client.factory', () => ({
+jest.mock('@/common/http-client/http-client.factory', () => ({
   HttpClientFactory: {
     create: jest.fn(() => ({
       request: mockAxiosRequest,
@@ -15,7 +15,7 @@ jest.mock('../../../../common/http-client/http-client.factory', () => ({
   },
 }));
 
-jest.mock('../../../../common/http-client/retry', () => ({
+jest.mock('@/common/http-client/retry', () => ({
   setupRetryStrategy: jest.fn(),
 }));
 

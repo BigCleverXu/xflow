@@ -8,9 +8,9 @@ import {
   HttpStatus,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiParam } from '@nestjs/swagger';
-import { WorkflowSnapshotService } from './workflow-snapshot.service';
-import { CreateWorkflowSnapshotDto } from './dto/create-workflow-snapshot.dto';
-import { WorkflowSnapshot } from './entities/workflow-snapshot.entity';
+import { WorkflowSnapshotService } from '@/modules/workflow-snapshot/workflow-snapshot.service';
+import { CreateWorkflowSnapshotDto } from '@/modules/workflow-snapshot/dto/create-workflow-snapshot.dto';
+import { WorkflowSnapshot } from '@/modules/workflow-snapshot/entities/workflow-snapshot.entity';
 
 @ApiTags('workflow-snapshot')
 @Controller('workflow-snapshot')

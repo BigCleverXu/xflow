@@ -1,5 +1,5 @@
 import { executeStartNode } from './start-node.executor';
-import type { NodeExecutionContext } from '../node-executor.interface';
+import type { NodeExecutionContext } from '@/modules/workflow/executors/node-executor.interface';
 
 describe('executeStartNode', () => {
   const createMockContext = (

@@ -4,8 +4,8 @@ import {
   PaginationOptions,
   PaginatedResult,
   NormalizedPaginationParams,
-} from '../interfaces/pagination.interface';
-import { PaginationHelper } from '../utils/pagination.util';
+} from '@/common/interfaces/pagination.interface';
+import { PaginationHelper } from '@/common/utils/pagination.util';
 
 type PrismaDelegate = {
   findMany: (args?: unknown) => Promise<unknown[]>;

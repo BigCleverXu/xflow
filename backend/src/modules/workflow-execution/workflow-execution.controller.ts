@@ -11,13 +11,13 @@ import { ApiTags, ApiOperation, ApiResponse, ApiQuery } from '@nestjs/swagger';
 import {
   WorkflowExecutionService,
   QueryWorkflowExecutionDto,
-} from './workflow-execution.service';
-import { CreateWorkflowExecutionDto } from './dto/create-workflow-execution.dto';
-import { ExecutionStatus } from './entities/workflow-execution.entity';
+} from '@/modules/workflow-execution/workflow-execution.service';
+import { CreateWorkflowExecutionDto } from '@/modules/workflow-execution/dto/create-workflow-execution.dto';
+import { ExecutionStatus } from '@/modules/workflow-execution/entities/workflow-execution.entity';
 import {
   QueryExecutionLogsDto,
   NodeExecutionStatus,
-} from './dto/query-execution-logs.dto';
+} from '@/modules/workflow-execution/dto/query-execution-logs.dto';
 
 @ApiTags('workflow-execution')
 @Controller('workflow-execution')

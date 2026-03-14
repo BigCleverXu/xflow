@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { ExecutionStatus } from '../entities/workflow-execution.entity';
+import { ExecutionStatus } from '@/modules/workflow-execution/entities/workflow-execution.entity';
 
 export class ExecutionProgressDto {
   @ApiProperty({ description: '执行ID' })

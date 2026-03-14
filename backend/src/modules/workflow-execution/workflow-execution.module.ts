@@ -1,8 +1,8 @@
 import { Module } from '@nestjs/common';
-import { WorkflowExecutionService } from './workflow-execution.service';
-import { WorkflowExecutionController } from './workflow-execution.controller';
-import { WorkflowExecutionProcessor } from './workflow-execution.processor';
-import { WorkflowModule } from '../workflow/workflow.module';
+import { WorkflowExecutionService } from '@/modules/workflow-execution/workflow-execution.service';
+import { WorkflowExecutionController } from '@/modules/workflow-execution/workflow-execution.controller';
+import { WorkflowExecutionProcessor } from '@/modules/workflow-execution/workflow-execution.processor';
+import { WorkflowModule } from '@/modules/workflow/workflow.module';
 
 @Module({
   imports: [WorkflowModule],

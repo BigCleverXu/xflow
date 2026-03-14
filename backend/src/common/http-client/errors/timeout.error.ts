@@ -1,4 +1,4 @@
-import { HttpClientError } from './http-client.error';
+import { HttpClientError } from '@/common/http-client/errors/http-client.error';
 
 export class TimeoutError extends HttpClientError {
   constructor(timeout: number, requestConfig?: any) {

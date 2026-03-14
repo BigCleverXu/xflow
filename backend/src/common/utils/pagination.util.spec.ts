@@ -1,10 +1,10 @@
-import { PaginationHelper } from './pagination.util';
+import { PaginationHelper } from '@/common/utils/pagination.util';
 import {
   DEFAULT_PAGE,
   DEFAULT_LIMIT,
   MAX_LIMIT,
   DEFAULT_SORT_ORDER,
-} from '../interfaces/pagination.interface';
+} from '@/common/interfaces/pagination.interface';
 
 describe('PaginationHelper', () => {
   describe('validateAndNormalize', () => {

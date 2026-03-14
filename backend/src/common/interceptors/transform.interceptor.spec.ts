@@ -1,4 +1,4 @@
-import { TransformInterceptor } from './transform.interceptor';
+import { TransformInterceptor } from '@/common/interceptors/transform.interceptor';
 import { ExecutionContext, CallHandler } from '@nestjs/common';
 import { of } from 'rxjs';
 

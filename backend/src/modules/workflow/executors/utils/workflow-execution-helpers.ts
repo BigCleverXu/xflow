@@ -3,7 +3,7 @@ import {
   type NodeExecutor,
   type NodeExecutionContext,
   type NodeExecutionResult,
-} from '../node-executor.interface';
+} from '@/modules/workflow/executors/node-executor.interface';
 
 /**
  * 验证工作流定义（检查开始/结束节点是否存在）

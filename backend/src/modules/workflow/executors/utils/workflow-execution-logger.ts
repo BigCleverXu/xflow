@@ -1,5 +1,5 @@
-import { LogLevel } from '../../../workflow-execution-log/entities/workflow-execution-log.entity';
-import { toTimestamp17 } from '../../../../common/utils/timestamp.util';
+import { LogLevel } from '@/modules/workflow-execution-log/entities/workflow-execution-log.entity';
+import { toTimestamp17 } from '@/common/utils/timestamp.util';
 
 export interface WorkflowExecutionLoggerContext {
   executionId: string;

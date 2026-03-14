@@ -6,7 +6,7 @@ import {
   DEFAULT_LIMIT,
   MAX_LIMIT,
   DEFAULT_SORT_ORDER,
-} from '../interfaces/pagination.interface';
+} from '@/common/interfaces/pagination.interface';
 
 export class PaginationHelper {
   static validateAndNormalize(

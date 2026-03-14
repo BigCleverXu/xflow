@@ -2,9 +2,9 @@ import type {
   NodeExecutor,
   NodeExecutionContext,
   NodeExecutionResult,
-} from '../node-executor.interface';
-import { nodeRegistry } from '../node-executor.registry';
-import { createNodeLogger } from '../utils/node-execution-logger';
+} from '@/modules/workflow/executors/node-executor.interface';
+import { nodeRegistry } from '@/modules/workflow/executors/node-executor.registry';
+import { createNodeLogger } from '@/modules/workflow/executors/utils/node-execution-logger';
 
 type DelayUnit = 'milliseconds' | 'seconds' | 'minutes';
 

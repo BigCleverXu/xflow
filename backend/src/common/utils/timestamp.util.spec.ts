@@ -2,7 +2,7 @@ import {
   toTimestamp17,
   fromTimestamp17,
   formatTimestamp17,
-} from './timestamp.util';
+} from '@/common/utils/timestamp.util';
 
 describe('timestamp.util', () => {
   describe('toTimestamp17', () => {

@@ -3,10 +3,10 @@ import {
   NotFoundException,
   BadRequestException,
 } from '@nestjs/common';
-import { WorkflowSnapshot } from './entities/workflow-snapshot.entity';
-import { WorkflowVersionStatus } from '../workflow-version/entities/workflow-version.entity';
-import { CreateWorkflowSnapshotDto } from './dto/create-workflow-snapshot.dto';
-import { PrismaService } from '../../prisma/prisma.service';
+import { WorkflowSnapshot } from '@/modules/workflow-snapshot/entities/workflow-snapshot.entity';
+import { WorkflowVersionStatus } from '@/modules/workflow-version/entities/workflow-version.entity';
+import { CreateWorkflowSnapshotDto } from '@/modules/workflow-snapshot/dto/create-workflow-snapshot.dto';
+import { PrismaService } from '@/prisma/prisma.service';
 
 @Injectable()
 export class WorkflowSnapshotService {

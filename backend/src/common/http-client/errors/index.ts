@@ -1,5 +1,5 @@
-export { HttpClientError } from './http-client.error';
-export { TimeoutError } from './timeout.error';
-export { NetworkError } from './network.error';
-export { ServerError } from './server.error';
-export { ErrorHandler } from './error-handler';
+export { HttpClientError } from '@/common/http-client/errors/http-client.error';
+export { TimeoutError } from '@/common/http-client/errors/timeout.error';
+export { NetworkError } from '@/common/http-client/errors/network.error';
+export { ServerError } from '@/common/http-client/errors/server.error';
+export { ErrorHandler } from '@/common/http-client/errors/error-handler';

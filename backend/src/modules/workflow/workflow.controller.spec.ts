@@ -1,7 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { WorkflowController } from './workflow.controller';
 import { WorkflowService, QueryWorkflowDto } from './workflow.service';
-import { PaginatedResult } from '../../common/interfaces/pagination.interface';
+import { PaginatedResult } from '@/common/interfaces/pagination.interface';
 import { CreateWorkflowDto } from './dto/create-workflow.dto';
 import { UpdateWorkflowDto } from './dto/update-workflow.dto';
 import { ExecuteWorkflowDto } from './dto/execute-workflow.dto';

@@ -1,5 +1,5 @@
 import { executeEndNode } from './end-node.executor';
-import type { NodeExecutionContext } from '../node-executor.interface';
+import type { NodeExecutionContext } from '@/modules/workflow/executors/node-executor.interface';
 
 describe('executeEndNode', () => {
   const createMockContext = (

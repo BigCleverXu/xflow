@@ -1,4 +1,4 @@
-import { HttpClientConfig } from './http-client.config';
+import { HttpClientConfig } from '@/common/http-client/http-client.config';
 
 /**
  * 默认HTTP客户端配置

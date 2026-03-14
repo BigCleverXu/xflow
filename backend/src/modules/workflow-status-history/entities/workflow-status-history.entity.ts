@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { IsString, IsNotEmpty, IsOptional, MaxLength } from 'class-validator';
-import { Workflow } from '../../workflow/entities/workflow.entity';
+import { Workflow } from '@/modules/workflow/entities/workflow.entity';
 
 export class WorkflowStatusHistory {
   @ApiProperty({ description: '状态历史ID', example: 'uuid-string' })

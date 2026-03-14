@@ -7,7 +7,7 @@ import {
   MaxLength,
   IsInt,
 } from 'class-validator';
-import { WorkflowExecution } from './workflow-execution.entity';
+import { WorkflowExecution } from '@/modules/workflow-execution/entities/workflow-execution.entity';
 
 export enum NodeExecutionStatus {
   STARTED = 'started',

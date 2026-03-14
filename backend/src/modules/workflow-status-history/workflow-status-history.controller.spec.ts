@@ -1,9 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { WorkflowStatusHistoryController } from './workflow-status-history.controller';
-import { WorkflowStatusHistoryService } from './workflow-status-history.service';
-import { CreateWorkflowStatusHistoryDto } from './dto/create-workflow-status-history.dto';
-import { WorkflowStatusHistory } from './entities/workflow-status-history.entity';
-import { Workflow } from '../workflow/entities/workflow.entity';
+import { WorkflowStatusHistoryController } from '@/modules/workflow-status-history/workflow-status-history.controller';
+import { WorkflowStatusHistoryService } from '@/modules/workflow-status-history/workflow-status-history.service';
+import { CreateWorkflowStatusHistoryDto } from '@/modules/workflow-status-history/dto/create-workflow-status-history.dto';
+import { WorkflowStatusHistory } from '@/modules/workflow-status-history/entities/workflow-status-history.entity';
+import { Workflow } from '@/modules/workflow/entities/workflow.entity';
 
 describe('WorkflowStatusHistoryController', () => {
   let controller: WorkflowStatusHistoryController;

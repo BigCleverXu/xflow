@@ -1,2 +1,2 @@
-export * from './retry.strategy';
-export * from './exponential-backoff';
+export * from '@/common/http-client/retry/retry.strategy';
+export * from '@/common/http-client/retry/exponential-backoff';

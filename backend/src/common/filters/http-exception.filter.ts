@@ -6,7 +6,10 @@ import {
   HttpStatus,
 } from '@nestjs/common';
 import { Response } from 'express';
-import { ApiResponse, BusinessCode } from '../interfaces/response.interface';
+import {
+  ApiResponse,
+  BusinessCode,
+} from '@/common/interfaces/response.interface';
 
 @Catch(HttpException)
 export class HttpExceptionFilter implements ExceptionFilter<HttpException> {

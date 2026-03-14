@@ -2,7 +2,7 @@ import { BadRequestException } from '@nestjs/common';
 import type {
   NodeExecutionContext,
   NodeExecutor,
-} from '../node-executor.interface';
+} from '@/modules/workflow/executors/node-executor.interface';
 import {
   buildNodeMaps,
   checkNodeDependencies,

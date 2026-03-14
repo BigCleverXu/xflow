@@ -4,25 +4,25 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import { PrismaService } from '../../prisma/prisma.service';
-import { PaginationService } from '../../common/services/pagination.service';
-import { ExecutionStatus } from './entities/workflow-execution.entity';
-import { CreateWorkflowExecutionDto } from './dto/create-workflow-execution.dto';
-import { ExecutionProgressDto } from './dto/execution-progress.dto';
+import { PrismaService } from '@/prisma/prisma.service';
+import { PaginationService } from '@/common/services/pagination.service';
+import { ExecutionStatus } from '@/modules/workflow-execution/entities/workflow-execution.entity';
+import { CreateWorkflowExecutionDto } from '@/modules/workflow-execution/dto/create-workflow-execution.dto';
+import { ExecutionProgressDto } from '@/modules/workflow-execution/dto/execution-progress.dto';
 import {
   QueryExecutionLogsDto,
   NodeExecutionStatus,
-} from './dto/query-execution-logs.dto';
+} from '@/modules/workflow-execution/dto/query-execution-logs.dto';
 import {
   NodeExecutionLogDto,
   ExecutionLogsResponseDto,
-} from './dto/node-execution-log.dto';
-import { LogLevel } from '../workflow-execution-log/entities/workflow-execution-log.entity';
+} from '@/modules/workflow-execution/dto/node-execution-log.dto';
+import { LogLevel } from '@/modules/workflow-execution-log/entities/workflow-execution-log.entity';
 import {
   WorkflowExecutionEvent,
   ExecuteWorkflowEventData,
-} from './events/workflow-execution.events';
-import { toTimestamp17 } from '../../common/utils/timestamp.util';
+} from '@/modules/workflow-execution/events/workflow-execution.events';
+import { toTimestamp17 } from '@/common/utils/timestamp.util';
 import { Prisma } from '@prisma/client';
 
 export interface QueryWorkflowExecutionDto {

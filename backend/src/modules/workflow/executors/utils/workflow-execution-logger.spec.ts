@@ -1,11 +1,11 @@
-import { LogLevel } from '../../../workflow-execution-log/entities/workflow-execution-log.entity';
+import { LogLevel } from '@/modules/workflow-execution-log/entities/workflow-execution-log.entity';
 import {
   WorkflowExecutionLogger,
   WorkflowExecutionLoggerContext,
   createWorkflowLogger,
 } from './workflow-execution-logger';
 
-jest.mock('../../../../common/utils/timestamp.util', () => ({
+jest.mock('@/common/utils/timestamp.util', () => ({
   toTimestamp17: jest.fn().mockReturnValue('20240101123456789'),
 }));
 

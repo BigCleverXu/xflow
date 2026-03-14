@@ -1,7 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { IsString, IsNotEmpty, IsObject, IsOptional } from 'class-validator';
-import { WorkflowVersion } from '../../workflow-version/entities/workflow-version.entity';
-import { Workflow } from '../../workflow/entities/workflow.entity';
+import { WorkflowVersion } from '@/modules/workflow-version/entities/workflow-version.entity';
+import { Workflow } from '@/modules/workflow/entities/workflow.entity';
 
 export class WorkflowSnapshot {
   @ApiProperty({ description: '快照ID', example: 'uuid-string' })

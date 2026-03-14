@@ -15,7 +15,7 @@ import {
   QueryWorkflowDto,
   ExecutionInfoResult,
 } from './workflow.service';
-import { PaginatedResult } from '../../common/interfaces/pagination.interface';
+import { PaginatedResult } from '@/common/interfaces/pagination.interface';
 import { CreateWorkflowDto } from './dto/create-workflow.dto';
 import { UpdateWorkflowDto } from './dto/update-workflow.dto';
 import {

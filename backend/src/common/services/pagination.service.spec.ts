@@ -1,7 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException } from '@nestjs/common';
-import { PaginationService } from './pagination.service';
-import { PaginationHelper } from '../utils/pagination.util';
+import { PaginationService } from '@/common/services/pagination.service';
+import { PaginationHelper } from '@/common/utils/pagination.util';
 
 interface MockModel {
   id: string;

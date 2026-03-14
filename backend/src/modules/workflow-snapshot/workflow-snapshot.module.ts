@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
-import { WorkflowSnapshotService } from './workflow-snapshot.service';
-import { WorkflowSnapshotController } from './workflow-snapshot.controller';
+import { WorkflowSnapshotService } from '@/modules/workflow-snapshot/workflow-snapshot.service';
+import { WorkflowSnapshotController } from '@/modules/workflow-snapshot/workflow-snapshot.controller';
 
 @Module({
   controllers: [WorkflowSnapshotController],

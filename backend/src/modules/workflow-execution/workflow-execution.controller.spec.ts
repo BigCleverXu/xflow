@@ -1,15 +1,15 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { WorkflowExecutionController } from './workflow-execution.controller';
+import { WorkflowExecutionController } from '@/modules/workflow-execution/workflow-execution.controller';
 import {
   WorkflowExecutionService,
   QueryWorkflowExecutionDto,
-} from './workflow-execution.service';
-import { CreateWorkflowExecutionDto } from './dto/create-workflow-execution.dto';
+} from '@/modules/workflow-execution/workflow-execution.service';
+import { CreateWorkflowExecutionDto } from '@/modules/workflow-execution/dto/create-workflow-execution.dto';
 import {
   QueryExecutionLogsDto,
   NodeExecutionStatus,
-} from './dto/query-execution-logs.dto';
-import { ExecutionStatus } from './entities/workflow-execution.entity';
+} from '@/modules/workflow-execution/dto/query-execution-logs.dto';
+import { ExecutionStatus } from '@/modules/workflow-execution/entities/workflow-execution.entity';
 
 describe('WorkflowExecutionController', () => {
   let controller: WorkflowExecutionController;

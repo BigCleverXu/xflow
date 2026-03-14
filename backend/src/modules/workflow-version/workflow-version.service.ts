@@ -3,17 +3,17 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { PrismaService } from '../../prisma/prisma.service';
-import { WorkflowStatusHistoryService } from '../workflow-status-history/workflow-status-history.service';
+import { PrismaService } from '@/prisma/prisma.service';
+import { WorkflowStatusHistoryService } from '@/modules/workflow-status-history/workflow-status-history.service';
 import {
   CurrentVersionStatus,
   WorkflowStatus,
-} from '../workflow/entities/workflow.entity';
-import { CreateWorkflowVersionDto } from './dto/create-workflow-version.dto';
+} from '@/modules/workflow/entities/workflow.entity';
+import { CreateWorkflowVersionDto } from '@/modules/workflow-version/dto/create-workflow-version.dto';
 import {
   WorkflowVersion,
   WorkflowVersionStatus,
-} from './entities/workflow-version.entity';
+} from '@/modules/workflow-version/entities/workflow-version.entity';
 
 @Injectable()
 export class WorkflowVersionService {

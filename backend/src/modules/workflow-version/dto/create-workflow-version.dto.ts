@@ -8,7 +8,7 @@ import {
   Min,
   IsEnum,
 } from 'class-validator';
-import { WorkflowVersionStatus } from '../entities/workflow-version.entity';
+import { WorkflowVersionStatus } from '@/modules/workflow-version/entities/workflow-version.entity';
 
 export class CreateWorkflowVersionDto {
   @ApiProperty({ description: '工作流ID', maxLength: 36 })

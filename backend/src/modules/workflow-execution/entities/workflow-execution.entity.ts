@@ -9,7 +9,7 @@ import {
   IsObject,
   IsBoolean,
 } from 'class-validator';
-import { Workflow } from '../../workflow/entities/workflow.entity';
+import { Workflow } from '@/modules/workflow/entities/workflow.entity';
 
 export enum ExecutionStatus {
   PENDING = 'pending',

@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
-import { WorkflowStatusHistoryService } from './workflow-status-history.service';
-import { WorkflowStatusHistoryController } from './workflow-status-history.controller';
+import { WorkflowStatusHistoryService } from '@/modules/workflow-status-history/workflow-status-history.service';
+import { WorkflowStatusHistoryController } from '@/modules/workflow-status-history/workflow-status-history.controller';
 
 @Module({
   controllers: [WorkflowStatusHistoryController],

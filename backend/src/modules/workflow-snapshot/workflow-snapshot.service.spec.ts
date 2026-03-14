@@ -1,11 +1,11 @@
 import { NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
-import { PrismaService } from '../../prisma/prisma.service';
-import { WorkflowVersion } from '../workflow-version/entities/workflow-version.entity';
-import { Workflow } from '../workflow/entities/workflow.entity';
-import { CreateWorkflowSnapshotDto } from './dto/create-workflow-snapshot.dto';
-import { WorkflowSnapshot } from './entities/workflow-snapshot.entity';
-import { WorkflowSnapshotService } from './workflow-snapshot.service';
+import { PrismaService } from '@/prisma/prisma.service';
+import { WorkflowVersion } from '@/modules/workflow-version/entities/workflow-version.entity';
+import { Workflow } from '@/modules/workflow/entities/workflow.entity';
+import { CreateWorkflowSnapshotDto } from '@/modules/workflow-snapshot/dto/create-workflow-snapshot.dto';
+import { WorkflowSnapshot } from '@/modules/workflow-snapshot/entities/workflow-snapshot.entity';
+import { WorkflowSnapshotService } from '@/modules/workflow-snapshot/workflow-snapshot.service';
 
 describe('WorkflowSnapshotService', () => {
   let service: WorkflowSnapshotService;

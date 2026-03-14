@@ -1,15 +1,15 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
-import { PrismaService } from '../../prisma/prisma.service';
-import { WorkflowSnapshot } from '../workflow-snapshot/entities/workflow-snapshot.entity';
-import { WorkflowStatusHistoryService } from '../workflow-status-history/workflow-status-history.service';
-import { Workflow } from '../workflow/entities/workflow.entity';
-import { CreateWorkflowVersionDto } from './dto/create-workflow-version.dto';
+import { PrismaService } from '@/prisma/prisma.service';
+import { WorkflowSnapshot } from '@/modules/workflow-snapshot/entities/workflow-snapshot.entity';
+import { WorkflowStatusHistoryService } from '@/modules/workflow-status-history/workflow-status-history.service';
+import { Workflow } from '@/modules/workflow/entities/workflow.entity';
+import { CreateWorkflowVersionDto } from '@/modules/workflow-version/dto/create-workflow-version.dto';
 import {
   WorkflowVersion,
   WorkflowVersionStatus,
-} from './entities/workflow-version.entity';
-import { WorkflowVersionService } from './workflow-version.service';
+} from '@/modules/workflow-version/entities/workflow-version.entity';
+import { WorkflowVersionService } from '@/modules/workflow-version/workflow-version.service';
 
 describe('WorkflowVersionService', () => {
   let service: WorkflowVersionService;

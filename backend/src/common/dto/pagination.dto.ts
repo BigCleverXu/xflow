@@ -7,7 +7,7 @@ import {
   MAX_LIMIT,
   DEFAULT_SORT_ORDER,
   SortOrder,
-} from '../interfaces/pagination.interface';
+} from '@/common/interfaces/pagination.interface';
 
 export class PaginationDto {
   @ApiPropertyOptional({

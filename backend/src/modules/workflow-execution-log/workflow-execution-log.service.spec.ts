@@ -6,8 +6,8 @@ import {
   LogCategory,
 } from './entities/workflow-execution-log.entity';
 import { CreateWorkflowExecutionLogDto } from './dto/create-workflow-execution-log.dto';
-import { PrismaService } from '../../prisma/prisma.service';
-import { PaginationService } from '../../common/services/pagination.service';
+import { PrismaService } from '@/prisma/prisma.service';
+import { PaginationService } from '@/common/services/pagination.service';
 
 describe('WorkflowExecutionLogService', () => {
   let service: WorkflowExecutionLogService;

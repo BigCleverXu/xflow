@@ -7,9 +7,9 @@ import {
   Post,
 } from '@nestjs/common';
 import { ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
-import { CreateWorkflowVersionDto } from './dto/create-workflow-version.dto';
-import { WorkflowVersion } from './entities/workflow-version.entity';
-import { WorkflowVersionService } from './workflow-version.service';
+import { CreateWorkflowVersionDto } from '@/modules/workflow-version/dto/create-workflow-version.dto';
+import { WorkflowVersion } from '@/modules/workflow-version/entities/workflow-version.entity';
+import { WorkflowVersionService } from '@/modules/workflow-version/workflow-version.service';
 
 @ApiTags('workflow-version')
 @Controller('workflow-version')

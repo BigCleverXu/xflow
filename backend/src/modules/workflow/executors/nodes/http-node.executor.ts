@@ -2,18 +2,18 @@ import type {
   NodeExecutor,
   NodeExecutionContext,
   NodeExecutionResult,
-} from '../node-executor.interface';
-import { nodeRegistry } from '../node-executor.registry';
+} from '@/modules/workflow/executors/node-executor.interface';
+import { nodeRegistry } from '@/modules/workflow/executors/node-executor.registry';
 import {
   createNodeLogger,
   type NodeExecutionLogger,
-} from '../utils/node-execution-logger';
+} from '@/modules/workflow/executors/utils/node-execution-logger';
 import {
   HttpClientFactory,
   DEFAULT_HTTP_CLIENT_CONFIG,
-} from '../../../../common/http-client';
-import { ErrorHandler } from '../../../../common/http-client/errors';
-import { setupRetryStrategy } from '../../../../common/http-client/retry';
+} from '@/common/http-client';
+import { ErrorHandler } from '@/common/http-client/errors';
+import { setupRetryStrategy } from '@/common/http-client/retry';
 import type { AxiosInstance, AxiosRequestConfig } from 'axios';
 
 const HTTP_DEFAULTS = {

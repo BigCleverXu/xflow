@@ -1,11 +1,11 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Test, TestingModule } from '@nestjs/testing';
-import { PaginationService } from '../../common/services/pagination.service';
-import { PrismaService } from '../../prisma/prisma.service';
-import { WorkflowExecutionLogService } from '../workflow-execution-log/workflow-execution-log.service';
-import { WorkflowStatusHistoryService } from '../workflow-status-history/workflow-status-history.service';
-import { WorkflowVersionStatus } from '../workflow-version/entities/workflow-version.entity';
+import { PaginationService } from '@/common/services/pagination.service';
+import { PrismaService } from '@/prisma/prisma.service';
+import { WorkflowExecutionLogService } from '@/modules/workflow-execution-log/workflow-execution-log.service';
+import { WorkflowStatusHistoryService } from '@/modules/workflow-status-history/workflow-status-history.service';
+import { WorkflowVersionStatus } from '@/modules/workflow-version/entities/workflow-version.entity';
 import { CreateWorkflowDto } from './dto/create-workflow.dto';
 import { UpdateWorkflowDto } from './dto/update-workflow.dto';
 import { Workflow, WorkflowStatus } from './entities/workflow.entity';

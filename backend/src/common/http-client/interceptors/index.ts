@@ -1,10 +1,13 @@
 export {
   setupRequestInterceptor,
   RequestMetadata,
-} from './request.interceptor';
-export { setupResponseInterceptor } from './response.interceptor';
-export { LoggingInterceptor, LogEntry } from './logging.interceptor';
+} from '@/common/http-client/interceptors/request.interceptor';
+export { setupResponseInterceptor } from '@/common/http-client/interceptors/response.interceptor';
+export {
+  LoggingInterceptor,
+  LogEntry,
+} from '@/common/http-client/interceptors/logging.interceptor';
 export {
   PerformanceInterceptor,
   PerformanceMetrics,
-} from './performance.interceptor';
+} from '@/common/http-client/interceptors/performance.interceptor';

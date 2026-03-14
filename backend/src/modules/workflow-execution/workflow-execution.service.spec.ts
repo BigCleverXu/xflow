@@ -1,19 +1,19 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { Test, TestingModule } from '@nestjs/testing';
-import { PaginationService } from '../../common/services/pagination.service';
-import { PrismaService } from '../../prisma/prisma.service';
+import { PaginationService } from '@/common/services/pagination.service';
+import { PrismaService } from '@/prisma/prisma.service';
 import {
   WorkflowVersion,
   WorkflowVersionStatus,
-} from '../workflow-version/entities/workflow-version.entity';
-import { Workflow } from '../workflow/entities/workflow.entity';
-import { CreateWorkflowExecutionDto } from './dto/create-workflow-execution.dto';
+} from '@/modules/workflow-version/entities/workflow-version.entity';
+import { Workflow } from '@/modules/workflow/entities/workflow.entity';
+import { CreateWorkflowExecutionDto } from '@/modules/workflow-execution/dto/create-workflow-execution.dto';
 import {
   ExecutionStatus,
   WorkflowExecution,
-} from './entities/workflow-execution.entity';
-import { WorkflowExecutionService } from './workflow-execution.service';
+} from '@/modules/workflow-execution/entities/workflow-execution.entity';
+import { WorkflowExecutionService } from '@/modules/workflow-execution/workflow-execution.service';
 
 describe('WorkflowExecutionService', () => {
   let service: WorkflowExecutionService;

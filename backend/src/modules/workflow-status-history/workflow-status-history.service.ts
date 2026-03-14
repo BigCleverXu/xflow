@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { PrismaService } from '../../prisma/prisma.service';
-import { CreateWorkflowStatusHistoryDto } from './dto/create-workflow-status-history.dto';
+import { PrismaService } from '@/prisma/prisma.service';
+import { CreateWorkflowStatusHistoryDto } from '@/modules/workflow-status-history/dto/create-workflow-status-history.dto';
 
 @Injectable()
 export class WorkflowStatusHistoryService {

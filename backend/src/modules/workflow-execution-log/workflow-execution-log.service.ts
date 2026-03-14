@@ -5,14 +5,11 @@ import {
   LogCategory,
 } from './entities/workflow-execution-log.entity';
 import { CreateWorkflowExecutionLogDto } from './dto/create-workflow-execution-log.dto';
-import { PaginationDto } from '../../common/dto/pagination.dto';
-import {
-  toTimestamp17,
-  fromTimestamp17,
-} from '../../common/utils/timestamp.util';
-import { PrismaService } from '../../prisma/prisma.service';
-import { PaginationService } from '../../common/services/pagination.service';
-import { PaginatedResult } from '../../common/interfaces/pagination.interface';
+import { PaginationDto } from '@/common/dto/pagination.dto';
+import { toTimestamp17, fromTimestamp17 } from '@/common/utils/timestamp.util';
+import { PrismaService } from '@/prisma/prisma.service';
+import { PaginationService } from '@/common/services/pagination.service';
+import { PaginatedResult } from '@/common/interfaces/pagination.interface';
 
 @Injectable()
 export class WorkflowExecutionLogService {

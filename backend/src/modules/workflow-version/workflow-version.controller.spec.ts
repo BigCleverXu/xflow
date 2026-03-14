@@ -1,11 +1,11 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { CreateWorkflowVersionDto } from './dto/create-workflow-version.dto';
+import { CreateWorkflowVersionDto } from '@/modules/workflow-version/dto/create-workflow-version.dto';
 import {
   WorkflowVersion,
   WorkflowVersionStatus,
-} from './entities/workflow-version.entity';
-import { WorkflowVersionController } from './workflow-version.controller';
-import { WorkflowVersionService } from './workflow-version.service';
+} from '@/modules/workflow-version/entities/workflow-version.entity';
+import { WorkflowVersionController } from '@/modules/workflow-version/workflow-version.controller';
+import { WorkflowVersionService } from '@/modules/workflow-version/workflow-version.service';
 
 describe('WorkflowVersionController', () => {
   let controller: WorkflowVersionController;

@@ -7,16 +7,13 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { Prisma } from '@prisma/client';
 import { v4 as uuidv4 } from 'uuid';
-import { PaginatedResult } from '../../common/interfaces/pagination.interface';
-import { PaginationService } from '../../common/services/pagination.service';
-import {
-  fromTimestamp17,
-  toTimestamp17,
-} from '../../common/utils/timestamp.util';
-import { PrismaService } from '../../prisma/prisma.service';
-import { LogLevel } from '../workflow-execution-log/entities/workflow-execution-log.entity';
-import { WorkflowExecutionLogService } from '../workflow-execution-log/workflow-execution-log.service';
-import { WorkflowStatusHistoryService } from '../workflow-status-history/workflow-status-history.service';
+import { PaginatedResult } from '@/common/interfaces/pagination.interface';
+import { PaginationService } from '@/common/services/pagination.service';
+import { fromTimestamp17, toTimestamp17 } from '@/common/utils/timestamp.util';
+import { PrismaService } from '@/prisma/prisma.service';
+import { LogLevel } from '@/modules/workflow-execution-log/entities/workflow-execution-log.entity';
+import { WorkflowExecutionLogService } from '@/modules/workflow-execution-log/workflow-execution-log.service';
+import { WorkflowStatusHistoryService } from '@/modules/workflow-status-history/workflow-status-history.service';
 import { CreateWorkflowDto } from './dto/create-workflow.dto';
 import { ExecuteWorkflowDto } from './dto/execute-workflow.dto';
 import { UpdateWorkflowDto } from './dto/update-workflow.dto';

@@ -24,7 +24,7 @@ import {
   LogLevel,
   LogCategory,
 } from './entities/workflow-execution-log.entity';
-import { PaginationDto } from '../../common/dto/pagination.dto';
+import { PaginationDto } from '@/common/dto/pagination.dto';
 
 @ApiTags('workflow-execution-log')
 @Controller('workflow-execution-log')

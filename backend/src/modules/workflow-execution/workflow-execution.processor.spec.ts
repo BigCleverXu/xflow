@@ -1,8 +1,8 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { WorkflowService } from '../workflow/workflow.service';
-import { ExecutionStatus } from './entities/workflow-execution.entity';
-import { WorkflowExecutionProcessor } from './workflow-execution.processor';
-import { WorkflowExecutionService } from './workflow-execution.service';
+import { WorkflowService } from '@/modules/workflow/workflow.service';
+import { ExecutionStatus } from '@/modules/workflow-execution/entities/workflow-execution.entity';
+import { WorkflowExecutionProcessor } from '@/modules/workflow-execution/workflow-execution.processor';
+import { WorkflowExecutionService } from '@/modules/workflow-execution/workflow-execution.service';
 
 describe('WorkflowExecutionProcessor', () => {
   let processor: WorkflowExecutionProcessor;
