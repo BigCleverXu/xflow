@@ -60,6 +60,7 @@ interface HttpRequestParams {
 
 interface HttpFetchResult {
   success: boolean;
+  hasResponse: boolean;
   result?: {
     status: number;
     statusText: string;
@@ -197,7 +198,7 @@ async function executeHttpRequest(
 
     const attemptResult: AttemptResult = {
       attemptNumber,
-      success: response.ok,
+      success: true,
       status: response.status,
       statusText: response.statusText,
       duration: attemptDuration,
@@ -210,7 +211,8 @@ async function executeHttpRequest(
 
     return {
       result: {
-        success: response.ok,
+        success: true,
+        hasResponse: true,
         result,
         response: {
           status: response.status,
@@ -241,6 +243,7 @@ async function executeHttpRequest(
     return {
       result: {
         success: false,
+        hasResponse: false,
         error: errorMessage,
       },
       attemptResult,
@@ -412,35 +415,61 @@ export const executeHttpNode: NodeExecutor = async (
     lastResult = result;
     attemptResults.push(attemptResult);
 
-    if (result.success) {
+    if (result.hasResponse) {
       const totalAttempts = attemptNumber;
-      const successMessage =
-        totalAttempts === 1
-          ? `成功（第1次尝试）`
-          : `成功（共${totalAttempts}次尝试）`;
-
       const message = `${result.response!.status} ${result.response!.statusText} | ${method} ${finalUrl}`;
 
-      logger.logInfo(successMessage);
+      const isSuccessStatus = result.response!.status >= 200 && result.response!.status < 300;
 
-      await logger.logSuccess(result.result, message, {
-        request: {
-          method,
-          url: finalUrl,
-          headers: resolvedHeaders,
-          body: requestBody || undefined,
-        },
-        response: result.response,
-        totalAttempts,
-        attemptHistory: attemptResults.map((a) => ({
-          attempt: a.attemptNumber,
-          status: a.status,
-          statusText: a.statusText,
-          error: a.error,
-          duration: a.duration,
-          timestamp: a.timestamp,
-        })),
-      });
+      if (isSuccessStatus) {
+        const successMessage =
+          totalAttempts === 1
+            ? `成功（第1次尝试）`
+            : `成功（共${totalAttempts}次尝试）`;
+        logger.logInfo(successMessage);
+
+        await logger.logSuccess(result.result, message, {
+          request: {
+            method,
+            url: finalUrl,
+            headers: resolvedHeaders,
+            body: requestBody || undefined,
+          },
+          response: result.response,
+          totalAttempts,
+          attemptHistory: attemptResults.map((a) => ({
+            attempt: a.attemptNumber,
+            status: a.status,
+            statusText: a.statusText,
+            error: a.error,
+            duration: a.duration,
+            timestamp: a.timestamp,
+          })),
+        });
+      } else {
+        logger.logWarning(
+          `HTTP错误状态码 ${result.response!.status} ${result.response!.statusText}`,
+        );
+
+        await logger.logSuccess(result.result, message, {
+          request: {
+            method,
+            url: finalUrl,
+            headers: resolvedHeaders,
+            body: requestBody || undefined,
+          },
+          response: result.response,
+          totalAttempts,
+          attemptHistory: attemptResults.map((a) => ({
+            attempt: a.attemptNumber,
+            status: a.status,
+            statusText: a.statusText,
+            error: a.error,
+            duration: a.duration,
+            timestamp: a.timestamp,
+          })),
+        });
+      }
 
       return {
         success: true,
@@ -450,56 +479,13 @@ export const executeHttpNode: NodeExecutor = async (
     }
 
     if (attemptNumber < maxAttempts) {
-      const errorMsg =
-        result.error ||
-        `${result.response?.status} ${result.response?.statusText}`;
+      const errorMsg = result.error || '网络错误';
       logger.logWarning(`请求失败 (${errorMsg})，准备重试...`);
     }
   }
 
   const totalAttempts = attemptNumber;
-  const attemptSummary = attemptResults
-    .map((a, idx) => {
-      const resultText = a.status
-        ? `${a.status} ${a.statusText}`
-        : a.error || 'Unknown error';
-      return `第${idx + 1}次: ${resultText}`;
-    })
-    .join(', ');
-
-  if (lastResult && lastResult.response) {
-    const message = `${lastResult.response.status} ${lastResult.response.statusText} | ${method} ${finalUrl}`;
-
-    logger.logError(`所有请求尝试均失败（共${totalAttempts}次尝试）`);
-
-    await logger.logFailure(message, lastResult.result, {
-      request: {
-        method,
-        url: finalUrl,
-        headers: resolvedHeaders,
-        body: requestBody || undefined,
-      },
-      response: lastResult.response,
-      totalAttempts,
-      attemptSummary,
-      attemptHistory: attemptResults.map((a) => ({
-        attempt: a.attemptNumber,
-        status: a.status,
-        statusText: a.statusText,
-        error: a.error,
-        duration: a.duration,
-        timestamp: a.timestamp,
-      })),
-    });
-
-    return {
-      success: false,
-      outputData: lastResult.result,
-      logs: logger.getLogs(),
-    };
-  }
-
-  const errorMessage = lastResult?.error || '请求失败';
+  const errorMessage = lastResult?.error || '网络请求失败';
 
   logger.logError(`所有请求尝试均失败（共${totalAttempts}次尝试）`);
 
@@ -514,7 +500,6 @@ export const executeHttpNode: NodeExecutor = async (
         body: requestBody || undefined,
       },
       totalAttempts,
-      attemptSummary,
       attemptHistory: attemptResults.map((a) => ({
         attempt: a.attemptNumber,
         status: a.status,
