@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { isTypeCompatible, getDataTypeLabel } from '@/utils/typeUtils'
 import { type ConfigField } from '@/config/nodeConfigSchemas'
 import { DataType, type OutputProperty } from '@/types/model/node'
-import { nodeNameSchema, requiredStringSchema } from '@/schemas/nodeSchema'
+import { nodeNameSchema, createDynamicConfigSchema } from '@/schemas/nodeSchema'
 
 export interface PreviousNode {
   id: string
@@ -54,17 +54,15 @@ export function useNodeValidation(options: UseNodeValidationOptions) {
   }
 
   const createNodeSchema = () => {
-    const shape: Record<string, z.ZodTypeAny> = {
+    const configShape = createDynamicConfigSchema(configSchema.value)
+    return z.object({
       nodeName: nodeNameSchema,
-    }
+      ...configShape.shape,
+    })
+  }
 
-    for (const field of configSchema.value) {
-      if (field.required) {
-        shape[field.key] = requiredStringSchema
-      }
-    }
-
-    return z.object(shape)
+  const createValidationSchema = () => {
+    return createDynamicConfigSchema(configSchema.value)
   }
 
   const validateNodeName = () => {
@@ -78,19 +76,14 @@ export function useNodeValidation(options: UseNodeValidationOptions) {
   }
 
   const validateNodeProperties = () => {
-    configSchema.value.forEach((field) => {
-      if (field.required) {
-        const result = requiredStringSchema.safeParse(
-          nodeProperties.value[field.key],
-        )
-        if (!result.success) {
-          validationErrors.value[field.key] =
-            result.error.errors[0]?.message || '此字段为必填项'
-        } else {
-          delete validationErrors.value[field.key]
-        }
+    const schema = createValidationSchema()
+    const result = schema.safeParse(nodeProperties.value)
+    if (!result.success) {
+      for (const error of result.error.errors) {
+        const fieldPath = error.path.join('.')
+        validationErrors.value[fieldPath] = error.message
       }
-    })
+    }
   }
 
   const validateConfig = (): boolean => {
@@ -135,22 +128,20 @@ export function useNodeValidation(options: UseNodeValidationOptions) {
           result.error.errors[0]?.message || '节点key名称为必填属性，请补充完整'
         )
       }
+      return null
     }
 
-    const field = configSchema.value.find((f) => f.key === fieldName)
-    if (field?.required) {
-      const result = requiredStringSchema.safeParse(value)
+    const schema = createValidationSchema()
+    const fieldSchema = schema.shape[fieldName]
+    if (fieldSchema) {
+      const result = fieldSchema.safeParse(value)
       if (!result.success) {
-        return result.error.errors[0]?.message || '此字段为必填项'
+        return result.error.errors[0]?.message || '此字段校验失败'
       }
     }
 
     return null
   }
-
-  watch(nodeName, validateNodeName)
-
-  watch(nodeProperties, validateNodeProperties, { deep: true })
 
   watch([selectedSourceNode, outputDataType], updateTypeWarning)
 
