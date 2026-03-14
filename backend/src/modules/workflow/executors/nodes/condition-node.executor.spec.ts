@@ -1394,11 +1394,9 @@ describe('executeConditionNode', () => {
       expect(result.outputData).toHaveProperty('condition');
       expect(result.outputData).toHaveProperty('result');
       expect(result.outputData).toHaveProperty('outputPort');
-      expect(result.outputData).toHaveProperty('payload');
       expect(result.outputData.condition).toBe('1 条规则');
       expect(result.outputData.result).toBe(true);
       expect(result.outputData.outputPort).toBe('true');
-      expect(result.outputData.payload).toBe(10);
     });
 
     it('结果为false时输出端口应为false', async () => {

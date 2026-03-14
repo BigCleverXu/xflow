@@ -187,19 +187,6 @@ function evaluateSwitchRule(
       : nodeOutput;
   } else {
     sourceValue = inputData;
-    if (
-      sourceValue &&
-      typeof sourceValue === 'object' &&
-      !Array.isArray(sourceValue)
-    ) {
-      if ('payload' in sourceValue) {
-        sourceValue = sourceValue.payload;
-      } else if ('data' in sourceValue) {
-        sourceValue = sourceValue.data;
-      } else if ('value' in sourceValue) {
-        sourceValue = sourceValue.value;
-      }
-    }
   }
 
   let targetValue: any;
@@ -275,7 +262,7 @@ export const executeSwitchNode: NodeExecutor = async (
     const outputData = {
       matchedIndex: -1,
       matchedLabel: '默认',
-      payload: context.inputData,
+      matchedPath: '默认',
     };
     const message = logger.buildSuccessMessage('无规则配置');
     logger.logWarning(message);
@@ -353,7 +340,6 @@ export const executeSwitchNode: NodeExecutor = async (
     matchedIndex,
     matchedLabel,
     matchedPath: matchedLabel || '默认',
-    payload: context.inputData,
   };
 
   const matchedPathDisplay = matchedLabel ? `[${matchedLabel}]` : '无';

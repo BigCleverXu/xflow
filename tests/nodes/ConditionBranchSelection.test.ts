@@ -266,26 +266,26 @@ describe('Flow Executor - Condition Branch Selection', () => {
   describe('Condition Node Output Data Structure', () => {
     it('should have correct output structure for true result', () => {
       const outputData = {
-        condition: 'msg.payload > 1',
+        condition: '1 条规则',
         result: true,
-        payload: 5,
+        outputPort: 'true',
       }
 
       expect(outputData.result).toBe(true)
-      expect(outputData.condition).toBe('msg.payload > 1')
-      expect(outputData.payload).toBe(5)
+      expect(outputData.condition).toBe('1 条规则')
+      expect(outputData.outputPort).toBe('true')
     })
 
     it('should have correct output structure for false result', () => {
       const outputData = {
-        condition: 'msg.payload > 1',
+        condition: '1 条规则',
         result: false,
-        payload: 0,
+        outputPort: 'false',
       }
 
       expect(outputData.result).toBe(false)
-      expect(outputData.condition).toBe('msg.payload > 1')
-      expect(outputData.payload).toBe(0)
+      expect(outputData.condition).toBe('1 条规则')
+      expect(outputData.outputPort).toBe('false')
     })
   })
 })

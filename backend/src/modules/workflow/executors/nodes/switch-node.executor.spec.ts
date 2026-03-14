@@ -24,7 +24,6 @@ describe('executeSwitchNode', () => {
       expect(result.success).toBe(true);
       expect(result.outputData.matchedIndex).toBe(-1);
       expect(result.outputData.matchedLabel).toBe('默认');
-      expect(result.outputData.payload).toEqual({ test: 'data' });
     });
 
     it('当 switchRules 为空数组时应返回默认结果', async () => {
@@ -35,7 +34,6 @@ describe('executeSwitchNode', () => {
       expect(result.success).toBe(true);
       expect(result.outputData.matchedIndex).toBe(-1);
       expect(result.outputData.matchedLabel).toBe('默认');
-      expect(result.outputData.payload).toEqual({ value: 123 });
     });
 
     it('无规则时应记录警告日志', async () => {
@@ -794,72 +792,6 @@ describe('executeSwitchNode', () => {
   });
 
   describe('从输入数据获取值', () => {
-    it('应能从 inputData 的 payload 字段获取值', async () => {
-      const context = createMockContext(
-        {
-          switchRules: [
-            {
-              id: 'rule-1',
-              label: '输入数据比较',
-              operator: '==',
-              targetType: 'fixed',
-              fixedValue: 100,
-            },
-          ],
-        },
-        { payload: 100 },
-      );
-
-      const result = await executeSwitchNode(context);
-
-      expect(result.success).toBe(true);
-      expect(result.outputData.matchedIndex).toBe(0);
-    });
-
-    it('应能从 inputData 的 data 字段获取值', async () => {
-      const context = createMockContext(
-        {
-          switchRules: [
-            {
-              id: 'rule-1',
-              label: '输入数据比较',
-              operator: '==',
-              targetType: 'fixed',
-              fixedValue: 'test',
-            },
-          ],
-        },
-        { data: 'test' },
-      );
-
-      const result = await executeSwitchNode(context);
-
-      expect(result.success).toBe(true);
-      expect(result.outputData.matchedIndex).toBe(0);
-    });
-
-    it('应能从 inputData 的 value 字段获取值', async () => {
-      const context = createMockContext(
-        {
-          switchRules: [
-            {
-              id: 'rule-1',
-              label: '输入数据比较',
-              operator: '==',
-              targetType: 'fixed',
-              fixedValue: true,
-            },
-          ],
-        },
-        { value: true },
-      );
-
-      const result = await executeSwitchNode(context);
-
-      expect(result.success).toBe(true);
-      expect(result.outputData.matchedIndex).toBe(0);
-    });
-
     it('当 inputData 是原始值时应直接使用', async () => {
       const context = createMockContext(
         {
@@ -1113,16 +1045,6 @@ describe('executeSwitchNode', () => {
       const result = await executeSwitchNode(context);
 
       expect(result.outputData).toHaveProperty('matchedPath');
-    });
-
-    it('输出数据应包含 payload', async () => {
-      const inputData = { key: 'value', count: 123 };
-      const context = createMockContext({}, inputData);
-
-      const result = await executeSwitchNode(context);
-
-      expect(result.outputData).toHaveProperty('payload');
-      expect(result.outputData.payload).toEqual(inputData);
     });
 
     it('matchedPath 应与 matchedLabel 一致', async () => {

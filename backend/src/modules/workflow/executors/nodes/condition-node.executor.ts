@@ -198,10 +198,10 @@ export const executeConditionNode: NodeExecutor = async (
   context: NodeExecutionContext,
 ): Promise<NodeExecutionResult> => {
   const logger = createNodeLogger(context);
-  const { conditionRules, condition = 'msg.payload' } = context.properties;
+  const { conditionRules } = context.properties;
 
   let result: boolean;
-  let conditionDescription: string = condition;
+  let conditionDescription: string = '';
 
   try {
     if (
@@ -272,14 +272,13 @@ export const executeConditionNode: NodeExecutor = async (
     } else {
       const errorMessage = '条件判断节点需要配置 conditionRules';
       const outputData = {
-        condition: conditionDescription || condition,
+        condition: conditionDescription,
         result: false,
         outputPort: 'false',
-        payload: context.inputData,
       };
 
       await logger.logFailure(errorMessage, outputData, {
-        condition: conditionDescription || condition,
+        condition: conditionDescription,
         result: false,
         outputPort: 'false',
       });
@@ -294,14 +293,13 @@ export const executeConditionNode: NodeExecutor = async (
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : String(error);
     const outputData = {
-      condition: conditionDescription || condition,
+      condition: conditionDescription,
       result: false,
       outputPort: 'false',
-      payload: context.inputData,
     };
 
     await logger.logFailure(errorMessage, outputData, {
-      condition: conditionDescription || condition,
+      condition: conditionDescription,
       result: false,
       outputPort: 'false',
     });
@@ -317,10 +315,9 @@ export const executeConditionNode: NodeExecutor = async (
   const outputPort = result ? 'true' : 'false';
   const portMessage = result ? '输出到 true 端口' : '输出到 false 端口';
   const outputData = {
-    condition: conditionDescription || condition,
+    condition: conditionDescription,
     result,
     outputPort,
-    payload: context.inputData,
   };
 
   const message = logger.buildSuccessMessage('执行成功', portMessage);
