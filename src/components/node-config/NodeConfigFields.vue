@@ -72,9 +72,10 @@ const convertPropertyToOutputProperty = (
 }
 
 const updateOutputTypeConfig = (value: any) => {
-  const outputProperties = value.properties?.map((prop: OutputTypeProperty) =>
-    convertPropertyToOutputProperty(prop, props.nodeId),
-  ) || []
+  const outputProperties =
+    value.properties?.map((prop: OutputTypeProperty) =>
+      convertPropertyToOutputProperty(prop, props.nodeId),
+    ) || []
   emit('update:nodeProperties', {
     ...props.nodeProperties,
     outputTypeConfig: value,
@@ -203,6 +204,7 @@ const updateOutputTypeConfig = (value: any) => {
           :lf="lf"
           :node-id="nodeId"
           :disabled="disabled"
+          :allowed-data-types="field.allowedDataTypes"
           @update:model-value="updateField(field.key, $event)"
         />
 
@@ -210,6 +212,7 @@ const updateOutputTypeConfig = (value: any) => {
           v-else-if="field.type === 'output-type-editor'"
           :model-value="nodeProperties[field.key]"
           :disabled="disabled"
+          :show-title="false"
           @update:model-value="updateOutputTypeConfig"
         />
 

@@ -23,6 +23,7 @@ function convertInputVariablesToOutputProperties(
 export function buildNestedOptions(
   properties: OutputProperty[],
   parentPath: string = '',
+  allowedDataTypes?: DataType[],
 ): CascaderOption[] {
   const options: CascaderOption[] = []
 
@@ -30,6 +31,11 @@ export function buildNestedOptions(
     const fullPath = parentPath
       ? `${parentPath}.${property.name}`
       : property.name
+
+    if (allowedDataTypes && !allowedDataTypes.includes(property.type)) {
+      continue
+    }
+
     const option: CascaderOption = {
       value: fullPath,
       label: property.name,
@@ -41,15 +47,21 @@ export function buildNestedOptions(
       property.children &&
       property.children.length > 0
     ) {
-      const selfOption: CascaderOption = {
-        value: '',
-        label: '(对象本身)',
-        dataType: property.type,
+      const childOptions = buildNestedOptions(
+        property.children,
+        fullPath,
+        allowedDataTypes,
+      )
+      if (allowedDataTypes && !allowedDataTypes.includes(DataType.OBJECT)) {
+        option.children = childOptions
+      } else {
+        const selfOption: CascaderOption = {
+          value: '',
+          label: '(对象本身)',
+          dataType: property.type,
+        }
+        option.children = [selfOption, ...childOptions]
       }
-      option.children = [
-        selfOption,
-        ...buildNestedOptions(property.children, fullPath),
-      ]
     }
 
     options.push(option)
@@ -60,7 +72,10 @@ export function buildNestedOptions(
 
 export const LOGIC_NODE_TYPES = ['condition-node', 'switch-node', 'delay-node']
 
-function buildPropertyOptions(node: UpstreamNode): CascaderOption[] {
+function buildPropertyOptions(
+  node: UpstreamNode,
+  allowedDataTypes?: DataType[],
+): CascaderOption[] {
   const options: CascaderOption[] = []
 
   if (
@@ -68,22 +83,33 @@ function buildPropertyOptions(node: UpstreamNode): CascaderOption[] {
     node.outputProperties &&
     node.outputProperties.length > 0
   ) {
-    const propertyOptions = buildNestedOptions(node.outputProperties)
+    const propertyOptions = buildNestedOptions(
+      node.outputProperties,
+      '',
+      allowedDataTypes,
+    )
     options.push(...propertyOptions)
   } else if (node.outputProperties && node.outputProperties.length > 0) {
-    const propertyOptions = buildNestedOptions(node.outputProperties)
+    const propertyOptions = buildNestedOptions(
+      node.outputProperties,
+      '',
+      allowedDataTypes,
+    )
     options.push(...propertyOptions)
   }
 
   return options
 }
 
-export function buildCascaderOptions(nodes: UpstreamNode[]): CascaderOption[] {
+export function buildCascaderOptions(
+  nodes: UpstreamNode[],
+  allowedDataTypes?: DataType[],
+): CascaderOption[] {
   return nodes.map((node) => ({
     value: node.id,
     label: node.label,
     dataType: node.outputType,
-    children: buildPropertyOptions(node),
+    children: buildPropertyOptions(node, allowedDataTypes),
   }))
 }
 

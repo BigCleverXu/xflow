@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { valueSourceSchema } from './httpParamsSchema'
+import { DataType } from '@/types/model/node'
 
 export const propertyNameSchema = z
   .string()
@@ -108,6 +109,7 @@ export interface ConfigField {
   options?: Array<{ label: string; value: string } | string>
   min?: number
   max?: number
+  allowedDataTypes?: DataType[]
 }
 
 export function createDynamicConfigSchema(

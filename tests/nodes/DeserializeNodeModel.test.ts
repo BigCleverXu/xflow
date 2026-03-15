@@ -124,8 +124,18 @@ describe('DeserializeNodeModel', () => {
               type: DataType.OBJECT,
               required: false,
               children: [
-                { id: 'child1', name: 'userName', type: DataType.STRING, required: true },
-                { id: 'child2', name: 'age', type: DataType.NUMBER, required: false },
+                {
+                  id: 'child1',
+                  name: 'userName',
+                  type: DataType.STRING,
+                  required: true,
+                },
+                {
+                  id: 'child2',
+                  name: 'age',
+                  type: DataType.NUMBER,
+                  required: false,
+                },
               ],
             },
           ],
@@ -169,8 +179,18 @@ describe('DeserializeNodeModel', () => {
                   type: DataType.OBJECT,
                   required: true,
                   children: [
-                    { id: 'sub1', name: 'name', type: DataType.STRING, required: true },
-                    { id: 'sub2', name: 'email', type: DataType.STRING, required: false },
+                    {
+                      id: 'sub1',
+                      name: 'name',
+                      type: DataType.STRING,
+                      required: true,
+                    },
+                    {
+                      id: 'sub2',
+                      name: 'email',
+                      type: DataType.STRING,
+                      required: false,
+                    },
                   ],
                 },
               ],

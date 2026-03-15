@@ -1,3 +1,6 @@
+import { HTTP_METHODS } from './httpConfig'
+import { DataType } from '@/types/model/node'
+
 export interface ConfigField {
   key: string
   label: string
@@ -16,11 +19,10 @@ export interface ConfigField {
     | 'output-type-editor'
   options?: any[]
   required?: boolean
+  allowedDataTypes?: DataType[]
 }
 
 type NodeConfigSchema = ConfigField[]
-
-import { HTTP_METHODS } from './httpConfig'
 
 const nodeConfigSchemas: Record<string, NodeConfigSchema> = {
   'start-node': [],
@@ -80,6 +82,7 @@ const nodeConfigSchemas: Record<string, NodeConfigSchema> = {
       label: '输入数据',
       type: 'value-source-selector',
       required: false,
+      allowedDataTypes: [DataType.STRING],
     },
     {
       key: 'outputTypeConfig',

@@ -45,12 +45,14 @@ interface Props {
   placeholder?: string
   disabled?: boolean
   enableTemplate?: boolean
+  allowedDataTypes?: DataType[]
 }
 
 const props = withDefaults(defineProps<Props>(), {
   placeholder: '选择值来源...',
   disabled: false,
   enableTemplate: false,
+  allowedDataTypes: undefined,
 })
 
 const emit = defineEmits<{
@@ -68,7 +70,7 @@ const activePath = ref<string[]>([])
 const variableActivePath = ref<string[]>([])
 
 const cascaderOptions = computed<CascaderOption[]>(() => {
-  return buildCascaderOptions(upstreamNodes.value)
+  return buildCascaderOptions(upstreamNodes.value, props.allowedDataTypes)
 })
 
 const currentLevelOptions = computed<CascaderOption[]>(() => {

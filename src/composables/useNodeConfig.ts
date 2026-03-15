@@ -213,7 +213,8 @@ export function useNodeConfig(options: UseNodeConfigOptions) {
           inputSource: selectedInputSource.value,
           inputVariables: inputVariables.value,
           outputVariables: outputVariables.value,
-          outputProperties: nodeProperties.value.outputProperties || outputProperties.value,
+          outputProperties:
+            nodeProperties.value.outputProperties || outputProperties.value,
           nodeInputVariables: nodeInputVariables.value,
           conditionRules: conditionRules.value,
           switchRules: switchRules.value,
