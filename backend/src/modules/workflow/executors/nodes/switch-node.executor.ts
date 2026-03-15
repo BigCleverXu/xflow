@@ -252,10 +252,63 @@ function evaluateConditionGroup(
   return { result: finalResult, errors };
 }
 
+function collectReferencedData(
+  switchRules: SwitchRuleItem[],
+  outputCache: Map<string, any>,
+  nodeIdToTextMap: Record<string, string> | undefined,
+): Record<string, any> {
+  const logInputData: Record<string, any> = {};
+  const collectedKeys = new Set<string>();
+
+  for (const ruleItem of switchRules) {
+    const rules: SwitchRule[] = isSwitchConditionGroup(ruleItem)
+      ? ruleItem.rules
+      : [ruleItem as SwitchRule];
+
+    for (const rule of rules) {
+      if (rule.sourceNodeId) {
+        const sourceNodeText =
+          nodeIdToTextMap?.[rule.sourceNodeId] || rule.sourceNodeId;
+        const key = rule.sourceFieldPath
+          ? `${sourceNodeText}.${rule.sourceFieldPath}`
+          : sourceNodeText;
+
+        if (!collectedKeys.has(key)) {
+          const nodeOutput = outputCache.get(rule.sourceNodeId);
+          const value = rule.sourceFieldPath
+            ? getNestedValue(nodeOutput, rule.sourceFieldPath)
+            : nodeOutput;
+          logInputData[key] = value;
+          collectedKeys.add(key);
+        }
+      }
+
+      if (rule.targetType === 'node' && rule.targetNodeId) {
+        const targetNodeText =
+          nodeIdToTextMap?.[rule.targetNodeId] || rule.targetNodeId;
+        const key = rule.targetFieldPath
+          ? `${targetNodeText}.${rule.targetFieldPath}`
+          : targetNodeText;
+
+        if (!collectedKeys.has(key)) {
+          const nodeOutput = outputCache.get(rule.targetNodeId);
+          const value = rule.targetFieldPath
+            ? getNestedValue(nodeOutput, rule.targetFieldPath)
+            : nodeOutput;
+          logInputData[key] = value;
+          collectedKeys.add(key);
+        }
+      }
+    }
+  }
+
+  return logInputData;
+}
+
 export const executeSwitchNode: NodeExecutor = async (
   context: NodeExecutionContext,
 ): Promise<NodeExecutionResult> => {
-  const logger = createNodeLogger(context);
+  const logger = createNodeLogger(context, { logInputData: false });
   const { switchRules = [] } = context.properties;
 
   if (!switchRules || switchRules.length === 0) {
@@ -348,6 +401,12 @@ export const executeSwitchNode: NodeExecutor = async (
     `匹配: ${matchedPathDisplay}`,
   );
 
+  const logInputData = collectReferencedData(
+    switchRules as SwitchRuleItem[],
+    context.outputCache,
+    context.nodeIdToTextMap,
+  );
+
   if (allErrors.length > 0) {
     logger.logWarning(`执行过程中有 ${allErrors.length} 个错误`);
   }
@@ -359,12 +418,14 @@ export const executeSwitchNode: NodeExecutor = async (
     matchedIndex,
     matchedLabel,
     errors: allErrors.length > 0 ? allErrors : undefined,
+    inputData: logInputData,
   });
 
   return {
     success: true,
     outputData,
     logs: logger.getLogs(),
+    inputData: logInputData,
   };
 };
 

@@ -142,7 +142,12 @@ const evaluateConditionRule = (
   rule: ConditionRule,
   outputCache: Map<string, any>,
   inputData: any,
-): { result: boolean; error?: string } => {
+): {
+  result: boolean;
+  sourceValue?: any;
+  targetValue?: any;
+  error?: string;
+} => {
   let sourceValue: any;
   let targetValue: any;
 
@@ -191,7 +196,7 @@ const evaluateConditionRule = (
   }
 
   const result = compareValues(sourceValue, targetValue, rule.operator);
-  return { result };
+  return { result, sourceValue, targetValue };
 };
 
 export const executeConditionNode: NodeExecutor = async (
@@ -202,6 +207,7 @@ export const executeConditionNode: NodeExecutor = async (
 
   let result: boolean;
   let conditionDescription: string = '';
+  const logInputData: Record<string, any> = {};
 
   try {
     if (
@@ -236,6 +242,24 @@ export const executeConditionNode: NodeExecutor = async (
 
         const ruleResult = evalResult.result;
         const logicRelation = rule.logicRelation;
+
+        if (rule.sourceNodeId) {
+          const sourceNodeText =
+            context.nodeIdToTextMap?.[rule.sourceNodeId] || rule.sourceNodeId;
+          const sourceKey = rule.sourceFieldPath
+            ? `${sourceNodeText}.${rule.sourceFieldPath}`
+            : sourceNodeText;
+          logInputData[sourceKey] = evalResult.sourceValue;
+        }
+
+        if (rule.targetType === 'node' && rule.targetNodeId) {
+          const targetNodeText =
+            context.nodeIdToTextMap?.[rule.targetNodeId] || rule.targetNodeId;
+          const targetKey = rule.targetFieldPath
+            ? `${targetNodeText}.${rule.targetFieldPath}`
+            : targetNodeText;
+          logInputData[targetKey] = evalResult.targetValue;
+        }
 
         if (i === 0 || accumulatedResult === null) {
           accumulatedResult = ruleResult;
@@ -281,6 +305,7 @@ export const executeConditionNode: NodeExecutor = async (
         condition: conditionDescription,
         result: false,
         outputPort: 'false',
+        inputData: logInputData,
       });
 
       return {
@@ -288,6 +313,7 @@ export const executeConditionNode: NodeExecutor = async (
         outputData,
         error: errorMessage,
         logs: logger.getLogs(),
+        inputData: logInputData,
       };
     }
   } catch (error) {
@@ -302,6 +328,7 @@ export const executeConditionNode: NodeExecutor = async (
       condition: conditionDescription,
       result: false,
       outputPort: 'false',
+      inputData: logInputData,
     });
 
     return {
@@ -309,6 +336,7 @@ export const executeConditionNode: NodeExecutor = async (
       outputData,
       error: errorMessage,
       logs: logger.getLogs(),
+      inputData: logInputData,
     };
   }
 
@@ -324,12 +352,14 @@ export const executeConditionNode: NodeExecutor = async (
   await logger.logSuccess(outputData, message, {
     result,
     outputPort,
+    inputData: logInputData,
   });
 
   return {
     success: true,
     outputData,
     logs: logger.getLogs(),
+    inputData: logInputData,
   };
 };
 

@@ -87,10 +87,17 @@ function getNestedValue(obj: any, path: string): any {
   return result;
 }
 
+interface UrlVariableReference {
+  nodeId: string;
+  propertyPath: string;
+  value: any;
+}
+
 function resolveVariableReferences(
   template: string,
   outputCache: Map<string, any>,
   logger: NodeExecutionLogger,
+  urlVariableRefs?: UrlVariableReference[],
 ): string {
   const regex = /\{\{([^}]+)\}\}/g;
   return template.replace(regex, (match, ref) => {
@@ -108,23 +115,29 @@ function resolveVariableReferences(
       return '';
     }
 
+    let value: any;
     if (propertyPath) {
-      const value = getNestedValue(nodeOutput, propertyPath);
+      value = getNestedValue(nodeOutput, propertyPath);
       if (value === undefined) {
         const errorMsg = `无法解析变量引用 ${match}: 属性 ${propertyPath} 不存在`;
         logger.logWarning(errorMsg);
         return '';
       }
-      const stringValue = String(value);
-      logger.logDebug(
-        `变量引用 ${match} 解析成功: ${stringValue} (类型: ${typeof value})`,
-      );
-      return stringValue;
+    } else {
+      value = nodeOutput;
     }
 
-    const stringValue = String(nodeOutput);
+    if (urlVariableRefs) {
+      urlVariableRefs.push({
+        nodeId,
+        propertyPath,
+        value,
+      });
+    }
+
+    const stringValue = String(value);
     logger.logDebug(
-      `变量引用 ${match} 解析成功: ${stringValue} (类型: ${typeof nodeOutput})`,
+      `变量引用 ${match} 解析成功: ${stringValue} (类型: ${typeof value})`,
     );
     return stringValue;
   });
@@ -282,7 +295,7 @@ export const executeHttpNode: NodeExecutor = async (
   context: NodeExecutionContext,
 ): Promise<NodeExecutionResult> => {
   const logger = createNodeLogger(context);
-  const { properties, outputCache } = context;
+  const { properties, outputCache, nodeIdToTextMap } = context;
   const {
     method = 'GET',
     url: rawUrl = HTTP_DEFAULTS.url,
@@ -297,6 +310,8 @@ export const executeHttpNode: NodeExecutor = async (
 
   const retryCount = Math.max(0, Math.floor(Number(retry) || 0));
 
+  const logInputData: Record<string, any> = {};
+
   let requestBody = '';
   if (bodyParams && Array.isArray(bodyParams) && bodyParams.length > 0) {
     const paramsObj: Record<string, any> = {};
@@ -307,9 +322,17 @@ export const executeHttpNode: NodeExecutor = async (
         } else if (param.sourceNodeId) {
           const nodeOutput = outputCache.get(param.sourceNodeId);
           if (nodeOutput !== undefined) {
-            paramsObj[param.key] = param.sourceFieldPath
+            const value = param.sourceFieldPath
               ? getNestedValue(nodeOutput, param.sourceFieldPath)
               : nodeOutput;
+            paramsObj[param.key] = value;
+
+            const sourceNodeText =
+              nodeIdToTextMap?.[param.sourceNodeId] || param.sourceNodeId;
+            const fieldKey = param.sourceFieldPath
+              ? `${sourceNodeText}.${param.sourceFieldPath}`
+              : sourceNodeText;
+            logInputData[fieldKey] = value;
           }
         }
       }
@@ -317,7 +340,21 @@ export const executeHttpNode: NodeExecutor = async (
     requestBody = JSON.stringify(paramsObj);
   }
 
-  const url = resolveVariableReferences(rawUrl, outputCache, logger);
+  const urlVariableRefs: UrlVariableReference[] = [];
+  const url = resolveVariableReferences(
+    rawUrl,
+    outputCache,
+    logger,
+    urlVariableRefs,
+  );
+
+  for (const ref of urlVariableRefs) {
+    const sourceNodeText = nodeIdToTextMap?.[ref.nodeId] || ref.nodeId;
+    const fieldKey = ref.propertyPath
+      ? `${sourceNodeText}.${ref.propertyPath}`
+      : sourceNodeText;
+    logInputData[fieldKey] = ref.value;
+  }
 
   let parsedHeaders: Record<string, string> = {};
   try {
@@ -343,9 +380,17 @@ export const executeHttpNode: NodeExecutor = async (
         } else if (param.sourceNodeId) {
           const nodeOutput = outputCache.get(param.sourceNodeId);
           if (nodeOutput !== undefined) {
-            resolvedHeaders[param.key] = param.sourceFieldPath
-              ? String(getNestedValue(nodeOutput, param.sourceFieldPath))
-              : String(nodeOutput);
+            const value = param.sourceFieldPath
+              ? getNestedValue(nodeOutput, param.sourceFieldPath)
+              : nodeOutput;
+            resolvedHeaders[param.key] = String(value);
+
+            const sourceNodeText =
+              nodeIdToTextMap?.[param.sourceNodeId] || param.sourceNodeId;
+            const fieldKey = param.sourceFieldPath
+              ? `${sourceNodeText}.${param.sourceFieldPath}`
+              : sourceNodeText;
+            logInputData[fieldKey] = value;
           }
         }
       }
@@ -370,6 +415,13 @@ export const executeHttpNode: NodeExecutor = async (
               ? getNestedValue(nodeOutput, param.sourceFieldPath)
               : nodeOutput;
             value = rawValue !== undefined ? String(rawValue) : '';
+
+            const sourceNodeText =
+              nodeIdToTextMap?.[param.sourceNodeId] || param.sourceNodeId;
+            const fieldKey = param.sourceFieldPath
+              ? `${sourceNodeText}.${param.sourceFieldPath}`
+              : sourceNodeText;
+            logInputData[fieldKey] = rawValue;
           }
         }
         if (param.location === 'query') {
@@ -399,6 +451,13 @@ export const executeHttpNode: NodeExecutor = async (
               ? getNestedValue(nodeOutput, param.sourceFieldPath)
               : nodeOutput;
             value = rawValue !== undefined ? String(rawValue) : '';
+
+            const sourceNodeText =
+              nodeIdToTextMap?.[param.sourceNodeId] || param.sourceNodeId;
+            const fieldKey = param.sourceFieldPath
+              ? `${sourceNodeText}.${param.sourceFieldPath}`
+              : sourceNodeText;
+            logInputData[fieldKey] = rawValue;
           }
         }
         requestQueryParams[param.key] = String(value);
@@ -454,6 +513,7 @@ export const executeHttpNode: NodeExecutor = async (
           duration: a.duration,
           timestamp: a.timestamp,
         })),
+        inputData: logInputData,
       });
     } else {
       logger.logWarning(
@@ -477,6 +537,7 @@ export const executeHttpNode: NodeExecutor = async (
           duration: a.duration,
           timestamp: a.timestamp,
         })),
+        inputData: logInputData,
       });
     }
 
@@ -484,6 +545,7 @@ export const executeHttpNode: NodeExecutor = async (
       success: true,
       outputData: result,
       logs: logger.getLogs(),
+      inputData: logInputData,
     };
   }
 
@@ -511,6 +573,7 @@ export const executeHttpNode: NodeExecutor = async (
         duration: a.duration,
         timestamp: a.timestamp,
       })),
+      inputData: logInputData,
     },
   );
 
@@ -519,6 +582,7 @@ export const executeHttpNode: NodeExecutor = async (
     outputData: undefined,
     error: errorMessage,
     logs: logger.getLogs(),
+    inputData: logInputData,
   };
 };
 

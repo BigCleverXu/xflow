@@ -171,7 +171,7 @@ const getTargetTypeFromConfig = (
 export const executeDeserializeNode: NodeExecutor = async (
   context: NodeExecutionContext,
 ): Promise<NodeExecutionResult> => {
-  const logger = createNodeLogger(context);
+  const logger = createNodeLogger(context, { logInputData: false });
   const { properties, outputCache } = context;
   const inputValue = properties.inputValue || {
     valueType: 'node',
@@ -310,10 +310,23 @@ export const executeDeserializeNode: NodeExecutor = async (
   const outputType = Array.isArray(parsedValue) ? 'array' : typeof parsedValue;
   logger.logInfo(`反序列化成功，输出类型: ${outputType}`);
 
+  const logInputData: Record<string, any> = {};
+
+  if (inputValue.valueType !== 'fixed' && inputValue.sourceNodeId) {
+    const sourceNodeText =
+      context.nodeIdToTextMap?.[inputValue.sourceNodeId] ||
+      inputValue.sourceNodeId;
+    const key = inputValue.sourceFieldPath
+      ? `${sourceNodeText}.${inputValue.sourceFieldPath}`
+      : sourceNodeText;
+    logInputData[key] = inputValueToDeserialize;
+  }
+
   await logger.logSuccess(outputData, '反序列化成功', {
     inputDataType,
     outputType,
     targetType,
+    inputData: logInputData,
   });
 
   return createResult(
@@ -321,7 +334,7 @@ export const executeDeserializeNode: NodeExecutor = async (
     outputData,
     logger.getLogs(),
     undefined,
-    inputValueToDeserialize,
+    Object.keys(logInputData).length > 0 ? logInputData : undefined,
   );
 };
 

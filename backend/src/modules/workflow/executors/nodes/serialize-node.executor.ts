@@ -84,7 +84,7 @@ const serializeValue = (value: any): { result: string; error?: string } => {
 export const executeSerializeNode: NodeExecutor = async (
   context: NodeExecutionContext,
 ): Promise<NodeExecutionResult> => {
-  const logger = createNodeLogger(context);
+  const logger = createNodeLogger(context, { logInputData: false });
   const { properties, outputCache } = context;
   const inputValue = properties.inputValue || {
     valueType: 'node',
@@ -148,11 +148,31 @@ export const executeSerializeNode: NodeExecutor = async (
     outputData: result,
   };
 
+  const logInputData: Record<string, any> = {};
+
+  if (inputValue.valueType !== 'fixed' && inputValue.sourceNodeId) {
+    const sourceNodeText =
+      context.nodeIdToTextMap?.[inputValue.sourceNodeId] ||
+      inputValue.sourceNodeId;
+    const key = inputValue.sourceFieldPath
+      ? `${sourceNodeText}.${inputValue.sourceFieldPath}`
+      : sourceNodeText;
+    const nodeOutput = context.outputCache.get(inputValue.sourceNodeId);
+    let value: any = undefined;
+    if (nodeOutput !== undefined) {
+      value = inputValue.sourceFieldPath
+        ? getNestedValue(nodeOutput, inputValue.sourceFieldPath)
+        : nodeOutput;
+    }
+    logInputData[key] = value;
+  }
+
   logger.logInfo(`序列化成功，输出长度: ${result.length} 字符`);
 
   await logger.logSuccess(outputData, '序列化成功', {
     inputDataType,
     outputLength: result.length,
+    inputData: logInputData,
   });
 
   return createResult(
@@ -160,7 +180,7 @@ export const executeSerializeNode: NodeExecutor = async (
     outputData,
     logger.getLogs(),
     undefined,
-    inputValueToSerialize,
+    Object.keys(logInputData).length > 0 ? logInputData : undefined,
   );
 };
 
