@@ -34,6 +34,7 @@ interface NodeConfigFieldsProps {
 
 interface NodeConfigFieldsEmits {
   (e: 'update:nodeProperties', value: Record<string, any>): void
+  (e: 'clearFieldError', fieldName: string): void
 }
 
 const props = withDefaults(defineProps<NodeConfigFieldsProps>(), {
@@ -48,6 +49,7 @@ const getEditorLanguageByKey = (fieldKey: string): SupportedLanguage => {
 }
 
 const updateField = (key: string, value: any) => {
+  emit('clearFieldError', key)
   emit('update:nodeProperties', {
     ...props.nodeProperties,
     [key]: value,

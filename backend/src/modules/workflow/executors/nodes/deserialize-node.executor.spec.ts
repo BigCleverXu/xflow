@@ -27,7 +27,7 @@ describe('executeDeserializeNode', () => {
       const result = await executeDeserializeNode(context);
 
       expect(result.success).toBe(true);
-      expect(result.outputData.outputData).toEqual({
+      expect(result.outputData).toEqual({
         name: 'test',
         value: 123,
       });
@@ -44,7 +44,7 @@ describe('executeDeserializeNode', () => {
       const result = await executeDeserializeNode(context);
 
       expect(result.success).toBe(true);
-      expect(result.outputData.outputData).toEqual({
+      expect(result.outputData).toEqual({
         user: { name: 'John', age: 30 },
       });
     });
@@ -60,7 +60,7 @@ describe('executeDeserializeNode', () => {
       const result = await executeDeserializeNode(context);
 
       expect(result.success).toBe(true);
-      expect(result.outputData.outputData).toEqual({
+      expect(result.outputData).toEqual({
         text: 'Hello "World"\nNew line\tTab',
       });
     });
@@ -78,7 +78,7 @@ describe('executeDeserializeNode', () => {
       const result = await executeDeserializeNode(context);
 
       expect(result.success).toBe(true);
-      expect(result.outputData.outputData).toEqual([1, 2, 3, 4, 5]);
+      expect(result.outputData).toEqual([1, 2, 3, 4, 5]);
     });
 
     it('应该正确反序列化对象数组', async () => {
@@ -92,7 +92,7 @@ describe('executeDeserializeNode', () => {
       const result = await executeDeserializeNode(context);
 
       expect(result.success).toBe(true);
-      expect(result.outputData.outputData).toEqual([
+      expect(result.outputData).toEqual([
         { id: 1, name: 'a' },
         { id: 2, name: 'b' },
       ]);
@@ -109,7 +109,7 @@ describe('executeDeserializeNode', () => {
       const result = await executeDeserializeNode(context);
 
       expect(result.success).toBe(true);
-      expect(result.outputData.outputData).toEqual([
+      expect(result.outputData).toEqual([
         [1, 2],
         [3, 4],
         [5, 6],
@@ -129,7 +129,7 @@ describe('executeDeserializeNode', () => {
       const result = await executeDeserializeNode(context);
 
       expect(result.success).toBe(true);
-      expect(result.outputData.outputData).toBe('hello world');
+      expect(result.outputData).toBe('hello world');
     });
 
     it('应该正确转换 number 类型', async () => {
@@ -143,8 +143,8 @@ describe('executeDeserializeNode', () => {
       const result = await executeDeserializeNode(context);
 
       expect(result.success).toBe(true);
-      expect(result.outputData.outputData).toBe(12345);
-      expect(typeof result.outputData.outputData).toBe('number');
+      expect(result.outputData).toBe(12345);
+      expect(typeof result.outputData).toBe('number');
     });
 
     it('应该正确转换 boolean 类型 true', async () => {
@@ -158,8 +158,8 @@ describe('executeDeserializeNode', () => {
       const result = await executeDeserializeNode(context);
 
       expect(result.success).toBe(true);
-      expect(result.outputData.outputData).toBe(true);
-      expect(typeof result.outputData.outputData).toBe('boolean');
+      expect(result.outputData).toBe(true);
+      expect(typeof result.outputData).toBe('boolean');
     });
 
     it('应该正确转换 boolean 类型 false', async () => {
@@ -173,8 +173,8 @@ describe('executeDeserializeNode', () => {
       const result = await executeDeserializeNode(context);
 
       expect(result.success).toBe(true);
-      expect(result.outputData.outputData).toBe(false);
-      expect(typeof result.outputData.outputData).toBe('boolean');
+      expect(result.outputData).toBe(false);
+      expect(typeof result.outputData).toBe('boolean');
     });
 
     it('应该正确处理带空格的字符串 trim', async () => {
@@ -188,7 +188,7 @@ describe('executeDeserializeNode', () => {
       const result = await executeDeserializeNode(context);
 
       expect(result.success).toBe(true);
-      expect(result.outputData.outputData).toBe('hello world');
+      expect(result.outputData).toBe('hello world');
     });
   });
 
@@ -227,7 +227,9 @@ describe('executeDeserializeNode', () => {
           valueType: 'fixed',
           fixedValue: '[1, 2, 3]',
         },
-        targetType: 'object',
+        outputTypeConfig: {
+          properties: [{ id: 'prop1', name: 'outputData', type: 'object' }],
+        },
       });
 
       const result = await executeDeserializeNode(context);
@@ -243,7 +245,9 @@ describe('executeDeserializeNode', () => {
           valueType: 'fixed',
           fixedValue: '{"name": "test"}',
         },
-        targetType: 'array',
+        outputTypeConfig: {
+          properties: [{ id: 'prop1', name: 'outputData', type: 'array' }],
+        },
       });
 
       const result = await executeDeserializeNode(context);
@@ -322,7 +326,7 @@ describe('executeDeserializeNode', () => {
       const result = await executeDeserializeNode(context);
 
       expect(result.success).toBe(true);
-      expect(result.outputData.outputData).toEqual({ key: 'value' });
+      expect(result.outputData).toEqual({ key: 'value' });
     });
 
     it('应该正确处理节点属性选择模式', async () => {
@@ -342,7 +346,7 @@ describe('executeDeserializeNode', () => {
       const result = await executeDeserializeNode(context);
 
       expect(result.success).toBe(true);
-      expect(result.outputData.outputData).toEqual({ name: 'John' });
+      expect(result.outputData).toEqual({ name: 'John' });
     });
 
     it('应该正确获取嵌套属性', async () => {
@@ -365,7 +369,7 @@ describe('executeDeserializeNode', () => {
       const result = await executeDeserializeNode(context);
 
       expect(result.success).toBe(true);
-      expect(result.outputData.outputData).toEqual({ nested: 'value' });
+      expect(result.outputData).toEqual({ nested: 'value' });
     });
 
     it('应该在节点不存在时返回错误', async () => {
@@ -396,7 +400,7 @@ describe('executeDeserializeNode', () => {
       const result = await executeDeserializeNode(context);
 
       expect(result.success).toBe(true);
-      expect(result.outputData.outputData).toEqual({ fromInput: 'data' });
+      expect(result.outputData).toEqual({ fromInput: 'data' });
     });
   });
 
@@ -407,13 +411,15 @@ describe('executeDeserializeNode', () => {
           valueType: 'fixed',
           fixedValue: 'hello',
         },
-        targetType: 'string',
+        outputTypeConfig: {
+          properties: [{ id: 'prop1', name: 'outputData', type: 'string' }],
+        },
       });
 
       const result = await executeDeserializeNode(context);
 
       expect(result.success).toBe(true);
-      expect(result.outputData.outputData).toBe('hello');
+      expect(result.outputData).toBe('hello');
     });
 
     it('应该正确验证 number 目标类型', async () => {
@@ -422,13 +428,15 @@ describe('executeDeserializeNode', () => {
           valueType: 'fixed',
           fixedValue: '42',
         },
-        targetType: 'number',
+        outputTypeConfig: {
+          properties: [{ id: 'prop1', name: 'outputData', type: 'number' }],
+        },
       });
 
       const result = await executeDeserializeNode(context);
 
       expect(result.success).toBe(true);
-      expect(result.outputData.outputData).toBe(42);
+      expect(result.outputData).toBe(42);
     });
 
     it('应该正确验证 boolean 目标类型', async () => {
@@ -437,13 +445,15 @@ describe('executeDeserializeNode', () => {
           valueType: 'fixed',
           fixedValue: 'true',
         },
-        targetType: 'boolean',
+        outputTypeConfig: {
+          properties: [{ id: 'prop1', name: 'outputData', type: 'boolean' }],
+        },
       });
 
       const result = await executeDeserializeNode(context);
 
       expect(result.success).toBe(true);
-      expect(result.outputData.outputData).toBe(true);
+      expect(result.outputData).toBe(true);
     });
 
     it('应该正确验证 object 目标类型', async () => {
@@ -452,13 +462,15 @@ describe('executeDeserializeNode', () => {
           valueType: 'fixed',
           fixedValue: '{"key": "value"}',
         },
-        targetType: 'object',
+        outputTypeConfig: {
+          properties: [{ id: 'prop1', name: 'outputData', type: 'object' }],
+        },
       });
 
       const result = await executeDeserializeNode(context);
 
       expect(result.success).toBe(true);
-      expect(result.outputData.outputData).toEqual({ key: 'value' });
+      expect(result.outputData).toEqual({ key: 'value' });
     });
 
     it('应该正确验证 array 目标类型', async () => {
@@ -467,13 +479,15 @@ describe('executeDeserializeNode', () => {
           valueType: 'fixed',
           fixedValue: '[1, 2, 3]',
         },
-        targetType: 'array',
+        outputTypeConfig: {
+          properties: [{ id: 'prop1', name: 'outputData', type: 'array' }],
+        },
       });
 
       const result = await executeDeserializeNode(context);
 
       expect(result.success).toBe(true);
-      expect(result.outputData.outputData).toEqual([1, 2, 3]);
+      expect(result.outputData).toEqual([1, 2, 3]);
     });
 
     it('auto 类型应该接受任何有效类型', async () => {
@@ -482,7 +496,9 @@ describe('executeDeserializeNode', () => {
           valueType: 'fixed',
           fixedValue: '{"any": "type"}',
         },
-        targetType: 'auto',
+        outputTypeConfig: {
+          properties: [{ id: 'prop1', name: 'outputData', type: 'auto' }],
+        },
       });
 
       const result = await executeDeserializeNode(context);
@@ -503,7 +519,7 @@ describe('executeDeserializeNode', () => {
       const result = await executeDeserializeNode(context);
 
       expect(result.success).toBe(true);
-      expect(result.outputData.outputData).toEqual({});
+      expect(result.outputData).toEqual({});
     });
 
     it('应该正确处理空数组', async () => {
@@ -517,7 +533,7 @@ describe('executeDeserializeNode', () => {
       const result = await executeDeserializeNode(context);
 
       expect(result.success).toBe(true);
-      expect(result.outputData.outputData).toEqual([]);
+      expect(result.outputData).toEqual([]);
     });
 
     it('应该正确处理空字符串', async () => {
@@ -531,7 +547,7 @@ describe('executeDeserializeNode', () => {
       const result = await executeDeserializeNode(context);
 
       expect(result.success).toBe(true);
-      expect(result.outputData.outputData).toBe('');
+      expect(result.outputData).toBe('');
     });
 
     it('应该正确处理数字 0', async () => {
@@ -545,7 +561,7 @@ describe('executeDeserializeNode', () => {
       const result = await executeDeserializeNode(context);
 
       expect(result.success).toBe(true);
-      expect(result.outputData.outputData).toBe(0);
+      expect(result.outputData).toBe(0);
     });
 
     it('应该正确处理负数', async () => {
@@ -559,7 +575,7 @@ describe('executeDeserializeNode', () => {
       const result = await executeDeserializeNode(context);
 
       expect(result.success).toBe(true);
-      expect(result.outputData.outputData).toBe(-123);
+      expect(result.outputData).toBe(-123);
     });
 
     it('应该正确处理浮点数', async () => {
@@ -573,7 +589,7 @@ describe('executeDeserializeNode', () => {
       const result = await executeDeserializeNode(context);
 
       expect(result.success).toBe(true);
-      expect(result.outputData.outputData).toBe(3.14159);
+      expect(result.outputData).toBe(3.14159);
     });
 
     it('应该正确处理 inputValue 为 undefined 时使用 inputData', async () => {
@@ -582,7 +598,7 @@ describe('executeDeserializeNode', () => {
       const result = await executeDeserializeNode(context);
 
       expect(result.success).toBe(true);
-      expect(result.outputData.outputData).toEqual({});
+      expect(result.outputData).toEqual({});
     });
 
     it('应该正确处理非字符串输入（直接返回）', async () => {
@@ -596,7 +612,7 @@ describe('executeDeserializeNode', () => {
       const result = await executeDeserializeNode(context);
 
       expect(result.success).toBe(true);
-      expect(result.outputData.outputData).toEqual({ already: 'an object' });
+      expect(result.outputData).toEqual({ already: 'an object' });
     });
 
     it('应该正确处理数字输入', async () => {
@@ -610,7 +626,7 @@ describe('executeDeserializeNode', () => {
       const result = await executeDeserializeNode(context);
 
       expect(result.success).toBe(true);
-      expect(result.outputData.outputData).toBe(123);
+      expect(result.outputData).toBe(123);
     });
 
     it('应该正确处理布尔值输入', async () => {
@@ -624,7 +640,7 @@ describe('executeDeserializeNode', () => {
       const result = await executeDeserializeNode(context);
 
       expect(result.success).toBe(true);
-      expect(result.outputData.outputData).toBe(true);
+      expect(result.outputData).toBe(true);
     });
   });
 

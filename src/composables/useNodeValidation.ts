@@ -143,6 +143,10 @@ export function useNodeValidation(options: UseNodeValidationOptions) {
     return null
   }
 
+  const clearFieldError = (fieldName: string) => {
+    delete validationErrors.value[fieldName]
+  }
+
   watch([selectedSourceNode, outputDataType], updateTypeWarning)
 
   return {
@@ -155,5 +159,6 @@ export function useNodeValidation(options: UseNodeValidationOptions) {
     validateNodeProperties,
     validateSingleField,
     updateTypeWarning,
+    clearFieldError,
   }
 }

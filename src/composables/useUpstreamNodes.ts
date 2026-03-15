@@ -47,21 +47,11 @@ export function buildNestedOptions(
       property.children &&
       property.children.length > 0
     ) {
-      const childOptions = buildNestedOptions(
+      option.children = buildNestedOptions(
         property.children,
         fullPath,
         allowedDataTypes,
       )
-      if (allowedDataTypes && !allowedDataTypes.includes(DataType.OBJECT)) {
-        option.children = childOptions
-      } else {
-        const selfOption: CascaderOption = {
-          value: '',
-          label: '(对象本身)',
-          dataType: property.type,
-        }
-        option.children = [selfOption, ...childOptions]
-      }
     }
 
     options.push(option)

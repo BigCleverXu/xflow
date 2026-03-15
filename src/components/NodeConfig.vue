@@ -92,14 +92,19 @@ const httpParamsValidation = ref<{ valid: boolean; errors: string[] }>({
   errors: [],
 })
 
-const { configError, typeWarning, validationErrors, validateConfig } =
-  useNodeValidation({
-    nodeName,
-    nodeProperties,
-    configSchema,
-    selectedSourceNode,
-    outputDataType,
-  })
+const {
+  configError,
+  typeWarning,
+  validationErrors,
+  validateConfig,
+  clearFieldError,
+} = useNodeValidation({
+  nodeName,
+  nodeProperties,
+  configSchema,
+  selectedSourceNode,
+  outputDataType,
+})
 
 const hasValidationErrors = computed(() => {
   const hasErrors = Object.keys(validationErrors.value).length > 0
@@ -290,6 +295,7 @@ const handleUpdateNodeProperties = (value: Record<string, any>) => {
               :disabled="disabled"
               :validation-errors="validationErrors"
               @update:node-properties="handleUpdateNodeProperties"
+              @clear-field-error="clearFieldError"
             />
 
             <div

@@ -17,7 +17,28 @@ export const nodeNameSchema = z
 export const urlSchema = z
   .string()
   .min(1, '请填写URL')
-  .url('请输入有效的URL地址')
+  .refine(
+    (val) => {
+      // 移除所有节点引用后验证URL格式
+      const cleanedUrl = val.replace(/\{\{[^}]+\}\}/g, '')
+      // 如果只剩下空字符串或只有节点引用，则通过
+      if (!cleanedUrl || cleanedUrl.trim() === '') return true
+      // 否则验证剩余部分是否为有效URL
+      try {
+        new URL(cleanedUrl)
+        return true
+      } catch {
+        // 尝试添加协议后验证
+        try {
+          new URL('https://' + cleanedUrl)
+          return true
+        } catch {
+          return false
+        }
+      }
+    },
+    { message: '请输入有效的URL地址' },
+  )
 
 export const requiredStringSchema = z.string().min(1, '此字段为必填项')
 
@@ -48,10 +69,7 @@ export function createNodeConfigSchema(
   return z.object(shape)
 }
 
-export const urlFieldSchema = z
-  .string()
-  .min(1, 'URL不能为空')
-  .url('请输入有效的URL地址')
+export const urlFieldSchema = z.string().min(1, 'URL不能为空')
 
 export function createNumberFieldSchema(options?: {
   min?: number
