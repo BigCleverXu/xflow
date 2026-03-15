@@ -103,6 +103,7 @@ export interface ConfigField {
     | 'auth-params-editor'
     | 'retry-count'
     | 'value-source-selector'
+    | 'output-type-editor'
   required?: boolean
   options?: Array<{ label: string; value: string } | string>
   min?: number
@@ -153,6 +154,10 @@ export function createDynamicConfigSchema(
 
       case 'value-source-selector':
         schema = valueSourceSchema.optional()
+        break
+
+      case 'output-type-editor':
+        schema = z.any().optional()
         break
 
       case 'textarea':

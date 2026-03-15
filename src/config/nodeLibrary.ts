@@ -22,6 +22,7 @@ import {
 } from '@/nodes/flow/views'
 
 import { SerializeNodeModel, SerializeNodeView } from '@/nodes/serialize'
+import { DeserializeNodeModel, DeserializeNodeView } from '@/nodes/deserialize'
 
 interface NodeLibraryItem {
   type: string
@@ -65,6 +66,11 @@ const NODE_LIBRARY_ITEMS: NodeLibraryItem[] = [
     description: '序列化节点',
     outputDataType: DataType.STRING,
   },
+  {
+    type: 'deserialize-node',
+    description: '反序列化节点',
+    outputDataType: DataType.OBJECT,
+  },
 ]
 
 function getNodeCategory(nodeType: string): string {
@@ -79,6 +85,7 @@ const nodeViewMap: Record<string, any> = {
   'switch-node': SwitchNodeView,
   'delay-node': DelayNodeView,
   'serialize-node': SerializeNodeView,
+  'deserialize-node': DeserializeNodeView,
 }
 
 const nodeModelMap: Record<string, any> = {
@@ -89,6 +96,7 @@ const nodeModelMap: Record<string, any> = {
   'switch-node': SwitchNodeModel,
   'delay-node': DelayNodeModel,
   'serialize-node': SerializeNodeModel,
+  'deserialize-node': DeserializeNodeModel,
 }
 
 function registerNodeFromConfig(item: NodeLibraryItem): void {

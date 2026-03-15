@@ -137,6 +137,9 @@ export function useNodeConfig(options: UseNodeConfigOptions) {
   const isDelayNode = computed(() => node.value?.type === 'delay-node')
   const isHttpRequestNode = computed(() => node.value?.type === 'http-node')
   const isSerializeNode = computed(() => node.value?.type === 'serialize-node')
+  const isDeserializeNode = computed(
+    () => node.value?.type === 'deserialize-node',
+  )
   const hasInputAnchor = computed(() => !isStartNode.value)
   const hasOutputAnchor = computed(() => !isEndNode.value && !isStartNode.value)
   const isOutputObject = computed(
@@ -210,7 +213,7 @@ export function useNodeConfig(options: UseNodeConfigOptions) {
           inputSource: selectedInputSource.value,
           inputVariables: inputVariables.value,
           outputVariables: outputVariables.value,
-          outputProperties: outputProperties.value,
+          outputProperties: nodeProperties.value.outputProperties || outputProperties.value,
           nodeInputVariables: nodeInputVariables.value,
           conditionRules: conditionRules.value,
           switchRules: switchRules.value,
@@ -409,6 +412,7 @@ export function useNodeConfig(options: UseNodeConfigOptions) {
     isDelayNode,
     isHttpRequestNode,
     isSerializeNode,
+    isDeserializeNode,
     hasInputAnchor,
     hasOutputAnchor,
     isOutputObject,

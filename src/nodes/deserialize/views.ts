@@ -1,32 +1,18 @@
-# 修复序列化节点输出显示
-
-## 问题描述
-序列化节点的视图没有像HTTP请求节点一样显示输出属性 `outputData [string]`。
-
-## 原因分析
-对比两个节点的视图实现：
-- **HTTP请求节点** (`src/nodes/http/views.ts`): 在 `getContentHtml()` 方法中显示了输出属性列表
-- **序列化节点** (`src/nodes/serialize/views.ts`): 只显示了输入配置信息，缺少输出属性显示
-
-## 修复方案
-
-### 修改文件
-`src/nodes/serialize/views.ts`
-
-### 具体修改
-在 `SerializeNodeView` 的 `getContentHtml()` 方法中添加输出属性显示区域，参考 HTTP 请求节点的实现：
-
-1. 从 `properties` 中获取 `outputProperties`
-2. 使用 `DATA_TYPE_COLORS` 获取类型颜色
-3. 渲染输出属性标签，显示 `outputData [string]`
-
-### 实现代码
-```typescript
 import { BaseNodeView } from '@/nodes/base/BaseNodeView'
 import { DataType } from '@/types/model/node'
 import { DATA_TYPE_COLORS } from '@/config/colors'
 
-export class SerializeNodeView extends BaseNodeView {
+export class DeserializeNodeView extends BaseNodeView {
+  private getNodeNameById(nodeId: string): string {
+    const graphModel = this.props.graphModel
+    if (!graphModel) return nodeId
+    const nodeModel = graphModel.getNodeModelById(nodeId)
+    if (nodeModel) {
+      return (nodeModel as any).text?.value || (nodeModel as any).text || nodeId
+    }
+    return nodeId
+  }
+
   protected getContentHtml(): string {
     const properties = this.getNodeProperties()
     const inputValue = properties.inputValue
@@ -38,7 +24,9 @@ export class SerializeNodeView extends BaseNodeView {
       inputValue.valueType === 'node' &&
       inputValue.sourceNodeId
     ) {
-      inputHtml = `<span style="color: #1890ff;">节点属性: ${inputValue.sourceFieldPath || '全部'}</span>`
+      const nodeName = this.getNodeNameById(inputValue.sourceNodeId)
+      const fieldPath = inputValue.sourceFieldPath || '全部'
+      inputHtml = `<span style="color: #1890ff;">${nodeName}.${fieldPath}</span>`
     } else if (
       inputValue &&
       inputValue.valueType === 'fixed' &&
@@ -73,10 +61,3 @@ export class SerializeNodeView extends BaseNodeView {
     </div>`
   }
 }
-```
-
-## 验证步骤
-1. 运行 `pnpm run lint` 检查代码规范
-2. 运行 `pnpm run typecheck` 检查类型定义
-3. 运行 `pnpm run test` 确保测试通过
-4. 运行 `pnpm run build` 确保构建成功

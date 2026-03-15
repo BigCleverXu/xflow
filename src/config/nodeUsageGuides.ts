@@ -22,6 +22,9 @@ const nodeUsageGuides: Record<string, string> = {
 
   'serialize-node':
     '序列化节点，将任意类型数据转换为字符串格式，确保数据在流程中的可靠传递。\n\n【配置项】\n• 输入模式：支持节点属性选择和固定值输入两种模式\n• 节点属性：从上游节点的输出属性中选择\n• 固定值：直接输入文本内容\n\n【输出数据】outputData（字符串类型）\n\n【提示】复杂对象和数组将使用JSON格式序列化；无法序列化的数据将返回错误信息。',
+
+  'deserialize-node':
+    '反序列化节点，将字符串格式的数据解析为指定类型，支持JSON字符串的解析和转换。\n\n【配置项】\n• 输入模式：支持节点属性选择和固定值输入两种模式\n• 节点属性：从上游节点的输出属性中选择\n• 固定值：直接输入文本内容\n• 输出类型：选择解析后的数据类型（object、array、string、number、boolean）\n\n【输出数据】outputData（根据选择的输出类型）\n\n【提示】输入数据必须是有效的JSON格式字符串；解析失败将返回错误信息。',
 }
 
 export function getNodeUsageGuide(nodeType: string): string {

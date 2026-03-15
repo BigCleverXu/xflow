@@ -16,9 +16,11 @@ import {
 import UrlFieldSelector from '@/components/UrlFieldSelector.vue'
 import RetryCountField from '@/components/RetryCountField.vue'
 import ValueSourceSelector from '@/components/ValueSourceSelector.vue'
+import OutputTypeEditor from '@/components/OutputTypeEditor.vue'
 import ConfigSection from './ConfigSection.vue'
 import { getEditorLanguage } from '@/utils/nodeUtils'
 import type { ConfigField } from '@/schemas/nodeSchema'
+import type { OutputTypeProperty } from '@/types/model/node'
 
 interface NodeConfigFieldsProps {
   configSchema: ConfigField[]
@@ -49,6 +51,34 @@ const updateField = (key: string, value: any) => {
   emit('update:nodeProperties', {
     ...props.nodeProperties,
     [key]: value,
+  })
+}
+
+const convertPropertyToOutputProperty = (
+  prop: OutputTypeProperty,
+  parentId: string,
+): any => {
+  const outputProp: any = {
+    id: `${parentId}_${prop.id}`,
+    name: prop.name,
+    type: prop.type,
+  }
+  if (prop.children && prop.children.length > 0) {
+    outputProp.children = prop.children.map((child) =>
+      convertPropertyToOutputProperty(child, outputProp.id),
+    )
+  }
+  return outputProp
+}
+
+const updateOutputTypeConfig = (value: any) => {
+  const outputProperties = value.properties?.map((prop: OutputTypeProperty) =>
+    convertPropertyToOutputProperty(prop, props.nodeId),
+  ) || []
+  emit('update:nodeProperties', {
+    ...props.nodeProperties,
+    outputTypeConfig: value,
+    outputProperties,
   })
 }
 </script>
@@ -174,6 +204,13 @@ const updateField = (key: string, value: any) => {
           :node-id="nodeId"
           :disabled="disabled"
           @update:model-value="updateField(field.key, $event)"
+        />
+
+        <OutputTypeEditor
+          v-else-if="field.type === 'output-type-editor'"
+          :model-value="nodeProperties[field.key]"
+          :disabled="disabled"
+          @update:model-value="updateOutputTypeConfig"
         />
 
         <div v-if="validationErrors[field.key]" class="text-xs text-red-500">

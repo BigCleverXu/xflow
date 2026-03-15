@@ -59,6 +59,7 @@ const {
   isDelayNode,
   isHttpRequestNode,
   isSerializeNode,
+  isDeserializeNode,
   hasInputAnchor,
   hasOutputAnchor,
   isOutputObject,
@@ -169,7 +170,8 @@ const showInputFieldSelector = computed(() => {
     !isDelayNode.value &&
     !isEndNode.value &&
     !isHttpRequestNode.value &&
-    !isSerializeNode.value
+    !isSerializeNode.value &&
+    !isDeserializeNode.value
   )
 })
 
@@ -181,7 +183,8 @@ const showOutputConfig = computed(() => {
     !isDelayNode.value &&
     !isEndNode.value &&
     !isHttpRequestNode.value &&
-    !isSerializeNode.value
+    !isSerializeNode.value &&
+    !isDeserializeNode.value
   )
 })
 

@@ -5,3 +5,4 @@ export { executeConditionNode } from './condition-node.executor';
 export { executeSwitchNode } from './switch-node.executor';
 export { executeDelayNode } from './delay-node.executor';
 export { executeSerializeNode } from './serialize-node.executor';
+export { executeDeserializeNode } from './deserialize-node.executor';

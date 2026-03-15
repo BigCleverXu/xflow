@@ -13,6 +13,7 @@ export interface ConfigField {
     | 'auth-params-editor'
     | 'retry-count'
     | 'value-source-selector'
+    | 'output-type-editor'
   options?: any[]
   required?: boolean
 }
@@ -70,6 +71,20 @@ const nodeConfigSchemas: Record<string, NodeConfigSchema> = {
       key: 'inputValue',
       label: '输入数据',
       type: 'value-source-selector',
+      required: false,
+    },
+  ],
+  'deserialize-node': [
+    {
+      key: 'inputValue',
+      label: '输入数据',
+      type: 'value-source-selector',
+      required: false,
+    },
+    {
+      key: 'outputTypeConfig',
+      label: '输出类型',
+      type: 'output-type-editor',
       required: false,
     },
   ],

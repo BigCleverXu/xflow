@@ -136,3 +136,15 @@ export interface QueryParamMapping {
   sourceFieldPath?: string
   fixedValue?: string
 }
+
+export interface OutputTypeProperty {
+  id: string
+  name: string
+  type: DataType
+  required?: boolean
+  children?: OutputTypeProperty[]
+}
+
+export interface OutputTypeConfig {
+  properties: OutputTypeProperty[]
+}
