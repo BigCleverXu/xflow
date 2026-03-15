@@ -19,10 +19,12 @@ interface Props {
   open: boolean
   upstreamNodes: UpstreamNode[]
   activePath?: string[]
+  allowedDataTypes?: DataType[]
 }
 
 const props = withDefaults(defineProps<Props>(), {
   activePath: () => [],
+  allowedDataTypes: undefined,
 })
 
 const emit = defineEmits<{
@@ -43,7 +45,7 @@ watch(
 )
 
 const cascaderOptions = computed<CascaderOption[]>(() => {
-  return buildCascaderOptions(props.upstreamNodes)
+  return buildCascaderOptions(props.upstreamNodes, props.allowedDataTypes)
 })
 
 const currentLevelOptions = computed<CascaderOption[]>(() => {
@@ -82,21 +84,15 @@ function handleOptionClick(option: CascaderOption) {
 }
 
 function selectOption(option: CascaderOption) {
-  const nodeId = internalActivePath.value[0] || option.value
+  let nodeId: string
   let fieldPath: string | undefined
 
-  if (internalActivePath.value.length > 0) {
-    const pathParts = internalActivePath.value.slice(1)
-    if (option.value) {
-      fieldPath =
-        pathParts.length > 0
-          ? `${pathParts.join('.')}.${option.value}`
-          : option.value
-    } else if (pathParts.length > 0) {
-      fieldPath = pathParts.join('.')
-    }
-  } else if (option.value) {
+  if (internalActivePath.value.length === 0) {
+    nodeId = option.value
     fieldPath = undefined
+  } else {
+    nodeId = internalActivePath.value[0]
+    fieldPath = option.value
   }
 
   emit('select', {
