@@ -178,7 +178,9 @@ describe('useUpstreamNodes', () => {
 
       expect(options[0].children![1].value).toBe('headers')
       expect(options[0].children![1].children).toHaveLength(1)
-      expect(options[0].children![1].children![0].value).toBe('headers.content-type')
+      expect(options[0].children![1].children![0].value).toBe(
+        'headers.content-type',
+      )
       expect(options[0].children![1].children![0].label).toBe('content-type')
     })
 

@@ -20,7 +20,7 @@ test.describe('工作流编辑器', () => {
     await workflowEditorPage.waitForPageLoad()
 
     // 验证页面标题存在
-    await expect(page).toHaveTitle(/test-node-red/i)
+    await expect(page).toHaveTitle(/XFlow/i)
   })
 
   test('应该显示页面关键元素', async ({ page }) => {
