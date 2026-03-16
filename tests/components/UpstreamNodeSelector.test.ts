@@ -15,16 +15,19 @@ vi.mock('@/composables/useUpstreamNodes', () => ({
       label: node.label,
       dataType: node.outputType,
       children:
-        node.outputProperties?.map((prop) => ({
-          value: prop.name,
-          label: prop.name,
-          dataType: prop.type,
-          children: prop.children?.map((child) => ({
-            value: child.name,
-            label: child.name,
-            dataType: child.type,
-          })),
-        })) || [],
+        node.outputProperties?.map((prop) => {
+          const propPath = prop.name
+          return {
+            value: propPath,
+            label: prop.name,
+            dataType: prop.type,
+            children: prop.children?.map((child) => ({
+              value: `${propPath}.${child.name}`,
+              label: child.name,
+              dataType: child.type,
+            })),
+          }
+        }) || [],
     }))
   },
 }))
@@ -333,7 +336,7 @@ describe('UpstreamNodeSelector', () => {
       await nextTick()
 
       const contentTypeOption = vm.currentLevelOptions.find(
-        (opt: CascaderOption) => opt.value === 'content-type',
+        (opt: CascaderOption) => opt.value === 'headers.content-type',
       )
       if (contentTypeOption) {
         vm.selectOption(contentTypeOption)

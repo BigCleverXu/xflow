@@ -19,7 +19,7 @@ vi.mock('@/stores/flow', () => ({
 
 describe('useUpstreamNodes', () => {
   describe('buildNestedOptions', () => {
-    it('应该为对象类型属性添加"(对象本身)"选项', () => {
+    it('应该为对象类型属性创建子选项', () => {
       const properties: OutputProperty[] = [
         {
           id: 'prop-1',
@@ -39,14 +39,11 @@ describe('useUpstreamNodes', () => {
       expect(options[0].label).toBe('objField')
       expect(options[0].dataType).toBe(DataType.OBJECT)
       expect(options[0].children).toBeDefined()
-      expect(options[0].children).toHaveLength(3)
-      expect(options[0].children![0].value).toBe('')
-      expect(options[0].children![0].label).toBe('(对象本身)')
-      expect(options[0].children![0].dataType).toBe(DataType.OBJECT)
-      expect(options[0].children![1].value).toBe('objField.subField1')
-      expect(options[0].children![1].label).toBe('subField1')
-      expect(options[0].children![2].value).toBe('objField.subField2')
-      expect(options[0].children![2].label).toBe('subField2')
+      expect(options[0].children).toHaveLength(2)
+      expect(options[0].children![0].value).toBe('objField.subField1')
+      expect(options[0].children![0].label).toBe('subField1')
+      expect(options[0].children![1].value).toBe('objField.subField2')
+      expect(options[0].children![1].label).toBe('subField2')
     })
 
     it('应该为非对象类型属性不添加"(对象本身)"选项', () => {
@@ -87,17 +84,13 @@ describe('useUpstreamNodes', () => {
 
       expect(options).toHaveLength(1)
       expect(options[0].value).toBe('level1')
-      expect(options[0].children).toHaveLength(2)
-      expect(options[0].children![0].value).toBe('')
-      expect(options[0].children![0].label).toBe('(对象本身)')
+      expect(options[0].children).toHaveLength(1)
 
-      const level2Option = options[0].children![1]
+      const level2Option = options[0].children![0]
       expect(level2Option.value).toBe('level1.level2')
-      expect(level2Option.children).toHaveLength(2)
-      expect(level2Option.children![0].value).toBe('')
-      expect(level2Option.children![0].label).toBe('(对象本身)')
-      expect(level2Option.children![1].value).toBe('level1.level2.level3')
-      expect(level2Option.children![1].label).toBe('level3')
+      expect(level2Option.children).toHaveLength(1)
+      expect(level2Option.children![0].value).toBe('level1.level2.level3')
+      expect(level2Option.children![0].label).toBe('level3')
     })
 
     it('应该处理空对象（无子属性）', () => {
@@ -139,9 +132,11 @@ describe('useUpstreamNodes', () => {
       expect(options[0].children).toBeUndefined()
 
       expect(options[1].value).toBe('data')
-      expect(options[1].children).toHaveLength(3)
-      expect(options[1].children![0].value).toBe('')
-      expect(options[1].children![0].label).toBe('(对象本身)')
+      expect(options[1].children).toHaveLength(2)
+      expect(options[1].children![0].value).toBe('data.id')
+      expect(options[1].children![0].label).toBe('id')
+      expect(options[1].children![1].value).toBe('data.value')
+      expect(options[1].children![1].label).toBe('value')
 
       expect(options[2].value).toBe('active')
       expect(options[2].children).toBeUndefined()
@@ -182,9 +177,9 @@ describe('useUpstreamNodes', () => {
       expect(options[0].children![0].label).toBe('data')
 
       expect(options[0].children![1].value).toBe('headers')
-      expect(options[0].children![1].children).toHaveLength(2)
-      expect(options[0].children![1].children![0].value).toBe('')
-      expect(options[0].children![1].children![0].label).toBe('(对象本身)')
+      expect(options[0].children![1].children).toHaveLength(1)
+      expect(options[0].children![1].children![0].value).toBe('headers.content-type')
+      expect(options[0].children![1].children![0].label).toBe('content-type')
     })
 
     it('应该处理没有输出属性的节点，子选项为空数组', () => {

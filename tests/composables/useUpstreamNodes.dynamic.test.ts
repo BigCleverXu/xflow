@@ -386,10 +386,8 @@ describe('useUpstreamNodes - 动态更新', () => {
 
     const userOption = options[0].children!.find((opt) => opt.value === 'user')
     expect(userOption).toBeDefined()
-    expect(userOption!.children).toHaveLength(3)
-    expect(userOption!.children![0].value).toBe('')
-    expect(userOption!.children![0].label).toBe('(对象本身)')
-    expect(userOption!.children![1].value).toBe('user.name')
-    expect(userOption!.children![2].value).toBe('user.age')
+    expect(userOption!.children).toHaveLength(2)
+    expect(userOption!.children![0].value).toBe('user.name')
+    expect(userOption!.children![1].value).toBe('user.age')
   })
 })
