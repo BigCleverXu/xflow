@@ -58,9 +58,9 @@ describe('WorkflowExecutionLogger', () => {
       );
     });
 
-    it('应该记录工作流开始执行日志并包含输入变量', async () => {
-      const inputVariables = { key1: 'value1', key2: 'value2' };
-      await logger.logWorkflowStart(inputVariables);
+    it('应该记录工作流开始执行日志并包含输入数据', async () => {
+      const inputData = { key1: 'value1', key2: 'value2' };
+      await logger.logWorkflowStart(inputData);
 
       expect(mockCreateLog).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -69,7 +69,7 @@ describe('WorkflowExecutionLogger', () => {
           metadata: expect.objectContaining({
             workflowId: 'test-workflow-id',
             versionNumber: 1,
-            inputVariables,
+            inputData,
             executorId: 'test-executor-id',
             executorName: 'test-executor-name',
           }),

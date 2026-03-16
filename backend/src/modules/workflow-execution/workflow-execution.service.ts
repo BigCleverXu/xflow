@@ -72,7 +72,7 @@ export class WorkflowExecutionService {
         status: 'pending',
         executorId: createDto.executorId,
         executorName: createDto.executorName,
-        inputVariables: createDto.inputVariables,
+        inputData: createDto.inputData,
         skipPublishCheck,
         completedNodes: 0,
         totalNodes: 0,
@@ -233,7 +233,7 @@ export class WorkflowExecutionService {
       executionId: savedExecution.id,
       workflowId: savedExecution.workflowId,
       versionNumber: savedExecution.versionNumber,
-      inputVariables: savedExecution.inputVariables as Record<string, any>,
+      inputData: savedExecution.inputData as Record<string, any>,
       executorId: savedExecution.executorId,
       executorName: savedExecution.executorName,
     };

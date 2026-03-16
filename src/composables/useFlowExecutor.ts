@@ -487,7 +487,7 @@ export function useFlowExecutor(options: FlowExecutorOptions) {
         versionNumber: currentVersionNumber,
         executorId,
         executorName,
-        inputVariables:
+        inputData:
           Object.keys(variablesMap).length > 0 ? variablesMap : undefined,
         skipPublishCheck: true,
       })

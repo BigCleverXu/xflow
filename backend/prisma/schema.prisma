@@ -122,7 +122,7 @@ model WorkflowExecution {
   currentNodeText  String?  @map("current_node_text") @db.VarChar(255)
   completedNodes   Int      @default(0) @map("completed_nodes")
   totalNodes       Int      @default(0) @map("total_nodes")
-  inputVariables   Json?    @map("input_variables")
+  inputData        Json?    @map("input_data")
   skipPublishCheck Boolean  @default(false) @map("skip_publish_check")
   createdAt        DateTime @default(now()) @map("created_at")
 

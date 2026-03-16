@@ -1,15 +1,15 @@
-import { Test, TestingModule } from '@nestjs/testing'
-import { WorkflowController } from './workflow.controller'
-import { WorkflowService, QueryWorkflowDto } from './workflow.service'
-import { PaginatedResult } from '@/common/interfaces/pagination.interface'
-import { CreateWorkflowDto } from './dto/create-workflow.dto'
-import { UpdateWorkflowDto } from './dto/update-workflow.dto'
-import { ExecuteWorkflowDto } from './dto/execute-workflow.dto'
-import { Workflow, WorkflowStatus } from './entities/workflow.entity'
+import { Test, TestingModule } from '@nestjs/testing';
+import { WorkflowController } from './workflow.controller';
+import { WorkflowService, QueryWorkflowDto } from './workflow.service';
+import { PaginatedResult } from '@/common/interfaces/pagination.interface';
+import { CreateWorkflowDto } from './dto/create-workflow.dto';
+import { UpdateWorkflowDto } from './dto/update-workflow.dto';
+import { ExecuteWorkflowDto } from './dto/execute-workflow.dto';
+import { Workflow, WorkflowStatus } from './entities/workflow.entity';
 
 describe('WorkflowController', () => {
-  let controller: WorkflowController
-  let service: WorkflowService
+  let controller: WorkflowController;
+  let service: WorkflowService;
 
   const mockWorkflow = {
     id: 'test-uuid-1234',
@@ -25,31 +25,33 @@ describe('WorkflowController', () => {
     creatorName: 'Test User',
     createdAt: '20240101120000000',
     updatedAt: '20240101120000000',
-    deletedAt: null
-  } as unknown as Workflow
+    deletedAt: null,
+  } as unknown as Workflow;
 
   const mockPublishedWorkflow = {
     ...mockWorkflow,
     id: 'published-uuid-1234',
     status: WorkflowStatus.PUBLISHED,
     latestPublishedVersion: 1,
-    latestPublishedAt: new Date('2024-01-02T12:00:00.000Z')
-  } as unknown as Workflow
+    latestPublishedAt: new Date('2024-01-02T12:00:00.000Z'),
+  } as unknown as Workflow;
 
   const mockExecutionResult = {
     executionId: 'exec-uuid-1234',
     status: 'completed',
     output: { result: 'success' },
     startTime: '20240101120000000',
-    endTime: '20240101120001000'
-  }
+    endTime: '20240101120001000',
+  };
 
   const mockExecutionInfo = {
     workflowId: 'test-uuid-1234',
     executionUrl: 'http://localhost:3000/workflow/test-uuid-1234/execute',
-    inputVariables: [{ id: 'var1', name: 'input1', type: 'string', required: true }],
-    outputVariables: [{ id: 'var2', name: 'output1', type: 'string' }]
-  }
+    inputVariables: [
+      { id: 'var1', name: 'input1', type: 'string', required: true },
+    ],
+    outputVariables: [{ id: 'var2', name: 'output1', type: 'string' }],
+  };
 
   const mockWorkflowService = {
     create: jest.fn(),
@@ -60,8 +62,8 @@ describe('WorkflowController', () => {
     publish: jest.fn(),
     findByInstanceId: jest.fn(),
     execute: jest.fn(),
-    getExecutionInfo: jest.fn()
-  }
+    getExecutionInfo: jest.fn(),
+  };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -69,22 +71,22 @@ describe('WorkflowController', () => {
       providers: [
         {
           provide: WorkflowService,
-          useValue: mockWorkflowService
-        }
-      ]
-    }).compile()
+          useValue: mockWorkflowService,
+        },
+      ],
+    }).compile();
 
-    controller = module.get<WorkflowController>(WorkflowController)
-    service = module.get<WorkflowService>(WorkflowService)
-  })
+    controller = module.get<WorkflowController>(WorkflowController);
+    service = module.get<WorkflowService>(WorkflowService);
+  });
 
   afterEach(() => {
-    jest.clearAllMocks()
-  })
+    jest.clearAllMocks();
+  });
 
   it('should be defined', () => {
-    expect(controller).toBeDefined()
-  })
+    expect(controller).toBeDefined();
+  });
 
   describe('create', () => {
     it('should create a workflow successfully', async () => {
@@ -92,303 +94,321 @@ describe('WorkflowController', () => {
         name: 'New Workflow',
         description: 'New Description',
         creatorId: 'user-uuid-1234',
-        creatorName: 'Test User'
-      }
+        creatorName: 'Test User',
+      };
 
-      mockWorkflowService.create.mockResolvedValue(mockWorkflow)
+      mockWorkflowService.create.mockResolvedValue(mockWorkflow);
 
-      const result = await controller.create(createDto)
+      const result = await controller.create(createDto);
 
-      expect(service.create).toHaveBeenCalledWith(createDto)
-      expect(result).toEqual(mockWorkflow)
-    })
+      expect(service.create).toHaveBeenCalledWith(createDto);
+      expect(result).toEqual(mockWorkflow);
+    });
 
     it('should create a workflow with minimal required fields', async () => {
       const createDto: CreateWorkflowDto = {
         name: 'Minimal Workflow',
         creatorId: 'user-uuid-1234',
-        creatorName: 'Test User'
-      }
+        creatorName: 'Test User',
+      };
 
-      mockWorkflowService.create.mockResolvedValue(mockWorkflow)
+      mockWorkflowService.create.mockResolvedValue(mockWorkflow);
 
-      const result = await controller.create(createDto)
+      const result = await controller.create(createDto);
 
-      expect(service.create).toHaveBeenCalledWith(createDto)
-      expect(result).toEqual(mockWorkflow)
-    })
-  })
+      expect(service.create).toHaveBeenCalledWith(createDto);
+      expect(result).toEqual(mockWorkflow);
+    });
+  });
 
   describe('findAll', () => {
     it('should return paginated workflows', async () => {
-      const query: QueryWorkflowDto = { page: 1, limit: 10 }
+      const query: QueryWorkflowDto = { page: 1, limit: 10 };
       const paginatedResult: PaginatedResult<Workflow> = {
         items: [mockWorkflow],
         total: 1,
         page: 1,
         limit: 10,
-        totalPages: 1
-      }
+        totalPages: 1,
+      };
 
-      mockWorkflowService.findAll.mockResolvedValue(paginatedResult)
+      mockWorkflowService.findAll.mockResolvedValue(paginatedResult);
 
-      const result = await controller.findAll(query)
+      const result = await controller.findAll(query);
 
-      expect(service.findAll).toHaveBeenCalledWith(query)
-      expect(result).toEqual(paginatedResult)
-      expect(result.items).toHaveLength(1)
-      expect(result.total).toBe(1)
-    })
+      expect(service.findAll).toHaveBeenCalledWith(query);
+      expect(result).toEqual(paginatedResult);
+      expect(result.items).toHaveLength(1);
+      expect(result.total).toBe(1);
+    });
 
     it('should filter workflows by creatorId', async () => {
       const query: QueryWorkflowDto = {
         page: 1,
         limit: 10,
-        creatorId: 'user-uuid-1234'
-      }
+        creatorId: 'user-uuid-1234',
+      };
       const paginatedResult: PaginatedResult<Workflow> = {
         items: [mockWorkflow],
         total: 1,
         page: 1,
         limit: 10,
-        totalPages: 1
-      }
+        totalPages: 1,
+      };
 
-      mockWorkflowService.findAll.mockResolvedValue(paginatedResult)
+      mockWorkflowService.findAll.mockResolvedValue(paginatedResult);
 
-      const result = await controller.findAll(query)
+      const result = await controller.findAll(query);
 
-      expect(service.findAll).toHaveBeenCalledWith(query)
-      expect(result.items[0].creatorId).toBe('user-uuid-1234')
-    })
+      expect(service.findAll).toHaveBeenCalledWith(query);
+      expect(result.items[0].creatorId).toBe('user-uuid-1234');
+    });
 
     it('should filter workflows by name', async () => {
       const query: QueryWorkflowDto = {
         page: 1,
         limit: 10,
-        name: 'Test'
-      }
+        name: 'Test',
+      };
       const paginatedResult: PaginatedResult<Workflow> = {
         items: [mockWorkflow],
         total: 1,
         page: 1,
         limit: 10,
-        totalPages: 1
-      }
+        totalPages: 1,
+      };
 
-      mockWorkflowService.findAll.mockResolvedValue(paginatedResult)
+      mockWorkflowService.findAll.mockResolvedValue(paginatedResult);
 
-      const result = await controller.findAll(query)
+      const result = await controller.findAll(query);
 
-      expect(service.findAll).toHaveBeenCalledWith(query)
-      expect(result.items[0].name).toContain('Test')
-    })
+      expect(service.findAll).toHaveBeenCalledWith(query);
+      expect(result.items[0].name).toContain('Test');
+    });
 
     it('should return empty array when no workflows found', async () => {
-      const query: QueryWorkflowDto = { page: 1, limit: 10 }
+      const query: QueryWorkflowDto = { page: 1, limit: 10 };
       const paginatedResult: PaginatedResult<Workflow> = {
         items: [],
         total: 0,
         page: 1,
         limit: 10,
-        totalPages: 0
-      }
+        totalPages: 0,
+      };
 
-      mockWorkflowService.findAll.mockResolvedValue(paginatedResult)
+      mockWorkflowService.findAll.mockResolvedValue(paginatedResult);
 
-      const result = await controller.findAll(query)
+      const result = await controller.findAll(query);
 
-      expect(result.items).toHaveLength(0)
-      expect(result.total).toBe(0)
-    })
+      expect(result.items).toHaveLength(0);
+      expect(result.total).toBe(0);
+    });
 
     it('should return multiple pages correctly', async () => {
-      const query: QueryWorkflowDto = { page: 2, limit: 5 }
+      const query: QueryWorkflowDto = { page: 2, limit: 5 };
       const paginatedResult: PaginatedResult<Workflow> = {
         items: [mockWorkflow],
         total: 11,
         page: 2,
         limit: 5,
-        totalPages: 3
-      }
+        totalPages: 3,
+      };
 
-      mockWorkflowService.findAll.mockResolvedValue(paginatedResult)
+      mockWorkflowService.findAll.mockResolvedValue(paginatedResult);
 
-      const result = await controller.findAll(query)
+      const result = await controller.findAll(query);
 
-      expect(result.page).toBe(2)
-      expect(result.totalPages).toBe(3)
-      expect(result.total).toBe(11)
-    })
-  })
+      expect(result.page).toBe(2);
+      expect(result.totalPages).toBe(3);
+      expect(result.total).toBe(11);
+    });
+  });
 
   describe('findOne', () => {
     it('should return a workflow by id', async () => {
-      mockWorkflowService.findOne.mockResolvedValue(mockWorkflow)
+      mockWorkflowService.findOne.mockResolvedValue(mockWorkflow);
 
-      const result = await controller.findOne('test-uuid-1234')
+      const result = await controller.findOne('test-uuid-1234');
 
-      expect(service.findOne).toHaveBeenCalledWith('test-uuid-1234')
-      expect(result).toEqual(mockWorkflow)
-    })
+      expect(service.findOne).toHaveBeenCalledWith('test-uuid-1234');
+      expect(result).toEqual(mockWorkflow);
+    });
 
     it('should return workflow with instanceId', async () => {
-      mockWorkflowService.findOne.mockResolvedValue(mockWorkflow)
+      mockWorkflowService.findOne.mockResolvedValue(mockWorkflow);
 
-      const result = await controller.findOne('test-uuid-1234')
+      const result = await controller.findOne('test-uuid-1234');
 
-      expect(result.instanceId).toBe('wf_abcdefghijklmnop')
-    })
-  })
+      expect(result.instanceId).toBe('wf_abcdefghijklmnop');
+    });
+  });
 
   describe('update', () => {
     it('should update a workflow successfully', async () => {
-      const updateDto: UpdateWorkflowDto = { name: 'Updated Workflow' }
-      const updatedWorkflow = { ...mockWorkflow, ...updateDto }
+      const updateDto: UpdateWorkflowDto = { name: 'Updated Workflow' };
+      const updatedWorkflow = { ...mockWorkflow, ...updateDto };
 
-      mockWorkflowService.update.mockResolvedValue(updatedWorkflow)
+      mockWorkflowService.update.mockResolvedValue(updatedWorkflow);
 
-      const result = await controller.update('test-uuid-1234', updateDto)
+      const result = await controller.update('test-uuid-1234', updateDto);
 
-      expect(service.update).toHaveBeenCalledWith('test-uuid-1234', updateDto)
-      expect(result.name).toBe('Updated Workflow')
-    })
+      expect(service.update).toHaveBeenCalledWith('test-uuid-1234', updateDto);
+      expect(result.name).toBe('Updated Workflow');
+    });
 
     it('should update workflow description', async () => {
       const updateDto: UpdateWorkflowDto = {
-        description: 'Updated Description'
-      }
-      const updatedWorkflow = { ...mockWorkflow, ...updateDto }
+        description: 'Updated Description',
+      };
+      const updatedWorkflow = { ...mockWorkflow, ...updateDto };
 
-      mockWorkflowService.update.mockResolvedValue(updatedWorkflow)
+      mockWorkflowService.update.mockResolvedValue(updatedWorkflow);
 
-      const result = await controller.update('test-uuid-1234', updateDto)
+      const result = await controller.update('test-uuid-1234', updateDto);
 
-      expect(result.description).toBe('Updated Description')
-    })
+      expect(result.description).toBe('Updated Description');
+    });
 
     it('should update multiple fields', async () => {
       const updateDto: UpdateWorkflowDto = {
         name: 'Updated Name',
-        description: 'Updated Description'
-      }
-      const updatedWorkflow = { ...mockWorkflow, ...updateDto }
+        description: 'Updated Description',
+      };
+      const updatedWorkflow = { ...mockWorkflow, ...updateDto };
 
-      mockWorkflowService.update.mockResolvedValue(updatedWorkflow)
+      mockWorkflowService.update.mockResolvedValue(updatedWorkflow);
 
-      const result = await controller.update('test-uuid-1234', updateDto)
+      const result = await controller.update('test-uuid-1234', updateDto);
 
-      expect(result.name).toBe('Updated Name')
-      expect(result.description).toBe('Updated Description')
-    })
-  })
+      expect(result.name).toBe('Updated Name');
+      expect(result.description).toBe('Updated Description');
+    });
+  });
 
   describe('remove', () => {
     it('should remove a workflow successfully', async () => {
-      mockWorkflowService.remove.mockResolvedValue(undefined)
+      mockWorkflowService.remove.mockResolvedValue(undefined);
 
-      const result = await controller.remove('test-uuid-1234')
+      const result = await controller.remove('test-uuid-1234');
 
-      expect(service.remove).toHaveBeenCalledWith('test-uuid-1234')
-      expect(result).toBeNull()
-    })
-  })
+      expect(service.remove).toHaveBeenCalledWith('test-uuid-1234');
+      expect(result).toBeNull();
+    });
+  });
 
   describe('publish', () => {
     it('should publish a workflow successfully', async () => {
-      mockWorkflowService.publish.mockResolvedValue(mockPublishedWorkflow)
+      mockWorkflowService.publish.mockResolvedValue(mockPublishedWorkflow);
 
-      const result = await controller.publish('test-uuid-1234')
+      const result = await controller.publish('test-uuid-1234');
 
-      expect(service.publish).toHaveBeenCalledWith('test-uuid-1234', undefined)
-      expect(result.status).toBe(WorkflowStatus.PUBLISHED)
-      expect(result.latestPublishedVersion).toBe(1)
-    })
+      expect(service.publish).toHaveBeenCalledWith('test-uuid-1234', undefined);
+      expect(result.status).toBe(WorkflowStatus.PUBLISHED);
+      expect(result.latestPublishedVersion).toBe(1);
+    });
 
     it('should set latestPublishedAt when publishing', async () => {
-      mockWorkflowService.publish.mockResolvedValue(mockPublishedWorkflow)
+      mockWorkflowService.publish.mockResolvedValue(mockPublishedWorkflow);
 
-      const result = await controller.publish('test-uuid-1234')
+      const result = await controller.publish('test-uuid-1234');
 
-      expect(result.latestPublishedAt).toBeInstanceOf(Date)
-    })
-  })
+      expect(result.latestPublishedAt).toBeInstanceOf(Date);
+    });
+  });
 
   describe('executeByInstanceId', () => {
     it('should execute a workflow by instanceId', async () => {
       const executeDto: ExecuteWorkflowDto = {
-        inputData: { input1: 'value1' }
-      }
+        inputData: { input1: 'value1' },
+      };
       const workflowWithInstanceId = {
         ...mockWorkflow,
-        id: 'workflow-id-123'
-      }
+        id: 'workflow-id-123',
+      };
 
-      mockWorkflowService.findByInstanceId.mockResolvedValue(workflowWithInstanceId)
-      mockWorkflowService.execute.mockResolvedValue(mockExecutionResult)
+      mockWorkflowService.findByInstanceId.mockResolvedValue(
+        workflowWithInstanceId,
+      );
+      mockWorkflowService.execute.mockResolvedValue(mockExecutionResult);
 
-      await controller.executeByInstanceId('wf_abcdefghijklmnop', executeDto)
+      await controller.executeByInstanceId('wf_abcdefghijklmnop', executeDto);
 
-      expect(service.findByInstanceId).toHaveBeenCalledWith('wf_abcdefghijklmnop')
-      expect(service.execute).toHaveBeenCalledWith(workflowWithInstanceId.id, executeDto)
-    })
+      expect(service.findByInstanceId).toHaveBeenCalledWith(
+        'wf_abcdefghijklmnop',
+      );
+      expect(service.execute).toHaveBeenCalledWith(
+        workflowWithInstanceId.id,
+        executeDto,
+      );
+    });
 
     it('should return execution result with correct data', async () => {
       const executeDto: ExecuteWorkflowDto = {
-        inputData: { input1: 'value1' }
-      }
+        inputData: { input1: 'value1' },
+      };
 
-      mockWorkflowService.findByInstanceId.mockResolvedValue(mockWorkflow)
-      mockWorkflowService.execute.mockResolvedValue(mockExecutionResult)
+      mockWorkflowService.findByInstanceId.mockResolvedValue(mockWorkflow);
+      mockWorkflowService.execute.mockResolvedValue(mockExecutionResult);
 
-      const result = await controller.executeByInstanceId('wf_abcdefghijklmnop', executeDto)
+      const result = await controller.executeByInstanceId(
+        'wf_abcdefghijklmnop',
+        executeDto,
+      );
 
-      expect(result.executionId).toBe('exec-uuid-1234')
-      expect(result.status).toBe('completed')
-      expect(result.output).toEqual({ result: 'success' })
-    })
+      expect(result.executionId).toBe('exec-uuid-1234');
+      expect(result.status).toBe('completed');
+      expect(result.output).toEqual({ result: 'success' });
+    });
 
     it('should execute workflow with empty variables by instanceId', async () => {
-      const executeDto: ExecuteWorkflowDto = {}
+      const executeDto: ExecuteWorkflowDto = {};
 
-      mockWorkflowService.findByInstanceId.mockResolvedValue(mockWorkflow)
-      mockWorkflowService.execute.mockResolvedValue(mockExecutionResult)
+      mockWorkflowService.findByInstanceId.mockResolvedValue(mockWorkflow);
+      mockWorkflowService.execute.mockResolvedValue(mockExecutionResult);
 
-      await controller.executeByInstanceId('wf_abcdefghijklmnop', executeDto)
-    })
-  })
+      await controller.executeByInstanceId('wf_abcdefghijklmnop', executeDto);
+    });
+  });
 
   describe('getExecutionInfoByInstanceId', () => {
     it('should return execution info by instanceId', async () => {
-      mockWorkflowService.findByInstanceId.mockResolvedValue(mockWorkflow)
-      mockWorkflowService.getExecutionInfo.mockResolvedValue(mockExecutionInfo)
+      mockWorkflowService.findByInstanceId.mockResolvedValue(mockWorkflow);
+      mockWorkflowService.getExecutionInfo.mockResolvedValue(mockExecutionInfo);
 
-      const result = await controller.getExecutionInfoByInstanceId('wf_abcdefghijklmnop')
+      const result = await controller.getExecutionInfoByInstanceId(
+        'wf_abcdefghijklmnop',
+      );
 
-      expect(service.findByInstanceId).toHaveBeenCalledWith('wf_abcdefghijklmnop')
-      expect(service.getExecutionInfo).toHaveBeenCalledWith(mockWorkflow.id)
-      expect(result).toEqual(mockExecutionInfo)
-    })
+      expect(service.findByInstanceId).toHaveBeenCalledWith(
+        'wf_abcdefghijklmnop',
+      );
+      expect(service.getExecutionInfo).toHaveBeenCalledWith(mockWorkflow.id);
+      expect(result).toEqual(mockExecutionInfo);
+    });
 
     it('should return execution info with correct workflowId', async () => {
-      mockWorkflowService.findByInstanceId.mockResolvedValue(mockWorkflow)
-      mockWorkflowService.getExecutionInfo.mockResolvedValue(mockExecutionInfo)
+      mockWorkflowService.findByInstanceId.mockResolvedValue(mockWorkflow);
+      mockWorkflowService.getExecutionInfo.mockResolvedValue(mockExecutionInfo);
 
-      const result = await controller.getExecutionInfoByInstanceId('wf_abcdefghijklmnop')
+      const result = await controller.getExecutionInfoByInstanceId(
+        'wf_abcdefghijklmnop',
+      );
 
-      expect(result.workflowId).toBe('test-uuid-1234')
-    })
+      expect(result.workflowId).toBe('test-uuid-1234');
+    });
 
     it('should return input and output variables', async () => {
-      mockWorkflowService.findByInstanceId.mockResolvedValue(mockWorkflow)
-      mockWorkflowService.getExecutionInfo.mockResolvedValue(mockExecutionInfo)
+      mockWorkflowService.findByInstanceId.mockResolvedValue(mockWorkflow);
+      mockWorkflowService.getExecutionInfo.mockResolvedValue(mockExecutionInfo);
 
-      const result = await controller.getExecutionInfoByInstanceId('wf_abcdefghijklmnop')
+      const result = await controller.getExecutionInfoByInstanceId(
+        'wf_abcdefghijklmnop',
+      );
 
-      expect(result.inputVariables).toBeDefined()
-      expect(result.outputVariables).toBeDefined()
-      expect(result.inputVariables).toHaveLength(1)
-      expect(result.outputVariables).toHaveLength(1)
-    })
-  })
-})
+      expect(result.inputVariables).toBeDefined();
+      expect(result.outputVariables).toBeDefined();
+      expect(result.inputVariables).toHaveLength(1);
+      expect(result.outputVariables).toHaveLength(1);
+    });
+  });
+});

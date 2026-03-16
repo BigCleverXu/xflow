@@ -89,14 +89,14 @@ export class WorkflowExecutionLogger {
     }
   }
 
-  async logWorkflowStart(inputVariables?: Record<string, any>): Promise<void> {
+  async logWorkflowStart(inputData?: Record<string, any>): Promise<void> {
     await this.log(
       LogLevel.INFO,
       '工作流开始执行',
       {
         workflowId: this.context.workflowId,
         versionNumber: this.context.versionNumber,
-        inputVariables,
+        inputData,
         executorId: this.context.executorId,
         executorName: this.context.executorName,
       },

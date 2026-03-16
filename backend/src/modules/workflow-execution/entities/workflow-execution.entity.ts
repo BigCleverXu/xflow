@@ -102,10 +102,10 @@ export class WorkflowExecution {
   @IsOptional()
   totalNodes?: number;
 
-  @ApiProperty({ description: '输入变量', required: false })
+  @ApiProperty({ description: '输入数据', required: false })
   @IsObject()
   @IsOptional()
-  inputVariables?: Record<string, any>;
+  inputData?: Record<string, any>;
 
   @ApiProperty({ description: '是否跳过发布检查', default: false })
   @IsBoolean()

@@ -48,7 +48,7 @@ describe('WorkflowExecutionProcessor', () => {
       executionId: 'execution-123',
       workflowId: 'workflow-123',
       versionNumber: 1,
-      inputVariables: { var1: 'value1' },
+      inputData: { var1: 'value1' },
       executorId: 'user-123',
       executorName: 'Test User',
     };
@@ -69,7 +69,7 @@ describe('WorkflowExecutionProcessor', () => {
       expect(mockWorkflowService.executeWithProgress).toHaveBeenCalledWith(
         mockEventData.workflowId,
         mockEventData.versionNumber,
-        mockEventData.inputVariables,
+        mockEventData.inputData,
         mockEventData.executionId,
         mockEventData.executorId,
         mockEventData.executorName,
@@ -77,10 +77,10 @@ describe('WorkflowExecutionProcessor', () => {
       expect(mockExecutionService.updateStatus).not.toHaveBeenCalled();
     });
 
-    it('should handle execution with empty inputVariables', async () => {
-      const eventDataWithEmptyVars = {
+    it('should handle execution with empty inputData', async () => {
+      const eventDataWithEmptyData = {
         ...mockEventData,
-        inputVariables: {},
+        inputData: {},
       };
       const mockResult = {
         executionId: 'execution-123',
@@ -92,15 +92,15 @@ describe('WorkflowExecutionProcessor', () => {
 
       mockWorkflowService.executeWithProgress.mockResolvedValue(mockResult);
 
-      await processor.handleExecuteEvent(eventDataWithEmptyVars);
+      await processor.handleExecuteEvent(eventDataWithEmptyData);
 
       expect(mockWorkflowService.executeWithProgress).toHaveBeenCalledWith(
-        eventDataWithEmptyVars.workflowId,
-        eventDataWithEmptyVars.versionNumber,
+        eventDataWithEmptyData.workflowId,
+        eventDataWithEmptyData.versionNumber,
         {},
-        eventDataWithEmptyVars.executionId,
-        eventDataWithEmptyVars.executorId,
-        eventDataWithEmptyVars.executorName,
+        eventDataWithEmptyData.executionId,
+        eventDataWithEmptyData.executorId,
+        eventDataWithEmptyData.executorName,
       );
     });
 

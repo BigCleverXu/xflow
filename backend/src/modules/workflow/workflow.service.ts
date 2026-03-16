@@ -327,7 +327,7 @@ export class WorkflowService {
         status: 'pending',
         executorId,
         executorName,
-        inputVariables: executeWorkflowDto.inputData || {},
+        inputData: executeWorkflowDto.inputData || {},
       },
     });
 
@@ -768,7 +768,7 @@ export class WorkflowService {
     }
 
     const actualVariables =
-      (execution.inputVariables as Record<string, any>) || variables || {};
+      (execution.inputData as Record<string, any>) || variables || {};
 
     const traceId = uuidv4();
 

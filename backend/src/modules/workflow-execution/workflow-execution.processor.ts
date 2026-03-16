@@ -27,7 +27,7 @@ export class WorkflowExecutionProcessor {
       const result = await this.workflowService.executeWithProgress(
         data.workflowId,
         data.versionNumber,
-        data.inputVariables || {},
+        data.inputData || {},
         data.executionId,
         data.executorId,
         data.executorName,

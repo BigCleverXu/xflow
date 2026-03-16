@@ -8,7 +8,7 @@ export interface ExecuteWorkflowEventData {
   executionId: string;
   workflowId: string;
   versionNumber: number;
-  inputVariables?: Record<string, any>;
+  inputData?: Record<string, any>;
   executorId: string;
   executorName: string;
 }

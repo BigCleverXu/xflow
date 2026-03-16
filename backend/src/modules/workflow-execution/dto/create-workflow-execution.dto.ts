@@ -33,10 +33,10 @@ export class CreateWorkflowExecutionDto {
   @MaxLength(100)
   executorName: string;
 
-  @ApiProperty({ description: '输入变量', required: false })
+  @ApiProperty({ description: '输入数据', required: false })
   @IsObject()
   @IsOptional()
-  inputVariables?: Record<string, any>;
+  inputData?: Record<string, any>;
 
   @ApiProperty({
     description: '是否跳过发布检查',

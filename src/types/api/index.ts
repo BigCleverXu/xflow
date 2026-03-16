@@ -153,7 +153,7 @@ export interface CreateWorkflowExecutionDto {
   versionNumber: number
   executorId: string
   executorName: string
-  inputVariables?: Record<string, any>
+  inputData?: Record<string, any>
   skipPublishCheck?: boolean
 }
 

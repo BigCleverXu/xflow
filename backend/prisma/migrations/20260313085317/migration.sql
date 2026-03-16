@@ -65,7 +65,7 @@ CREATE TABLE `workflow_execution` (
     `current_node_text` VARCHAR(255) NULL,
     `completed_nodes` INTEGER NOT NULL DEFAULT 0,
     `total_nodes` INTEGER NOT NULL DEFAULT 0,
-    `input_variables` JSON NULL,
+    `input_data` JSON NULL,
     `skip_publish_check` BOOLEAN NOT NULL DEFAULT false,
     `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
 
