@@ -3,7 +3,7 @@ import type { InputVariable } from '@/types/model/node'
 import type { UpstreamNode } from '@/composables/useUpstreamNodes'
 import { DataType } from '@/types/model/node'
 import { Link, Unlink, Edit, ChevronDown } from 'lucide-vue-next'
-import { computed, ref, watch } from 'vue'
+import { computed, ref, toRef, watch } from 'vue'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import Input from '@/components/ui/input/Input.vue'
@@ -15,21 +15,27 @@ import {
 } from '@/components/ui/tooltip'
 import { generateId } from '@/utils/typeUtils'
 import { shouldConvertType } from '@/utils/typeConversion'
+import { useUpstreamNodes } from '@/composables/useUpstreamNodes'
 import UpstreamNodeSelector from '@/components/selectors/UpstreamNodeSelector.vue'
 import VariableItemBase from './VariableItemBase.vue'
 
 interface Props {
   variable: InputVariable
   depth?: number
-  upstreamNodes: UpstreamNode[]
   duplicateVariableIds?: Set<string>
   emptyVariableIds?: Set<string>
+  upstreamNodes?: UpstreamNode[]
+  lf?: any
+  nodeId?: string
 }
 
 const props = withDefaults(defineProps<Props>(), {
   depth: 0,
   duplicateVariableIds: () => new Set<string>(),
   emptyVariableIds: () => new Set<string>(),
+  upstreamNodes: undefined,
+  lf: undefined,
+  nodeId: undefined,
 })
 
 const emit = defineEmits<{
@@ -37,6 +43,21 @@ const emit = defineEmits<{
   (e: 'delete'): void
   (e: 'addChild'): void
 }>()
+
+const lfRef = toRef(props, 'lf')
+const nodeIdRef = toRef(props, 'nodeId')
+
+const { upstreamNodes: computedUpstreamNodes } = useUpstreamNodes(
+  lfRef,
+  nodeIdRef,
+)
+
+const upstreamNodesList = computed(() => {
+  if (props.upstreamNodes) {
+    return props.upstreamNodes
+  }
+  return computedUpstreamNodes.value
+})
 
 const isObjectType = computed(() => props.variable.type === DataType.OBJECT)
 const hasChildren = computed(
@@ -60,7 +81,7 @@ watch(hasChildren, (newVal) => {
 
 const valueSourceDisplay = computed<string>(() => {
   if (props.variable.sourceNodeId) {
-    const node = props.upstreamNodes.find(
+    const node = upstreamNodesList.value.find(
       (n) => n.id === props.variable.sourceNodeId,
     )
     if (node) {
@@ -69,6 +90,9 @@ const valueSourceDisplay = computed<string>(() => {
       }
       return node.label
     }
+  }
+  if (props.variable.isFixedValue) {
+    return '固定值'
   }
   return '选择来源'
 })
@@ -150,6 +174,7 @@ const createChild = (): InputVariable => ({
   id: generateId('var'),
   name: '',
   type: DataType.STRING,
+  required: false,
 })
 </script>
 
@@ -159,13 +184,14 @@ const createChild = (): InputVariable => ({
     :depth="depth"
     :duplicate-ids="duplicateVariableIds"
     :empty-ids="emptyVariableIds"
+    :show-required="false"
     name-placeholder="变量名称"
     :create-child="createChild"
     @update="(updated: InputVariable) => emit('update', updated)"
     @delete="emit('delete')"
     @add-child="emit('addChild')"
   >
-    <template #extra-controls="{ item }">
+    <template #extra-controls="{ item: slotItem }">
       <div class="flex items-center gap-1 shrink-0">
         <Button
           variant="ghost"
@@ -173,21 +199,21 @@ const createChild = (): InputVariable => ({
           :class="
             cn(
               'shrink-0',
-              item.isFixedValue
+              slotItem.isFixedValue
                 ? 'bg-blue-50 border border-blue-300 text-blue-600'
                 : 'border border-input text-muted-foreground',
             )
           "
-          :title="item.isFixedValue ? '切换到节点属性' : '切换到固定值'"
+          :title="slotItem.isFixedValue ? '切换到节点属性' : '切换到固定值'"
           @click="toggleValueType"
         >
-          <Edit v-if="item.isFixedValue" class="w-3.5 h-3.5" />
+          <Edit v-if="slotItem.isFixedValue" class="w-3.5 h-3.5" />
           <Link v-else class="w-3.5 h-3.5" />
         </Button>
 
         <Input
-          v-if="item.isFixedValue"
-          :model-value="item.fixedValue || ''"
+          v-if="slotItem.isFixedValue"
+          :model-value="slotItem.fixedValue || ''"
           placeholder="输入固定值"
           class="h-7 text-xs w-32"
           @input="updateFixedValue"
@@ -214,7 +240,7 @@ const createChild = (): InputVariable => ({
           <UpstreamNodeSelector
             v-else
             :open="isOpen"
-            :upstream-nodes="upstreamNodes"
+            :upstream-nodes="upstreamNodesList"
             @update:open="isOpen = $event"
             @select="handleSelect"
           >

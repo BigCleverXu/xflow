@@ -4,7 +4,7 @@ import { DataType } from '@/types/model/node'
 import { FileInput, Plus } from 'lucide-vue-next'
 import { computed } from 'vue'
 import Button from '@/components/ui/button/Button.vue'
-import InputVariableWithSourceItem from '@/components/variables/InputVariableWithSourceItem.vue'
+import VariableItemWithSource from '@/components/variables/VariableItemWithSource.vue'
 import { generateId } from '@/utils/typeUtils'
 import { findAllDuplicates, findEmptyNames } from '@/utils/validationUtils'
 
@@ -87,7 +87,7 @@ const emptyVariableIds = computed(() => {
       v-if="inputVariables.length > 0"
       class="border rounded-md overflow-hidden"
     >
-      <InputVariableWithSourceItem
+      <VariableItemWithSource
         v-for="(variable, index) in inputVariables"
         :key="variable.id"
         :variable="variable"

@@ -4,7 +4,7 @@ import type { OutputTypeConfig, OutputTypeProperty } from '@/types/model/node'
 import { DataType } from '@/types/model/node'
 import { Plus, ChevronDown, ChevronRight } from 'lucide-vue-next'
 import Button from '@/components/ui/button/Button.vue'
-import OutputTypeItem from './OutputTypeItem.vue'
+import VariableItem from './VariableItem.vue'
 import { generateId } from '@/utils/typeUtils'
 import {
   Select,
@@ -148,6 +148,12 @@ const deleteChild = (index: number) => {
   })
 }
 
+const createChildProperty = (): OutputTypeProperty => ({
+  id: generateId('prop'),
+  name: '',
+  type: DataType.STRING,
+})
+
 const duplicatePropertyIds = computed(() => {
   const root = rootProperty.value
   if (root.children && root.children.length > 0) {
@@ -241,14 +247,17 @@ const emptyPropertyIds = computed(() => {
       </div>
 
       <CollapsibleContent v-if="isObjectType && hasChildren">
-        <OutputTypeItem
+        <VariableItem
           v-for="(child, index) in rootProperty.children"
           :key="child.id"
-          :property="child"
+          :item="child"
           :depth="1"
-          :duplicate-property-ids="duplicatePropertyIds"
-          :empty-property-ids="emptyPropertyIds"
-          @update="(updated) => updateChild(index, updated)"
+          :duplicate-ids="duplicatePropertyIds"
+          :empty-ids="emptyPropertyIds"
+          :show-required="false"
+          name-placeholder="属性名称"
+          :create-child="createChildProperty"
+          @update="(updated: OutputTypeProperty) => updateChild(index, updated)"
           @delete="deleteChild(index)"
         />
       </CollapsibleContent>

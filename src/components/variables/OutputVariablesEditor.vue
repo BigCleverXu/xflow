@@ -2,11 +2,10 @@
 import type { InputVariable } from '@/types/model/node'
 import { DataType } from '@/types/model/node'
 import { FileOutput, Plus } from 'lucide-vue-next'
-import { computed, toRef } from 'vue'
+import { computed } from 'vue'
 import Button from '@/components/ui/button/Button.vue'
-import OutputVariableItem from './OutputVariableItem.vue'
+import VariableItemWithSource from './VariableItemWithSource.vue'
 import { generateId } from '@/utils/typeUtils'
-import { useUpstreamNodes } from '@/composables/useUpstreamNodes'
 import { findAllDuplicates, findEmptyNames } from '@/utils/validationUtils'
 
 interface Props {
@@ -25,11 +24,6 @@ const props = withDefaults(defineProps<Props>(), {
 const emit = defineEmits<{
   (e: 'update:modelValue', value: InputVariable[]): void
 }>()
-
-const lfRef = toRef(props, 'lf')
-const nodeIdRef = toRef(props, 'nodeId')
-
-const { upstreamNodes } = useUpstreamNodes(lfRef, nodeIdRef)
 
 const localModelValue = computed({
   get: () => props.modelValue,
@@ -106,15 +100,16 @@ const emptyVariableIds = computed(() => {
       v-if="localModelValue.length > 0"
       class="border rounded-md overflow-hidden"
     >
-      <OutputVariableItem
+      <VariableItemWithSource
         v-for="(element, index) in localModelValue"
         :key="element.id"
         :variable="element"
         :depth="0"
-        :upstream-nodes="upstreamNodes"
+        :lf="lf"
+        :node-id="nodeId"
         :duplicate-variable-ids="duplicateVariableIds"
         :empty-variable-ids="emptyVariableIds"
-        @update="(updated) => updateVariable(index, updated)"
+        @update="(updated: InputVariable) => updateVariable(index, updated)"
         @delete="deleteVariable(index)"
         @add-child="addChildToVariable(index)"
       />

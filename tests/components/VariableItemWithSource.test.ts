@@ -1,10 +1,14 @@
 import { describe, it, expect, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { DataType } from '@/types/model/node'
-import OutputVariableItem from '@/components/variables/OutputVariableItem.vue'
+import VariableItemWithSource from '@/components/variables/VariableItemWithSource.vue'
 import type { InputVariable } from '@/types/model/node'
+import { ref } from 'vue'
 
 vi.mock('@/composables/useUpstreamNodes', () => ({
+  useUpstreamNodes: () => ({
+    upstreamNodes: ref([]),
+  }),
   buildCascaderOptions: () => [
     {
       value: 'node-1',
@@ -32,9 +36,9 @@ const mockUpstreamNodes = [
   },
 ]
 
-describe('OutputVariableItem - 类型自动转换', () => {
+describe('VariableItemWithSource - 类型自动转换', () => {
   const createWrapper = (variable: InputVariable) => {
-    return mount(OutputVariableItem, {
+    return mount(VariableItemWithSource, {
       props: {
         variable,
         upstreamNodes: mockUpstreamNodes,

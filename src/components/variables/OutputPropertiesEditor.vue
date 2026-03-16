@@ -4,7 +4,7 @@ import { DataType } from '@/types/model/node'
 import { FileOutput, Plus, GripVertical } from 'lucide-vue-next'
 import { computed, ref, watch } from 'vue'
 import Button from '@/components/ui/button/Button.vue'
-import OutputPropertyItem from './OutputPropertyItem.vue'
+import VariableItem from './VariableItem.vue'
 import { generateId } from '@/utils/typeUtils'
 import { findAllDuplicates } from '@/utils/validationUtils'
 
@@ -111,11 +111,17 @@ const duplicatePropertyIds = computed(() => {
           <div class="mt-1">
             <GripVertical class="w-4 h-4 text-gray-400" />
           </div>
-          <OutputPropertyItem
-            :property="element"
+          <VariableItem
+            :item="element"
             :depth="0"
-            :duplicate-property-ids="duplicatePropertyIds"
-            @update="(updated) => updateProperty(index, updated)"
+            :duplicate-ids="duplicatePropertyIds"
+            :empty-ids="new Set<string>()"
+            :show-required="true"
+            name-placeholder="属性名称"
+            :create-child="createOutputProperty"
+            @update="
+              (updated: OutputProperty) => updateProperty(index, updated)
+            "
             @delete="deleteProperty(index)"
             @add-child="addChildToProperty(index)"
           />

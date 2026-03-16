@@ -4,7 +4,7 @@ import { DataType } from '@/types/model/node'
 import { FileInput, Plus } from 'lucide-vue-next'
 import { computed, ref, watch } from 'vue'
 import Button from '@/components/ui/button/Button.vue'
-import InputVariableItem from './InputVariableItem.vue'
+import VariableItem from './VariableItem.vue'
 import { generateId } from '@/utils/typeUtils'
 import { findAllDuplicates, findEmptyNames } from '@/utils/validationUtils'
 
@@ -116,14 +116,17 @@ const emptyVariableIds = computed(() => {
       v-if="localModelValue.length > 0"
       class="border rounded-md overflow-hidden"
     >
-      <InputVariableItem
+      <VariableItem
         v-for="(element, index) in localModelValue"
         :key="element.id"
-        :variable="element"
+        :item="element"
         :depth="0"
-        :duplicate-variable-ids="duplicateVariableIds"
-        :empty-variable-ids="emptyVariableIds"
-        @update="(updated) => updateVariable(index, updated)"
+        :duplicate-ids="duplicateVariableIds"
+        :empty-ids="emptyVariableIds"
+        :show-required="true"
+        name-placeholder="变量名称"
+        :create-child="createInputVariable"
+        @update="(updated: InputVariable) => updateVariable(index, updated)"
         @delete="deleteVariable(index)"
         @add-child="addChildToVariable(index)"
       />
