@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
-import UpstreamNodeSelector from '@/components/UpstreamNodeSelector.vue'
+import UpstreamNodeSelector from '@/components/selectors/UpstreamNodeSelector.vue'
 import type {
   UpstreamNode,
   CascaderOption,

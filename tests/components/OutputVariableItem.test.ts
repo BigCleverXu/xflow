@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { DataType } from '@/types/model/node'
-import OutputVariableItem from '@/components/OutputVariableItem.vue'
+import OutputVariableItem from '@/components/variables/OutputVariableItem.vue'
 import type { InputVariable } from '@/types/model/node'
 
 vi.mock('@/composables/useUpstreamNodes', () => ({

@@ -421,7 +421,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip'
-import ExecutionInfoDialog from '@/components/ExecutionInfoDialog.vue'
+import ExecutionInfoDialog from '@/components/logs/ExecutionInfoDialog.vue'
 
 const router = useRouter()
 

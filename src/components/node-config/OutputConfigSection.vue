@@ -8,7 +8,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import Label from '@/components/ui/label/Label.vue'
-import OutputPropertiesEditor from '@/components/OutputPropertiesEditor.vue'
+import OutputPropertiesEditor from '@/components/variables/OutputPropertiesEditor.vue'
 import { DATA_TYPE_OPTIONS } from '@/config/nodeConstants'
 import type { OutputProperty } from '@/types/model/node'
 

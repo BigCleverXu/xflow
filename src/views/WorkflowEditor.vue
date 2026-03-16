@@ -30,9 +30,9 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
-import FlowEditor from '@/components/FlowEditor.vue'
-import NodeConfig from '@/components/NodeConfig.vue'
-import InputVariablesDialog from '@/components/InputVariablesDialog.vue'
+import FlowEditor from '@/components/flow/FlowEditor.vue'
+import NodeConfig from '@/components/node-config/NodeConfig.vue'
+import InputVariablesDialog from '@/components/variables/InputVariablesDialog.vue'
 import { useFlowStore } from '@/stores/flow'
 import { useFlowExecutor } from '@/composables/useFlowExecutor'
 import { workflowApi } from '@/api/workflow'

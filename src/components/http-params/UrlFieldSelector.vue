@@ -2,10 +2,10 @@
 import { DataType } from '@/types/model/node'
 import { X, Link2 } from 'lucide-vue-next'
 import { computed, ref, toRef } from 'vue'
-import Input from './ui/input/Input.vue'
+import Input from '@/components/ui/input/Input.vue'
 import { Button } from '@/components/ui/button'
 import { useUpstreamNodes } from '@/composables/useUpstreamNodes'
-import UpstreamNodeSelector from './UpstreamNodeSelector.vue'
+import UpstreamNodeSelector from '@/components/selectors/UpstreamNodeSelector.vue'
 
 interface Props {
   modelValue: string

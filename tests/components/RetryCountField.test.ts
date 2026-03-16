@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount } from '@vue/test-utils'
-import RetryCountField from '@/components/RetryCountField.vue'
+import RetryCountField from '@/components/node-config/RetryCountField.vue'
 
 vi.mock('@/components/ui/number-field', () => ({
   NumberField: {

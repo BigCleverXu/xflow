@@ -3,8 +3,8 @@ import type { InputVariable } from '@/types/model/node'
 import { DataType } from '@/types/model/node'
 import { FileInput, Plus } from 'lucide-vue-next'
 import { computed } from 'vue'
-import Button from './ui/button/Button.vue'
-import InputNodeVariableItem from './InputNodeVariableItem.vue'
+import Button from '@/components/ui/button/Button.vue'
+import InputNodeVariableItem from '@/components/variables/InputNodeVariableItem.vue'
 import { generateId } from '@/utils/typeUtils'
 
 interface Props {

@@ -2,8 +2,8 @@
 import type { QueryParamMapping, ValueSource } from '@/types/model/node'
 import { Plus, Trash2 } from 'lucide-vue-next'
 import { computed } from 'vue'
-import Button from './ui/button/Button.vue'
-import Input from './ui/input/Input.vue'
+import Button from '@/components/ui/button/Button.vue'
+import Input from '@/components/ui/input/Input.vue'
 import {
   Table,
   TableBody,
@@ -14,7 +14,7 @@ import {
 } from '@/components/ui/table'
 import { generateId } from '@/utils/typeUtils'
 import { getParamError } from '@/utils/validationUtils'
-import ValueSourceSelector from './ValueSourceSelector.vue'
+import ValueSourceSelector from '@/components/selectors/ValueSourceSelector.vue'
 
 interface Props {
   modelValue: QueryParamMapping[]

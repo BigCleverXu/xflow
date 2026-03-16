@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { ref } from 'vue'
-import ValueSourceSelector from '@/components/ValueSourceSelector.vue'
+import ValueSourceSelector from '@/components/selectors/ValueSourceSelector.vue'
 
 interface ValueSource {
   valueType: 'node' | 'fixed'

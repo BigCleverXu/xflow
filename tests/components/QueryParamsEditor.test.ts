@@ -1,24 +1,24 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { ref } from 'vue'
-import QueryParamsEditor from '@/components/QueryParamsEditor.vue'
+import QueryParamsEditor from '@/components/http-params/QueryParamsEditor.vue'
 import type { QueryParamMapping } from '@/types/model/node'
 
 vi.mock('@/composables/useUpstreamNodes', () => ({
   useUpstreamNodes: () => ({
-    upstreamNodes: ref([]),
+    upstreamNodes: ref([])
   }),
-  buildCascaderOptions: () => [],
+  buildCascaderOptions: () => []
 }))
 
 const mockLf = {
-  getGraphData: () => ({ nodes: [], edges: [] }),
+  getGraphData: () => ({ nodes: [], edges: [] })
 }
 
 const defaultProps = {
   modelValue: [] as QueryParamMapping[],
   lf: mockLf,
-  nodeId: 'test-node',
+  nodeId: 'test-node'
 }
 
 describe('QueryParamsEditor', () => {
@@ -29,7 +29,7 @@ describe('QueryParamsEditor', () => {
   describe('初始渲染', () => {
     it('当参数列表为空时应显示空状态提示', () => {
       const wrapper = mount(QueryParamsEditor, {
-        props: defaultProps,
+        props: defaultProps
       })
 
       expect(wrapper.text()).toContain('暂无请求参数，点击上方按钮添加')
@@ -41,15 +41,15 @@ describe('QueryParamsEditor', () => {
           id: 'param-1',
           key: 'page',
           valueType: 'fixed',
-          fixedValue: '1',
-        },
+          fixedValue: '1'
+        }
       ]
 
       const wrapper = mount(QueryParamsEditor, {
         props: {
           ...defaultProps,
-          modelValue: params,
-        },
+          modelValue: params
+        }
       })
 
       expect(wrapper.find('table').exists()).toBe(true)
@@ -60,16 +60,14 @@ describe('QueryParamsEditor', () => {
   describe('添加参数功能', () => {
     it('点击添加按钮应添加新参数行', async () => {
       const wrapper = mount(QueryParamsEditor, {
-        props: defaultProps,
+        props: defaultProps
       })
 
       const addButton = wrapper.find('button')
       await addButton.trigger('click')
 
       expect(wrapper.emitted('update:modelValue')).toBeTruthy()
-      const emittedParams = wrapper.emitted(
-        'update:modelValue',
-      )![0][0] as QueryParamMapping[]
+      const emittedParams = wrapper.emitted('update:modelValue')![0][0] as QueryParamMapping[]
       expect(emittedParams).toHaveLength(1)
       expect(emittedParams[0].key).toBe('')
       expect(emittedParams[0].valueType).toBe('fixed')
@@ -83,37 +81,31 @@ describe('QueryParamsEditor', () => {
           id: 'param-1',
           key: 'page',
           valueType: 'fixed',
-          fixedValue: '1',
+          fixedValue: '1'
         },
         {
           id: 'param-2',
           key: 'size',
           valueType: 'fixed',
-          fixedValue: '10',
-        },
+          fixedValue: '10'
+        }
       ]
 
       const wrapper = mount(QueryParamsEditor, {
         props: {
           ...defaultProps,
-          modelValue: params,
-        },
+          modelValue: params
+        }
       })
 
-      const deleteButtons = wrapper
-        .findAll('button')
-        .filter((btn) => btn.find('svg').exists())
+      const deleteButtons = wrapper.findAll('button').filter(btn => btn.find('svg').exists())
 
-      const deleteButton = deleteButtons.find((btn) =>
-        btn.classes().some((c) => c.includes('hover:text-destructive')),
-      )
+      const deleteButton = deleteButtons.find(btn => btn.classes().some(c => c.includes('hover:text-destructive')))
 
       if (deleteButton) {
         await deleteButton.trigger('click')
         expect(wrapper.emitted('update:modelValue')).toBeTruthy()
-        const emittedParams = wrapper.emitted(
-          'update:modelValue',
-        )![0][0] as QueryParamMapping[]
+        const emittedParams = wrapper.emitted('update:modelValue')![0][0] as QueryParamMapping[]
         expect(emittedParams).toHaveLength(1)
         expect(emittedParams[0].key).toBe('size')
       }
@@ -127,15 +119,15 @@ describe('QueryParamsEditor', () => {
           id: 'param-1',
           key: '',
           valueType: 'fixed',
-          fixedValue: 'value',
-        },
+          fixedValue: 'value'
+        }
       ]
 
       const wrapper = mount(QueryParamsEditor, {
         props: {
           ...defaultProps,
-          modelValue: params,
-        },
+          modelValue: params
+        }
       })
 
       expect(wrapper.text()).toContain('参数key不能为空')
@@ -147,21 +139,21 @@ describe('QueryParamsEditor', () => {
           id: 'param-1',
           key: 'page',
           valueType: 'fixed',
-          fixedValue: '1',
+          fixedValue: '1'
         },
         {
           id: 'param-2',
           key: 'page',
           valueType: 'fixed',
-          fixedValue: '2',
-        },
+          fixedValue: '2'
+        }
       ]
 
       const wrapper = mount(QueryParamsEditor, {
         props: {
           ...defaultProps,
-          modelValue: params,
-        },
+          modelValue: params
+        }
       })
 
       expect(wrapper.text()).toContain('参数名重复')
@@ -173,15 +165,15 @@ describe('QueryParamsEditor', () => {
           id: 'param-1',
           key: '123invalid',
           valueType: 'fixed',
-          fixedValue: 'value',
-        },
+          fixedValue: 'value'
+        }
       ]
 
       const wrapper = mount(QueryParamsEditor, {
         props: {
           ...defaultProps,
-          modelValue: params,
-        },
+          modelValue: params
+        }
       })
 
       expect(wrapper.text()).toContain('只能以字母或下划线开头')
@@ -195,24 +187,22 @@ describe('QueryParamsEditor', () => {
           id: 'param-1',
           key: '',
           valueType: 'fixed',
-          fixedValue: 'value',
-        },
+          fixedValue: 'value'
+        }
       ]
 
       const wrapper = mount(QueryParamsEditor, {
         props: {
           ...defaultProps,
-          modelValue: params,
-        },
+          modelValue: params
+        }
       })
 
       const input = wrapper.find('input')
       await input.setValue('newKey')
 
       expect(wrapper.emitted('update:modelValue')).toBeTruthy()
-      const emittedParams = wrapper.emitted(
-        'update:modelValue',
-      )![0][0] as QueryParamMapping[]
+      const emittedParams = wrapper.emitted('update:modelValue')![0][0] as QueryParamMapping[]
       expect(emittedParams[0].key).toBe('newKey')
     })
   })

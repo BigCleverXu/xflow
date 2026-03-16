@@ -4,12 +4,12 @@ import { ConditionOperator, type LogicRelation } from '@/types/model/node'
 import { ChevronDown, ChevronRight, Plus, X, Link } from 'lucide-vue-next'
 import { computed, ref, toRef } from 'vue'
 import { cn } from '@/lib/utils'
-import Button from './ui/button/Button.vue'
-import Select from './ui/select/Select.vue'
-import SelectContent from './ui/select/SelectContent.vue'
-import SelectItem from './ui/select/SelectItem.vue'
-import SelectTrigger from './ui/select/SelectTrigger.vue'
-import SelectValue from './ui/select/SelectValue.vue'
+import Button from '@/components/ui/button/Button.vue'
+import Select from '@/components/ui/select/Select.vue'
+import SelectContent from '@/components/ui/select/SelectContent.vue'
+import SelectItem from '@/components/ui/select/SelectItem.vue'
+import SelectTrigger from '@/components/ui/select/SelectTrigger.vue'
+import SelectValue from '@/components/ui/select/SelectValue.vue'
 import {
   Popover,
   PopoverContent,
@@ -22,7 +22,7 @@ import {
   buildCascaderOptions,
   type CascaderOption,
 } from '@/composables/useUpstreamNodes'
-import ValueSourceSelector from './ValueSourceSelector.vue'
+import ValueSourceSelector from '@/components/selectors/ValueSourceSelector.vue'
 import {
   OPERATOR_OPTIONS,
   getFilteredOperatorOptions,

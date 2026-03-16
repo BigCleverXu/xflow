@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue'
 import type { OutputTypeConfig, OutputTypeProperty } from '@/types/model/node'
 import { DataType } from '@/types/model/node'
 import { Plus, ChevronDown, ChevronRight } from 'lucide-vue-next'
-import Button from './ui/button/Button.vue'
+import Button from '@/components/ui/button/Button.vue'
 import OutputTypeItem from './OutputTypeItem.vue'
 import { generateId } from '@/utils/typeUtils'
 import {
@@ -13,7 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import Input from './ui/input/Input.vue'
+import Input from '@/components/ui/input/Input.vue'
 import { TYPE_SELECT_OPTIONS } from '@/utils/dataTypeHelpers'
 import { Collapsible, CollapsibleContent } from '@/components/ui/collapsible'
 import { findAllDuplicates, findEmptyNames } from '@/utils/validationUtils'

@@ -6,18 +6,18 @@ import { DataType as DataTypeEnum } from '@/types/model/node'
 import { ChevronDown, Edit, Link, Unlink, Link2, Eye } from 'lucide-vue-next'
 import { computed, ref, toRef } from 'vue'
 import { cn } from '@/lib/utils'
-import Input from './ui/input/Input.vue'
-import Select from './ui/select/Select.vue'
-import SelectContent from './ui/select/SelectContent.vue'
-import SelectItem from './ui/select/SelectItem.vue'
-import SelectTrigger from './ui/select/SelectTrigger.vue'
-import SelectValue from './ui/select/SelectValue.vue'
+import Input from '@/components/ui/input/Input.vue'
+import Select from '@/components/ui/select/Select.vue'
+import SelectContent from '@/components/ui/select/SelectContent.vue'
+import SelectItem from '@/components/ui/select/SelectItem.vue'
+import SelectTrigger from '@/components/ui/select/SelectTrigger.vue'
+import SelectValue from '@/components/ui/select/SelectValue.vue'
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover'
-import Button from './ui/button/Button.vue'
+import Button from '@/components/ui/button/Button.vue'
 import UpstreamNodeSelector from './UpstreamNodeSelector.vue'
 import type { ValueSource } from '@/types/model/node'
 

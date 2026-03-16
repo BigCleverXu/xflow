@@ -1,14 +1,14 @@
 <script setup lang="ts">
-import type { InputVariable } from '@/types/model/node'
+import type { OutputTypeProperty } from '@/types/model/node'
 import { DataType } from '@/types/model/node'
 import { Plus, X, ChevronDown, ChevronRight } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
-import Input from './ui/input/Input.vue'
-import Select from './ui/select/Select.vue'
-import SelectContent from './ui/select/SelectContent.vue'
-import SelectItem from './ui/select/SelectItem.vue'
-import SelectTrigger from './ui/select/SelectTrigger.vue'
-import SelectValue from './ui/select/SelectValue.vue'
+import Input from '@/components/ui/input/Input.vue'
+import Select from '@/components/ui/select/Select.vue'
+import SelectContent from '@/components/ui/select/SelectContent.vue'
+import SelectItem from '@/components/ui/select/SelectItem.vue'
+import SelectTrigger from '@/components/ui/select/SelectTrigger.vue'
+import SelectValue from '@/components/ui/select/SelectValue.vue'
 import {
   Collapsible,
   CollapsibleTrigger,
@@ -20,39 +20,39 @@ import { variableNameSchema } from '@/schemas/variableSchema'
 import { Button } from '@/components/ui/button'
 
 interface Props {
-  variable: InputVariable
+  property: OutputTypeProperty
   depth?: number
-  duplicateVariableIds?: Set<string>
-  emptyVariableIds?: Set<string>
+  duplicatePropertyIds?: Set<string>
+  emptyPropertyIds?: Set<string>
 }
 
 const props = withDefaults(defineProps<Props>(), {
   depth: 0,
-  duplicateVariableIds: () => new Set<string>(),
-  emptyVariableIds: () => new Set<string>(),
+  duplicatePropertyIds: () => new Set<string>(),
+  emptyPropertyIds: () => new Set<string>(),
 })
 
 const emit = defineEmits<{
-  (e: 'update', variable: InputVariable): void
+  (e: 'update', property: OutputTypeProperty): void
   (e: 'delete'): void
   (e: 'addChild'): void
 }>()
 
-const isObjectType = computed(() => props.variable.type === DataType.OBJECT)
+const isObjectType = computed(() => props.property.type === DataType.OBJECT)
 const hasChildren = computed(
-  () => props.variable.children && props.variable.children.length > 0,
+  () => props.property.children && props.property.children.length > 0,
 )
 const isOpen = ref(true)
 const isDuplicate = computed(() =>
-  props.duplicateVariableIds.has(props.variable.id),
+  props.duplicatePropertyIds.has(props.property.id),
 )
-const isEmpty = computed(() => props.emptyVariableIds.has(props.variable.id))
+const isEmpty = computed(() => props.emptyPropertyIds.has(props.property.id))
 
 const getNameError = computed(() => {
-  if (isEmpty.value) return '变量名称不能为空'
-  if (isDuplicate.value) return '变量名已存在'
+  if (isEmpty.value) return '属性名称不能为空'
+  if (isDuplicate.value) return '属性名已存在'
 
-  const result = variableNameSchema.safeParse(props.variable.name)
+  const result = variableNameSchema.safeParse(props.property.name)
   if (!result.success) {
     return result.error.errors[0]?.message || ''
   }
@@ -64,7 +64,7 @@ const hasError = computed(() => !!getNameError.value)
 const updateName = (event: Event) => {
   const target = event.target as HTMLInputElement
   emit('update', {
-    ...props.variable,
+    ...props.property,
     name: target.value,
   })
 }
@@ -72,54 +72,46 @@ const updateName = (event: Event) => {
 const updateType = (value: unknown) => {
   if (typeof value !== 'string') return
   const newType = value as DataType
-  const updatedVariable: InputVariable = {
-    ...props.variable,
+  const updatedProperty: OutputTypeProperty = {
+    ...props.property,
     type: newType,
   }
-  if (newType === DataType.OBJECT && !props.variable.children) {
-    updatedVariable.children = []
+  if (newType === DataType.OBJECT && !props.property.children) {
+    updatedProperty.children = []
   }
   if (newType !== DataType.OBJECT) {
-    delete updatedVariable.children
+    delete updatedProperty.children
   }
-  emit('update', updatedVariable)
+  emit('update', updatedProperty)
 }
 
-const toggleRequired = () => {
-  emit('update', {
-    ...props.variable,
-    required: !props.variable.required,
-  })
-}
-
-const updateChild = (index: number, child: InputVariable) => {
-  const newChildren = [...(props.variable.children || [])]
+const updateChild = (index: number, child: OutputTypeProperty) => {
+  const newChildren = [...(props.property.children || [])]
   newChildren[index] = child
   emit('update', {
-    ...props.variable,
+    ...props.property,
     children: newChildren,
   })
 }
 
 const deleteChild = (index: number) => {
-  const newChildren = [...(props.variable.children || [])]
+  const newChildren = [...(props.property.children || [])]
   newChildren.splice(index, 1)
   emit('update', {
-    ...props.variable,
+    ...props.property,
     children: newChildren,
   })
 }
 
 const addChildToSelf = () => {
-  const newChild: InputVariable = {
-    id: generateId('var'),
+  const newChild: OutputTypeProperty = {
+    id: generateId('prop'),
     name: '',
     type: DataType.STRING,
-    required: false,
   }
-  const newChildren = [...(props.variable.children || []), newChild]
+  const newChildren = [...(props.property.children || []), newChild]
   emit('update', {
-    ...props.variable,
+    ...props.property,
     children: newChildren,
   })
 }
@@ -138,7 +130,7 @@ const indentStyle = computed(() => ({
 </script>
 
 <template>
-  <Collapsible v-model:open="isOpen" class="variable-item">
+  <Collapsible v-model:open="isOpen" class="property-item">
     <div
       :style="indentStyle"
       class="flex items-start gap-1.5 py-1.5 border-b border-gray-100 hover:bg-gray-50/50 transition-colors group"
@@ -164,8 +156,8 @@ const indentStyle = computed(() => ({
       <div class="flex flex-col gap-0.5 shrink-0">
         <div class="flex items-center gap-1">
           <Input
-            :model-value="variable.name"
-            placeholder="变量名称"
+            :model-value="property.name"
+            placeholder="属性名称"
             maxlength="20"
             :class="[
               'h-7 text-xs w-28',
@@ -174,7 +166,7 @@ const indentStyle = computed(() => ({
             @input="updateName"
           />
           <span class="text-xs text-gray-400 w-8"
-            >{{ variable.name?.length || 0 }}/20</span
+            >{{ property.name?.length || 0 }}/20</span
           >
         </div>
         <p v-if="getNameError" class="text-xs font-medium text-red-500">
@@ -182,7 +174,7 @@ const indentStyle = computed(() => ({
         </p>
       </div>
 
-      <Select :model-value="variable.type" @update:model-value="updateType">
+      <Select :model-value="property.type" @update:model-value="updateType">
         <SelectTrigger class="w-24 h-7 text-xs shrink-0">
           <SelectValue placeholder="类型" />
         </SelectTrigger>
@@ -196,21 +188,6 @@ const indentStyle = computed(() => ({
           </SelectItem>
         </SelectContent>
       </Select>
-
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        :class="[
-          'text-xs cursor-pointer',
-          variable.required
-            ? 'bg-orange-100 text-orange-600 hover:bg-orange-200'
-            : 'bg-gray-100 text-gray-500 hover:bg-gray-200',
-        ]"
-        @click="toggleRequired"
-      >
-        {{ variable.required ? '必填' : '可选' }}
-      </Button>
 
       <Button
         v-if="isObjectType"
@@ -236,13 +213,13 @@ const indentStyle = computed(() => ({
     </div>
 
     <CollapsibleContent v-if="isObjectType && hasChildren">
-      <InputVariableItem
-        v-for="(child, index) in variable.children"
+      <OutputTypeItem
+        v-for="(child, index) in property.children"
         :key="child.id"
-        :variable="child"
+        :property="child"
         :depth="depth + 1"
-        :duplicate-variable-ids="duplicateVariableIds"
-        :empty-variable-ids="emptyVariableIds"
+        :duplicate-property-ids="duplicatePropertyIds"
+        :empty-property-ids="emptyPropertyIds"
         @update="(updatedChild) => updateChild(index, updatedChild)"
         @delete="deleteChild(index)"
       />

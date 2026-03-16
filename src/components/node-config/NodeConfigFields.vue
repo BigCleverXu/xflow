@@ -13,10 +13,10 @@ import {
   MonacoEditor,
   type SupportedLanguage,
 } from '@/components/ui/monaco-editor'
-import UrlFieldSelector from '@/components/UrlFieldSelector.vue'
-import RetryCountField from '@/components/RetryCountField.vue'
-import ValueSourceSelector from '@/components/ValueSourceSelector.vue'
-import OutputTypeEditor from '@/components/OutputTypeEditor.vue'
+import UrlFieldSelector from '@/components/http-params/UrlFieldSelector.vue'
+import RetryCountField from './RetryCountField.vue'
+import ValueSourceSelector from '@/components/selectors/ValueSourceSelector.vue'
+import OutputTypeEditor from '@/components/variables/OutputTypeEditor.vue'
 import ConfigSection from './ConfigSection.vue'
 import { getEditorLanguage } from '@/utils/nodeUtils'
 import type { ConfigField } from '@/schemas/nodeSchema'

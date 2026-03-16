@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { ref } from 'vue'
-import HeadersEditor from '@/components/HeadersEditor.vue'
+import HeadersEditor from '@/components/http-params/HeadersEditor.vue'
 
 vi.mock('@/composables/useUpstreamNodes', () => ({
   useUpstreamNodes: () => ({

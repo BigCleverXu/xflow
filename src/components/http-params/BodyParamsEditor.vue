@@ -2,13 +2,13 @@
 import type { BodyParamMapping, ValueSource } from '@/types/model/node'
 import { computed, ref } from 'vue'
 import { Plus, Trash2, FileCode } from 'lucide-vue-next'
-import Button from './ui/button/Button.vue'
-import Input from './ui/input/Input.vue'
-import Select from './ui/select/Select.vue'
-import SelectContent from './ui/select/SelectContent.vue'
-import SelectItem from './ui/select/SelectItem.vue'
-import SelectTrigger from './ui/select/SelectTrigger.vue'
-import SelectValue from './ui/select/SelectValue.vue'
+import Button from '@/components/ui/button/Button.vue'
+import Input from '@/components/ui/input/Input.vue'
+import Select from '@/components/ui/select/Select.vue'
+import SelectContent from '@/components/ui/select/SelectContent.vue'
+import SelectItem from '@/components/ui/select/SelectItem.vue'
+import SelectTrigger from '@/components/ui/select/SelectTrigger.vue'
+import SelectValue from '@/components/ui/select/SelectValue.vue'
 import {
   Table,
   TableBody,
@@ -18,7 +18,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { generateId } from '@/utils/typeUtils'
-import ValueSourceSelector from './ValueSourceSelector.vue'
+import ValueSourceSelector from '@/components/selectors/ValueSourceSelector.vue'
 import { HTTP_CONTENT_TYPES, type BodyContentType } from '@/config/httpConfig'
 import { getParamError } from '@/utils/validationUtils'
 

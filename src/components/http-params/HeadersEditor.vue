@@ -8,13 +8,13 @@ import {
   Trash2,
 } from 'lucide-vue-next'
 import { computed, ref, watch } from 'vue'
-import Button from './ui/button/Button.vue'
+import Button from '@/components/ui/button/Button.vue'
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
-} from './ui/collapsible'
-import Input from './ui/input/Input.vue'
+} from '@/components/ui/collapsible'
+import Input from '@/components/ui/input/Input.vue'
 import {
   Table,
   TableBody,
@@ -22,8 +22,8 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from './ui/table'
-import ValueSourceSelector from './ValueSourceSelector.vue'
+} from '@/components/ui/table'
+import ValueSourceSelector from '@/components/selectors/ValueSourceSelector.vue'
 import {
   HTTP_PRESET_HEADERS,
   isPresetHeaderKey,

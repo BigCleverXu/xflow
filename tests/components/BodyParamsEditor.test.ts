@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { ref } from 'vue'
-import BodyParamsEditor from '@/components/BodyParamsEditor.vue'
+import BodyParamsEditor from '@/components/http-params/BodyParamsEditor.vue'
 import type { BodyParamMapping } from '@/types/model/node'
 
 vi.mock('@/composables/useUpstreamNodes', () => ({

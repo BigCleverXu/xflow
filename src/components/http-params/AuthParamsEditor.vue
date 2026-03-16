@@ -2,8 +2,8 @@
 import type { AuthParamMapping } from '@/types/model/node'
 import { ChevronDown, Plus, Sparkles, Trash2 } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
-import Button from './ui/button/Button.vue'
-import Input from './ui/input/Input.vue'
+import Button from '@/components/ui/button/Button.vue'
+import Input from '@/components/ui/input/Input.vue'
 import {
   Table,
   TableBody,
@@ -19,7 +19,7 @@ import {
 } from '@/components/ui/collapsible'
 import { generateId } from '@/utils/typeUtils'
 import { paramKeySchema } from '@/schemas/httpParamsSchema'
-import ValueSourceSelector from './ValueSourceSelector.vue'
+import ValueSourceSelector from '@/components/selectors/ValueSourceSelector.vue'
 import {
   HTTP_AUTH_PRESETS,
   getAuthPreset,
