@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { workflowExecutionApi } from '@/api/workflow-execution'
 import { listAllExecutionLogs } from '@/api/workflow-execution-log'
-import LogDetailDialog from '@/components/logs/LogDetailDialog.vue'
+import LogDetailDialog from '@/components/logs-info/LogDetailDialog.vue'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import {

@@ -4,8 +4,9 @@ import { DataType } from '@/types/model/node'
 import { FileInput, Plus } from 'lucide-vue-next'
 import { computed } from 'vue'
 import Button from '@/components/ui/button/Button.vue'
-import InputNodeVariableItem from '@/components/variables/InputNodeVariableItem.vue'
+import InputVariableWithSourceItem from '@/components/variables/InputVariableWithSourceItem.vue'
 import { generateId } from '@/utils/typeUtils'
+import { findAllDuplicates, findEmptyNames } from '@/utils/validationUtils'
 
 interface Props {
   lf: any
@@ -57,6 +58,14 @@ const addChildToVariable = (index: number) => {
   variable.children.push(newChild)
   inputVariables.value = newList
 }
+
+const duplicateVariableIds = computed(() => {
+  return new Set<string>(findAllDuplicates(inputVariables.value))
+})
+
+const emptyVariableIds = computed(() => {
+  return new Set<string>(findEmptyNames(inputVariables.value))
+})
 </script>
 
 <template>
@@ -74,14 +83,19 @@ const addChildToVariable = (index: number) => {
       </p>
     </div>
 
-    <div v-if="inputVariables.length > 0" class="space-y-3">
-      <InputNodeVariableItem
+    <div
+      v-if="inputVariables.length > 0"
+      class="border rounded-md overflow-hidden"
+    >
+      <InputVariableWithSourceItem
         v-for="(variable, index) in inputVariables"
         :key="variable.id"
         :variable="variable"
         :depth="0"
         :lf="lf"
         :node-id="nodeId"
+        :duplicate-variable-ids="duplicateVariableIds"
+        :empty-variable-ids="emptyVariableIds"
         @update="(updated: InputVariable) => updateVariable(index, updated)"
         @delete="deleteVariable(index)"
         @add-child="addChildToVariable(index)"

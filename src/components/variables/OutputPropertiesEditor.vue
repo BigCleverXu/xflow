@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref, watch, computed } from 'vue'
 import type { OutputProperty } from '@/types/model/node'
 import { DataType } from '@/types/model/node'
 import { FileOutput, Plus, GripVertical } from 'lucide-vue-next'
+import { computed, ref, watch } from 'vue'
 import Button from '@/components/ui/button/Button.vue'
 import OutputPropertyItem from './OutputPropertyItem.vue'
 import { generateId } from '@/utils/typeUtils'

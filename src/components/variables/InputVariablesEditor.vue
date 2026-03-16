@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
 import type { InputVariable } from '@/types/model/node'
 import { DataType } from '@/types/model/node'
 import { FileInput, Plus } from 'lucide-vue-next'
+import { computed, ref, watch } from 'vue'
 import Button from '@/components/ui/button/Button.vue'
 import InputVariableItem from './InputVariableItem.vue'
 import { generateId } from '@/utils/typeUtils'
