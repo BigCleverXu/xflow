@@ -7,6 +7,7 @@ import Button from './ui/button/Button.vue'
 import OutputVariableItem from './OutputVariableItem.vue'
 import { generateId } from '@/utils/typeUtils'
 import { useUpstreamNodes } from '@/composables/useUpstreamNodes'
+import { findAllDuplicates, findEmptyNames } from '@/utils/validationUtils'
 
 interface Props {
   modelValue: InputVariable[]
@@ -69,61 +70,11 @@ const addChildToVariable = (index: number) => {
 }
 
 const duplicateVariableIds = computed(() => {
-  const duplicateIds = new Set<string>()
-
-  const findDuplicatesInLevel = (variables: InputVariable[]): string[] => {
-    const nameMap = new Map<string, string[]>()
-
-    for (const variable of variables) {
-      if (!variable.name || variable.name.trim() === '') continue
-
-      const existingIds = nameMap.get(variable.name) || []
-      existingIds.push(variable.id)
-      nameMap.set(variable.name, existingIds)
-    }
-
-    const levelDuplicates: string[] = []
-    for (const [, ids] of nameMap) {
-      if (ids.length > 1) {
-        levelDuplicates.push(...ids)
-      }
-    }
-
-    return levelDuplicates
-  }
-
-  const findAllDuplicates = (variables: InputVariable[]): void => {
-    for (const id of findDuplicatesInLevel(variables)) {
-      duplicateIds.add(id)
-    }
-
-    for (const variable of variables) {
-      if (variable.children && variable.children.length > 0) {
-        findAllDuplicates(variable.children)
-      }
-    }
-  }
-
-  findAllDuplicates(props.modelValue)
-  return duplicateIds
+  return new Set<string>(findAllDuplicates(props.modelValue))
 })
 
 const emptyVariableIds = computed(() => {
-  const emptyIds = new Set<string>()
-
-  const findEmptyNames = (variables: InputVariable[]): void => {
-    for (const variable of variables) {
-      if (!variable.name || variable.name.trim() === '') {
-        emptyIds.add(variable.id)
-      }
-      if (variable.children && variable.children.length > 0) {
-        findEmptyNames(variable.children)
-      }
-    }
-  }
-
-  findEmptyNames(props.modelValue)
-  return emptyIds
+  return new Set<string>(findEmptyNames(props.modelValue))
 })
 </script>
 

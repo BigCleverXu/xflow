@@ -64,6 +64,15 @@ export type TargetType = 'node' | 'fixed'
 
 export type LogicRelation = 'AND' | 'OR'
 
+export interface ValueSource {
+  valueType: 'node' | 'fixed'
+  sourceNodeId?: string
+  sourceFieldPath?: string
+  fixedValue?: any
+  sourceDataType?: DataType
+  upstreamDataType?: DataType
+}
+
 export interface ConditionRule {
   id: string
   sourceNodeId?: string

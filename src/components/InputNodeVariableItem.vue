@@ -11,9 +11,8 @@ import SelectTrigger from './ui/select/SelectTrigger.vue'
 import SelectValue from './ui/select/SelectValue.vue'
 import { TYPE_SELECT_OPTIONS } from '@/utils/dataTypeHelpers'
 import { generateId } from '@/utils/typeUtils'
-import ValueSourceSelector, {
-  type ValueSource,
-} from './ValueSourceSelector.vue'
+import ValueSourceSelector from './ValueSourceSelector.vue'
+import type { ValueSource } from '@/types/model/node'
 
 interface Props {
   variable: InputVariable

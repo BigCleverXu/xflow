@@ -6,6 +6,7 @@ import { FileOutput, Plus, GripVertical } from 'lucide-vue-next'
 import Button from './ui/button/Button.vue'
 import OutputPropertyItem from './OutputPropertyItem.vue'
 import { generateId } from '@/utils/typeUtils'
+import { findAllDuplicates } from '@/utils/validationUtils'
 
 interface Props {
   modelValue: OutputProperty[]
@@ -71,39 +72,6 @@ const addChildToProperty = (index: number) => {
   }
   property.children.push(newChild)
   localModelValue.value = newList
-}
-
-const findDuplicatesInLevel = (properties: OutputProperty[]): string[] => {
-  const nameCount = new Map<string, string[]>()
-
-  properties.forEach((p) => {
-    if (p.name && p.name.trim()) {
-      const existing = nameCount.get(p.name) || []
-      existing.push(p.id)
-      nameCount.set(p.name, existing)
-    }
-  })
-
-  const duplicateIds: string[] = []
-  nameCount.forEach((ids) => {
-    if (ids.length > 1) {
-      duplicateIds.push(...ids)
-    }
-  })
-
-  return duplicateIds
-}
-
-const findAllDuplicates = (properties: OutputProperty[]): string[] => {
-  const allDuplicates = findDuplicatesInLevel(properties)
-
-  properties.forEach((p) => {
-    if (p.children && p.children.length > 0) {
-      allDuplicates.push(...findAllDuplicates(p.children))
-    }
-  })
-
-  return allDuplicates
 }
 
 const duplicatePropertyIds = computed(() => {

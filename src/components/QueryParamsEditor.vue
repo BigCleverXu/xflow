@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { QueryParamMapping } from '@/types/model/node'
+import type { QueryParamMapping, ValueSource } from '@/types/model/node'
 import { Plus, Trash2 } from 'lucide-vue-next'
 import { computed } from 'vue'
 import Button from './ui/button/Button.vue'
@@ -13,15 +13,8 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { generateId } from '@/utils/typeUtils'
-import { paramKeySchema } from '@/schemas/httpParamsSchema'
+import { getParamError } from '@/utils/validationUtils'
 import ValueSourceSelector from './ValueSourceSelector.vue'
-
-interface ValueSource {
-  valueType: 'node' | 'fixed'
-  sourceNodeId?: string
-  sourceFieldPath?: string
-  fixedValue?: string
-}
 
 interface Props {
   modelValue: QueryParamMapping[]
@@ -39,29 +32,6 @@ const params = computed({
   get: () => props.modelValue || [],
   set: (value) => emit('update:modelValue', value),
 })
-
-const isDuplicateKey = (id: string, key: string): boolean => {
-  if (!key) return false
-  return params.value.filter((p) => p.key === key && p.id !== id).length > 0
-}
-
-const getKeyError = (key: string): string | undefined => {
-  if (!key || key.trim() === '') {
-    return '参数key不能为空'
-  }
-  const result = paramKeySchema.safeParse(key)
-  if (!result.success) {
-    return result.error.errors[0]?.message
-  }
-  return undefined
-}
-
-const getParamError = (param: QueryParamMapping): string | undefined => {
-  if (isDuplicateKey(param.id, param.key)) {
-    return '参数名重复'
-  }
-  return getKeyError(param.key)
-}
 
 const addParam = () => {
   const newParam: QueryParamMapping = {
@@ -103,6 +73,10 @@ const updateValueSource = (id: string, valueSource: ValueSource) => {
       : p,
   )
 }
+
+const getParamErrorMsg = (param: QueryParamMapping): string | undefined => {
+  return getParamError(params.value, param)
+}
 </script>
 
 <template>
@@ -142,7 +116,8 @@ const updateValueSource = (id: string, valueSource: ValueSource) => {
                   placeholder="输入参数名称"
                   class="h-8 text-sm"
                   :class="{
-                    'ring-1 ring-red-300 border-red-300': getParamError(param),
+                    'ring-1 ring-red-300 border-red-300':
+                      getParamErrorMsg(param),
                   }"
                   @input="
                     (e: Event) =>
@@ -150,10 +125,10 @@ const updateValueSource = (id: string, valueSource: ValueSource) => {
                   "
                 />
                 <p
-                  v-if="getParamError(param)"
+                  v-if="getParamErrorMsg(param)"
                   class="text-xs font-medium text-red-500"
                 >
-                  {{ getParamError(param) }}
+                  {{ getParamErrorMsg(param) }}
                 </p>
               </div>
             </TableCell>
@@ -194,7 +169,7 @@ const updateValueSource = (id: string, valueSource: ValueSource) => {
               placeholder="输入参数名称"
               class="h-8 text-sm"
               :class="{
-                'ring-1 ring-red-300 border-red-300': getParamError(param),
+                'ring-1 ring-red-300 border-red-300': getParamErrorMsg(param),
               }"
               @input="
                 (e: Event) =>
@@ -202,10 +177,10 @@ const updateValueSource = (id: string, valueSource: ValueSource) => {
               "
             />
             <p
-              v-if="getParamError(param)"
+              v-if="getParamErrorMsg(param)"
               class="text-xs font-medium text-red-500"
             >
-              {{ getParamError(param) }}
+              {{ getParamErrorMsg(param) }}
             </p>
           </div>
           <div class="space-y-1">

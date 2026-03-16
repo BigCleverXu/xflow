@@ -10,6 +10,7 @@ import {
   Braces,
 } from 'lucide-vue-next'
 import type { Component } from 'vue'
+import { ConditionOperator, DataType } from '@/types/model/node'
 
 export {
   PROTECTED_NODE_TYPES,
@@ -59,4 +60,31 @@ export function getNodeLabel(nodeType: string, description?: string): string {
 
 export function getProtectedNodeName(nodeType: string): string {
   return nodeType === 'start-node' ? '开始节点' : '结束节点'
+}
+
+export const OPERATOR_OPTIONS = [
+  { value: ConditionOperator.EQ, label: '等于' },
+  { value: ConditionOperator.NE, label: '不等于' },
+  { value: ConditionOperator.GT, label: '大于' },
+  { value: ConditionOperator.LT, label: '小于' },
+  { value: ConditionOperator.GTE, label: '大于等于' },
+  { value: ConditionOperator.LTE, label: '小于等于' },
+  { value: ConditionOperator.CONTAINS, label: '包含' },
+  { value: ConditionOperator.NOT_CONTAINS, label: '不包含' },
+  { value: ConditionOperator.IS_EMPTY, label: '为空' },
+  { value: ConditionOperator.IS_NOT_EMPTY, label: '不为空' },
+]
+
+export const getFilteredOperatorOptions = (sourceDataType?: DataType) => {
+  if (sourceDataType === DataType.BOOLEAN) {
+    return OPERATOR_OPTIONS.filter((opt) =>
+      [
+        ConditionOperator.EQ,
+        ConditionOperator.NE,
+        ConditionOperator.IS_EMPTY,
+        ConditionOperator.IS_NOT_EMPTY,
+      ].includes(opt.value),
+    )
+  }
+  return OPERATOR_OPTIONS
 }

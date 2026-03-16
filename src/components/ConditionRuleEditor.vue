@@ -1,10 +1,6 @@
 <script setup lang="ts">
 import type { ConditionRule } from '@/types/model/node'
-import {
-  ConditionOperator,
-  DataType,
-  type LogicRelation,
-} from '@/types/model/node'
+import { ConditionOperator, type LogicRelation } from '@/types/model/node'
 import { ChevronDown, ChevronRight, Plus, X, Link } from 'lucide-vue-next'
 import { computed, ref, toRef } from 'vue'
 import { cn } from '@/lib/utils'
@@ -27,14 +23,11 @@ import {
   type CascaderOption,
 } from '@/composables/useUpstreamNodes'
 import ValueSourceSelector from './ValueSourceSelector.vue'
-
-type ValueSource = {
-  valueType: 'node' | 'fixed'
-  sourceNodeId?: string
-  sourceFieldPath?: string
-  fixedValue?: any
-  sourceDataType?: DataType
-}
+import {
+  OPERATOR_OPTIONS,
+  getFilteredOperatorOptions,
+} from '@/config/nodeConstants'
+import type { ValueSource } from '@/types/model/node'
 
 interface Props {
   modelValue: ConditionRule[]
@@ -57,33 +50,6 @@ const conditionRules = computed({
   get: () => props.modelValue,
   set: (value) => emit('update:modelValue', value),
 })
-
-const operatorOptions = [
-  { value: ConditionOperator.GT, label: '大于' },
-  { value: ConditionOperator.LT, label: '小于' },
-  { value: ConditionOperator.EQ, label: '等于' },
-  { value: ConditionOperator.NE, label: '不等于' },
-  { value: ConditionOperator.GTE, label: '大于等于' },
-  { value: ConditionOperator.LTE, label: '小于等于' },
-  { value: ConditionOperator.CONTAINS, label: '包含' },
-  { value: ConditionOperator.NOT_CONTAINS, label: '不包含' },
-  { value: ConditionOperator.IS_EMPTY, label: '为空' },
-  { value: ConditionOperator.IS_NOT_EMPTY, label: '不为空' },
-]
-
-const getFilteredOperatorOptions = (sourceDataType?: DataType) => {
-  if (sourceDataType === DataType.BOOLEAN) {
-    return operatorOptions.filter((opt) =>
-      [
-        ConditionOperator.EQ,
-        ConditionOperator.NE,
-        ConditionOperator.IS_EMPTY,
-        ConditionOperator.IS_NOT_EMPTY,
-      ].includes(opt.value),
-    )
-  }
-  return operatorOptions
-}
 
 const logicRelationOptions: { value: LogicRelation; label: string }[] = [
   { value: 'AND', label: '且' },
@@ -122,7 +88,7 @@ const getTargetDisplay = (rule: ConditionRule): string => {
 }
 
 const getOperatorLabel = (operator: ConditionOperator): string => {
-  const option = operatorOptions.find((o) => o.value === operator)
+  const option = OPERATOR_OPTIONS.find((o) => o.value === operator)
   return option ? option.label : operator
 }
 

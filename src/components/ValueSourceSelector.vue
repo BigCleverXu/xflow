@@ -19,15 +19,7 @@ import {
 } from '@/components/ui/popover'
 import Button from './ui/button/Button.vue'
 import UpstreamNodeSelector from './UpstreamNodeSelector.vue'
-
-export interface ValueSource {
-  valueType: 'node' | 'fixed'
-  sourceNodeId?: string
-  sourceFieldPath?: string
-  fixedValue?: any
-  sourceDataType?: DataType
-  upstreamDataType?: DataType
-}
+import type { ValueSource } from '@/types/model/node'
 
 interface Props {
   modelValue: ValueSource

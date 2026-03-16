@@ -6,6 +6,7 @@ import { FileInput, Plus } from 'lucide-vue-next'
 import Button from './ui/button/Button.vue'
 import InputVariableItem from './InputVariableItem.vue'
 import { generateId } from '@/utils/typeUtils'
+import { findAllDuplicates, findEmptyNames } from '@/utils/validationUtils'
 
 interface Props {
   modelValue: InputVariable[]
@@ -78,57 +79,9 @@ const addChildToVariable = (index: number) => {
   localModelValue.value = newList
 }
 
-const findDuplicatesInLevel = (variables: InputVariable[]): string[] => {
-  const nameCount = new Map<string, string[]>()
-
-  variables.forEach((v) => {
-    if (v.name && v.name.trim()) {
-      const existing = nameCount.get(v.name) || []
-      existing.push(v.id)
-      nameCount.set(v.name, existing)
-    }
-  })
-
-  const duplicateIds: string[] = []
-  nameCount.forEach((ids) => {
-    if (ids.length > 1) {
-      duplicateIds.push(...ids)
-    }
-  })
-
-  return duplicateIds
-}
-
-const findAllDuplicates = (variables: InputVariable[]): string[] => {
-  const allDuplicates = findDuplicatesInLevel(variables)
-
-  variables.forEach((v) => {
-    if (v.children && v.children.length > 0) {
-      allDuplicates.push(...findAllDuplicates(v.children))
-    }
-  })
-
-  return allDuplicates
-}
-
 const duplicateVariableIds = computed(() => {
   return new Set<string>(findAllDuplicates(localModelValue.value))
 })
-
-const findEmptyNames = (variables: InputVariable[]): string[] => {
-  const emptyIds: string[] = []
-
-  variables.forEach((v) => {
-    if (!v.name || v.name.trim() === '') {
-      emptyIds.push(v.id)
-    }
-    if (v.children && v.children.length > 0) {
-      emptyIds.push(...findEmptyNames(v.children))
-    }
-  })
-
-  return emptyIds
-}
 
 const emptyVariableIds = computed(() => {
   return new Set<string>(findEmptyNames(localModelValue.value))

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { headerKeySchema } from '@/schemas/httpParamsSchema'
 import { generateId } from '@/utils/typeUtils'
 import {
   ChevronDown,
@@ -31,13 +30,8 @@ import {
   getPresetHeader,
 } from '@/config/httpConfig'
 import type { PresetHeader } from '@/config/httpConfig'
-
-export interface ValueSource {
-  valueType: 'node' | 'fixed'
-  sourceNodeId?: string
-  sourceFieldPath?: string
-  fixedValue?: string
-}
+import type { ValueSource } from '@/types/model/node'
+import { getHeaderError } from '@/utils/validationUtils'
 
 export interface HttpHeader {
   id: string
@@ -231,27 +225,8 @@ const selectPresetValue = (id: string, value: string) => {
   showValueDropdown.value = null
 }
 
-const isDuplicateKey = (id: string, key: string) => {
-  if (!key) return false
-  return headers.value.filter((h) => h.key === key && h.id !== id).length > 0
-}
-
-const getKeyError = (key: string): string | undefined => {
-  if (!key || key.trim() === '') {
-    return '参数key不能为空'
-  }
-  const result = headerKeySchema.safeParse(key)
-  if (!result.success) {
-    return result.error.errors[0]?.message
-  }
-  return undefined
-}
-
-const getHeaderError = (header: HttpHeader): string | undefined => {
-  if (isDuplicateKey(header.id, header.key)) {
-    return '键名重复'
-  }
-  return getKeyError(header.key)
+const getHeaderErrorMsg = (header: HttpHeader): string | undefined => {
+  return getHeaderError(headers.value, header)
 }
 </script>
 
@@ -547,7 +522,7 @@ const getHeaderError = (header: HttpHeader): string | undefined => {
                     class="h-8 text-sm"
                     :class="{
                       'ring-1 ring-red-300 border-red-300':
-                        getHeaderError(header),
+                        getHeaderErrorMsg(header),
                     }"
                     @input="
                       (e: Event) =>
@@ -558,10 +533,10 @@ const getHeaderError = (header: HttpHeader): string | undefined => {
                     "
                   />
                   <p
-                    v-if="getHeaderError(header)"
+                    v-if="getHeaderErrorMsg(header)"
                     class="text-xs font-medium text-red-500"
                   >
-                    {{ getHeaderError(header) }}
+                    {{ getHeaderErrorMsg(header) }}
                   </p>
                 </div>
               </TableCell>
@@ -606,7 +581,8 @@ const getHeaderError = (header: HttpHeader): string | undefined => {
                 placeholder="请求头名称"
                 class="h-8 text-sm"
                 :class="{
-                  'ring-1 ring-red-300 border-red-300': getHeaderError(header),
+                  'ring-1 ring-red-300 border-red-300':
+                    getHeaderErrorMsg(header),
                 }"
                 @input="
                   (e: Event) =>
@@ -617,10 +593,10 @@ const getHeaderError = (header: HttpHeader): string | undefined => {
                 "
               />
               <p
-                v-if="getHeaderError(header)"
+                v-if="getHeaderErrorMsg(header)"
                 class="text-xs font-medium text-red-500"
               >
-                {{ getHeaderError(header) }}
+                {{ getHeaderErrorMsg(header) }}
               </p>
             </div>
             <div class="space-y-1">

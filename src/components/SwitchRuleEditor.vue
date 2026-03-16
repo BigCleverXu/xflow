@@ -31,14 +31,11 @@ import { useUpstreamNodes } from '@/composables/useUpstreamNodes'
 import type { SwitchRule } from '@/types/model/node'
 import ValueSourceSelector from './ValueSourceSelector.vue'
 import UpstreamNodeSelector from './UpstreamNodeSelector.vue'
-
-type ValueSource = {
-  valueType: 'node' | 'fixed'
-  sourceNodeId?: string
-  sourceFieldPath?: string
-  fixedValue?: any
-  sourceDataType?: DataType
-}
+import {
+  OPERATOR_OPTIONS,
+  getFilteredOperatorOptions,
+} from '@/config/nodeConstants'
+import type { ValueSource } from '@/types/model/node'
 
 const switchRuleToValueSource = (rule: SwitchRule): ValueSource => ({
   valueType: rule.targetType || 'fixed',
@@ -81,33 +78,6 @@ const switchRules = computed({
   set: (value) => emit('update:modelValue', value),
 })
 
-const operatorOptions = [
-  { value: ConditionOperator.EQ, label: '等于' },
-  { value: ConditionOperator.NE, label: '不等于' },
-  { value: ConditionOperator.GT, label: '大于' },
-  { value: ConditionOperator.LT, label: '小于' },
-  { value: ConditionOperator.GTE, label: '大于等于' },
-  { value: ConditionOperator.LTE, label: '小于等于' },
-  { value: ConditionOperator.CONTAINS, label: '包含' },
-  { value: ConditionOperator.NOT_CONTAINS, label: '不包含' },
-  { value: ConditionOperator.IS_EMPTY, label: '为空' },
-  { value: ConditionOperator.IS_NOT_EMPTY, label: '不为空' },
-]
-
-const getFilteredOperatorOptions = (sourceDataType?: DataType) => {
-  if (sourceDataType === DataType.BOOLEAN) {
-    return operatorOptions.filter((option) =>
-      [
-        ConditionOperator.EQ,
-        ConditionOperator.NE,
-        ConditionOperator.IS_EMPTY,
-        ConditionOperator.IS_NOT_EMPTY,
-      ].includes(option.value),
-    )
-  }
-  return operatorOptions
-}
-
 const hasUpstreamNodes = computed(() => upstreamNodes.value.length > 0)
 
 const getSourceDisplay = (rule: SwitchRule): string => {
@@ -136,7 +106,7 @@ const getTargetDisplay = (rule: SwitchRule): string => {
 }
 
 const getOperatorLabel = (operator: ConditionOperator): string => {
-  const option = operatorOptions.find((o) => o.value === operator)
+  const option = OPERATOR_OPTIONS.find((o) => o.value === operator)
   return option ? option.label : operator
 }
 

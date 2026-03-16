@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { BodyParamMapping } from '@/types/model/node'
+import type { BodyParamMapping, ValueSource } from '@/types/model/node'
 import { computed, ref } from 'vue'
 import { Plus, Trash2, FileCode } from 'lucide-vue-next'
 import Button from './ui/button/Button.vue'
@@ -18,16 +18,9 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { generateId } from '@/utils/typeUtils'
-import { paramKeySchema } from '@/schemas/httpParamsSchema'
 import ValueSourceSelector from './ValueSourceSelector.vue'
 import { HTTP_CONTENT_TYPES, type BodyContentType } from '@/config/httpConfig'
-
-interface ValueSource {
-  valueType: 'node' | 'fixed'
-  sourceNodeId?: string
-  sourceFieldPath?: string
-  fixedValue?: string
-}
+import { getParamError } from '@/utils/validationUtils'
 
 interface Props {
   modelValue: BodyParamMapping[]
@@ -68,27 +61,8 @@ const groupedParams = computed(() => {
   return { groups, ungrouped }
 })
 
-const isDuplicateKey = (id: string, key: string): boolean => {
-  if (!key) return false
-  return params.value.filter((p) => p.key === key && p.id !== id).length > 0
-}
-
-const getKeyError = (key: string): string | undefined => {
-  if (!key || key.trim() === '') {
-    return '参数key不能为空'
-  }
-  const result = paramKeySchema.safeParse(key)
-  if (!result.success) {
-    return result.error.errors[0]?.message
-  }
-  return undefined
-}
-
-const getParamError = (param: BodyParamMapping): string | undefined => {
-  if (isDuplicateKey(param.id, param.key)) {
-    return '参数名重复'
-  }
-  return getKeyError(param.key)
+const getParamErrorMsg = (param: BodyParamMapping): string | undefined => {
+  return getParamError(params.value, param)
 }
 
 const validate = () => {
@@ -262,7 +236,7 @@ const getContentTypeDescription = computed(() => {
                         class="h-8 text-sm flex-1"
                         :class="{
                           'ring-1 ring-red-300 border-red-300':
-                            getParamError(param),
+                            getParamErrorMsg(param),
                         }"
                         @input="
                           (e: Event) =>
@@ -274,10 +248,10 @@ const getContentTypeDescription = computed(() => {
                       />
                     </div>
                     <p
-                      v-if="getParamError(param)"
+                      v-if="getParamErrorMsg(param)"
                       class="text-xs font-medium text-red-500 ml-5"
                     >
-                      {{ getParamError(param) }}
+                      {{ getParamErrorMsg(param) }}
                     </p>
                   </div>
                 </TableCell>
@@ -316,7 +290,7 @@ const getContentTypeDescription = computed(() => {
                     class="h-8 text-sm"
                     :class="{
                       'ring-1 ring-red-300 border-red-300':
-                        getParamError(param),
+                        getParamErrorMsg(param),
                     }"
                     @input="
                       (e: Event) =>
@@ -327,10 +301,10 @@ const getContentTypeDescription = computed(() => {
                     "
                   />
                   <p
-                    v-if="getParamError(param)"
+                    v-if="getParamErrorMsg(param)"
                     class="text-xs font-medium text-red-500"
                   >
-                    {{ getParamError(param) }}
+                    {{ getParamErrorMsg(param) }}
                   </p>
                 </div>
               </TableCell>
@@ -372,7 +346,7 @@ const getContentTypeDescription = computed(() => {
                       class="h-8 text-sm flex-1"
                       :class="{
                         'ring-1 ring-red-300 border-red-300':
-                          getParamError(param),
+                          getParamErrorMsg(param),
                       }"
                       @input="
                         (e: Event) =>
@@ -390,10 +364,10 @@ const getContentTypeDescription = computed(() => {
                     </span>
                   </div>
                   <p
-                    v-if="getParamError(param)"
+                    v-if="getParamErrorMsg(param)"
                     class="text-xs font-medium text-red-500"
                   >
-                    {{ getParamError(param) }}
+                    {{ getParamErrorMsg(param) }}
                   </p>
                 </div>
               </TableCell>
@@ -465,7 +439,7 @@ const getContentTypeDescription = computed(() => {
                         class="h-8 text-sm flex-1"
                         :class="{
                           'ring-1 ring-red-300 border-red-300':
-                            getParamError(param),
+                            getParamErrorMsg(param),
                         }"
                         @input="
                           (e: Event) =>
@@ -477,10 +451,10 @@ const getContentTypeDescription = computed(() => {
                       />
                     </div>
                     <p
-                      v-if="getParamError(param)"
+                      v-if="getParamErrorMsg(param)"
                       class="text-xs font-medium text-red-500 ml-5"
                     >
-                      {{ getParamError(param) }}
+                      {{ getParamErrorMsg(param) }}
                     </p>
                   </div>
                   <div class="space-y-1">
@@ -522,7 +496,7 @@ const getContentTypeDescription = computed(() => {
                 placeholder="输入参数名称"
                 class="h-8 text-sm"
                 :class="{
-                  'ring-1 ring-red-300 border-red-300': getParamError(param),
+                  'ring-1 ring-red-300 border-red-300': getParamErrorMsg(param),
                 }"
                 @input="
                   (e: Event) =>
@@ -530,10 +504,10 @@ const getContentTypeDescription = computed(() => {
                 "
               />
               <p
-                v-if="getParamError(param)"
+                v-if="getParamErrorMsg(param)"
                 class="text-xs font-medium text-red-500"
               >
-                {{ getParamError(param) }}
+                {{ getParamErrorMsg(param) }}
               </p>
             </div>
             <div class="space-y-1">
@@ -576,7 +550,8 @@ const getContentTypeDescription = computed(() => {
                   placeholder="输入参数名称"
                   class="h-8 text-sm flex-1"
                   :class="{
-                    'ring-1 ring-red-300 border-red-300': getParamError(param),
+                    'ring-1 ring-red-300 border-red-300':
+                      getParamErrorMsg(param),
                   }"
                   @input="
                     (e: Event) =>
@@ -591,10 +566,10 @@ const getContentTypeDescription = computed(() => {
                 </span>
               </div>
               <p
-                v-if="getParamError(param)"
+                v-if="getParamErrorMsg(param)"
                 class="text-xs font-medium text-red-500"
               >
-                {{ getParamError(param) }}
+                {{ getParamErrorMsg(param) }}
               </p>
             </div>
             <div class="space-y-1">

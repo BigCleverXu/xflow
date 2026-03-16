@@ -16,6 +16,7 @@ import {
 import Input from './ui/input/Input.vue'
 import { TYPE_SELECT_OPTIONS } from '@/utils/dataTypeHelpers'
 import { Collapsible, CollapsibleContent } from '@/components/ui/collapsible'
+import { findAllDuplicates, findEmptyNames } from '@/utils/validationUtils'
 
 interface Props {
   modelValue: OutputTypeConfig
@@ -147,39 +148,6 @@ const deleteChild = (index: number) => {
   })
 }
 
-const findDuplicatesInLevel = (properties: OutputTypeProperty[]): string[] => {
-  const nameCount = new Map<string, string[]>()
-
-  properties.forEach((p) => {
-    if (p.name && p.name.trim()) {
-      const existing = nameCount.get(p.name) || []
-      existing.push(p.id)
-      nameCount.set(p.name, existing)
-    }
-  })
-
-  const duplicateIds: string[] = []
-  nameCount.forEach((ids) => {
-    if (ids.length > 1) {
-      duplicateIds.push(...ids)
-    }
-  })
-
-  return duplicateIds
-}
-
-const findAllDuplicates = (properties: OutputTypeProperty[]): string[] => {
-  const allDuplicates = findDuplicatesInLevel(properties)
-
-  properties.forEach((p) => {
-    if (p.children && p.children.length > 0) {
-      allDuplicates.push(...findAllDuplicates(p.children))
-    }
-  })
-
-  return allDuplicates
-}
-
 const duplicatePropertyIds = computed(() => {
   const root = rootProperty.value
   if (root.children && root.children.length > 0) {
@@ -187,21 +155,6 @@ const duplicatePropertyIds = computed(() => {
   }
   return new Set<string>()
 })
-
-const findEmptyNames = (properties: OutputTypeProperty[]): string[] => {
-  const emptyIds: string[] = []
-
-  properties.forEach((p) => {
-    if (!p.name || p.name.trim() === '') {
-      emptyIds.push(p.id)
-    }
-    if (p.children && p.children.length > 0) {
-      emptyIds.push(...findEmptyNames(p.children))
-    }
-  })
-
-  return emptyIds
-}
 
 const emptyPropertyIds = computed(() => {
   const root = rootProperty.value
