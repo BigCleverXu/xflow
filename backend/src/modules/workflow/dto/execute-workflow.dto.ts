@@ -3,13 +3,13 @@ import { IsObject, IsOptional } from 'class-validator';
 
 export class ExecuteWorkflowDto {
   @ApiProperty({
-    description: '执行变量',
+    description: '输入数据',
     required: false,
     example: { var1: 'value1', var2: 'value2' },
   })
   @IsObject()
   @IsOptional()
-  variables?: Record<string, any>;
+  inputData?: Record<string, any>;
 }
 
 export class ExecuteWorkflowResponseDto {

@@ -6,8 +6,8 @@ import {
   Share2,
   Clock,
   Circle,
-  FileJson,
-  FileCode,
+  Code,
+  Braces,
 } from 'lucide-vue-next'
 import type { Component } from 'vue'
 
@@ -27,8 +27,8 @@ const NODE_ICON_MAP: Record<string, Component> = {
   'condition-node': GitBranch,
   'switch-node': Share2,
   'delay-node': Clock,
-  'serialize-node': FileJson,
-  'deserialize-node': FileCode,
+  'serialize-node': Code,
+  'deserialize-node': Braces,
 }
 
 export const DEFAULT_NODE_PROPERTIES = {

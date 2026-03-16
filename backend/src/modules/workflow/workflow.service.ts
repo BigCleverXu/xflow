@@ -327,7 +327,7 @@ export class WorkflowService {
         status: 'pending',
         executorId,
         executorName,
-        inputVariables: executeWorkflowDto.variables || {},
+        inputVariables: executeWorkflowDto.inputData || {},
       },
     });
 
@@ -354,7 +354,7 @@ export class WorkflowService {
       },
     });
 
-    await logger.logWorkflowStart(executeWorkflowDto.variables);
+    await logger.logWorkflowStart(executeWorkflowDto.inputData);
 
     const logExecution = logger.getLogExecution();
 
@@ -420,7 +420,7 @@ export class WorkflowService {
       const outputCache = new Map<string, any>();
 
       const inputVariables = startNode.properties?.inputVariables || [];
-      const variables = executeWorkflowDto.variables || {};
+      const variables = executeWorkflowDto.inputData || {};
 
       // 使用辅助函数验证输入变量
       const missingRequired = validateInputVariables(inputVariables, variables);
@@ -767,6 +767,9 @@ export class WorkflowService {
       throw new NotFoundException(`执行记录不存在: ${executionId}`);
     }
 
+    const actualVariables =
+      (execution.inputVariables as Record<string, any>) || variables || {};
+
     const traceId = uuidv4();
 
     const logger = createWorkflowLogger({
@@ -782,7 +785,7 @@ export class WorkflowService {
       },
     });
 
-    await logger.logWorkflowStart(variables);
+    await logger.logWorkflowStart(actualVariables);
 
     const logExecution = logger.getLogExecution();
 
@@ -858,7 +861,10 @@ export class WorkflowService {
       const inputVariables = startNode.properties?.inputVariables || [];
 
       // 使用辅助函数验证输入变量
-      const missingRequired = validateInputVariables(inputVariables, variables);
+      const missingRequired = validateInputVariables(
+        inputVariables,
+        actualVariables,
+      );
       if (missingRequired.length > 0) {
         throw new BadRequestException(
           `必填变量未提供: ${missingRequired.join(', ')}`,
@@ -866,7 +872,7 @@ export class WorkflowService {
       }
 
       // 使用辅助函数准备开始节点输出
-      const startOutput = prepareStartOutput(inputVariables, variables);
+      const startOutput = prepareStartOutput(inputVariables, actualVariables);
       outputCache.set(startNode.id, startOutput);
 
       // 使用辅助函数构建节点映射

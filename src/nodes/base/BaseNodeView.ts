@@ -17,8 +17,8 @@ import {
   Clock,
   Circle,
   MoreVertical,
-  FileJson,
-  FileCode,
+  Code,
+  Braces,
 } from 'lucide-vue-next'
 import type { Component } from 'vue'
 
@@ -53,8 +53,8 @@ export abstract class BaseNodeView extends HtmlNode {
       'condition-node': GitBranch,
       'switch-node': Share2,
       'delay-node': Clock,
-      'serialize-node': FileJson,
-      'deserialize-node': FileCode,
+      'serialize-node': Code,
+      'deserialize-node': Braces,
     }
     return iconMap[nodeType] || Circle
   }
