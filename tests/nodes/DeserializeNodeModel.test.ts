@@ -5,7 +5,7 @@ import { DataType } from '@/types/model/node'
 import '@/config/nodeLibrary'
 
 describe('DeserializeNodeModel', () => {
-  it('should have deserialize node registered in the registry', () => {
+  it('应该在注册表中注册反序列化节点', () => {
     const dataNodes = nodeRegistry.getNodesByCategory('data')
     const deserializeNode = dataNodes.find(
       (node) => node.type === 'deserialize-node',
@@ -14,7 +14,7 @@ describe('DeserializeNodeModel', () => {
     expect(deserializeNode?.type).toBe('deserialize-node')
   })
 
-  it('should return correct default text', () => {
+  it('应该返回正确的默认文本', () => {
     const dataNodes = nodeRegistry.getNodesByCategory('data')
     const deserializeNode = dataNodes.find(
       (node) => node.type === 'deserialize-node',
@@ -26,7 +26,7 @@ describe('DeserializeNodeModel', () => {
     expect(proto.getDefaultText.call({})).toBe('反序列化')
   })
 
-  it('should return correct default properties with outputData', () => {
+  it('应该返回包含 outputData 的正确默认属性', () => {
     const dataNodes = nodeRegistry.getNodesByCategory('data')
     const deserializeNode = dataNodes.find(
       (node) => node.type === 'deserialize-node',
@@ -45,7 +45,7 @@ describe('DeserializeNodeModel', () => {
     expect(props.outputTypeConfig.properties[0].type).toBe(DataType.OBJECT)
   })
 
-  it('should return correct default output data type', () => {
+  it('应该返回正确的默认输出数据类型', () => {
     const dataNodes = nodeRegistry.getNodesByCategory('data')
     const deserializeNode = dataNodes.find(
       (node) => node.type === 'deserialize-node',
@@ -56,7 +56,7 @@ describe('DeserializeNodeModel', () => {
     expect(proto.getDefaultOutputDataType.call({})).toBe(DataType.OBJECT)
   })
 
-  it('should return output properties with outputData field', () => {
+  it('应该返回包含 outputData 字段的输出属性', () => {
     const dataNodes = nodeRegistry.getNodesByCategory('data')
     const deserializeNode = dataNodes.find(
       (node) => node.type === 'deserialize-node',
@@ -75,7 +75,7 @@ describe('DeserializeNodeModel', () => {
     expect(outputProps[0].type).toBe(DataType.OBJECT)
   })
 
-  it('should update output property type when outputTypeConfig changes', () => {
+  it('当 outputTypeConfig 变化时应该更新输出属性类型', () => {
     const dataNodes = nodeRegistry.getNodesByCategory('data')
     const deserializeNode = dataNodes.find(
       (node) => node.type === 'deserialize-node',
@@ -106,7 +106,7 @@ describe('DeserializeNodeModel', () => {
     expect(outputProps[0].type).toBe(DataType.ARRAY)
   })
 
-  it('should generate output properties with children from outputTypeConfig', () => {
+  it('应该从 outputTypeConfig 生成包含子属性的输出属性', () => {
     const dataNodes = nodeRegistry.getNodesByCategory('data')
     const deserializeNode = dataNodes.find(
       (node) => node.type === 'deserialize-node',
@@ -155,7 +155,7 @@ describe('DeserializeNodeModel', () => {
     expect(outputProps[0].children[1].name).toBe('age')
   })
 
-  it('should handle nested object properties', () => {
+  it('应该处理嵌套对象属性', () => {
     const dataNodes = nodeRegistry.getNodesByCategory('data')
     const deserializeNode = dataNodes.find(
       (node) => node.type === 'deserialize-node',
@@ -212,7 +212,7 @@ describe('DeserializeNodeModel', () => {
     expect(outputProps[0].children[0].children).toHaveLength(2)
   })
 
-  it('should have single input port', () => {
+  it('应该有一个输入端口', () => {
     const dataNodes = nodeRegistry.getNodesByCategory('data')
     const deserializeNode = dataNodes.find(
       (node) => node.type === 'deserialize-node',
@@ -235,7 +235,7 @@ describe('DeserializeNodeModel', () => {
     expect(inputPorts[0].id).toBe('test-deserialize-node_input')
   })
 
-  it('should have single output port', () => {
+  it('应该有一个输出端口', () => {
     const dataNodes = nodeRegistry.getNodesByCategory('data')
     const deserializeNode = dataNodes.find(
       (node) => node.type === 'deserialize-node',
@@ -258,7 +258,7 @@ describe('DeserializeNodeModel', () => {
     expect(outputPorts[0].id).toBe('test-deserialize-node_output')
   })
 
-  it('should register deserialize node to LogicFlow correctly', () => {
+  it('应该正确注册反序列化节点到 LogicFlow', () => {
     const mockLf = {
       register: vi.fn(),
     }

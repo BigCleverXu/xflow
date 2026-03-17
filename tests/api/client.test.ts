@@ -40,8 +40,8 @@ describe('HttpClient', () => {
     vi.restoreAllMocks()
   })
 
-  describe('constructor', () => {
-    it('should create axios instance with correct config', () => {
+  describe('构造函数', () => {
+    it('应该使用正确的配置创建 axios 实例', () => {
       expect(axios.create).toHaveBeenCalledWith(
         expect.objectContaining({
           baseURL: 'http://localhost:3000/api',
@@ -53,7 +53,7 @@ describe('HttpClient', () => {
       )
     })
 
-    it('should use default timeout if not provided', () => {
+    it('如果未提供超时时间应该使用默认值', () => {
       new HttpClient({
         baseURL: 'http://localhost:3000/api',
       })
@@ -65,8 +65,8 @@ describe('HttpClient', () => {
     })
   })
 
-  describe('request methods', () => {
-    it('should call request with GET method', async () => {
+  describe('请求方法', () => {
+    it('应该使用 GET 方法调用请求', async () => {
       const mockResponse: ApiResponse<{ id: string }> = {
         code: 200,
         message: 'success',
@@ -85,7 +85,7 @@ describe('HttpClient', () => {
       expect(result).toEqual(mockResponse)
     })
 
-    it('should call request with POST method and body', async () => {
+    it('应该使用 POST 方法和请求体调用请求', async () => {
       const mockResponse: ApiResponse<{ id: string }> = {
         code: 200,
         message: 'success',
@@ -107,7 +107,7 @@ describe('HttpClient', () => {
       expect(result).toEqual(mockResponse)
     })
 
-    it('should call request with PATCH method', async () => {
+    it('应该使用 PATCH 方法调用请求', async () => {
       const mockResponse: ApiResponse<null> = {
         code: 200,
         message: 'success',
@@ -126,7 +126,7 @@ describe('HttpClient', () => {
       )
     })
 
-    it('should call request with PUT method', async () => {
+    it('应该使用 PUT 方法调用请求', async () => {
       const mockResponse: ApiResponse<null> = {
         code: 200,
         message: 'success',
@@ -145,7 +145,7 @@ describe('HttpClient', () => {
       )
     })
 
-    it('should call request with DELETE method', async () => {
+    it('应该使用 DELETE 方法调用请求', async () => {
       const mockResponse: ApiResponse<null> = {
         code: 200,
         message: 'success',
@@ -165,7 +165,7 @@ describe('HttpClient', () => {
   })
 
   describe('setLoadingStore', () => {
-    it('should set loading store', () => {
+    it('应该设置 loading store', () => {
       const mockStore = {
         startLoading: vi.fn(),
         stopLoading: vi.fn(),
@@ -178,7 +178,7 @@ describe('HttpClient', () => {
   })
 
   describe('getAxiosInstance', () => {
-    it('should return axios instance', () => {
+    it('应该返回 axios 实例', () => {
       const instance = httpClient.getAxiosInstance()
       expect(instance).toBe(mockAxiosInstance)
     })

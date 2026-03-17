@@ -3,20 +3,20 @@ import { nodeRegistry } from '@/nodes/registry'
 
 import '@/nodes/http'
 
-describe('HTTP Nodes', () => {
-  it('should have http nodes registered in the registry', () => {
+describe('HTTP 节点', () => {
+  it('应该在注册表中注册 HTTP 节点', () => {
     const httpNodes = nodeRegistry.getNodesByCategory('http')
     expect(httpNodes).toHaveLength(1)
   })
 
-  it('should register HTTP node with correct configuration', () => {
+  it('应该正确注册 HTTP 节点配置', () => {
     const httpNodes = nodeRegistry.getNodesByCategory('http')
     const httpNode = httpNodes.find((node) => node.type === 'http-node')
     expect(httpNode).toBeDefined()
     expect(httpNode?.type).toBe('http-node')
   })
 
-  it('should register http nodes to LogicFlow correctly', () => {
+  it('应该正确注册 HTTP 节点到 LogicFlow', () => {
     const mockLf = {
       register: vi.fn(),
     }

@@ -8,18 +8,18 @@ describe('useLoading', () => {
     setActivePinia(createPinia())
   })
 
-  describe('computed properties', () => {
-    it('should return isLoading as false initially', () => {
+  describe('计算属性', () => {
+    it('初始时应该返回 isLoading 为 false', () => {
       const { isLoading } = useLoading()
       expect(isLoading.value).toBe(false)
     })
 
-    it('should return loadingCount as 0 initially', () => {
+    it('初始时应该返回 loadingCount 为 0', () => {
       const { loadingCount } = useLoading()
       expect(loadingCount.value).toBe(0)
     })
 
-    it('should reflect store loading state', () => {
+    it('应该反映 store 的加载状态', () => {
       const store = useLoadingStore()
       const { isLoading, loadingCount } = useLoading()
 
@@ -33,12 +33,12 @@ describe('useLoading', () => {
   })
 
   describe('isRequestLoading', () => {
-    it('should return false for non-existent request', () => {
+    it('对于不存在的请求应该返回 false', () => {
       const { isRequestLoading } = useLoading()
       expect(isRequestLoading('non-existent')).toBe(false)
     })
 
-    it('should return true for active request', () => {
+    it('对于活跃请求应该返回 true', () => {
       const store = useLoadingStore()
       const { isRequestLoading } = useLoading()
 
@@ -48,7 +48,7 @@ describe('useLoading', () => {
   })
 
   describe('withLoading', () => {
-    it('should manage loading state for successful request', async () => {
+    it('应该管理成功请求的加载状态', async () => {
       const { withLoading } = useLoading()
 
       const mockRequest = vi.fn().mockResolvedValue('result')
@@ -58,7 +58,7 @@ describe('useLoading', () => {
       expect(mockRequest).toHaveBeenCalled()
     })
 
-    it('should manage loading state for failed request', async () => {
+    it('应该管理失败请求的加载状态', async () => {
       const store = useLoadingStore()
       const { withLoading } = useLoading()
 

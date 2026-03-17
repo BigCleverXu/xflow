@@ -2,11 +2,11 @@ import { describe, it, expect } from 'vitest'
 import { BaseHtmlNodeModel } from '@/nodes/base/BaseHtmlNodeModel'
 
 describe('BaseHtmlNodeModel', () => {
-  it('should be defined', () => {
+  it('应该被定义', () => {
     expect(BaseHtmlNodeModel).toBeDefined()
   })
 
-  it('should be extendable', () => {
+  it('应该是可扩展的', () => {
     expect(() => {
       class TestNodeModel extends BaseHtmlNodeModel {
         getDefaultText(): string {

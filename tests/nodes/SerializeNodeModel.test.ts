@@ -5,7 +5,7 @@ import { DataType } from '@/types/model/node'
 import '@/nodes/serialize'
 
 describe('SerializeNodeModel', () => {
-  it('should have serialize node registered in the registry', () => {
+  it('应该在注册表中注册序列化节点', () => {
     const dataNodes = nodeRegistry.getNodesByCategory('data')
     const serializeNode = dataNodes.find(
       (node) => node.type === 'serialize-node',
@@ -14,7 +14,7 @@ describe('SerializeNodeModel', () => {
     expect(serializeNode?.type).toBe('serialize-node')
   })
 
-  it('should return correct default text', () => {
+  it('应该返回正确的默认文本', () => {
     const dataNodes = nodeRegistry.getNodesByCategory('data')
     const serializeNode = dataNodes.find(
       (node) => node.type === 'serialize-node',
@@ -26,7 +26,7 @@ describe('SerializeNodeModel', () => {
     expect(proto.getDefaultText.call({})).toBe('序列化')
   })
 
-  it('should return correct default properties', () => {
+  it('应该返回正确的默认属性', () => {
     const dataNodes = nodeRegistry.getNodesByCategory('data')
     const serializeNode = dataNodes.find(
       (node) => node.type === 'serialize-node',
@@ -40,7 +40,7 @@ describe('SerializeNodeModel', () => {
     expect(props.inputValue.valueType).toBe('node')
   })
 
-  it('should return correct default output data type', () => {
+  it('应该返回正确的默认输出数据类型', () => {
     const dataNodes = nodeRegistry.getNodesByCategory('data')
     const serializeNode = dataNodes.find(
       (node) => node.type === 'serialize-node',
@@ -51,7 +51,7 @@ describe('SerializeNodeModel', () => {
     expect(proto.getDefaultOutputDataType.call({})).toBe(DataType.OBJECT)
   })
 
-  it('should return output properties with outputData field', () => {
+  it('应该返回包含 outputData 字段的输出属性', () => {
     const dataNodes = nodeRegistry.getNodesByCategory('data')
     const serializeNode = dataNodes.find(
       (node) => node.type === 'serialize-node',
@@ -70,7 +70,7 @@ describe('SerializeNodeModel', () => {
     expect(outputProps[0].type).toBe(DataType.STRING)
   })
 
-  it('should register serialize node to LogicFlow correctly', () => {
+  it('应该正确注册序列化节点到 LogicFlow', () => {
     const mockLf = {
       register: vi.fn(),
     }

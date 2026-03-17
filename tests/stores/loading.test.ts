@@ -7,39 +7,39 @@ describe('useLoadingStore', () => {
     setActivePinia(createPinia())
   })
 
-  describe('initial state', () => {
-    it('should have initial loadingCount of 0', () => {
+  describe('初始状态', () => {
+    it('应该有初始 loadingCount 为 0', () => {
       const store = useLoadingStore()
       expect(store.loadingCount).toBe(0)
     })
 
-    it('should have isLoading as false initially', () => {
+    it('初始时 isLoading 应该为 false', () => {
       const store = useLoadingStore()
       expect(store.isLoading).toBe(false)
     })
 
-    it('should have empty requestMap', () => {
+    it('应该有空的 requestMap', () => {
       const store = useLoadingStore()
       expect(store.requestMap.size).toBe(0)
     })
   })
 
   describe('startLoading', () => {
-    it('should increment loadingCount', () => {
+    it('应该增加 loadingCount', () => {
       const store = useLoadingStore()
       store.startLoading()
       expect(store.loadingCount).toBe(1)
       expect(store.isLoading).toBe(true)
     })
 
-    it('should add requestKey to requestMap', () => {
+    it('应该将 requestKey 添加到 requestMap', () => {
       const store = useLoadingStore()
       store.startLoading('test-request')
       expect(store.requestMap.has('test-request')).toBe(true)
       expect(store.requestMap.get('test-request')).toBe(true)
     })
 
-    it('should increment multiple times', () => {
+    it('应该可以多次增加', () => {
       const store = useLoadingStore()
       store.startLoading()
       store.startLoading()
@@ -49,7 +49,7 @@ describe('useLoadingStore', () => {
   })
 
   describe('stopLoading', () => {
-    it('should decrement loadingCount', () => {
+    it('应该减少 loadingCount', () => {
       const store = useLoadingStore()
       store.startLoading()
       store.stopLoading()
@@ -57,14 +57,14 @@ describe('useLoadingStore', () => {
       expect(store.isLoading).toBe(false)
     })
 
-    it('should remove requestKey from requestMap', () => {
+    it('应该从 requestMap 中移除 requestKey', () => {
       const store = useLoadingStore()
       store.startLoading('test-request')
       store.stopLoading('test-request')
       expect(store.requestMap.has('test-request')).toBe(false)
     })
 
-    it('should not go below 0', () => {
+    it('不应该低于 0', () => {
       const store = useLoadingStore()
       store.stopLoading()
       expect(store.loadingCount).toBe(0)
@@ -72,20 +72,20 @@ describe('useLoadingStore', () => {
   })
 
   describe('isRequestLoading', () => {
-    it('should return true for active request', () => {
+    it('对于活跃请求应该返回 true', () => {
       const store = useLoadingStore()
       store.startLoading('test-request')
       expect(store.isRequestLoading('test-request')).toBe(true)
     })
 
-    it('should return false for inactive request', () => {
+    it('对于非活跃请求应该返回 false', () => {
       const store = useLoadingStore()
       expect(store.isRequestLoading('non-existent')).toBe(false)
     })
   })
 
   describe('reset', () => {
-    it('should reset all state', () => {
+    it('应该重置所有状态', () => {
       const store = useLoadingStore()
       store.startLoading('request-1')
       store.startLoading('request-2')

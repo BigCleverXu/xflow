@@ -47,9 +47,9 @@ vi.mock('@/utils/asyncTask', () => ({
   },
 }))
 
-describe('Flow Executor - Condition Branch Selection', () => {
-  describe('Edge Filtering Logic', () => {
-    it('should correctly identify true branch anchor', () => {
+describe('流程执行器 - 条件分支选择', () => {
+  describe('边过滤逻辑', () => {
+    it('应该正确识别 true 分支锚点', () => {
       const edge = {
         id: 'edge-1',
         sourceNodeId: 'condition-node',
@@ -61,7 +61,7 @@ describe('Flow Executor - Condition Branch Selection', () => {
       expect(isTrueBranch).toBe(true)
     })
 
-    it('should correctly identify false branch anchor', () => {
+    it('应该正确识别 false 分支锚点', () => {
       const edge = {
         id: 'edge-2',
         sourceNodeId: 'condition-node',
@@ -73,7 +73,7 @@ describe('Flow Executor - Condition Branch Selection', () => {
       expect(isFalseBranch).toBe(true)
     })
 
-    it('should not identify true branch as false branch', () => {
+    it('不应该将 true 分支识别为 false 分支', () => {
       const edge = {
         id: 'edge-1',
         sourceNodeId: 'condition-node',
@@ -85,7 +85,7 @@ describe('Flow Executor - Condition Branch Selection', () => {
       expect(isFalseBranch).toBe(false)
     })
 
-    it('should not identify false branch as true branch', () => {
+    it('不应该将 false 分支识别为 true 分支', () => {
       const edge = {
         id: 'edge-2',
         sourceNodeId: 'condition-node',
@@ -98,8 +98,8 @@ describe('Flow Executor - Condition Branch Selection', () => {
     })
   })
 
-  describe('Branch Selection Logic', () => {
-    it('should select true branch when condition result is true', () => {
+  describe('分支选择逻辑', () => {
+    it('当条件结果为 true 时应该选择 true 分支', () => {
       const conditionResult = TRUE_VALUE
       const edges: TestEdge[] = [
         {
@@ -135,7 +135,7 @@ describe('Flow Executor - Condition Branch Selection', () => {
       expect(selectedEdges[0].targetNodeId).toBe('true-target')
     })
 
-    it('should select false branch when condition result is false', () => {
+    it('当条件结果为 false 时应该选择 false 分支', () => {
       const conditionResult = FALSE_VALUE
       const edges: TestEdge[] = [
         {
@@ -171,7 +171,7 @@ describe('Flow Executor - Condition Branch Selection', () => {
       expect(selectedEdges[0].targetNodeId).toBe('false-target')
     })
 
-    it('should include all edges when sourceAnchorId is missing', () => {
+    it('当 sourceAnchorId 缺失时应该包含所有边', () => {
       const conditionResult = TRUE_VALUE
       const edges: TestEdge[] = [
         {
@@ -204,7 +204,7 @@ describe('Flow Executor - Condition Branch Selection', () => {
       expect(selectedEdges.length).toBe(2)
     })
 
-    it('should handle only true branch connected', () => {
+    it('应该处理只连接 true 分支的情况', () => {
       const conditionResult = FALSE_VALUE
       const edges: TestEdge[] = [
         {
@@ -233,7 +233,7 @@ describe('Flow Executor - Condition Branch Selection', () => {
       expect(selectedEdges.length).toBe(0)
     })
 
-    it('should handle only false branch connected', () => {
+    it('应该处理只连接 false 分支的情况', () => {
       const conditionResult = TRUE_VALUE
       const edges: TestEdge[] = [
         {
@@ -263,8 +263,8 @@ describe('Flow Executor - Condition Branch Selection', () => {
     })
   })
 
-  describe('Condition Node Output Data Structure', () => {
-    it('should have correct output structure for true result', () => {
+  describe('条件节点输出数据结构', () => {
+    it('对于 true 结果应该有正确的输出结构', () => {
       const outputData = {
         condition: '1 条规则',
         result: true,
@@ -276,7 +276,7 @@ describe('Flow Executor - Condition Branch Selection', () => {
       expect(outputData.outputPort).toBe('true')
     })
 
-    it('should have correct output structure for false result', () => {
+    it('对于 false 结果应该有正确的输出结构', () => {
       const outputData = {
         condition: '1 条规则',
         result: false,

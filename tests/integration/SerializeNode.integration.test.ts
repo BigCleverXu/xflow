@@ -120,7 +120,7 @@ vi.mock('vue-sonner', () => ({
   },
 }))
 
-describe('SerializeNode Integration Tests', () => {
+describe('序列化节点集成测试', () => {
   let flowStore: ReturnType<typeof useFlowStore>
   let mockLfInstance: any
 
