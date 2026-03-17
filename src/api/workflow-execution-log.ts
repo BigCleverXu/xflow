@@ -30,9 +30,10 @@ export function listAllExecutionLogs(
   executionId: string,
   logLevel?: LogLevel,
 ): Promise<ApiResponse<ExecutionLogsListResponse>> {
-  let url = `${BASE_PATH}/execution/${executionId}/all`
-  if (logLevel) {
-    url += `?logLevel=${logLevel}`
-  }
-  return apiClient.get<ExecutionLogsListResponse>(url)
+  return apiClient.get<ExecutionLogsListResponse>(
+    `${BASE_PATH}/execution/${executionId}/all`,
+    {
+      params: logLevel ? { logLevel } : undefined,
+    },
+  )
 }
