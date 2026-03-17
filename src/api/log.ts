@@ -1,5 +1,4 @@
 import { apiClient } from '@/api'
-import { buildQueryString } from '@/api/utils'
 import type {
   ApiResponse,
   LogEntry,
@@ -39,11 +38,10 @@ export function getLogsByInstanceId(
     limit: number
   }>
 > {
-  const query = buildQueryString(params ?? {})
   return apiClient.get<{
     items: WorkflowExecutionLog[]
     total: number
     page: number
     limit: number
-  }>(`/workflow-execution-log/instance/${instanceId}${query}`)
+  }>(`/workflow-execution-log/instance/${instanceId}`, { params })
 }

@@ -1,6 +1,5 @@
 import { apiClient } from '@/api'
 import type { ApiResponse, PaginatedResult } from '@/api/types'
-import { buildQueryString } from '@/api/utils'
 import type {
   Workflow,
   ExecuteWorkflowDto,
@@ -35,8 +34,7 @@ export const workflowApi = {
   list(
     params: WorkflowListParams,
   ): Promise<ApiResponse<PaginatedResult<Workflow>>> {
-    const query = buildQueryString(params)
-    return apiClient.get<PaginatedResult<Workflow>>(`/workflow${query}`)
+    return apiClient.get<PaginatedResult<Workflow>>('/workflow', { params })
   },
 
   getById(id: string): Promise<ApiResponse<Workflow>> {

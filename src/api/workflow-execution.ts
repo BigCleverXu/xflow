@@ -1,6 +1,5 @@
 import { apiClient } from '@/api'
 import type { ApiResponse, PaginatedResult } from '@/api/types'
-import { buildQueryString } from '@/api/utils'
 import type {
   WorkflowExecution,
   CreateWorkflowExecutionDto,
@@ -44,10 +43,9 @@ export const workflowExecutionApi = {
   list(
     params: WorkflowExecutionListParams,
   ): Promise<ApiResponse<PaginatedResult<WorkflowExecution>>> {
-    const query = buildQueryString(params)
-    return apiClient.get<PaginatedResult<WorkflowExecution>>(
-      `${BASE_PATH}${query}`,
-    )
+    return apiClient.get<PaginatedResult<WorkflowExecution>>(BASE_PATH, {
+      params,
+    })
   },
 
   getById(id: string): Promise<ApiResponse<WorkflowExecution>> {
@@ -102,10 +100,9 @@ export const workflowExecutionApi = {
     id: string,
     params?: QueryExecutionLogsParams,
   ): Promise<ApiResponse<ExecutionLogsResponseDto>> {
-    const query = buildQueryString(params ?? {})
-    return apiClient.get<ExecutionLogsResponseDto>(
-      `${BASE_PATH}/${id}/logs${query}`,
-    )
+    return apiClient.get<ExecutionLogsResponseDto>(`${BASE_PATH}/${id}/logs`, {
+      params,
+    })
   },
 
   getNodeLog(
