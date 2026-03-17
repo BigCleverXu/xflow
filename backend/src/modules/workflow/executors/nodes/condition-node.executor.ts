@@ -5,18 +5,12 @@ import type {
 } from '@/modules/workflow/executors/node-executor.interface';
 import { nodeRegistry } from '@/modules/workflow/executors/node-executor.registry';
 import { createNodeLogger } from '@/modules/workflow/executors/utils/node-execution-logger';
-
-type ConditionOperator =
-  | '>'
-  | '<'
-  | '=='
-  | '!='
-  | '>='
-  | '<='
-  | '包含'
-  | '不包含'
-  | 'is_empty'
-  | 'is_not_empty';
+import { getNestedValue } from '@/common/utils/object.util';
+import { convertToType } from '@/common/utils/type-conversion.util';
+import {
+  compareValues,
+  ConditionOperator,
+} from '@/common/utils/comparison.util';
 
 type TargetType = 'node' | 'fixed';
 
@@ -34,109 +28,6 @@ interface ConditionRule {
   fixedValue?: any;
   logicRelation?: LogicRelation;
 }
-
-const getNestedValue = (obj: any, path: string): any => {
-  if (!path) return obj;
-  const keys = path.split('.');
-  let result = obj;
-  for (const key of keys) {
-    if (result === null || result === undefined) return undefined;
-    result = result[key];
-  }
-  return result;
-};
-
-const convertToType = (
-  value: any,
-  targetType: 'boolean' | 'number' | 'string',
-): any => {
-  if (value === undefined || value === null) return value;
-
-  switch (targetType) {
-    case 'boolean':
-      if (typeof value === 'boolean') return value;
-      if (typeof value === 'string') {
-        if (value === 'true') return true;
-        if (value === 'false') return false;
-      }
-      return value;
-    case 'number':
-      if (typeof value === 'number') return value;
-      if (typeof value === 'string') {
-        const num = Number(value);
-        if (!isNaN(num)) return num;
-      }
-      return value;
-    case 'string':
-      return String(value);
-    default:
-      return value;
-  }
-};
-
-const compareValues = (
-  sourceValue: any,
-  targetValue: any,
-  operator: ConditionOperator,
-): boolean => {
-  const sourceNum = Number(sourceValue);
-  const targetNum = Number(targetValue);
-
-  switch (operator) {
-    case '>':
-      return sourceNum > targetNum;
-    case '<':
-      return sourceNum < targetNum;
-    case '==':
-      return sourceValue === targetValue;
-    case '!=':
-      return sourceValue !== targetValue;
-    case '>=':
-      return sourceNum >= targetNum;
-    case '<=':
-      return sourceNum <= targetNum;
-    case '包含':
-      if (typeof sourceValue === 'string' && typeof targetValue === 'string') {
-        return sourceValue.includes(targetValue);
-      }
-      if (Array.isArray(sourceValue)) {
-        return sourceValue.includes(targetValue);
-      }
-      return false;
-    case '不包含':
-      if (typeof sourceValue === 'string' && typeof targetValue === 'string') {
-        return !sourceValue.includes(targetValue);
-      }
-      if (Array.isArray(sourceValue)) {
-        return !sourceValue.includes(targetValue);
-      }
-      return true;
-    case 'is_empty':
-      if (sourceValue === null || sourceValue === undefined) {
-        return true;
-      }
-      if (typeof sourceValue === 'string' && sourceValue === '') {
-        return true;
-      }
-      if (Array.isArray(sourceValue) && sourceValue.length === 0) {
-        return true;
-      }
-      return false;
-    case 'is_not_empty':
-      if (sourceValue === null || sourceValue === undefined) {
-        return false;
-      }
-      if (typeof sourceValue === 'string' && sourceValue === '') {
-        return false;
-      }
-      if (Array.isArray(sourceValue) && sourceValue.length === 0) {
-        return false;
-      }
-      return true;
-    default:
-      return false;
-  }
-};
 
 const evaluateConditionRule = (
   rule: ConditionRule,

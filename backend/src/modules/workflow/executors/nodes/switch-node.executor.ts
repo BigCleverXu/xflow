@@ -5,19 +5,12 @@ import type {
 } from '@/modules/workflow/executors/node-executor.interface';
 import { nodeRegistry } from '@/modules/workflow/executors/node-executor.registry';
 import { createNodeLogger } from '@/modules/workflow/executors/utils/node-execution-logger';
-
-enum ConditionOperator {
-  GT = '>',
-  LT = '<',
-  EQ = '==',
-  NE = '!=',
-  GTE = '>=',
-  LTE = '<=',
-  CONTAINS = '包含',
-  NOT_CONTAINS = '不包含',
-  IS_EMPTY = 'is_empty',
-  IS_NOT_EMPTY = 'is_not_empty',
-}
+import {
+  compareValues,
+  ConditionOperator,
+} from '@/common/utils/comparison.util';
+import { getNestedValue } from '@/common/utils/object.util';
+import { convertToType } from '@/common/utils/type-conversion.util';
 
 type TargetType = 'node' | 'fixed';
 type LogicRelation = 'AND' | 'OR';
@@ -52,119 +45,6 @@ function isSwitchConditionGroup(
   item: SwitchRuleItem,
 ): item is SwitchConditionGroup {
   return 'logic' in item && 'rules' in item;
-}
-
-function getNestedValue(obj: any, path: string): any {
-  if (!path) return obj;
-  const keys = path.split('.');
-  let result = obj;
-  for (const key of keys) {
-    if (result === null || result === undefined) return undefined;
-    result = result[key];
-  }
-  return result;
-}
-
-function convertToType(
-  value: any,
-  targetType: 'boolean' | 'number' | 'string',
-): any {
-  if (value === undefined || value === null) return value;
-
-  switch (targetType) {
-    case 'boolean':
-      if (typeof value === 'boolean') return value;
-      if (typeof value === 'string') {
-        if (value === 'true') return true;
-        if (value === 'false') return false;
-      }
-      return value;
-    case 'number':
-      if (typeof value === 'number') return value;
-      if (typeof value === 'string') {
-        const num = Number(value);
-        if (!isNaN(num)) return num;
-      }
-      return value;
-    case 'string':
-      return String(value);
-    default:
-      return value;
-  }
-}
-
-function compareWithOperator(
-  sourceValue: any,
-  targetValue: any,
-  operator: ConditionOperator,
-): { result: boolean; error?: string } {
-  const sourceNum = Number(sourceValue);
-  const targetNum = Number(targetValue);
-
-  switch (operator) {
-    case ConditionOperator.EQ:
-      return { result: sourceValue === targetValue };
-    case ConditionOperator.NE:
-      return { result: sourceValue !== targetValue };
-    case ConditionOperator.GT:
-      return {
-        result: !isNaN(sourceNum) && !isNaN(targetNum) && sourceNum > targetNum,
-      };
-    case ConditionOperator.LT:
-      return {
-        result: !isNaN(sourceNum) && !isNaN(targetNum) && sourceNum < targetNum,
-      };
-    case ConditionOperator.GTE:
-      return {
-        result:
-          !isNaN(sourceNum) && !isNaN(targetNum) && sourceNum >= targetNum,
-      };
-    case ConditionOperator.LTE:
-      return {
-        result:
-          !isNaN(sourceNum) && !isNaN(targetNum) && sourceNum <= targetNum,
-      };
-    case ConditionOperator.CONTAINS:
-      if (typeof sourceValue === 'string' && typeof targetValue === 'string') {
-        return { result: sourceValue.includes(targetValue) };
-      }
-      if (Array.isArray(sourceValue)) {
-        return { result: sourceValue.includes(targetValue) };
-      }
-      return { result: false };
-    case ConditionOperator.NOT_CONTAINS:
-      if (typeof sourceValue === 'string' && typeof targetValue === 'string') {
-        return { result: !sourceValue.includes(targetValue) };
-      }
-      if (Array.isArray(sourceValue)) {
-        return { result: !sourceValue.includes(targetValue) };
-      }
-      return { result: true };
-    case ConditionOperator.IS_EMPTY:
-      if (sourceValue === null || sourceValue === undefined) {
-        return { result: true };
-      }
-      if (typeof sourceValue === 'string' && sourceValue === '') {
-        return { result: true };
-      }
-      if (Array.isArray(sourceValue) && sourceValue.length === 0) {
-        return { result: true };
-      }
-      return { result: false };
-    case ConditionOperator.IS_NOT_EMPTY:
-      if (sourceValue === null || sourceValue === undefined) {
-        return { result: false };
-      }
-      if (typeof sourceValue === 'string' && sourceValue === '') {
-        return { result: false };
-      }
-      if (Array.isArray(sourceValue) && sourceValue.length === 0) {
-        return { result: false };
-      }
-      return { result: true };
-    default:
-      return { result: false };
-  }
 }
 
 function evaluateSwitchRule(
@@ -219,7 +99,8 @@ function evaluateSwitchRule(
       : nodeOutput;
   }
 
-  return compareWithOperator(sourceValue, targetValue, rule.operator);
+  const result = compareValues(sourceValue, targetValue, rule.operator);
+  return { result };
 }
 
 function evaluateConditionGroup(

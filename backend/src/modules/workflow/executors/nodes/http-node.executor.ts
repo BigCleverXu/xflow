@@ -14,48 +14,20 @@ import {
 } from '@/common/http-client';
 import { ErrorHandler } from '@/common/http-client/errors';
 import { setupRetryStrategy } from '@/common/http-client/retry';
+import { getNestedValue } from '@/common/utils/object.util';
 import type { AxiosInstance, AxiosRequestConfig } from 'axios';
+import type {
+  BodyParam,
+  HeaderParam,
+  AuthParam,
+  QueryParam,
+} from '@/common/types/executor.types';
 
 const HTTP_DEFAULTS = {
   url: 'https://api.example.com',
   timeout: 30000,
   retry: 0,
 };
-
-interface BodyParam {
-  key: string;
-  valueType: 'fixed' | 'dynamic';
-  fixedValue?: string;
-  sourceNodeId?: string;
-  sourceFieldPath?: string;
-}
-
-interface HeaderParam {
-  key: string;
-  valueType: 'fixed' | 'dynamic';
-  fixedValue?: string;
-  sourceNodeId?: string;
-  sourceFieldPath?: string;
-}
-
-interface AuthParam {
-  id: string;
-  key: string;
-  location: 'header' | 'query';
-  valueType: 'fixed' | 'node';
-  fixedValue?: string;
-  sourceNodeId?: string;
-  sourceFieldPath?: string;
-}
-
-interface QueryParam {
-  id: string;
-  key: string;
-  valueType: 'fixed' | 'node';
-  fixedValue?: string;
-  sourceNodeId?: string;
-  sourceFieldPath?: string;
-}
 
 interface HttpRequestParams {
   method: string;
@@ -74,17 +46,6 @@ interface AttemptResult {
   error?: string;
   duration: number;
   timestamp: Date;
-}
-
-function getNestedValue(obj: any, path: string): any {
-  if (!path) return obj;
-  const keys = path.split('.');
-  let result = obj;
-  for (const key of keys) {
-    if (result === null || result === undefined) return undefined;
-    result = result[key];
-  }
-  return result;
 }
 
 interface UrlVariableReference {

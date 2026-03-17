@@ -22,7 +22,7 @@ import {
   WorkflowExecutionEvent,
   ExecuteWorkflowEventData,
 } from '@/modules/workflow-execution/events/workflow-execution.events';
-import { toTimestamp17 } from '@/common/utils/timestamp.util';
+import { toTimestamp17, fromTimestamp17 } from '@/common/utils/timestamp.util';
 import { Prisma } from '@prisma/client';
 
 export interface QueryWorkflowExecutionDto {
@@ -404,20 +404,9 @@ export class WorkflowExecutionService {
   }
 
   private calculateDurationFromTimestamps(start: string, end: string): number {
-    const startDate = this.parseTimestamp17(start);
-    const endDate = this.parseTimestamp17(end);
+    const startDate = fromTimestamp17(start);
+    const endDate = fromTimestamp17(end);
     return endDate.getTime() - startDate.getTime();
-  }
-
-  private parseTimestamp17(timestamp: string): Date {
-    const year = parseInt(timestamp.substring(0, 4), 10);
-    const month = parseInt(timestamp.substring(4, 6), 10) - 1;
-    const day = parseInt(timestamp.substring(6, 8), 10);
-    const hour = parseInt(timestamp.substring(8, 10), 10);
-    const minute = parseInt(timestamp.substring(10, 12), 10);
-    const second = parseInt(timestamp.substring(12, 14), 10);
-    const ms = parseInt(timestamp.substring(14, 17), 10);
-    return new Date(year, month, day, hour, minute, second, ms);
   }
 
   private mapLogLevelToStatus(logLevel: string): NodeExecutionStatus {

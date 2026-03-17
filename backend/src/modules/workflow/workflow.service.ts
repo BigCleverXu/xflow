@@ -71,6 +71,23 @@ function generateInstanceId(): string {
   return result;
 }
 
+// 节点执行参数接口
+interface NodeExecutionParams {
+  executionId: string;
+  nodeId: string;
+  nodeMap: Map<string, any>;
+  edgeMap: Map<string, any[]>;
+  nodeDependencies: Map<string, string[]>;
+  nodeIdToTextMap: Record<string, string>;
+  outputCache: Map<string, any>;
+  processedNodes: Set<string>;
+  edges: any[];
+  logExecution: any;
+  checkCancelled?: () => Promise<boolean>;
+  onNodeStart?: (nodeId: string, nodeText: string) => Promise<void>;
+  onNodeCancelled?: (nodeId: string) => Promise<void>;
+}
+
 @Injectable()
 export class WorkflowService {
   constructor(
@@ -201,6 +218,334 @@ export class WorkflowService {
       throw new BadRequestException(
         `工作流名称 "${name}" 已存在，请使用其他名称`,
       );
+    }
+  }
+
+  /**
+   * 记录节点执行日志
+   */
+  private async logNodeExecution(
+    executionId: string,
+    nodeId: string,
+    nodeType: string,
+    nodeText: string,
+    status: string,
+    startTime?: string,
+    endTime?: string,
+    inputData?: any,
+    outputData?: any,
+    errorMessage?: string,
+  ): Promise<void> {
+    await this.prisma.workflowNodeExecutionLog.create({
+      data: {
+        executionId,
+        nodeId,
+        nodeType,
+        nodeText,
+        status: status as any,
+        startTime: startTime || toTimestamp17(new Date()),
+        endTime,
+        inputData,
+        outputData,
+        errorMessage,
+        duration:
+          endTime && startTime
+            ? fromTimestamp17(endTime).getTime() -
+              fromTimestamp17(startTime).getTime()
+            : undefined,
+      },
+    });
+  }
+
+  /**
+   * 更新执行进度
+   */
+  private async updateProgress(
+    executionId: string,
+    currentNodeId: string,
+    nodeText: string,
+    completed: number,
+    previousNodeId?: string | null,
+  ): Promise<void> {
+    await this.prisma.workflowExecution.update({
+      where: { id: executionId },
+      data: {
+        currentNodeId,
+        previousNodeId,
+        currentNodeText: nodeText,
+        completedNodes: completed,
+      },
+    });
+  }
+
+  /**
+   * 执行单个节点
+   */
+  private async executeNode(
+    params: NodeExecutionParams,
+    completedNodesRef: { value: number },
+    lastExecutedNodeIdRef: { value: string | null },
+  ): Promise<void> {
+    const {
+      nodeId,
+      nodeMap,
+      edgeMap,
+      nodeDependencies,
+      nodeIdToTextMap,
+      outputCache,
+      processedNodes,
+      edges,
+      logExecution,
+      checkCancelled,
+      onNodeStart,
+    } = params;
+
+    if (processedNodes.has(nodeId)) return;
+
+    // 检查是否被取消
+    if (checkCancelled && (await checkCancelled())) {
+      if (params.onNodeCancelled) {
+        await params.onNodeCancelled(nodeId);
+      }
+      throw new Error('WORKFLOW_CANCELLED');
+    }
+
+    const node = nodeMap.get(nodeId);
+    if (!node) return;
+
+    // 使用辅助函数检查节点依赖
+    if (
+      !checkNodeDependencies(nodeId, nodeDependencies, processedNodes, nodeMap)
+    )
+      return;
+
+    processedNodes.add(nodeId);
+
+    const nodeType = node.type;
+    const nodeText = getNodeText(node);
+    const properties = node.properties || {};
+
+    // 调用节点开始回调
+    if (onNodeStart) {
+      await onNodeStart(nodeId, nodeText);
+    }
+
+    lastExecutedNodeIdRef.value = nodeId;
+
+    const nodeStartTime = toTimestamp17(new Date());
+
+    const prevEdges = edges.filter((e: any) => e.targetNodeId === nodeId);
+    let inputData: any = {};
+
+    if (nodeType === 'start-node') {
+      inputData = outputCache.get(nodeId) || {};
+    } else if (prevEdges.length > 0) {
+      const sourceNode = nodeMap.get(prevEdges[0].sourceNodeId);
+      if (sourceNode) {
+        inputData = outputCache.get(sourceNode.id) || {};
+      }
+    }
+
+    const executor = nodeRegistry.getExecutor(nodeType);
+
+    if (!executor) {
+      console.warn(`未找到节点类型 "${nodeType}" 的执行器，跳过执行`);
+      outputCache.set(nodeId, inputData);
+      const nodeEndTime = toTimestamp17(new Date());
+      await this.logNodeExecution(
+        params.executionId,
+        nodeId,
+        nodeType,
+        nodeText,
+        'completed',
+        nodeStartTime,
+        nodeEndTime,
+        inputData,
+        inputData,
+      );
+      completedNodesRef.value++;
+      const nextEdges = edgeMap.get(nodeId) || [];
+      for (const edge of nextEdges) {
+        await this.executeNode(
+          { ...params, nodeId: edge.targetNodeId },
+          completedNodesRef,
+          lastExecutedNodeIdRef,
+        );
+      }
+      return;
+    }
+
+    const context: NodeExecutionContext = {
+      nodeId: node.id,
+      nodeType: nodeType,
+      nodeText: nodeText,
+      properties: properties,
+      inputData: inputData,
+      outputCache: outputCache,
+      nodeIdToTextMap: nodeIdToTextMap,
+      logExecution: async (level, message, details, duration) => {
+        const logLevelMap: Record<string, LogLevel> = {
+          info: LogLevel.INFO,
+          warning: LogLevel.WARN,
+          error: LogLevel.ERROR,
+          debug: LogLevel.DEBUG,
+        };
+        await logExecution(
+          logLevelMap[level] || LogLevel.INFO,
+          message,
+          nodeId,
+          nodeType,
+          {
+            ...details,
+            nodeText,
+            duration,
+          },
+          {
+            logTime: nodeStartTime,
+            executionTime: duration,
+          },
+        );
+      },
+    };
+
+    const retries = properties.retries || 0;
+    const retryDelay = properties.retryDelay || 1000;
+
+    let timeout = properties.timeout || 30000;
+    if (nodeType === 'delay-node') {
+      const delayValue = properties.timeout ?? 1000;
+      const units = properties.units || 'milliseconds';
+      let delayMs = delayValue;
+      if (units === 'seconds') delayMs = delayValue * 1000;
+      if (units === 'minutes') delayMs = delayValue * 60000;
+      timeout = delayMs + 5000;
+    }
+
+    let executionResult: NodeExecutionResult;
+
+    try {
+      executionResult = await executeWithTimeout(
+        executeWithRetry(executor, context, retries, retryDelay),
+        timeout,
+      );
+    } catch (error) {
+      executionResult = {
+        success: false,
+        outputData: undefined,
+        error: error instanceof Error ? error.message : String(error),
+        logs: [
+          {
+            level: 'error',
+            message: error instanceof Error ? error.message : String(error),
+          },
+        ],
+      };
+    }
+
+    if (!executionResult.success) {
+      const nodeEndTime = toTimestamp17(new Date());
+      await this.logNodeExecution(
+        params.executionId,
+        nodeId,
+        nodeType,
+        nodeText,
+        'error',
+        nodeStartTime,
+        nodeEndTime,
+        inputData,
+        undefined,
+        executionResult.error,
+      );
+      throw new BadRequestException(
+        `节点 "${nodeText}" 执行失败: ${executionResult.error || '未知错误'}`,
+      );
+    }
+
+    outputCache.set(nodeId, executionResult.outputData);
+
+    const nodeEndTime = toTimestamp17(new Date());
+    const logInputData =
+      executionResult.inputData !== undefined
+        ? executionResult.inputData
+        : inputData;
+    await this.logNodeExecution(
+      params.executionId,
+      nodeId,
+      nodeType,
+      nodeText,
+      'completed',
+      nodeStartTime,
+      nodeEndTime,
+      logInputData,
+      executionResult.outputData,
+    );
+    completedNodesRef.value++;
+
+    // 处理不同节点类型的后续执行
+    if (nodeType === 'condition-node') {
+      const conditionResult = executionResult.outputData?.result === true;
+      const nextEdges = edgeMap.get(nodeId) || [];
+      for (const edge of nextEdges) {
+        const sourceAnchorId = edge.sourceAnchorId || '';
+        if (conditionResult && sourceAnchorId.includes('_output_true')) {
+          await this.executeNode(
+            { ...params, nodeId: edge.targetNodeId },
+            completedNodesRef,
+            lastExecutedNodeIdRef,
+          );
+        } else if (
+          !conditionResult &&
+          sourceAnchorId.includes('_output_false')
+        ) {
+          await this.executeNode(
+            { ...params, nodeId: edge.targetNodeId },
+            completedNodesRef,
+            lastExecutedNodeIdRef,
+          );
+        }
+      }
+    } else if (nodeType === 'switch-node') {
+      const matchedIndex = executionResult.outputData?.matchedIndex;
+      const nextEdges = edgeMap.get(nodeId) || [];
+      let matched = false;
+
+      for (const edge of nextEdges) {
+        const sourceAnchorId = edge.sourceAnchorId || '';
+        if (
+          matchedIndex !== undefined &&
+          matchedIndex >= 0 &&
+          sourceAnchorId.includes(`_output_${matchedIndex}`)
+        ) {
+          await this.executeNode(
+            { ...params, nodeId: edge.targetNodeId },
+            completedNodesRef,
+            lastExecutedNodeIdRef,
+          );
+          matched = true;
+        }
+      }
+
+      if (!matched) {
+        for (const edge of nextEdges) {
+          const sourceAnchorId = edge.sourceAnchorId || '';
+          if (sourceAnchorId.includes('_output_default')) {
+            await this.executeNode(
+              { ...params, nodeId: edge.targetNodeId },
+              completedNodesRef,
+              lastExecutedNodeIdRef,
+            );
+          }
+        }
+      }
+    } else {
+      const nextEdges = edgeMap.get(nodeId) || [];
+      for (const edge of nextEdges) {
+        await this.executeNode(
+          { ...params, nodeId: edge.targetNodeId },
+          completedNodesRef,
+          lastExecutedNodeIdRef,
+        );
+      }
     }
   }
 
@@ -358,56 +703,10 @@ export class WorkflowService {
 
     const logExecution = logger.getLogExecution();
 
-    const logNodeExecution = async (
-      nodeId: string,
-      nodeType: string,
-      nodeText: string,
-      status: string,
-      startTime?: string,
-      endTime?: string,
-      inputData?: any,
-      outputData?: any,
-      errorMessage?: string,
-    ) => {
-      await this.prisma.workflowNodeExecutionLog.create({
-        data: {
-          executionId: updatedExecution.id,
-          nodeId,
-          nodeType,
-          nodeText,
-          status: status as any,
-          startTime: startTime || toTimestamp17(new Date()),
-          endTime,
-          inputData,
-          outputData,
-          errorMessage,
-          duration:
-            endTime && startTime
-              ? fromTimestamp17(endTime).getTime() -
-                fromTimestamp17(startTime).getTime()
-              : undefined,
-        },
-      });
-    };
-
-    const updateProgress = async (
-      currentNodeId: string,
-      nodeText: string,
-      completed: number,
-      previousNodeId?: string | null,
-    ) => {
-      await this.prisma.workflowExecution.update({
-        where: { id: updatedExecution.id },
-        data: {
-          currentNodeId,
-          previousNodeId,
-          currentNodeText: nodeText,
-          completedNodes: completed,
-        },
-      });
-    };
-
-    let completedNodes = 0;
+    const completedNodes = 0;
+    const completedNodesRef = { value: completedNodes };
+    const lastExecutedNodeId: string | null = null;
+    const lastExecutedNodeIdRef = { value: lastExecutedNodeId };
 
     try {
       const definition = snapshot.definition as any;
@@ -449,230 +748,34 @@ export class WorkflowService {
       });
 
       const processedNodes = new Set<string>();
-      let lastExecutedNodeId: string | null = null;
 
-      const executeNode = async (nodeId: string): Promise<void> => {
-        if (processedNodes.has(nodeId)) return;
-
-        const node = nodeMap.get(nodeId);
-        if (!node) return;
-
-        // 使用辅助函数检查节点依赖
-        if (
-          !checkNodeDependencies(
+      const nodeParams: NodeExecutionParams = {
+        executionId: updatedExecution.id,
+        nodeId: startNode.id,
+        nodeMap,
+        edgeMap,
+        nodeDependencies,
+        nodeIdToTextMap,
+        outputCache,
+        processedNodes,
+        edges,
+        logExecution,
+        onNodeStart: async (nodeId: string, nodeText: string) => {
+          await this.updateProgress(
+            updatedExecution.id,
             nodeId,
-            nodeDependencies,
-            processedNodes,
-            nodeMap,
-          )
-        )
-          return;
-
-        processedNodes.add(nodeId);
-
-        const nodeType = node.type;
-        const nodeText = getNodeText(node);
-        const properties = node.properties || {};
-
-        const currentPreviousNodeId = lastExecutedNodeId;
-        await updateProgress(
-          nodeId,
-          nodeText,
-          completedNodes,
-          currentPreviousNodeId,
-        );
-        lastExecutedNodeId = nodeId;
-
-        const nodeStartTime = toTimestamp17(new Date());
-
-        const prevEdges = edges.filter((e: any) => e.targetNodeId === nodeId);
-        let inputData: any = {};
-
-        if (nodeType === 'start-node') {
-          inputData = outputCache.get(nodeId) || {};
-        } else if (prevEdges.length > 0) {
-          const sourceNode = nodeMap.get(prevEdges[0].sourceNodeId);
-          if (sourceNode) {
-            inputData = outputCache.get(sourceNode.id) || {};
-          }
-        }
-
-        const executor = nodeRegistry.getExecutor(nodeType);
-
-        if (!executor) {
-          console.warn(`未找到节点类型 "${nodeType}" 的执行器，跳过执行`);
-          outputCache.set(nodeId, inputData);
-          const nodeEndTime = toTimestamp17(new Date());
-          await logNodeExecution(
-            nodeId,
-            nodeType,
             nodeText,
-            'completed',
-            nodeStartTime,
-            nodeEndTime,
-            inputData,
-            inputData,
+            completedNodesRef.value,
+            lastExecutedNodeIdRef.value,
           );
-          completedNodes++;
-          const nextEdges = edgeMap.get(nodeId) || [];
-          for (const edge of nextEdges) {
-            await executeNode(edge.targetNodeId);
-          }
-          return;
-        }
-
-        const context: NodeExecutionContext = {
-          nodeId: node.id,
-          nodeType: nodeType,
-          nodeText: nodeText,
-          properties: properties,
-          inputData: inputData,
-          outputCache: outputCache,
-          nodeIdToTextMap: nodeIdToTextMap,
-          logExecution: async (level, message, details, duration) => {
-            const logLevelMap: Record<string, LogLevel> = {
-              info: LogLevel.INFO,
-              warning: LogLevel.WARN,
-              error: LogLevel.ERROR,
-              debug: LogLevel.DEBUG,
-            };
-            await logExecution(
-              logLevelMap[level] || LogLevel.INFO,
-              message,
-              nodeId,
-              nodeType,
-              {
-                ...details,
-                nodeText,
-                duration,
-              },
-              {
-                logTime: nodeStartTime,
-                executionTime: duration,
-              },
-            );
-          },
-        };
-
-        const retries = properties.retries || 0;
-        const retryDelay = properties.retryDelay || 1000;
-
-        let timeout = properties.timeout || 30000;
-        if (nodeType === 'delay-node') {
-          const delayValue = properties.timeout ?? 1000;
-          const units = properties.units || 'milliseconds';
-          let delayMs = delayValue;
-          if (units === 'seconds') delayMs = delayValue * 1000;
-          if (units === 'minutes') delayMs = delayValue * 60000;
-          timeout = delayMs + 5000;
-        }
-
-        let executionResult: NodeExecutionResult;
-
-        try {
-          executionResult = await executeWithTimeout(
-            executeWithRetry(executor, context, retries, retryDelay),
-            timeout,
-          );
-        } catch (error) {
-          executionResult = {
-            success: false,
-            outputData: undefined,
-            error: error instanceof Error ? error.message : String(error),
-            logs: [
-              {
-                level: 'error',
-                message: error instanceof Error ? error.message : String(error),
-              },
-            ],
-          };
-        }
-
-        if (!executionResult.success) {
-          const nodeEndTime = toTimestamp17(new Date());
-          await logNodeExecution(
-            nodeId,
-            nodeType,
-            nodeText,
-            'error',
-            nodeStartTime,
-            nodeEndTime,
-            inputData,
-            undefined,
-            executionResult.error,
-          );
-          throw new BadRequestException(
-            `节点 "${nodeText}" 执行失败: ${executionResult.error || '未知错误'}`,
-          );
-        }
-
-        outputCache.set(nodeId, executionResult.outputData);
-
-        const nodeEndTime = toTimestamp17(new Date());
-        const logInputData =
-          executionResult.inputData !== undefined
-            ? executionResult.inputData
-            : inputData;
-        await logNodeExecution(
-          nodeId,
-          nodeType,
-          nodeText,
-          'completed',
-          nodeStartTime,
-          nodeEndTime,
-          logInputData,
-          executionResult.outputData,
-        );
-        completedNodes++;
-
-        if (nodeType === 'condition-node') {
-          const conditionResult = executionResult.outputData?.result === true;
-          const nextEdges = edgeMap.get(nodeId) || [];
-          for (const edge of nextEdges) {
-            const sourceAnchorId = edge.sourceAnchorId || '';
-            if (conditionResult && sourceAnchorId.includes('_output_true')) {
-              await executeNode(edge.targetNodeId);
-            } else if (
-              !conditionResult &&
-              sourceAnchorId.includes('_output_false')
-            ) {
-              await executeNode(edge.targetNodeId);
-            }
-          }
-        } else if (nodeType === 'switch-node') {
-          const matchedIndex = executionResult.outputData?.matchedIndex;
-          const nextEdges = edgeMap.get(nodeId) || [];
-          let matched = false;
-
-          for (const edge of nextEdges) {
-            const sourceAnchorId = edge.sourceAnchorId || '';
-            if (
-              matchedIndex !== undefined &&
-              matchedIndex >= 0 &&
-              sourceAnchorId.includes(`_output_${matchedIndex}`)
-            ) {
-              await executeNode(edge.targetNodeId);
-              matched = true;
-            }
-          }
-
-          if (!matched) {
-            for (const edge of nextEdges) {
-              const sourceAnchorId = edge.sourceAnchorId || '';
-              if (sourceAnchorId.includes('_output_default')) {
-                await executeNode(edge.targetNodeId);
-              }
-            }
-          }
-        } else {
-          const nextEdges = edgeMap.get(nodeId) || [];
-          for (const edge of nextEdges) {
-            await executeNode(edge.targetNodeId);
-          }
-        }
+        },
       };
 
-      await executeNode(startNode.id);
+      await this.executeNode(
+        nodeParams,
+        completedNodesRef,
+        lastExecutedNodeIdRef,
+      );
 
       const endOutput = outputCache.get(endNode.id) || {};
 
@@ -789,55 +892,6 @@ export class WorkflowService {
 
     const logExecution = logger.getLogExecution();
 
-    const logNodeExecution = async (
-      nodeId: string,
-      nodeType: string,
-      nodeText: string,
-      status: string,
-      startTime?: string,
-      endTime?: string,
-      inputData?: any,
-      outputData?: any,
-      errorMessage?: string,
-    ) => {
-      await this.prisma.workflowNodeExecutionLog.create({
-        data: {
-          executionId: execution.id,
-          nodeId,
-          nodeType,
-          nodeText,
-          status: status as any,
-          startTime: startTime || toTimestamp17(new Date()),
-          endTime,
-          inputData,
-          outputData,
-          errorMessage,
-          duration:
-            endTime && startTime
-              ? fromTimestamp17(endTime).getTime() -
-                fromTimestamp17(startTime).getTime()
-              : undefined,
-        },
-      });
-    };
-
-    const updateProgress = async (
-      currentNodeId: string,
-      nodeText: string,
-      completed: number,
-      previousNodeId?: string | null,
-    ) => {
-      await this.prisma.workflowExecution.update({
-        where: { id: execution.id },
-        data: {
-          currentNodeId,
-          previousNodeId,
-          currentNodeText: nodeText,
-          completedNodes: completed,
-        },
-      });
-    };
-
     const checkExecutionCancelled = async (): Promise<boolean> => {
       const currentExecution = await this.prisma.workflowExecution.findUnique({
         where: { id: execution.id },
@@ -846,7 +900,10 @@ export class WorkflowService {
       return currentExecution?.status === 'cancelled';
     };
 
-    let completedNodes = 0;
+    const completedNodes = 0;
+    const completedNodesRef = { value: completedNodes };
+    const lastExecutedNodeId: string | null = null;
+    const lastExecutedNodeIdRef = { value: lastExecutedNodeId };
 
     try {
       const definition = snapshot.definition as any;
@@ -890,235 +947,38 @@ export class WorkflowService {
       });
 
       const processedNodes = new Set<string>();
-      let lastExecutedNodeId: string | null = null;
 
-      const executeNode = async (nodeId: string): Promise<void> => {
-        if (processedNodes.has(nodeId)) return;
-
-        if (await checkExecutionCancelled()) {
+      const nodeParams: NodeExecutionParams = {
+        executionId: execution.id,
+        nodeId: startNode.id,
+        nodeMap,
+        edgeMap,
+        nodeDependencies,
+        nodeIdToTextMap,
+        outputCache,
+        processedNodes,
+        edges,
+        logExecution,
+        checkCancelled: checkExecutionCancelled,
+        onNodeStart: async (nodeId: string, nodeText: string) => {
+          await this.updateProgress(
+            execution.id,
+            nodeId,
+            nodeText,
+            completedNodesRef.value,
+            lastExecutedNodeIdRef.value,
+          );
+        },
+        onNodeCancelled: async (nodeId: string) => {
           await logger.logWorkflowCancelled(nodeId);
-          throw new Error('WORKFLOW_CANCELLED');
-        }
-
-        const node = nodeMap.get(nodeId);
-        if (!node) return;
-
-        // 使用辅助函数检查节点依赖
-        if (
-          !checkNodeDependencies(
-            nodeId,
-            nodeDependencies,
-            processedNodes,
-            nodeMap,
-          )
-        )
-          return;
-
-        processedNodes.add(nodeId);
-
-        const nodeType = node.type;
-        const nodeText = getNodeText(node);
-        const properties = node.properties || {};
-
-        const currentPreviousNodeId = lastExecutedNodeId;
-        await updateProgress(
-          nodeId,
-          nodeText,
-          completedNodes,
-          currentPreviousNodeId,
-        );
-        lastExecutedNodeId = nodeId;
-
-        const nodeStartTime = toTimestamp17(new Date());
-
-        const prevEdges = edges.filter((e: any) => e.targetNodeId === nodeId);
-        let inputData: any = {};
-
-        if (nodeType === 'start-node') {
-          inputData = outputCache.get(nodeId) || {};
-        } else if (prevEdges.length > 0) {
-          const sourceNode = nodeMap.get(prevEdges[0].sourceNodeId);
-          if (sourceNode) {
-            inputData = outputCache.get(sourceNode.id) || {};
-          }
-        }
-
-        const executor = nodeRegistry.getExecutor(nodeType);
-
-        if (!executor) {
-          console.warn(`未找到节点类型 "${nodeType}" 的执行器，跳过执行`);
-          outputCache.set(nodeId, inputData);
-          const nodeEndTime = toTimestamp17(new Date());
-          await logNodeExecution(
-            nodeId,
-            nodeType,
-            nodeText,
-            'completed',
-            nodeStartTime,
-            nodeEndTime,
-            inputData,
-            inputData,
-          );
-          completedNodes++;
-          const nextEdges = edgeMap.get(nodeId) || [];
-          for (const edge of nextEdges) {
-            await executeNode(edge.targetNodeId);
-          }
-          return;
-        }
-
-        const context: NodeExecutionContext = {
-          nodeId: node.id,
-          nodeType: nodeType,
-          nodeText: nodeText,
-          properties: properties,
-          inputData: inputData,
-          outputCache: outputCache,
-          nodeIdToTextMap: nodeIdToTextMap,
-          logExecution: async (level, message, details, duration) => {
-            const logLevelMap: Record<string, LogLevel> = {
-              info: LogLevel.INFO,
-              warning: LogLevel.WARN,
-              error: LogLevel.ERROR,
-              debug: LogLevel.DEBUG,
-            };
-            await logExecution(
-              logLevelMap[level] || LogLevel.INFO,
-              message,
-              nodeId,
-              nodeType,
-              {
-                ...details,
-                nodeText,
-                duration,
-              },
-              {
-                logTime: nodeStartTime,
-                executionTime: duration,
-              },
-            );
-          },
-        };
-
-        const retries = properties.retries || 0;
-        const retryDelay = properties.retryDelay || 1000;
-
-        let timeout = properties.timeout || 30000;
-        if (nodeType === 'delay-node') {
-          const delayValue = properties.timeout ?? 1000;
-          const units = properties.units || 'milliseconds';
-          let delayMs = delayValue;
-          if (units === 'seconds') delayMs = delayValue * 1000;
-          if (units === 'minutes') delayMs = delayValue * 60000;
-          timeout = delayMs + 5000;
-        }
-
-        let executionResult: NodeExecutionResult;
-
-        try {
-          executionResult = await executeWithTimeout(
-            executeWithRetry(executor, context, retries, retryDelay),
-            timeout,
-          );
-        } catch (error) {
-          executionResult = {
-            success: false,
-            outputData: undefined,
-            error: error instanceof Error ? error.message : String(error),
-            logs: [
-              {
-                level: 'error',
-                message: error instanceof Error ? error.message : String(error),
-              },
-            ],
-          };
-        }
-
-        if (!executionResult.success) {
-          const nodeEndTime = toTimestamp17(new Date());
-          await logNodeExecution(
-            nodeId,
-            nodeType,
-            nodeText,
-            'error',
-            nodeStartTime,
-            nodeEndTime,
-            inputData,
-            undefined,
-            executionResult.error,
-          );
-          throw new BadRequestException(
-            `节点 "${nodeText}" 执行失败: ${executionResult.error || '未知错误'}`,
-          );
-        }
-
-        outputCache.set(nodeId, executionResult.outputData);
-
-        const nodeEndTime = toTimestamp17(new Date());
-        const logInputData =
-          executionResult.inputData !== undefined
-            ? executionResult.inputData
-            : inputData;
-        await logNodeExecution(
-          nodeId,
-          nodeType,
-          nodeText,
-          'completed',
-          nodeStartTime,
-          nodeEndTime,
-          logInputData,
-          executionResult.outputData,
-        );
-        completedNodes++;
-
-        if (nodeType === 'condition-node') {
-          const conditionResult = executionResult.outputData?.result === true;
-          const nextEdges = edgeMap.get(nodeId) || [];
-          for (const edge of nextEdges) {
-            const sourceAnchorId = edge.sourceAnchorId || '';
-            if (conditionResult && sourceAnchorId.includes('_output_true')) {
-              await executeNode(edge.targetNodeId);
-            } else if (
-              !conditionResult &&
-              sourceAnchorId.includes('_output_false')
-            ) {
-              await executeNode(edge.targetNodeId);
-            }
-          }
-        } else if (nodeType === 'switch-node') {
-          const matchedIndex = executionResult.outputData?.matchedIndex;
-          const nextEdges = edgeMap.get(nodeId) || [];
-          let matched = false;
-
-          for (const edge of nextEdges) {
-            const sourceAnchorId = edge.sourceAnchorId || '';
-            if (
-              matchedIndex !== undefined &&
-              matchedIndex >= 0 &&
-              sourceAnchorId.includes(`_output_${matchedIndex}`)
-            ) {
-              await executeNode(edge.targetNodeId);
-              matched = true;
-            }
-          }
-
-          if (!matched) {
-            for (const edge of nextEdges) {
-              const sourceAnchorId = edge.sourceAnchorId || '';
-              if (sourceAnchorId.includes('_output_default')) {
-                await executeNode(edge.targetNodeId);
-              }
-            }
-          }
-        } else {
-          const nextEdges = edgeMap.get(nodeId) || [];
-          for (const edge of nextEdges) {
-            await executeNode(edge.targetNodeId);
-          }
-        }
+        },
       };
 
-      await executeNode(startNode.id);
+      await this.executeNode(
+        nodeParams,
+        completedNodesRef,
+        lastExecutedNodeIdRef,
+      );
 
       const endOutput = outputCache.get(endNode.id) || {};
 

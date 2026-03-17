@@ -5,41 +5,11 @@ import type {
 } from '@/modules/workflow/executors/node-executor.interface';
 import { nodeRegistry } from '@/modules/workflow/executors/node-executor.registry';
 import { createNodeLogger } from '@/modules/workflow/executors/utils/node-execution-logger';
-
-const createResult = (
-  success: boolean,
-  outputData: any,
-  logs: NodeExecutionResult['logs'],
-  error?: string,
-  inputData?: any,
-): NodeExecutionResult => ({
-  success,
-  outputData,
-  logs,
-  error,
-  inputData,
-});
-
-const getNestedValue = (obj: any, path: string): any => {
-  if (!path || !obj) return obj;
-  const keys = path.split('.');
-  let current = obj;
-  for (const key of keys) {
-    if (current === null || current === undefined) return undefined;
-    if (key.includes('[')) {
-      const match = key.match(/^(\w+)\[(\d+)\]$/);
-      if (match) {
-        const [, arrayKey, index] = match;
-        current = current[arrayKey]?.[parseInt(index, 10)];
-      } else {
-        current = current[key];
-      }
-    } else {
-      current = current[key];
-    }
-  }
-  return current;
-};
+import { getNestedValue } from '@/common/utils/object.util';
+import {
+  createSuccessResult,
+  createFailureResult,
+} from '@/modules/workflow/executors/utils/result-helper';
 
 const serializeValue = (value: any): { result: string; error?: string } => {
   if (value === null) {
@@ -108,7 +78,7 @@ export const executeSerializeNode: NodeExecutor = async (
 
       await logger.logFailure(errorMsg, { error: errorMsg });
 
-      return createResult(false, undefined, logger.getLogs(), errorMsg);
+      return createFailureResult(errorMsg, logger.getLogs());
     }
 
     inputValueToSerialize = inputValue.sourceFieldPath
@@ -141,7 +111,7 @@ export const executeSerializeNode: NodeExecutor = async (
           : String(inputValueToSerialize).substring(0, 100),
     });
 
-    return createResult(false, undefined, logger.getLogs(), error);
+    return createFailureResult(error, logger.getLogs());
   }
 
   const outputData = {
@@ -175,11 +145,9 @@ export const executeSerializeNode: NodeExecutor = async (
     inputData: logInputData,
   });
 
-  return createResult(
-    true,
+  return createSuccessResult(
     outputData,
     logger.getLogs(),
-    undefined,
     Object.keys(logInputData).length > 0 ? logInputData : undefined,
   );
 };

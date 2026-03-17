@@ -6,6 +6,7 @@ import type {
   NodeExecutionContext,
 } from '@/modules/workflow/executors/node-executor.interface';
 import { toTimestamp17 } from '@/common/utils/timestamp.util';
+import { NODE_TYPE_LABELS } from '@/common/constants/node-type-labels';
 
 export interface NodeExecutionLoggerOptions {
   logInputData?: boolean;
@@ -157,15 +158,7 @@ export class NodeExecutionLogger {
   }
 
   private getNodeTypeLabel(): string {
-    const typeLabels: Record<string, string> = {
-      'start-node': '开始节点',
-      'end-node': '结束节点',
-      'condition-node': '条件判断节点',
-      'switch-node': '开关节点',
-      'http-node': 'HTTP请求节点',
-      'delay-node': '延迟节点',
-    };
-    return typeLabels[this.context.nodeType] || this.context.nodeType;
+    return NODE_TYPE_LABELS[this.context.nodeType] || this.context.nodeType;
   }
 
   private flattenObject(
