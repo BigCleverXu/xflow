@@ -17,6 +17,15 @@ describe('PaginationHelper', () => {
       expect(result.skip).toBe(0);
     });
 
+    it('should return default values when undefined params provided', () => {
+      const result = PaginationHelper.validateAndNormalize(undefined as any);
+
+      expect(result.page).toBe(DEFAULT_PAGE);
+      expect(result.limit).toBe(DEFAULT_LIMIT);
+      expect(result.sortOrder).toBe(DEFAULT_SORT_ORDER);
+      expect(result.skip).toBe(0);
+    });
+
     it('should normalize invalid page values', () => {
       expect(PaginationHelper.validateAndNormalize({ page: 0 }).page).toBe(
         DEFAULT_PAGE,
@@ -92,19 +101,39 @@ describe('PaginationHelper', () => {
         PaginationHelper.validateAndNormalize({ page: 3, limit: 25 }).skip,
       ).toBe(50);
     });
+
+    it('should floor decimal values', () => {
+      const result = PaginationHelper.validateAndNormalize({
+        page: 2.5,
+        limit: 15.9,
+      });
+      expect(result.page).toBe(2);
+      expect(result.limit).toBe(15);
+    });
   });
 
-  describe('calculateOffset', () => {
-    it('should calculate correct offset', () => {
-      expect(PaginationHelper.calculateOffset(1, 10)).toBe(0);
-      expect(PaginationHelper.calculateOffset(2, 10)).toBe(10);
-      expect(PaginationHelper.calculateOffset(5, 20)).toBe(80);
+  describe('fromQuery', () => {
+    it('should parse pagination params from query object', () => {
+      const result = PaginationHelper.fromQuery({
+        page: 2,
+        limit: 20,
+        sortBy: 'name',
+        sortOrder: 'asc',
+      });
+
+      expect(result.page).toBe(2);
+      expect(result.limit).toBe(20);
+      expect(result.sortBy).toBe('name');
+      expect(result.sortOrder).toBe('asc');
+      expect(result.skip).toBe(20);
     });
 
-    it('should handle edge cases', () => {
-      expect(PaginationHelper.calculateOffset(0, 10)).toBe(0);
-      expect(PaginationHelper.calculateOffset(-1, 10)).toBe(0);
-      expect(PaginationHelper.calculateOffset(1, 0)).toBe(0);
+    it('should use defaults for missing params', () => {
+      const result = PaginationHelper.fromQuery({});
+
+      expect(result.page).toBe(DEFAULT_PAGE);
+      expect(result.limit).toBe(DEFAULT_LIMIT);
+      expect(result.sortOrder).toBe(DEFAULT_SORT_ORDER);
     });
   });
 
@@ -166,36 +195,31 @@ describe('PaginationHelper', () => {
     });
   });
 
-  describe('calculateTotalPages', () => {
-    it('should calculate total pages correctly', () => {
-      expect(PaginationHelper.calculateTotalPages(0, 10)).toBe(0);
-      expect(PaginationHelper.calculateTotalPages(1, 10)).toBe(1);
-      expect(PaginationHelper.calculateTotalPages(10, 10)).toBe(1);
-      expect(PaginationHelper.calculateTotalPages(11, 10)).toBe(2);
-      expect(PaginationHelper.calculateTotalPages(100, 10)).toBe(10);
+  describe('buildOptions', () => {
+    it('should build pagination options with extra params', () => {
+      const result = PaginationHelper.buildOptions(
+        { page: 2, limit: 20 },
+        { where: { status: 'active' } },
+      );
+
+      expect(result.page).toBe(2);
+      expect(result.limit).toBe(20);
+      expect(result.where).toEqual({ status: 'active' });
     });
 
-    it('should handle edge cases', () => {
-      expect(PaginationHelper.calculateTotalPages(0, 0)).toBe(0);
-      expect(PaginationHelper.calculateTotalPages(10, 0)).toBe(0);
-      expect(PaginationHelper.calculateTotalPages(0, 10)).toBe(0);
-    });
-  });
+    it('should work without extra params', () => {
+      const result = PaginationHelper.buildOptions({ page: 1, limit: 10 });
 
-  describe('hasNextPage', () => {
-    it('should correctly determine if there is a next page', () => {
-      expect(PaginationHelper.hasNextPage(1, 3)).toBe(true);
-      expect(PaginationHelper.hasNextPage(2, 3)).toBe(true);
-      expect(PaginationHelper.hasNextPage(3, 3)).toBe(false);
-      expect(PaginationHelper.hasNextPage(4, 3)).toBe(false);
+      expect(result.page).toBe(1);
+      expect(result.limit).toBe(10);
+      expect(result.where).toBeUndefined();
     });
-  });
 
-  describe('hasPreviousPage', () => {
-    it('should correctly determine if there is a previous page', () => {
-      expect(PaginationHelper.hasPreviousPage(1)).toBe(false);
-      expect(PaginationHelper.hasPreviousPage(2)).toBe(true);
-      expect(PaginationHelper.hasPreviousPage(3)).toBe(true);
+    it('should use defaults when no params provided', () => {
+      const result = PaginationHelper.buildOptions();
+
+      expect(result.page).toBe(DEFAULT_PAGE);
+      expect(result.limit).toBe(DEFAULT_LIMIT);
     });
   });
 });

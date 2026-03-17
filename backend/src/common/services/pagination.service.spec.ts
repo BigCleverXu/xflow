@@ -1,7 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException } from '@nestjs/common';
 import { PaginationService } from '@/common/services/pagination.service';
-import { PaginationHelper } from '@/common/utils/pagination.util';
 
 interface MockModel {
   id: string;
@@ -40,7 +39,7 @@ describe('PaginationService', () => {
       mockDelegate.findMany.mockResolvedValue(mockItems);
       mockDelegate.count.mockResolvedValue(25);
 
-      const result = await service.paginate<MockModel>(mockDelegate, {});
+      const result = await service.paginate<MockModel>(mockDelegate);
 
       expect(result.items).toEqual(mockItems);
       expect(result.total).toBe(25);
@@ -53,6 +52,21 @@ describe('PaginationService', () => {
           take: 10,
         }),
       );
+    });
+
+    it('should return paginated results with empty options', async () => {
+      const mockItems: MockModel[] = [
+        { id: '1', name: 'Item 1', status: 'active' },
+      ];
+
+      mockDelegate.findMany.mockResolvedValue(mockItems);
+      mockDelegate.count.mockResolvedValue(1);
+
+      const result = await service.paginate<MockModel>(mockDelegate, {});
+
+      expect(result.items).toEqual(mockItems);
+      expect(result.page).toBe(1);
+      expect(result.limit).toBe(10);
     });
 
     it('should apply custom pagination parameters', async () => {
@@ -178,7 +192,7 @@ describe('PaginationService', () => {
       mockDelegate.findMany.mockResolvedValue([]);
       mockDelegate.count.mockResolvedValue(0);
 
-      const result = await service.paginate<MockModel>(mockDelegate, {});
+      const result = await service.paginate<MockModel>(mockDelegate);
 
       expect(result.items).toEqual([]);
       expect(result.total).toBe(0);
@@ -188,9 +202,9 @@ describe('PaginationService', () => {
     it('should throw BadRequestException on query error', async () => {
       mockDelegate.findMany.mockRejectedValue(new Error('Database error'));
 
-      await expect(
-        service.paginate<MockModel>(mockDelegate, {}),
-      ).rejects.toThrow(BadRequestException);
+      await expect(service.paginate<MockModel>(mockDelegate)).rejects.toThrow(
+        BadRequestException,
+      );
     });
 
     it('should enforce maximum limit', async () => {
@@ -206,32 +220,6 @@ describe('PaginationService', () => {
           take: 100,
         }),
       );
-    });
-  });
-
-  describe('paginateWithQuery', () => {
-    it('should paginate with pre-normalized params', async () => {
-      const mockItems: MockModel[] = [
-        { id: '1', name: 'Item 1', status: 'active' },
-      ];
-
-      mockDelegate.findMany.mockResolvedValue(mockItems);
-      mockDelegate.count.mockResolvedValue(1);
-
-      const params = PaginationHelper.validateAndNormalize({
-        page: 2,
-        limit: 5,
-      });
-
-      const result = await service.paginateWithQuery<MockModel>(
-        mockDelegate,
-        params,
-        { where: { status: 'active' } },
-      );
-
-      expect(result.items).toEqual(mockItems);
-      expect(result.page).toBe(2);
-      expect(result.limit).toBe(5);
     });
   });
 });
