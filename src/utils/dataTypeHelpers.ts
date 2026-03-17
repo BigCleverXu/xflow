@@ -33,17 +33,6 @@ const TYPE_COLORS: Record<DataType, string> = {
   [DataType.ANY]: 'bg-gray-100 text-gray-700',
 }
 
-const TYPE_STYLES: Record<DataType, string> = {
-  [DataType.STRING]: 'bg-green-100 text-green-700',
-  [DataType.NUMBER]: 'bg-blue-100 text-blue-700',
-  [DataType.BOOLEAN]: 'bg-purple-100 text-purple-700',
-  [DataType.OBJECT]: 'bg-orange-100 text-orange-700',
-  [DataType.ARRAY]: 'bg-cyan-100 text-cyan-700',
-  [DataType.NULL]: 'bg-gray-100 text-gray-700',
-  [DataType.UNDEFINED]: 'bg-gray-100 text-gray-700',
-  [DataType.ANY]: 'bg-gray-100 text-gray-700',
-}
-
 export function getTypeLabel(type?: DataType): string {
   if (!type) return 'Any'
   return TYPE_LABELS[type] || type
@@ -60,8 +49,8 @@ export function getTypeColor(type?: DataType): string {
 }
 
 export function getTypeStyle(type?: DataType): string {
-  if (!type) return TYPE_STYLES[DataType.ANY]
-  return TYPE_STYLES[type] || TYPE_STYLES[DataType.ANY]
+  if (!type) return TYPE_COLORS[DataType.ANY]
+  return TYPE_COLORS[type] || TYPE_COLORS[DataType.ANY]
 }
 
 export const TYPE_SELECT_OPTIONS = [

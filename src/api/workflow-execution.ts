@@ -1,5 +1,6 @@
 import { apiClient } from '@/api'
 import type { ApiResponse, PaginatedResult } from '@/api/types'
+import { buildQueryString } from '@/api/utils'
 import type {
   WorkflowExecution,
   CreateWorkflowExecutionDto,
@@ -43,17 +44,9 @@ export const workflowExecutionApi = {
   list(
     params: WorkflowExecutionListParams,
   ): Promise<ApiResponse<PaginatedResult<WorkflowExecution>>> {
-    const searchParams = new URLSearchParams()
-    if (params.page) searchParams.append('page', String(params.page))
-    if (params.limit) searchParams.append('limit', String(params.limit))
-    if (params.status) searchParams.append('status', params.status)
-    if (params.workflowId) searchParams.append('workflowId', params.workflowId)
-    if (params.startTime) searchParams.append('startTime', params.startTime)
-    if (params.endTime) searchParams.append('endTime', params.endTime)
-
-    const query = searchParams.toString()
+    const query = buildQueryString(params)
     return apiClient.get<PaginatedResult<WorkflowExecution>>(
-      `${BASE_PATH}${query ? `?${query}` : ''}`,
+      `${BASE_PATH}${query}`,
     )
   },
 
@@ -109,15 +102,9 @@ export const workflowExecutionApi = {
     id: string,
     params?: QueryExecutionLogsParams,
   ): Promise<ApiResponse<ExecutionLogsResponseDto>> {
-    const searchParams = new URLSearchParams()
-    if (params?.page) searchParams.append('page', String(params.page))
-    if (params?.limit) searchParams.append('limit', String(params.limit))
-    if (params?.status) searchParams.append('status', params.status)
-    if (params?.nodeType) searchParams.append('nodeType', params.nodeType)
-
-    const query = searchParams.toString()
+    const query = buildQueryString(params ?? {})
     return apiClient.get<ExecutionLogsResponseDto>(
-      `${BASE_PATH}/${id}/logs${query ? `?${query}` : ''}`,
+      `${BASE_PATH}/${id}/logs${query}`,
     )
   },
 

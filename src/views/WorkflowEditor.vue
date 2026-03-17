@@ -45,6 +45,7 @@ import type {
   WorkflowSnapshot,
 } from '@/types/api/index'
 import type { InputVariable } from '@/types/model/node'
+import { formatDateTime } from '@/utils/dateUtils'
 
 const route = useRoute()
 const router = useRouter()
@@ -560,11 +561,6 @@ const handleStopExecution = async () => {
   toast.info('执行已停止')
 }
 
-const formatDate = (date: Date | string) => {
-  const d = typeof date === 'string' ? new Date(date) : date
-  return d.toLocaleString('zh-CN')
-}
-
 watch(
   graphData,
   () => {
@@ -662,7 +658,7 @@ onBeforeUnmount(() => {
                       >
                     </div>
                     <span class="text-xs text-gray-500">{{
-                      formatDate(v.createdAt)
+                      formatDateTime(v.createdAt)
                     }}</span>
                   </div>
                 </SelectItem>

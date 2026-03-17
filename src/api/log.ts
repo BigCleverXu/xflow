@@ -1,4 +1,5 @@
 import { apiClient } from '@/api'
+import { buildQueryString } from '@/api/utils'
 import type {
   ApiResponse,
   LogEntry,
@@ -38,29 +39,11 @@ export function getLogsByInstanceId(
     limit: number
   }>
 > {
-  const searchParams = new URLSearchParams()
-  if (params?.page !== undefined) searchParams.set('page', String(params.page))
-  if (params?.limit !== undefined)
-    searchParams.set('limit', String(params.limit))
-  if (params?.logLevel) searchParams.set('logLevel', params.logLevel)
-  if (params?.category) searchParams.set('category', params.category)
-  if (params?.startTime) {
-    searchParams.set('startTime', params.startTime)
-  }
-  if (params?.endTime) {
-    searchParams.set('endTime', params.endTime)
-  }
-  if (params?.search) {
-    searchParams.set('search', params.search)
-  }
-  const queryString = searchParams.toString()
-  const url = queryString
-    ? `/workflow-execution-log/instance/${instanceId}?${queryString}`
-    : `/workflow-execution-log/instance/${instanceId}`
+  const query = buildQueryString(params ?? {})
   return apiClient.get<{
     items: WorkflowExecutionLog[]
     total: number
     page: number
     limit: number
-  }>(url)
+  }>(`/workflow-execution-log/instance/${instanceId}${query}`)
 }

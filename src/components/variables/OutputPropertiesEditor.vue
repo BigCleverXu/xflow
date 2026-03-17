@@ -4,7 +4,7 @@ import { DataType } from '@/types/model/node'
 import { FileOutput, Plus, GripVertical } from 'lucide-vue-next'
 import { computed, ref, watch } from 'vue'
 import Button from '@/components/ui/button/Button.vue'
-import VariableItem from './VariableItem.vue'
+import VariableItem from './VariableItemBase.vue'
 import { generateId } from '@/utils/typeUtils'
 import { findAllDuplicates } from '@/utils/validationUtils'
 

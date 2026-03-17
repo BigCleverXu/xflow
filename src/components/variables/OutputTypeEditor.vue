@@ -4,7 +4,7 @@ import type { OutputTypeConfig, OutputTypeProperty } from '@/types/model/node'
 import { DataType } from '@/types/model/node'
 import { Plus, ChevronDown, ChevronRight } from 'lucide-vue-next'
 import Button from '@/components/ui/button/Button.vue'
-import VariableItem from './VariableItem.vue'
+import VariableItem from './VariableItemBase.vue'
 import { generateId } from '@/utils/typeUtils'
 import {
   Select,

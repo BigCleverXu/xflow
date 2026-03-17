@@ -14,11 +14,7 @@ import {
   format,
   toTimestamp17,
 } from '@/utils/dateUtils'
-import {
-  getLogsByExecution,
-  getLogsByTraceId,
-  getLogsByInstanceId,
-} from '@/api/log'
+import { getLogsByInstanceId } from '@/api/log'
 
 const LOG_LEVEL_PRIORITY: Record<LogLevel, number> = {
   DEBUG: 0,
@@ -40,51 +36,6 @@ export const useLogStore = defineStore('log', () => {
   })
 
   const currentInstanceId = ref<string | null>(null)
-
-  const fetchLogs = async (executionId: string) => {
-    loading.value = true
-    errorMessage.value = null
-    try {
-      const response = await getLogsByExecution(executionId)
-      if (response.code === 0 || response.code === 200) {
-        logs.value = response.data.map((log) => ({
-          ...log,
-          timestamp: toTimestamp17(log.timestamp),
-        }))
-      } else {
-        errorMessage.value = response.message || 'Failed to fetch logs'
-      }
-    } catch (err) {
-      errorMessage.value =
-        err instanceof Error ? err.message : 'Failed to fetch logs'
-      console.error('Failed to fetch logs:', err)
-    } finally {
-      loading.value = false
-    }
-  }
-
-  const fetchLogsByTraceId = async (traceId: string) => {
-    loading.value = true
-    errorMessage.value = null
-    try {
-      const response = await getLogsByTraceId(traceId)
-      if (response.code === 0 || response.code === 200) {
-        logs.value = response.data.map((log) => ({
-          ...log,
-          timestamp: toTimestamp17(log.timestamp),
-        }))
-      } else {
-        errorMessage.value =
-          response.message || 'Failed to fetch logs by trace ID'
-      }
-    } catch (err) {
-      errorMessage.value =
-        err instanceof Error ? err.message : 'Failed to fetch logs by trace ID'
-      console.error('Failed to fetch logs by trace ID:', err)
-    } finally {
-      loading.value = false
-    }
-  }
 
   const fetchLogsByInstanceId = async (
     instanceId: string,
@@ -165,14 +116,6 @@ export const useLogStore = defineStore('log', () => {
       endTime: filter.value.endTime,
       search: filter.value.search,
     })
-  }
-
-  const refreshLogs = async () => {
-    if (filter.value.traceId) {
-      await fetchLogsByTraceId(filter.value.traceId)
-    } else {
-      console.warn('No traceId available for refresh')
-    }
   }
 
   const filteredLogs = computed(() => {
@@ -305,18 +248,6 @@ export const useLogStore = defineStore('log', () => {
     return format(date, 'YYYY-MM-DD HH:mm:ss.SSS')
   }
 
-  const getLogsByNodeId = (nodeId: string): LogEntry[] => {
-    return logs.value.filter((log) => log.details?.nodeId === nodeId)
-  }
-
-  const getLogsByNodeType = (nodeType: string): LogEntry[] => {
-    return logs.value.filter((log) => log.details?.nodeType === nodeType)
-  }
-
-  const getLogsByCategory = (category: LogCategory): LogEntry[] => {
-    return logs.value.filter((log) => log.category === category)
-  }
-
   const $reset = async () => {
     logs.value = []
     filter.value = {}
@@ -334,11 +265,8 @@ export const useLogStore = defineStore('log', () => {
     filteredLogs,
     stats,
     categoryStats,
-    fetchLogs,
-    fetchLogsByTraceId,
     fetchLogsByInstanceId,
     applyFilters,
-    refreshLogs,
     setFilter,
     setLevelFilter,
     setSearchFilter,
@@ -351,9 +279,6 @@ export const useLogStore = defineStore('log', () => {
     setTraceIdFilter,
     clearFilter,
     formatTimestamp,
-    getLogsByNodeId,
-    getLogsByNodeType,
-    getLogsByCategory,
     $reset,
   }
 })

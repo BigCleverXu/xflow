@@ -22,6 +22,7 @@ import {
   Filter,
   Info,
 } from 'lucide-vue-next'
+import { LOG_LEVEL_CONFIG } from '@/constants/logLevels'
 import { storeToRefs } from 'pinia'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import {
@@ -61,32 +62,40 @@ const BUFFER_SIZE = 10
 const scrollTop = ref(0)
 const containerHeight = ref(0)
 
-const LOG_LEVEL_CONFIG: Record<
+const LOG_LEVEL_ICONS: Record<string, any> = {
+  INFO: Info,
+  WARNING: AlertTriangle,
+  ERROR: AlertCircle,
+  DEBUG: Info,
+  FATAL: AlertCircle,
+}
+
+const LOG_LEVEL_CONFIG_LOCAL: Record<
   LogLevel,
   { icon: any; colorClass: string; bgClass: string }
 > = {
   INFO: {
-    icon: Info,
-    colorClass: 'text-blue-500',
-    bgClass: 'bg-blue-50',
+    icon: LOG_LEVEL_ICONS.INFO,
+    colorClass: LOG_LEVEL_CONFIG.INFO.colorClass,
+    bgClass: LOG_LEVEL_CONFIG.INFO.bgClass,
   },
   WARNING: {
-    icon: AlertTriangle,
-    colorClass: 'text-yellow-500',
-    bgClass: 'bg-yellow-50',
+    icon: LOG_LEVEL_ICONS.WARNING,
+    colorClass: LOG_LEVEL_CONFIG.WARNING.colorClass,
+    bgClass: LOG_LEVEL_CONFIG.WARNING.bgClass,
   },
   ERROR: {
-    icon: AlertCircle,
-    colorClass: 'text-red-500',
-    bgClass: 'bg-red-50',
+    icon: LOG_LEVEL_ICONS.ERROR,
+    colorClass: LOG_LEVEL_CONFIG.ERROR.colorClass,
+    bgClass: LOG_LEVEL_CONFIG.ERROR.bgClass,
   },
   DEBUG: {
-    icon: Info,
-    colorClass: 'text-gray-500',
-    bgClass: 'bg-gray-50',
+    icon: LOG_LEVEL_ICONS.DEBUG,
+    colorClass: LOG_LEVEL_CONFIG.DEBUG.colorClass,
+    bgClass: LOG_LEVEL_CONFIG.DEBUG.bgClass,
   },
   FATAL: {
-    icon: AlertCircle,
+    icon: LOG_LEVEL_ICONS.FATAL,
     colorClass: 'text-purple-600',
     bgClass: 'bg-purple-50',
   },
@@ -196,10 +205,10 @@ const scrollToLatest = () => {
   autoScroll.value = true
 }
 
-const formatTime = (timestamp: string): string => {
+const formatLogTime = (timestamp: string): string => {
   if (!timestamp) return '-'
   try {
-    return formatTimestamp17(timestamp)
+    return formatTimestamp17(timestamp, 'HH:mm:ss.SSS')
   } catch {
     return '-'
   }
@@ -491,7 +500,7 @@ onUnmounted(() => {
               :class="
                 cn(
                   'p-2 rounded-lg text-xs transition-colors cursor-pointer hover:brightness-[0.97]',
-                  LOG_LEVEL_CONFIG[log.level].bgClass,
+                  LOG_LEVEL_CONFIG_LOCAL[log.level].bgClass,
                   isLogExpanded(log.id) && 'ring-1 ring-gray-300',
                 )
               "
@@ -499,24 +508,24 @@ onUnmounted(() => {
             >
               <div class="flex items-start gap-2">
                 <component
-                  :is="LOG_LEVEL_CONFIG[log.level].icon"
+                  :is="LOG_LEVEL_CONFIG_LOCAL[log.level].icon"
                   :class="
                     cn(
                       'w-4 h-4 mt-0.5 shrink-0',
-                      LOG_LEVEL_CONFIG[log.level].colorClass,
+                      LOG_LEVEL_CONFIG_LOCAL[log.level].colorClass,
                     )
                   "
                 />
                 <div class="flex-1 min-w-0">
                   <div class="flex items-center gap-2 mb-1 flex-wrap">
                     <span class="text-muted-foreground font-mono">
-                      {{ formatTime(log.timestamp) }}
+                      {{ formatLogTime(log.timestamp) }}
                     </span>
                     <span
                       :class="
                         cn(
                           'px-1.5 py-0.5 rounded text-xs font-medium',
-                          LOG_LEVEL_CONFIG[log.level].colorClass,
+                          LOG_LEVEL_CONFIG_LOCAL[log.level].colorClass,
                         )
                       "
                     >
@@ -600,7 +609,7 @@ onUnmounted(() => {
           :class="
             cn(
               'p-2 rounded-lg text-xs transition-colors cursor-pointer hover:brightness-[0.97]',
-              LOG_LEVEL_CONFIG[log.level].bgClass,
+              LOG_LEVEL_CONFIG_LOCAL[log.level].bgClass,
               isLogExpanded(log.id) && 'ring-1 ring-gray-300',
             )
           "
@@ -608,24 +617,24 @@ onUnmounted(() => {
         >
           <div class="flex items-start gap-2">
             <component
-              :is="LOG_LEVEL_CONFIG[log.level].icon"
+              :is="LOG_LEVEL_CONFIG_LOCAL[log.level].icon"
               :class="
                 cn(
                   'w-4 h-4 mt-0.5 shrink-0',
-                  LOG_LEVEL_CONFIG[log.level].colorClass,
+                  LOG_LEVEL_CONFIG_LOCAL[log.level].colorClass,
                 )
               "
             />
             <div class="flex-1 min-w-0">
               <div class="flex items-center gap-2 mb-1 flex-wrap">
                 <span class="text-muted-foreground font-mono">
-                  {{ formatTime(log.timestamp) }}
+                  {{ formatLogTime(log.timestamp) }}
                 </span>
                 <span
                   :class="
                     cn(
                       'px-1.5 py-0.5 rounded text-xs font-medium',
-                      LOG_LEVEL_CONFIG[log.level].colorClass,
+                      LOG_LEVEL_CONFIG_LOCAL[log.level].colorClass,
                     )
                   "
                 >

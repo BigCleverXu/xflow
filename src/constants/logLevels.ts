@@ -22,3 +22,32 @@ export const LOG_LEVEL_PRIORITY: Record<LogLevelValue, number> = {
   warning: 2,
   error: 3,
 }
+
+export interface LogLevelConfig {
+  icon: string
+  colorClass: string
+  bgClass: string
+}
+
+export const LOG_LEVEL_CONFIG: Record<string, LogLevelConfig> = {
+  INFO: {
+    icon: 'Info',
+    colorClass: 'text-blue-500',
+    bgClass: 'bg-blue-50',
+  },
+  WARNING: {
+    icon: 'AlertTriangle',
+    colorClass: 'text-yellow-500',
+    bgClass: 'bg-yellow-50',
+  },
+  ERROR: {
+    icon: 'AlertCircle',
+    colorClass: 'text-red-500',
+    bgClass: 'bg-red-50',
+  },
+  DEBUG: {
+    icon: 'Info',
+    colorClass: 'text-gray-500',
+    bgClass: 'bg-gray-50',
+  },
+}

@@ -150,4 +150,16 @@ export const formatTimestamp17 = (
   return dayjs(date).format(formatStr || 'YYYY-MM-DD HH:mm:ss.SSS')
 }
 
+export const formatDate = (date: string | Date): string => {
+  return dayjs(date).format('YYYY-MM-DD')
+}
+
+export const formatDateTime = (date: string | Date): string => {
+  return dayjs(date).format('YYYY-MM-DD HH:mm:ss')
+}
+
+export const formatTime = (date: string | Date): string => {
+  return dayjs(date).format('HH:mm:ss')
+}
+
 export default dayjs

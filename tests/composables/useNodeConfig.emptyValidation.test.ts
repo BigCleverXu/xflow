@@ -1,11 +1,11 @@
 import { describe, it, expect } from 'vitest'
 import { ref, nextTick } from 'vue'
-import {
-  findEmptyVariableIds,
-  findEmptyKeys,
-  useNodeConfig,
-} from '@/composables/useNodeConfig'
+import { useNodeConfig } from '@/composables/useNodeConfig'
+import { findEmptyNames, hasEmptyKeys } from '@/utils/validationUtils'
 import { DataType, type InputVariable } from '@/types/model/node'
+
+const findEmptyVariableIds = findEmptyNames
+const findEmptyKeys = hasEmptyKeys
 
 describe('findEmptyVariableIds', () => {
   describe('空数组场景', () => {

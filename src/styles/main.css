@@ -232,56 +232,75 @@ a:hover {
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-@keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+@keyframes fade {
+  from { opacity: var(--fade-from, 0); }
+  to { opacity: var(--fade-to, 1); }
 }
 
-@keyframes fadeOut {
-  from { opacity: 1; }
-  to { opacity: 0; }
-}
-
-@keyframes scaleIn {
-  from { 
-    opacity: 0; 
-    transform: scale(0.95) translateY(-4px); 
-  }
-  to { 
-    opacity: 1; 
-    transform: scale(1) translateY(0); 
-  }
-}
-
-@keyframes scaleOut {
-  from { 
-    opacity: 1; 
-    transform: scale(1) translateY(0); 
-  }
-  to { 
-    opacity: 0; 
-    transform: scale(0.95) translateY(-4px); 
-  }
-}
-
-@keyframes menuSlideIn {
+@keyframes scale {
   from {
-    opacity: 0;
-    transform: scale(0.9) translateY(-8px);
+    opacity: var(--scale-opacity-from, 0);
+    transform: var(--scale-transform-from, scale(0.95) translateY(-4px));
   }
   to {
-    opacity: 1;
-    transform: scale(1) translateY(0);
+    opacity: var(--scale-opacity-to, 1);
+    transform: var(--scale-transform-to, scale(1) translateY(0));
   }
 }
 
-@keyframes menuSlideOut {
+@keyframes menuSlide {
   from {
-    opacity: 1;
+    opacity: var(--menu-opacity-from, 0);
+    transform: var(--menu-transform-from, scale(0.9) translateY(-8px));
   }
   to {
-    opacity: 0;
+    opacity: var(--menu-opacity-to, 1);
+    transform: var(--menu-transform-to, scale(1) translateY(0));
   }
+}
+
+.fadeIn {
+  --fade-from: 0;
+  --fade-to: 1;
+  animation: fade 0.3s ease forwards;
+}
+
+.fadeOut {
+  --fade-from: 1;
+  --fade-to: 0;
+  animation: fade 0.3s ease forwards;
+}
+
+.scaleIn {
+  --scale-opacity-from: 0;
+  --scale-opacity-to: 1;
+  --scale-transform-from: scale(0.95) translateY(-4px);
+  --scale-transform-to: scale(1) translateY(0);
+  animation: scale 0.3s ease forwards;
+}
+
+.scaleOut {
+  --scale-opacity-from: 1;
+  --scale-opacity-to: 0;
+  --scale-transform-from: scale(1) translateY(0);
+  --scale-transform-to: scale(0.95) translateY(-4px);
+  animation: scale 0.3s ease forwards;
+}
+
+.menuSlideIn {
+  --menu-opacity-from: 0;
+  --menu-opacity-to: 1;
+  --menu-transform-from: scale(0.9) translateY(-8px);
+  --menu-transform-to: scale(1) translateY(0);
+  animation: menuSlide 0.3s ease forwards;
+}
+
+.menuSlideOut {
+  --menu-opacity-from: 1;
+  --menu-opacity-to: 0;
+  --menu-transform-from: scale(1) translateY(0);
+  --menu-transform-to: scale(1) translateY(0);
+  animation: menuSlide 0.3s ease forwards;
 }
 
 @keyframes edgeDeleteFlash {
@@ -360,7 +379,9 @@ a:hover {
 }
 
 .fade-in {
-  animation: fadeIn 0.3s ease forwards;
+  --fade-from: 0;
+  --fade-to: 1;
+  animation: fade 0.3s ease forwards;
 }
 
 .slide-in-up {

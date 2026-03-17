@@ -143,3 +143,24 @@ export function findEmptyNames<
 
   return emptyIds
 }
+
+export function hasDuplicateKeys(items: { key: string }[]): boolean {
+  const keySet = new Set<string>()
+  for (const item of items) {
+    if (!item.key || item.key.trim() === '') continue
+    if (keySet.has(item.key)) {
+      return true
+    }
+    keySet.add(item.key)
+  }
+  return false
+}
+
+export function hasEmptyKeys(items: { key: string }[]): boolean {
+  for (const item of items) {
+    if (!item.key || item.key.trim() === '') {
+      return true
+    }
+  }
+  return false
+}

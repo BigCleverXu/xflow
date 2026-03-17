@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { workflowExecutionApi } from '@/api/workflow-execution'
+import { EXECUTION_STATUS_CONFIG } from '@/constants/executionStatus'
 import { Button } from '@/components/ui/button'
 import { DatePicker } from '@/components/ui/date-picker'
 import {
@@ -29,6 +30,7 @@ import {
   fromTimestamp17,
   toTimestamp17,
 } from '@/utils/dateUtils'
+import { usePagination } from '@/composables/usePagination'
 import {
   ArrowLeft,
   CheckCircle2,
@@ -52,9 +54,16 @@ const loading = ref(false)
 const statusFilter = ref<ExecutionStatus | 'all'>('all')
 const startTimeFilter = ref('')
 const endTimeFilter = ref('')
-const currentPage = ref(1)
-const pageSize = ref(10)
-const total = ref(0)
+
+const {
+  currentPage,
+  total,
+  pageSize,
+  totalPages,
+  visiblePages,
+  handlePageChange: changePage,
+  reset: resetPage,
+} = usePagination()
 
 const statusOptions: { value: ExecutionStatus | 'all'; label: string }[] = [
   { value: 'all', label: '全部状态' },
@@ -64,49 +73,6 @@ const statusOptions: { value: ExecutionStatus | 'all'; label: string }[] = [
   { value: 'failed', label: '失败' },
   { value: 'cancelled', label: '已取消' },
 ]
-
-const statusBadgeConfig: Record<
-  ExecutionStatus,
-  { variant: string; class: string }
-> = {
-  pending: {
-    variant: 'warning',
-    class: 'bg-warning/10 text-warning border-warning/20',
-  },
-  running: {
-    variant: 'info',
-    class: 'bg-primary/10 text-primary border-primary/20',
-  },
-  completed: {
-    variant: 'success',
-    class: 'bg-success/10 text-success border-success/20',
-  },
-  failed: { variant: 'error', class: 'bg-error/10 text-error border-error/20' },
-  cancelled: {
-    variant: 'secondary',
-    class: 'bg-muted text-muted-foreground border-border',
-  },
-}
-
-const statusLabel: Record<ExecutionStatus, string> = {
-  pending: '待执行',
-  running: '执行中',
-  completed: '已完成',
-  failed: '失败',
-  cancelled: '已取消',
-}
-
-const totalPages = computed(() => Math.ceil(total.value / pageSize.value))
-
-const visiblePages = computed(() => {
-  const pages: number[] = []
-  const start = Math.max(1, currentPage.value - 2)
-  const end = Math.min(totalPages.value, currentPage.value + 2)
-  for (let i = start; i <= end; i++) {
-    pages.push(i)
-  }
-  return pages
-})
 
 const hasActiveFilters = computed(() => {
   return (
@@ -216,7 +182,7 @@ const handleStartTimeChange = () => {}
 const handleEndTimeChange = () => {}
 
 const handleSearch = () => {
-  currentPage.value = 1
+  resetPage()
   fetchExecutions()
 }
 
@@ -224,12 +190,12 @@ const handleClearFilters = () => {
   statusFilter.value = 'all'
   startTimeFilter.value = ''
   endTimeFilter.value = ''
-  currentPage.value = 1
+  resetPage()
   fetchExecutions()
 }
 
 const handlePageChange = (page: number) => {
-  currentPage.value = page
+  changePage(page)
   fetchExecutions()
 }
 
@@ -241,7 +207,7 @@ const handleBack = () => {
   router.push({ name: 'WorkflowList' })
 }
 
-const formatDateTime = (timestamp: string | undefined | null) => {
+const formatExecDateTime = (timestamp: string | undefined | null) => {
   if (!timestamp) return '-'
   try {
     return formatTimestamp17(timestamp)
@@ -271,7 +237,7 @@ watch(
   () => route.params.id,
   (newId) => {
     if (newId) {
-      currentPage.value = 1
+      resetPage()
       fetchExecutions()
     }
   },
@@ -445,10 +411,10 @@ onMounted(() => {
                   <span
                     :class="[
                       'inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium border',
-                      statusBadgeConfig[execution.status].class,
+                      EXECUTION_STATUS_CONFIG[execution.status].class,
                     ]"
                   >
-                    {{ statusLabel[execution.status] }}
+                    {{ EXECUTION_STATUS_CONFIG[execution.status].label }}
                   </span>
                 </TableCell>
                 <TableCell>
@@ -462,10 +428,10 @@ onMounted(() => {
                   execution.executorName
                 }}</TableCell>
                 <TableCell class="text-muted-foreground text-sm">{{
-                  formatDateTime(execution.startTime)
+                  formatExecDateTime(execution.startTime)
                 }}</TableCell>
                 <TableCell class="text-muted-foreground text-sm">{{
-                  formatDateTime(execution.endTime)
+                  formatExecDateTime(execution.endTime)
                 }}</TableCell>
                 <TableCell class="text-muted-foreground text-sm font-mono">{{
                   formatDuration(execution)

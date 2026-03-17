@@ -2,6 +2,7 @@
 import { workflowExecutionApi } from '@/api/workflow-execution'
 import { listAllExecutionLogs } from '@/api/workflow-execution-log'
 import LogDetailDialog from '@/components/logs-info/LogDetailDialog.vue'
+import { EXECUTION_STATUS_CONFIG } from '@/constants/executionStatus'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import {
@@ -26,12 +27,12 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip'
 import type {
-  ExecutionStatus,
   LogLevel,
   WorkflowExecution,
   WorkflowExecutionLog,
 } from '@/types/api/index'
 import { formatTimestamp17 } from '@/utils/dateUtils'
+import { LOG_LEVEL_CONFIG } from '@/constants/logLevels'
 import { useVirtualizer } from '@tanstack/vue-virtual'
 import { AlertCircle, ArrowLeft, FileText, RefreshCw } from 'lucide-vue-next'
 import { computed, onMounted, ref, watch } from 'vue'
@@ -53,37 +54,6 @@ const selectedLog = ref<WorkflowExecutionLog | null>(null)
 const VIRTUAL_SCROLL_THRESHOLD = 100
 const ROW_HEIGHT = 49
 
-const statusBadgeConfig: Record<
-  ExecutionStatus,
-  { variant: string; class: string }
-> = {
-  pending: {
-    variant: 'warning',
-    class: 'bg-warning/10 text-warning border-warning/20',
-  },
-  running: {
-    variant: 'info',
-    class: 'bg-primary/10 text-primary border-primary/20',
-  },
-  completed: {
-    variant: 'success',
-    class: 'bg-success/10 text-success border-success/20',
-  },
-  failed: { variant: 'error', class: 'bg-error/10 text-error border-error/20' },
-  cancelled: {
-    variant: 'secondary',
-    class: 'bg-muted text-muted-foreground border-border',
-  },
-}
-
-const statusLabel: Record<ExecutionStatus, string> = {
-  pending: '待执行',
-  running: '执行中',
-  completed: '已完成',
-  failed: '失败',
-  cancelled: '已取消',
-}
-
 const levelOptions: { value: LogLevel | 'all'; label: string }[] = [
   { value: 'all', label: '全部级别' },
   { value: 'DEBUG', label: '调试' },
@@ -94,10 +64,10 @@ const levelOptions: { value: LogLevel | 'all'; label: string }[] = [
 ]
 
 const levelColorClass: Record<LogLevel, string> = {
-  DEBUG: 'text-gray-600 bg-gray-100 border-gray-200',
-  INFO: 'text-primary bg-primary/10 border-primary/20',
-  WARNING: 'text-warning bg-warning/10 border-warning/20',
-  ERROR: 'text-error bg-error/10 border-error/20',
+  DEBUG: `${LOG_LEVEL_CONFIG.DEBUG.colorClass} ${LOG_LEVEL_CONFIG.DEBUG.bgClass} border-gray-200`,
+  INFO: `${LOG_LEVEL_CONFIG.INFO.colorClass} ${LOG_LEVEL_CONFIG.INFO.bgClass} border-blue-200`,
+  WARNING: `${LOG_LEVEL_CONFIG.WARNING.colorClass} ${LOG_LEVEL_CONFIG.WARNING.bgClass} border-yellow-200`,
+  ERROR: `${LOG_LEVEL_CONFIG.ERROR.colorClass} ${LOG_LEVEL_CONFIG.ERROR.bgClass} border-red-200`,
   FATAL: 'text-purple-600 bg-purple-100 border-purple-200',
 }
 
@@ -174,7 +144,7 @@ const handleBack = () => {
   }
 }
 
-const formatDateTime = (timestamp: string | undefined | null) => {
+const formatExecDateTime = (timestamp: string | undefined | null) => {
   if (!timestamp) return '-'
   try {
     return formatTimestamp17(timestamp)
@@ -183,7 +153,7 @@ const formatDateTime = (timestamp: string | undefined | null) => {
   }
 }
 
-const formatTimestamp = (timestamp: string) => {
+const formatLogTimestamp = (timestamp: string) => {
   if (!timestamp) return '-'
   try {
     return formatTimestamp17(timestamp, 'HH:mm:ss.SSS')
@@ -273,10 +243,10 @@ onMounted(() => {
                   <span
                     :class="[
                       'inline-flex items-center px-2.5 py-1 rounded-md text-sm font-medium border',
-                      statusBadgeConfig[execution.status].class,
+                      EXECUTION_STATUS_CONFIG[execution.status].class,
                     ]"
                   >
-                    {{ statusLabel[execution.status] }}
+                    {{ EXECUTION_STATUS_CONFIG[execution.status].label }}
                   </span>
                 </div>
               </div>
@@ -308,7 +278,7 @@ onMounted(() => {
                   >开始时间</span
                 >
                 <div class="mt-2 font-medium text-foreground text-sm">
-                  {{ formatDateTime(execution.startTime) }}
+                  {{ formatExecDateTime(execution.startTime) }}
                 </div>
               </div>
               <div class="space-y-1">
@@ -317,7 +287,7 @@ onMounted(() => {
                   >结束时间</span
                 >
                 <div class="mt-2 font-medium text-foreground text-sm">
-                  {{ formatDateTime(execution.endTime) }}
+                  {{ formatExecDateTime(execution.endTime) }}
                 </div>
               </div>
               <div class="space-y-1">
@@ -474,7 +444,7 @@ onMounted(() => {
                       <TableCell
                         class="font-mono text-sm text-muted-foreground"
                         >{{
-                          formatTimestamp(
+                          formatLogTimestamp(
                             filteredLogs[virtualItem.index].logTime,
                           )
                         }}</TableCell
@@ -566,7 +536,7 @@ onMounted(() => {
                     </TableCell>
                     <TableCell
                       class="font-mono text-sm text-muted-foreground"
-                      >{{ formatTimestamp(log.logTime) }}</TableCell
+                      >{{ formatLogTimestamp(log.logTime) }}</TableCell
                     >
                     <TableCell
                       class="font-mono text-sm text-muted-foreground truncate max-w-48"

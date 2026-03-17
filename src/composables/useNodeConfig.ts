@@ -11,90 +11,18 @@ import {
 import { getNodeText } from '@/utils/nodeUtils'
 import type { PreviousNode } from '@/types/composables/node'
 import { toMillis } from '@/utils/dateUtils'
+import {
+  findAllDuplicates,
+  findEmptyNames,
+  hasDuplicateKeys,
+  hasEmptyKeys,
+} from '@/utils/validationUtils'
 
 export type { PreviousNode }
 
 interface UseNodeConfigOptions {
   node: Ref<any>
   lf: Ref<any>
-}
-
-function findDuplicateVariableIds(variables: InputVariable[]): string[] {
-  const duplicateIds: string[] = []
-
-  function findDuplicatesInLevel(vars: InputVariable[]): string[] {
-    const nameMap = new Map<string, string[]>()
-
-    for (const variable of vars) {
-      if (!variable.name || variable.name.trim() === '') continue
-
-      const existingIds = nameMap.get(variable.name) || []
-      existingIds.push(variable.id)
-      nameMap.set(variable.name, existingIds)
-    }
-
-    const levelDuplicates: string[] = []
-    for (const [, ids] of nameMap) {
-      if (ids.length > 1) {
-        levelDuplicates.push(...ids)
-      }
-    }
-
-    return levelDuplicates
-  }
-
-  function findAllDuplicates(vars: InputVariable[]): void {
-    duplicateIds.push(...findDuplicatesInLevel(vars))
-
-    for (const variable of vars) {
-      if (variable.children && variable.children.length > 0) {
-        findAllDuplicates(variable.children)
-      }
-    }
-  }
-
-  findAllDuplicates(variables)
-
-  return duplicateIds
-}
-
-function findDuplicateKeys(items: { key: string }[]): boolean {
-  const keySet = new Set<string>()
-  for (const item of items) {
-    if (!item.key || item.key.trim() === '') continue
-    if (keySet.has(item.key)) {
-      return true
-    }
-    keySet.add(item.key)
-  }
-  return false
-}
-
-export function findEmptyVariableIds(variables: InputVariable[]): string[] {
-  const emptyIds: string[] = []
-
-  function findEmptyInLevel(vars: InputVariable[]): void {
-    for (const variable of vars) {
-      if (!variable.name || variable.name.trim() === '') {
-        emptyIds.push(variable.id)
-      }
-      if (variable.children && variable.children.length > 0) {
-        findEmptyInLevel(variable.children)
-      }
-    }
-  }
-
-  findEmptyInLevel(variables)
-  return emptyIds
-}
-
-export function findEmptyKeys(items: { key: string }[]): boolean {
-  for (const item of items) {
-    if (!item.key || item.key.trim() === '') {
-      return true
-    }
-  }
-  return false
 }
 
 function parseHeadersToJson(headersStr: string): { key: string }[] {
@@ -331,50 +259,50 @@ export function useNodeConfig(options: UseNodeConfigOptions) {
   }
 
   const hasDuplicateInputVariables = computed(() => {
-    return findDuplicateVariableIds(inputVariables.value).length > 0
+    return findAllDuplicates(inputVariables.value).length > 0
   })
 
   const hasDuplicateOutputVariables = computed(() => {
-    return findDuplicateVariableIds(outputVariables.value).length > 0
+    return findAllDuplicates(outputVariables.value).length > 0
   })
 
   const hasDuplicateHeaders = computed(() => {
     const headersStr = nodeProperties.value.headers
     const headers = parseHeadersToJson(headersStr)
-    return findDuplicateKeys(headers)
+    return hasDuplicateKeys(headers)
   })
 
   const hasDuplicateHeaderParams = computed(() => {
     const params = nodeProperties.value.headerParams || []
-    return findDuplicateKeys(params)
+    return hasDuplicateKeys(params)
   })
 
   const hasDuplicateBodyParams = computed(() => {
     const params = nodeProperties.value.bodyParams || []
-    return findDuplicateKeys(params)
+    return hasDuplicateKeys(params)
   })
 
   const hasEmptyInputVariableNames = computed(() => {
-    return findEmptyVariableIds(inputVariables.value).length > 0
+    return findEmptyNames(inputVariables.value).length > 0
   })
 
   const hasEmptyOutputVariableNames = computed(() => {
-    return findEmptyVariableIds(outputVariables.value).length > 0
+    return findEmptyNames(outputVariables.value).length > 0
   })
 
   const hasEmptyAuthParamKeys = computed(() => {
     const params = nodeProperties.value.authParams || []
-    return findEmptyKeys(params)
+    return hasEmptyKeys(params)
   })
 
   const hasEmptyHeaderParamKeys = computed(() => {
     const params = nodeProperties.value.headerParams || []
-    return findEmptyKeys(params)
+    return hasEmptyKeys(params)
   })
 
   const hasEmptyBodyParamKeys = computed(() => {
     const params = nodeProperties.value.bodyParams || []
-    return findEmptyKeys(params)
+    return hasEmptyKeys(params)
   })
 
   const hasEmptyVariableNames = computed(() => {

@@ -207,14 +207,14 @@
                   <span v-else class="text-muted-foreground">-</span>
                 </TableCell>
                 <TableCell class="text-muted-foreground text-sm">{{
-                  formatDate(workflow.createdAt)
+                  formatDateTime(workflow.createdAt)
                 }}</TableCell>
                 <TableCell class="text-muted-foreground text-sm">{{
-                  formatDate(workflow.updatedAt)
+                  formatDateTime(workflow.updatedAt)
                 }}</TableCell>
                 <TableCell class="text-muted-foreground text-sm">
                   <span v-if="workflow.latestPublishedAt">{{
-                    formatDate(workflow.latestPublishedAt)
+                    formatDateTime(workflow.latestPublishedAt)
                   }}</span>
                   <span v-else class="text-muted-foreground">-</span>
                 </TableCell>
@@ -358,7 +358,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { toast } from 'vue-sonner'
 import { z } from 'zod'
@@ -377,6 +377,7 @@ import { workflowApi } from '@/api'
 import type { Workflow } from '@/types/api/index'
 import type { InputVariable, OutputProperty } from '@/types/model/node'
 import { useZodForm } from '@/composables/useZodForm'
+import { usePagination } from '@/composables/usePagination'
 import Button from '@/components/ui/button/Button.vue'
 import Input from '@/components/ui/input/Input.vue'
 import Textarea from '@/components/ui/textarea/Textarea.vue'
@@ -422,14 +423,12 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip'
 import ExecutionInfoDialog from '@/components/logs-info/ExecutionInfoDialog.vue'
+import { formatDateTime } from '@/utils/dateUtils'
 
 const router = useRouter()
 
 const workflows = ref<Workflow[]>([])
 const loading = ref(false)
-const currentPage = ref(1)
-const pageSize = ref(10)
-const total = ref(0)
 const searchName = ref('')
 const createDialogOpen = ref(false)
 const executionInfoDialogOpen = ref(false)
@@ -439,17 +438,15 @@ const selectedOutputProperties = ref<OutputProperty[]>([])
 const deleteDialogOpen = ref(false)
 const workflowToDelete = ref<Workflow | null>(null)
 
-const totalPages = computed(() => Math.ceil(total.value / pageSize.value))
-
-const visiblePages = computed(() => {
-  const pages: number[] = []
-  const start = Math.max(1, currentPage.value - 2)
-  const end = Math.min(totalPages.value, currentPage.value + 2)
-  for (let i = start; i <= end; i++) {
-    pages.push(i)
-  }
-  return pages
-})
+const {
+  currentPage,
+  total,
+  pageSize,
+  totalPages,
+  visiblePages,
+  handlePageChange: changePage,
+  reset: resetPage,
+} = usePagination()
 
 const createSchema = z.object({
   name: z.string().min(1, '名称不能为空').max(100, '名称不能超过100个字符'),
@@ -500,12 +497,12 @@ const fetchWorkflows = async () => {
 }
 
 const handleSearch = () => {
-  currentPage.value = 1
+  resetPage()
   fetchWorkflows()
 }
 
 const handlePageChange = (page: number) => {
-  currentPage.value = page
+  changePage(page)
   fetchWorkflows()
 }
 
@@ -552,17 +549,6 @@ const handleViewExecutionInfo = async (workflow: Workflow) => {
   } catch {
     toast.error('加载执行信息失败')
   }
-}
-
-const formatDate = (dateString: string) => {
-  const date = new Date(dateString)
-  return date.toLocaleString('zh-CN', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
 }
 
 onMounted(() => {
