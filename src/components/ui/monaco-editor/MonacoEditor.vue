@@ -375,10 +375,6 @@ const handleToggleMaximize = () => {
   })
 }
 
-const handleLanguageChange = (language: SupportedLanguage) => {
-  setLanguage(language)
-}
-
 const handleFontSizeChange = (size: number) => {
   setFontSize(size)
 }
@@ -467,7 +463,6 @@ onBeforeUnmount(() => {
   >
     <EditorToolbar
       v-if="showToolbar && !isLoading && !loadError"
-      :language="currentLanguage"
       :read-only="readOnly"
       :can-undo="canUndo"
       :can-redo="canRedo"
@@ -478,7 +473,6 @@ onBeforeUnmount(() => {
       @undo="handleToolbarUndo"
       @redo="handleToolbarRedo"
       @toggle-maximize="handleToggleMaximize"
-      @language-change="handleLanguageChange"
       @font-size-change="handleFontSizeChange"
     />
 

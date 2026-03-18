@@ -106,8 +106,12 @@ describe('条件节点 - 双输出端口', () => {
     )
 
     expect(outputPorts.length).toBe(2)
-    const outputAnchor0 = outputPorts.find((a: any) => yPosition(a) === 100 - ANCHOR_Y_OFFSET)
-    const outputAnchor1 = outputPorts.find((a: any) => yPosition(a) === 100 + ANCHOR_Y_OFFSET)
+    const outputAnchor0 = outputPorts.find(
+      (a: any) => yPosition(a) === 100 - ANCHOR_Y_OFFSET,
+    )
+    const outputAnchor1 = outputPorts.find(
+      (a: any) => yPosition(a) === 100 + ANCHOR_Y_OFFSET,
+    )
 
     expect(outputAnchor0).toBeDefined()
     expect(outputAnchor1).toBeDefined()

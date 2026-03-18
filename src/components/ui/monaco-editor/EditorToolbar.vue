@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import type { SupportedLanguage } from './types'
 import { ref, watch } from 'vue'
 import {
   Undo2,
@@ -12,17 +11,9 @@ import {
 import { toast } from 'vue-sonner'
 import Button from '@/components/ui/button/Button.vue'
 import Input from '@/components/ui/input/Input.vue'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
-import { LANGUAGE_OPTIONS, FONT_SIZE_MIN, FONT_SIZE_MAX } from './types'
+import { FONT_SIZE_MIN, FONT_SIZE_MAX } from './types'
 
 interface Props {
-  language: SupportedLanguage
   readOnly?: boolean
   canUndo?: boolean
   canRedo?: boolean
@@ -45,7 +36,6 @@ const emit = defineEmits<{
   (e: 'toggle-maximize'): void
   (e: 'undo'): void
   (e: 'redo'): void
-  (e: 'language-change', language: SupportedLanguage): void
   (e: 'font-size-change', size: number): void
 }>()
 
@@ -73,14 +63,6 @@ const handleRedo = () => {
 
 const handleToggleMaximize = () => {
   emit('toggle-maximize')
-}
-
-const handleLanguageChange = (
-  value: string | number | bigint | Record<string, any> | null,
-) => {
-  if (value && typeof value === 'string') {
-    emit('language-change', value as SupportedLanguage)
-  }
 }
 
 const handleFontSizeInput = () => {
@@ -152,26 +134,7 @@ const handleFontSizeInput = () => {
 
     <div class="flex-1" />
 
-    <div class="flex items-center gap-2">
-      <Select
-        :model-value="language"
-        @update:model-value="handleLanguageChange"
-      >
-        <SelectTrigger class="h-7 w-auto min-w-[100px] text-xs">
-          <SelectValue placeholder="选择语言" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem
-            v-for="option in LANGUAGE_OPTIONS"
-            :key="option.value"
-            :value="option.value"
-            class="text-xs"
-          >
-            {{ option.label }}
-          </SelectItem>
-        </SelectContent>
-      </Select>
-
+    <div class="flex items-center">
       <Input
         v-model="fontSizeInput"
         type="text"

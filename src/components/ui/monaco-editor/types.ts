@@ -14,14 +14,6 @@ export const FONT_SIZE_MAX = 24
 export const FONT_SIZE_DEFAULT = 14
 export const FONT_SIZE_STEP = 2
 
-export const LANGUAGE_OPTIONS: { label: string; value: SupportedLanguage }[] = [
-  { label: 'JavaScript', value: 'javascript' },
-  { label: 'JSON', value: 'json' },
-  { label: 'SQL', value: 'sql' },
-  { label: 'Mustache', value: 'mustache' },
-  { label: 'Plain Text', value: 'plaintext' },
-]
-
 export interface MonacoEditorProps {
   modelValue: string
   language?: SupportedLanguage
@@ -60,8 +52,6 @@ export interface EditorState {
 }
 
 export interface ToolbarProps {
-  language: SupportedLanguage
-  theme: EditorThemeName
   readOnly?: boolean
   canUndo?: boolean
   canRedo?: boolean
@@ -76,7 +66,5 @@ export interface ToolbarEmits {
   (e: 'save'): void
   (e: 'undo'): void
   (e: 'redo'): void
-  (e: 'language-change', language: SupportedLanguage): void
-  (e: 'theme-change', theme: EditorThemeName): void
   (e: 'font-size-change', size: number): void
 }

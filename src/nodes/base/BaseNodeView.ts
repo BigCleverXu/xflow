@@ -1,9 +1,25 @@
 import { HtmlNode } from '@logicflow/core'
 import type { NodeStyleConfigItem } from './BaseHtmlNodeModel'
 import { PROTECTED_NODE_TYPES } from '@/config/nodeTypes'
-import { NODE_SIZE, ANIMATION, RUNNING_INDICATOR, DROPDOWN_MENU } from '@/config/ui'
+import {
+  NODE_SIZE,
+  ANIMATION,
+  RUNNING_INDICATOR,
+  DROPDOWN_MENU,
+} from '@/config/ui'
 import { h, render } from 'vue'
-import { Play, Square, Globe, GitBranch, Share2, Clock, Circle, MoreVertical, Code, Braces } from 'lucide-vue-next'
+import {
+  Play,
+  Square,
+  Globe,
+  GitBranch,
+  Share2,
+  Clock,
+  Circle,
+  MoreVertical,
+  Code,
+  Braces,
+} from 'lucide-vue-next'
 import type { Component } from 'vue'
 
 export abstract class BaseNodeView extends HtmlNode {
@@ -19,7 +35,10 @@ export abstract class BaseNodeView extends HtmlNode {
   private isMouseOverMenu: boolean = false
   private static readonly HEIGHT_DIFF_THRESHOLD = 5
 
-  private renderIconToString(icon: Component, props: Record<string, any> = {}): string {
+  private renderIconToString(
+    icon: Component,
+    props: Record<string, any> = {},
+  ): string {
     const container = document.createElement('div')
     const vnode = h(icon, props)
     render(vnode, container)
@@ -35,7 +54,7 @@ export abstract class BaseNodeView extends HtmlNode {
       'switch-node': Share2,
       'delay-node': Clock,
       'serialize-node': Code,
-      'deserialize-node': Braces
+      'deserialize-node': Braces,
     }
     return iconMap[nodeType] || Circle
   }
@@ -54,7 +73,7 @@ export abstract class BaseNodeView extends HtmlNode {
           iconColor: '#8c8c8c',
           headerBg: '#f0f0f0',
           shadow: '0 2px 8px rgba(140, 140, 140, 0.15)',
-          hoverShadow: '0 4px 16px rgba(140, 140, 140, 0.25)'
+          hoverShadow: '0 4px 16px rgba(140, 140, 140, 0.25)',
         }
   }
 
@@ -100,7 +119,7 @@ export abstract class BaseNodeView extends HtmlNode {
     const iconSvg = this.renderIconToString(iconComponent, {
       size: 16,
       color: style.iconColor,
-      strokeWidth: 2
+      strokeWidth: 2,
     })
     return `<div class="node-icon" style="
       width: 20px;
@@ -133,7 +152,7 @@ export abstract class BaseNodeView extends HtmlNode {
   protected getDropdownMenuIcon(): string {
     const iconSvg = this.renderIconToString(MoreVertical, {
       size: 16,
-      color: '#94a3b8'
+      color: '#94a3b8',
     })
     return `<div class="node-dropdown-menu" style="
       position: absolute;
@@ -156,10 +175,16 @@ export abstract class BaseNodeView extends HtmlNode {
   setHtml(rootEl: SVGForeignObjectElement) {
     if (this.menuElement) {
       if (this.menuItemEnterHandler) {
-        this.menuElement.removeEventListener('mouseenter', this.menuItemEnterHandler)
+        this.menuElement.removeEventListener(
+          'mouseenter',
+          this.menuItemEnterHandler,
+        )
       }
       if (this.menuElementLeaveHandler) {
-        this.menuElement.removeEventListener('mouseleave', this.menuElementLeaveHandler)
+        this.menuElement.removeEventListener(
+          'mouseleave',
+          this.menuElementLeaveHandler,
+        )
       }
       this.menuElement.remove()
       this.menuElement = null
@@ -240,20 +265,27 @@ export abstract class BaseNodeView extends HtmlNode {
       this.resizeObserver.disconnect()
     }
 
-    const hasSavedHeight = model._savedHeight !== null && model._savedHeight !== undefined
+    const hasSavedHeight =
+      model._savedHeight !== null && model._savedHeight !== undefined
 
-    this.resizeObserver = new ResizeObserver(entries => {
+    this.resizeObserver = new ResizeObserver((entries) => {
       if (this.resizeTimeout) {
         clearTimeout(this.resizeTimeout)
       }
 
       this.resizeTimeout = setTimeout(() => {
         const newHeight = entries[0].contentRect.height + 48
-        const clampedHeight = Math.max(NODE_SIZE.MIN_HEIGHT, Math.min(NODE_SIZE.MAX_HEIGHT, newHeight))
+        const clampedHeight = Math.max(
+          NODE_SIZE.MIN_HEIGHT,
+          Math.min(NODE_SIZE.MAX_HEIGHT, newHeight),
+        )
         const heightDiff = Math.abs(model.height - clampedHeight)
 
         if (!model._hasCompletedFirstRender) {
-          if (hasSavedHeight && heightDiff < BaseNodeView.HEIGHT_DIFF_THRESHOLD) {
+          if (
+            hasSavedHeight &&
+            heightDiff < BaseNodeView.HEIGHT_DIFF_THRESHOLD
+          ) {
             return
           }
           if (model.setHasCompletedFirstRender) {
@@ -351,7 +383,11 @@ export abstract class BaseNodeView extends HtmlNode {
     return { left, top }
   }
 
-  private renderDropdownMenu(el: HTMLElement, dropdownMenu: HTMLElement, visible: boolean): void {
+  private renderDropdownMenu(
+    el: HTMLElement,
+    dropdownMenu: HTMLElement,
+    visible: boolean,
+  ): void {
     if (visible) {
       const { left, top } = this.updateMenuPosition(dropdownMenu)
 
@@ -381,7 +417,11 @@ export abstract class BaseNodeView extends HtmlNode {
           }
         }
 
-        const createMenuItem = (text: string, isDelete: boolean = false, staggerIndex: number = 0) => {
+        const createMenuItem = (
+          text: string,
+          isDelete: boolean = false,
+          staggerIndex: number = 0,
+        ) => {
           const item = document.createElement('div')
           item.className = 'node-menu-item'
           item.style.cssText = `
@@ -412,11 +452,17 @@ export abstract class BaseNodeView extends HtmlNode {
         })
 
         this.menuElement.appendChild(deleteItem)
-        this.menuElement.addEventListener('mouseenter', this.menuItemEnterHandler)
+        this.menuElement.addEventListener(
+          'mouseenter',
+          this.menuItemEnterHandler,
+        )
         this.menuElementLeaveHandler = () => {
           this.scheduleHideMenu(el, dropdownMenu)
         }
-        this.menuElement.addEventListener('mouseleave', this.menuElementLeaveHandler)
+        this.menuElement.addEventListener(
+          'mouseleave',
+          this.menuElementLeaveHandler,
+        )
         document.body.appendChild(this.menuElement)
       } else {
         this.menuElement.style.left = `${left}px`
@@ -436,10 +482,16 @@ export abstract class BaseNodeView extends HtmlNode {
     setTimeout(() => {
       if (this.menuElement) {
         if (this.menuItemEnterHandler) {
-          this.menuElement.removeEventListener('mouseenter', this.menuItemEnterHandler)
+          this.menuElement.removeEventListener(
+            'mouseenter',
+            this.menuItemEnterHandler,
+          )
         }
         if (this.menuElementLeaveHandler) {
-          this.menuElement.removeEventListener('mouseleave', this.menuElementLeaveHandler)
+          this.menuElement.removeEventListener(
+            'mouseleave',
+            this.menuElementLeaveHandler,
+          )
         }
         this.menuElement.remove()
         this.menuElement = null
@@ -469,10 +521,16 @@ export abstract class BaseNodeView extends HtmlNode {
     }
     if (this.menuElement) {
       if (this.menuItemEnterHandler) {
-        this.menuElement.removeEventListener('mouseenter', this.menuItemEnterHandler)
+        this.menuElement.removeEventListener(
+          'mouseenter',
+          this.menuItemEnterHandler,
+        )
       }
       if (this.menuElementLeaveHandler) {
-        this.menuElement.removeEventListener('mouseleave', this.menuElementLeaveHandler)
+        this.menuElement.removeEventListener(
+          'mouseleave',
+          this.menuElementLeaveHandler,
+        )
       }
       this.menuElement.remove()
       this.menuElement = null
