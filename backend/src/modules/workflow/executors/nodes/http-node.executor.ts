@@ -96,12 +96,70 @@ function resolveVariableReferences(
       });
     }
 
-    const stringValue = String(value);
-    logger.logDebug(
-      `变量引用 ${match} 解析成功: ${stringValue} (类型: ${typeof value})`,
-    );
-    return stringValue;
+    if (typeof value === 'string') {
+      return value;
+    } else if (typeof value === 'number' || typeof value === 'boolean') {
+      return String(value);
+    }
+    return JSON.stringify(value);
   });
+}
+
+function resolveReferencesInValue(
+  value: any,
+  outputCache: Map<string, any>,
+  logger: NodeExecutionLogger,
+  urlVariableRefs?: UrlVariableReference[],
+): any {
+  if (typeof value === 'string') {
+    if (value.startsWith('{{') && value.endsWith('}}')) {
+      const resolved = resolveVariableReferences(value, outputCache, logger);
+      if (urlVariableRefs) {
+        const [nodeId, ...propertyParts] = value.slice(2, -2).trim().split('.');
+        const propertyPath = propertyParts.join('.');
+        urlVariableRefs.push({
+          nodeId,
+          propertyPath,
+          value: resolved,
+        });
+      }
+      return resolved;
+    }
+    const resolved = resolveVariableReferences(value, outputCache, logger);
+    if (resolved !== value) {
+      if (urlVariableRefs && resolved) {
+        const regex = /\{\{([^}]+)\}\}/g;
+        let match;
+        while ((match = regex.exec(value)) !== null) {
+          const [nodeId, ...propertyParts] = match[1].trim().split('.');
+          const propertyPath = propertyParts.join('.');
+          urlVariableRefs.push({
+            nodeId,
+            propertyPath,
+            value: resolved,
+          });
+        }
+      }
+      return resolved;
+    }
+    return value;
+  } else if (Array.isArray(value)) {
+    return value.map((item) =>
+      resolveReferencesInValue(item, outputCache, logger, urlVariableRefs),
+    );
+  } else if (typeof value === 'object' && value !== null) {
+    const result: Record<string, any> = {};
+    for (const [key, val] of Object.entries(value)) {
+      result[key] = resolveReferencesInValue(
+        val,
+        outputCache,
+        logger,
+        urlVariableRefs,
+      );
+    }
+    return result;
+  }
+  return value;
 }
 
 function createHttpClient(timeout: number, retryCount: number): AxiosInstance {
@@ -273,13 +331,48 @@ export const executeHttpNode: NodeExecutor = async (
 
   const logInputData: Record<string, any> = {};
 
+  const urlVariableRefs: UrlVariableReference[] = [];
+
   let requestBody = '';
   if (bodyParams && Array.isArray(bodyParams) && bodyParams.length > 0) {
     const paramsObj: Record<string, any> = {};
     for (const param of bodyParams as BodyParam[]) {
       if (param.key) {
         if (param.valueType === 'fixed') {
-          paramsObj[param.key] = param.fixedValue || '';
+          const fixedValue = param.fixedValue || '';
+          if (typeof fixedValue === 'string') {
+            const trimmed = fixedValue.trim();
+            if (
+              (trimmed.startsWith('[') && trimmed.endsWith(']')) ||
+              (trimmed.startsWith('{') && trimmed.endsWith('}'))
+            ) {
+              try {
+                const parsed = JSON.parse(fixedValue);
+                paramsObj[param.key] = resolveReferencesInValue(
+                  parsed,
+                  outputCache,
+                  logger,
+                  urlVariableRefs,
+                );
+              } catch {
+                paramsObj[param.key] = resolveReferencesInValue(
+                  fixedValue,
+                  outputCache,
+                  logger,
+                  urlVariableRefs,
+                );
+              }
+            } else {
+              paramsObj[param.key] = resolveReferencesInValue(
+                fixedValue,
+                outputCache,
+                logger,
+                urlVariableRefs,
+              );
+            }
+          } else {
+            paramsObj[param.key] = fixedValue;
+          }
         } else if (param.sourceNodeId) {
           const nodeOutput = outputCache.get(param.sourceNodeId);
           if (nodeOutput !== undefined) {
@@ -301,7 +394,6 @@ export const executeHttpNode: NodeExecutor = async (
     requestBody = JSON.stringify(paramsObj);
   }
 
-  const urlVariableRefs: UrlVariableReference[] = [];
   const url = resolveVariableReferences(
     rawUrl,
     outputCache,

@@ -1,5 +1,6 @@
 export { default as MonacoEditor } from './MonacoEditor.vue'
 export { default as EditorToolbar } from './EditorToolbar.vue'
+export { default as JsonEditorWithRef } from './JsonEditorWithRef.vue'
 export * from './types'
 export {
   themeMap,
