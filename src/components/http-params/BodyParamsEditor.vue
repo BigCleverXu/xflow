@@ -469,13 +469,5 @@ const handleJsonValidate = (errors: any[]) => {
         </div>
       </div>
     </template>
-
-    <div class="text-xs text-gray-500 space-y-1">
-      <p>配置HTTP请求体参数，参数值来源于上游节点的输出属性</p>
-      <p v-if="selectedContentType === 'form-data'" class="text-gray-400">
-        提示：支持文件上传，值来源可选择文件节点
-      </p>
-      <p v-else class="text-gray-400">提示：键值对将以 URL 编码格式发送</p>
-    </div>
   </div>
 </template>

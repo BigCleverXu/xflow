@@ -1,4 +1,5 @@
 import type { languages, Position, IRange, editor } from 'monaco-editor'
+import type { JsonSchema } from '@/types/schema'
 
 export type SupportedLanguage =
   | 'javascript'
@@ -635,4 +636,156 @@ export function getBestPractices(language: SupportedLanguage): string[] {
 
 export function getContextKeywords(language: SupportedLanguage): string[] {
   return languageCompletionConfigs[language]?.contextKeywords || []
+}
+
+function getTypeLabel(schema: JsonSchema): string {
+  if (schema.type === 'object' && schema.properties) {
+    const props = Object.keys(schema.properties).join(', ')
+    return `object {${props}}`
+  }
+  if (schema.type === 'array' && schema.items) {
+    return `array<${getTypeLabel(schema.items)}>`
+  }
+  return schema.type || 'any'
+}
+
+function generateSnippetFromSchema(schema: JsonSchema): string {
+  if (schema.type === 'object' && schema.properties) {
+    const entries = Object.entries(schema.properties).map(([key, value]) => {
+      const defaultVal = getDefaultValueForSchema(value)
+      return `"${key}": ${defaultVal}`
+    })
+    return `{ ${entries.join(', ')} }`
+  }
+  if (schema.type === 'array' && schema.items) {
+    return `[${generateSnippetFromSchema(schema.items)}]`
+  }
+  return getDefaultValueForSchema(schema)
+}
+
+function getDefaultValueForSchema(schema: JsonSchema): string {
+  if (schema.type === 'string') {
+    return '""'
+  }
+  if (schema.type === 'number') {
+    return '0'
+  }
+  if (schema.type === 'boolean') {
+    return 'false'
+  }
+  if (schema.type === 'null') {
+    return 'null'
+  }
+  if (schema.type === 'object' && schema.properties) {
+    const entries = Object.entries(schema.properties).map(([key, value]) => {
+      return `"${key}": ${getDefaultValueForSchema(value)}`
+    })
+    return `{ ${entries.join(', ')} }`
+  }
+  if (schema.type === 'array' && schema.items) {
+    return `[${getDefaultValueForSchema(schema.items)}]`
+  }
+  return 'null'
+}
+
+export function createSchemaCompletionProvider(
+  monaco: typeof import('monaco-editor'),
+  schema: JsonSchema,
+): languages.CompletionItemProvider {
+  return {
+    triggerCharacters: ['"', '{', '}', ':', ','],
+    provideCompletionItems: (model, position) => {
+      const range = getRange(model, position)
+      const suggestions: languages.CompletionItem[] = []
+
+      const textBefore = model.getValueInRange({
+        startLineNumber: position.lineNumber,
+        startColumn: 1,
+        endLineNumber: position.lineNumber,
+        endColumn: position.column,
+      })
+
+      if (schema.type === 'object' && schema.properties) {
+        const isInsideObject =
+          textBefore.includes('"') && !textBefore.includes('}')
+        const isAfterColon = textBefore.includes(':')
+
+        if (isAfterColon) {
+          const currentKey = textBefore.split('"').pop() || ''
+          Object.entries(schema.properties).forEach(([key, value]) => {
+            if (
+              key.toLowerCase().includes(currentKey.toLowerCase()) ||
+              currentKey === ''
+            ) {
+              const insertText = generateSnippetFromSchema(value)
+              suggestions.push({
+                label: key,
+                kind: monaco.languages.CompletionItemKind.Property,
+                insertText,
+                insertTextRules:
+                  monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+                documentation: `Type: ${getTypeLabel(value)}`,
+                detail: getTypeLabel(value),
+                range,
+              })
+            }
+          })
+        } else if (isInsideObject) {
+          Object.keys(schema.properties).forEach((key) => {
+            const value = schema.properties![key]
+            suggestions.push({
+              label: key,
+              kind: monaco.languages.CompletionItemKind.Property,
+              insertText: `"${key}": `,
+              insertTextRules:
+                monaco.languages.CompletionItemInsertTextRule.KeepWhitespace,
+              documentation: `Type: ${getTypeLabel(value)}`,
+              detail: getTypeLabel(value),
+              range,
+            })
+          })
+        } else {
+          Object.entries(schema.properties).forEach(([key, value]) => {
+            const insertText = `"${key}": ${generateSnippetFromSchema(value)}`
+            suggestions.push({
+              label: key,
+              kind: monaco.languages.CompletionItemKind.Snippet,
+              insertText,
+              insertTextRules:
+                monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+              documentation: `Type: ${getTypeLabel(value)}`,
+              detail: getTypeLabel(value),
+              sortText: '0',
+              range,
+            })
+          })
+        }
+      }
+
+      if (schema.type === 'array' && schema.items) {
+        const insertText = generateSnippetFromSchema(schema.items)
+        suggestions.push({
+          label: 'New item',
+          kind: monaco.languages.CompletionItemKind.Snippet,
+          insertText,
+          insertTextRules:
+            monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+          documentation: `Array item type: ${getTypeLabel(schema.items)}`,
+          detail: getTypeLabel(schema.items),
+          sortText: '0',
+          range,
+        })
+      }
+
+      return { suggestions }
+    },
+  }
+}
+
+export function registerSchemaCompletionProvider(
+  monaco: typeof import('monaco-editor'),
+  schema: JsonSchema,
+): void {
+  const provider = createSchemaCompletionProvider(monaco, schema)
+  monaco.languages.registerCompletionItemProvider('json', provider)
 }

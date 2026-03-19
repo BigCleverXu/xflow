@@ -13,10 +13,19 @@ import loader from '@monaco-editor/loader'
 import { cn } from '@/lib/utils'
 import type { SupportedLanguage, EditorThemeName } from './types'
 import { FONT_SIZE_DEFAULT, FONT_SIZE_MIN, FONT_SIZE_MAX } from './types'
-import { getEditorOptions } from './editor-config'
+import {
+  getEditorOptions,
+  configureJsonSchemaValidation,
+  disableJsonSchemaValidation,
+} from './editor-config'
 import { registerAllLanguages, getLanguageFromField } from './languages'
 import { defineAllThemes } from './themes'
-import { languageCompletionConfigs, getBestPractices } from './completions'
+import {
+  languageCompletionConfigs,
+  getBestPractices,
+  registerSchemaCompletionProvider,
+} from './completions'
+import type { JsonSchema } from '@/types/schema'
 import EditorToolbar from './EditorToolbar.vue'
 import { Button } from '@/components/ui/button'
 import { Loader2, AlertCircle, X } from 'lucide-vue-next'
@@ -33,6 +42,7 @@ interface MonacoEditorProps {
   placeholder?: string
   showToolbar?: boolean
   showHints?: boolean
+  schema?: JsonSchema
 }
 
 const props = withDefaults(defineProps<MonacoEditorProps>(), {
@@ -155,6 +165,13 @@ const initializeEditor = async () => {
 
     editor.setModel(model)
 
+    if (props.schema && monacoInstance.value) {
+      configureJsonSchemaValidation(monacoInstance.value, props.schema)
+      registerSchemaCompletionProvider(monacoInstance.value, props.schema)
+    } else if (monacoInstance.value) {
+      disableJsonSchemaValidation(monacoInstance.value)
+    }
+
     editor.onDidChangeModelContent(() => {
       const value = editor.getValue()
       emit('update:modelValue', value)
@@ -271,6 +288,19 @@ watch(
   () => props.readOnly,
   (newReadOnly) => {
     updateReadOnly(newReadOnly)
+  },
+)
+
+watch(
+  () => props.schema,
+  (newSchema) => {
+    if (!monacoInstance.value) return
+    if (newSchema) {
+      configureJsonSchemaValidation(monacoInstance.value, newSchema)
+      registerSchemaCompletionProvider(monacoInstance.value, newSchema)
+    } else {
+      disableJsonSchemaValidation(monacoInstance.value)
+    }
   },
 )
 

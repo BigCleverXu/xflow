@@ -1,4 +1,5 @@
 import type { editor } from 'monaco-editor'
+import type { JsonSchema } from '@/types/schema'
 
 export interface EditorConfig {
   minimap?: editor.IEditorMinimapOptions
@@ -33,6 +34,16 @@ export interface EditorConfig {
   theme?: string
   language?: string
   value?: string
+}
+
+export interface JsonValidationConfig {
+  validate: boolean
+  allowComments: boolean
+  schemas: Array<{
+    uri: string
+    fileMatch?: string[]
+    schema: JsonSchema
+  }>
 }
 
 export type SupportedLanguage =
@@ -169,4 +180,49 @@ export function mergeEditorOptions(
     ...defaultOptions,
     ...customOptions,
   } as editor.IStandaloneEditorConstructionOptions
+}
+
+export function createJsonValidationOptions(
+  schema: JsonSchema,
+): JsonValidationConfig {
+  return {
+    validate: true,
+    allowComments: false,
+    schemas: [
+      {
+        uri: 'schema://input',
+        fileMatch: ['*'],
+        schema,
+      },
+    ],
+  }
+}
+
+export function configureJsonSchemaValidation(
+  monaco: typeof import('monaco-editor'),
+  schema: JsonSchema,
+): void {
+  const validationOptions = createJsonValidationOptions(schema)
+  const jsonLanguage = monaco.languages.json as unknown as {
+    jsonDefaults: {
+      setDiagnosticsOptions: (options: JsonValidationConfig) => void
+    }
+  }
+  jsonLanguage.jsonDefaults.setDiagnosticsOptions(validationOptions)
+}
+
+export function disableJsonSchemaValidation(
+  monaco: typeof import('monaco-editor'),
+): void {
+  const validationOptions: JsonValidationConfig = {
+    validate: false,
+    allowComments: true,
+    schemas: [],
+  }
+  const jsonLanguage = monaco.languages.json as unknown as {
+    jsonDefaults: {
+      setDiagnosticsOptions: (options: JsonValidationConfig) => void
+    }
+  }
+  jsonLanguage.jsonDefaults.setDiagnosticsOptions(validationOptions)
 }

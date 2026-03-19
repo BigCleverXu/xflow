@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { editor } from 'monaco-editor'
 import type { DataType } from '@/types/model/node'
+import type { JsonSchema } from '@/types/schema'
 import { ref, computed, toRef, watch } from 'vue'
 import {
   GitBranch,
@@ -37,6 +38,8 @@ interface JsonEditorWithRefProps {
   placeholder?: string
   showToolbar?: boolean
   allowedDataTypes?: DataType[]
+  schema?: JsonSchema
+  enableSchemaValidation?: boolean
 }
 
 const props = withDefaults(defineProps<JsonEditorWithRefProps>(), {
@@ -48,6 +51,7 @@ const props = withDefaults(defineProps<JsonEditorWithRefProps>(), {
   placeholder: '',
   showToolbar: true,
   allowedDataTypes: undefined,
+  enableSchemaValidation: true,
 })
 
 const emit = defineEmits<{
@@ -408,6 +412,7 @@ defineExpose({
       :class="customClass"
       :placeholder="placeholder"
       :show-toolbar="false"
+      :schema="enableSchemaValidation ? schema : undefined"
       @update:model-value="handleUpdateModelValue"
       @change="handleChange"
       @validate="handleValidate"

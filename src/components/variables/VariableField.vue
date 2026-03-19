@@ -18,6 +18,10 @@ import {
 import type { InputVariable } from '@/types/model/node'
 import { DataType } from '@/types/model/node'
 import { getTypeLabelCn, getTypeStyle } from '@/utils/dataTypeHelpers'
+import { generateSchemaFromVariable } from '@/utils/schemaGenerator'
+import type { JsonSchema } from '@/types/schema'
+import { computed, ref, useId, watch } from 'vue'
+import { z } from 'zod'
 import {
   Braces,
   CircleAlert,
@@ -26,8 +30,6 @@ import {
   Type,
   Variable,
 } from 'lucide-vue-next'
-import { computed, ref, useId, watch } from 'vue'
-import { z } from 'zod'
 
 interface Props {
   variable: InputVariable
@@ -47,6 +49,18 @@ const formMessageId = ref(`${id}-message`)
 const error = ref<string | undefined>(undefined)
 const touched = ref(false)
 const jsonError = ref<string | undefined>(undefined)
+
+const schema = computed<JsonSchema | undefined>(() => {
+  if (
+    (props.variable.type === DataType.OBJECT ||
+      props.variable.type === DataType.ARRAY) &&
+    props.variable.children &&
+    props.variable.children.length > 0
+  ) {
+    return generateSchemaFromVariable(props.variable)
+  }
+  return undefined
+})
 
 const getTypeIcon = (type: DataType) => {
   const iconMap: Record<DataType, any> = {
@@ -312,6 +326,7 @@ watch(
             :model-value="modelValue"
             :placeholder="getPlaceholder(variable.type)"
             language="json"
+            :schema="schema"
             min-height="100px"
             max-height="200px"
             @update:model-value="(v: string) => handleValueChange(v)"
