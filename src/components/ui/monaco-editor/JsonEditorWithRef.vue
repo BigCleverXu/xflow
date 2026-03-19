@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { editor } from 'monaco-editor'
 import type { DataType } from '@/types/model/node'
-import { ref, computed, toRef } from 'vue'
+import { ref, computed, toRef, watch } from 'vue'
 import {
   GitBranch,
   Undo2,
@@ -18,6 +18,12 @@ import { Button } from '@/components/ui/button'
 import { useUpstreamNodes } from '@/composables/useUpstreamNodes'
 import type { SupportedLanguage } from './types'
 import { FONT_SIZE_DEFAULT, FONT_SIZE_MIN, FONT_SIZE_MAX } from './types'
+import {
+  matchNodeRefs,
+  createNodeRefDecorations,
+  updateNodeRefDecorations as applyNodeRefDecorations,
+  buildNodeIdToLabelMap,
+} from './nodeRefDecoration'
 
 interface JsonEditorWithRefProps {
   modelValue: string
@@ -63,6 +69,7 @@ const isFormatting = ref(false)
 const currentFontSize = ref(FONT_SIZE_DEFAULT)
 const canUndo = ref(false)
 const canRedo = ref(false)
+const nodeRefDecorationIds = ref<string[]>([])
 
 // 使用 useUpstreamNodes composable 获取上游节点数据
 const lfRef = toRef(props, 'lf')
@@ -72,8 +79,46 @@ const { upstreamNodes, refreshUpstreamNodes } = useUpstreamNodes(
   nodeIdRef,
 )
 
+// 构建节点ID到中文名称的映射
+const nodeIdToLabelMap = computed(() =>
+  buildNodeIdToLabelMap(upstreamNodes.value),
+)
+
 // 计算是否有上游节点
 const hasUpstreamNodes = computed(() => upstreamNodes.value.length > 0)
+
+// 监听上游节点变化，更新装饰器
+watch(
+  () => upstreamNodes.value,
+  () => {
+    updateNodeRefDecorations()
+  },
+  { deep: true },
+)
+
+// 更新节点引用装饰器
+const updateNodeRefDecorations = () => {
+  const monacoEditor = editorRef.value?.getEditor()
+  if (!monacoEditor || !nodeIdToLabelMap.value.size) {
+    return
+  }
+
+  const matches = matchNodeRefs(props.modelValue, nodeIdToLabelMap.value)
+  if (matches.length === 0) {
+    if (nodeRefDecorationIds.value.length > 0) {
+      monacoEditor.deltaDecorations(nodeRefDecorationIds.value, [])
+      nodeRefDecorationIds.value = []
+    }
+    return
+  }
+
+  const decorations = createNodeRefDecorations(matches)
+  nodeRefDecorationIds.value = applyNodeRefDecorations(
+    monacoEditor,
+    nodeRefDecorationIds.value,
+    decorations,
+  )
+}
 
 // 处理内容更新
 const handleUpdateModelValue = (value: string) => {
@@ -84,6 +129,7 @@ const handleUpdateModelValue = (value: string) => {
 const handleChange = (value: string) => {
   emit('change', value)
   updateUndoRedoState()
+  updateNodeRefDecorations()
 }
 
 // 处理验证事件
@@ -95,6 +141,7 @@ const handleValidate = (errors: editor.IMarker[]) => {
 const handleReady = () => {
   emit('ready')
   updateUndoRedoState()
+  updateNodeRefDecorations()
 }
 
 // 更新撤销/重做状态
@@ -391,5 +438,21 @@ defineExpose({
 
 .editor-toolbar :deep(input) {
   text-align: center;
+}
+
+:deep(.node-ref-decoration) {
+  color: hsl(var(--primary));
+  font-weight: 500;
+}
+
+:deep(.node-ref-decoration-before) {
+  color: hsl(var(--primary));
+  font-weight: 600;
+  opacity: 0.9;
+}
+
+:deep(.node-ref-decoration-after) {
+  color: hsl(var(--foreground));
+  opacity: 0.7;
 }
 </style>

@@ -36,8 +36,8 @@ vi.mock('@/config/ui', () => ({
   },
 }))
 
-vi.mock('@/utils/dateUtils', () => ({
-  toMillis: () => Date.now(),
+vi.mock('@/utils/idUtils', () => ({
+  generateNodeId: (type: string) => `${type}-testuuid`,
 }))
 
 describe('flowUtils', () => {

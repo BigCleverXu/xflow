@@ -50,8 +50,8 @@ vi.mock('@/utils/flowUtils', () => ({
   calculateNodeSpacing: vi.fn(() => 200),
 }))
 
-vi.mock('@/utils/dateUtils', () => ({
-  toMillis: vi.fn(() => Date.now()),
+vi.mock('@/utils/idUtils', () => ({
+  generateNodeId: vi.fn((type) => `${type}-mockuuid`),
 }))
 
 describe('useFlowActions', () => {
@@ -270,7 +270,7 @@ describe('useFlowActions', () => {
 
       expect(mockLfInstance.addNode).toHaveBeenCalled()
       const addedNode = mockLfInstance.addNode.mock.calls[0][0]
-      expect(addedNode.id).toContain('node-1-copy-')
+      expect(addedNode.id).toBe('http-node-mockuuid')
       expect(addedNode.x).toBe(120)
       expect(addedNode.y).toBe(120)
     })

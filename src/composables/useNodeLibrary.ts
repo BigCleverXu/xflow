@@ -8,6 +8,7 @@ import {
   DEFAULT_NODE_PROPERTIES,
 } from '@/config/nodeConstants'
 import { COLORS } from '@/config/colors'
+import { generateNodeId } from '@/utils/idUtils'
 
 interface NodeCategory {
   id: string
@@ -82,6 +83,7 @@ export function useNodeLibrary() {
 
   const createNodeConfig = (nodeType: string, x: number, y: number) => {
     return {
+      id: generateNodeId(nodeType),
       type: nodeType,
       x,
       y,

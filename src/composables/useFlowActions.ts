@@ -13,7 +13,7 @@ import {
   calculateNodeSpacing,
 } from '@/utils/flowUtils'
 import { NODE_LAYOUT } from '@/config/ui'
-import { toMillis } from '@/utils/dateUtils'
+import { generateNodeId } from '@/utils/idUtils'
 
 interface UseFlowActionsOptions {
   lfInstance: Ref<LogicFlow | null>
@@ -119,7 +119,7 @@ export function useFlowActions(options: UseFlowActionsOptions) {
     if (elements && elements.nodes.length > 0) {
       const newElements = elements.nodes.map((node) => ({
         ...node,
-        id: `${node.id}-copy-${toMillis()}`,
+        id: generateNodeId(node.type),
         x: node.x + 20,
         y: node.y + 20,
       }))

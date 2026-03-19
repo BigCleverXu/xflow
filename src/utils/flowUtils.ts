@@ -5,7 +5,7 @@ import {
   getProtectedNodeName,
 } from '@/config/nodeConstants'
 import { NODE_LAYOUT } from '@/config/ui'
-import { toMillis } from '@/utils/dateUtils'
+import { generateNodeId } from './idUtils'
 
 export function isProtectedNode(nodeType: string): boolean {
   return PROTECTED_NODE_TYPES.includes(nodeType)
@@ -202,7 +202,7 @@ export function createDefaultFlowData(options?: {
   return {
     nodes: [
       {
-        id: 'start-node-' + toMillis(),
+        id: generateNodeId('start-node'),
         type: 'start-node',
         x: centerX - halfSpacing,
         y: centerY + NODE_LAYOUT.VERTICAL_OFFSET,
@@ -213,7 +213,7 @@ export function createDefaultFlowData(options?: {
         },
       },
       {
-        id: 'end-node-' + toMillis(),
+        id: generateNodeId('end-node'),
         type: 'end-node',
         x: centerX + halfSpacing,
         y: centerY + NODE_LAYOUT.VERTICAL_OFFSET,

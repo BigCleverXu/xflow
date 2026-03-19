@@ -152,7 +152,11 @@ const bodyParamsToJson = (): string => {
 
 watch(
   () => selectedContentType.value,
-  (newType) => {
+  (newType, oldType) => {
+    if (oldType && newType !== oldType) {
+      params.value = []
+      emit('update:modelValue', [])
+    }
     if (newType === 'json') {
       jsonContent.value = bodyParamsToJson()
       jsonError.value = null
