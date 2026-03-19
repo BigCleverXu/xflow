@@ -3,14 +3,7 @@ import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import { toast } from 'vue-sonner'
-import {
-  ArrowLeft,
-  Save,
-  GitBranch,
-  Loader2,
-  Upload,
-  Copy,
-} from 'lucide-vue-next'
+import { ArrowLeft, Save, Loader2, Upload, Copy } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
 import {
   Select,
@@ -613,7 +606,6 @@ onBeforeUnmount(() => {
 
       <div class="flex items-center gap-3">
         <div class="flex items-center gap-2">
-          <GitBranch class="h-4 w-4 text-gray-500" />
           <div class="relative">
             <Select
               :model-value="selectedVersionNumber"

@@ -3,22 +3,15 @@ import type { editor } from 'monaco-editor'
 import type { DataType } from '@/types/model/node'
 import type { JsonSchema } from '@/types/schema'
 import { ref, computed, toRef, watch } from 'vue'
-import {
-  GitBranch,
-  Undo2,
-  Redo2,
-  Maximize2,
-  Minimize2,
-  Loader2,
-  Code2,
-} from 'lucide-vue-next'
+import { GitBranch } from 'lucide-vue-next'
 import { cn } from '@/lib/utils'
 import MonacoEditor from './MonacoEditor.vue'
+import EditorToolbar from './EditorToolbar.vue'
 import UpstreamNodeSelector from '@/components/selectors/UpstreamNodeSelector.vue'
 import { Button } from '@/components/ui/button'
 import { useUpstreamNodes } from '@/composables/useUpstreamNodes'
 import type { SupportedLanguage } from './types'
-import { FONT_SIZE_DEFAULT, FONT_SIZE_MIN, FONT_SIZE_MAX } from './types'
+import { FONT_SIZE_DEFAULT } from './types'
 import {
   matchNodeRefs,
   createNodeRefDecorations,
@@ -288,54 +281,21 @@ defineExpose({
       )
     "
   >
-    <!-- 自定义工具栏 -->
-    <div
+    <!-- 工具栏 -->
+    <EditorToolbar
       v-if="showToolbar"
-      class="editor-toolbar flex items-center gap-1 px-2 py-1.5 border-b border-input bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60"
+      :can-undo="canUndo"
+      :can-redo="canRedo"
+      :is-maximized="isMaximized"
+      :is-formatting="isFormatting"
+      :font-size="currentFontSize"
+      @format="handleFormat"
+      @undo="handleUndo"
+      @redo="handleRedo"
+      @toggle-maximize="handleToggleMaximize"
+      @font-size-change="handleFontSizeChange"
     >
-      <div class="flex items-center gap-1">
-        <!-- 格式化按钮 -->
-        <Button
-          variant="ghost"
-          size="icon"
-          class="h-7 w-7"
-          :disabled="isFormatting"
-          title="格式化代码 (Shift+Alt+F)"
-          @click="handleFormat"
-        >
-          <Loader2 v-if="isFormatting" class="h-3.5 w-3.5 animate-spin" />
-          <Code2 v-else class="h-3.5 w-3.5" />
-        </Button>
-
-        <div class="w-px h-4 bg-border mx-1" />
-
-        <!-- 撤销按钮 -->
-        <Button
-          variant="ghost"
-          size="icon"
-          class="h-7 w-7"
-          :disabled="!canUndo"
-          title="撤销 (Ctrl+Z)"
-          @click="handleUndo"
-        >
-          <Undo2 class="h-3.5 w-3.5" />
-        </Button>
-
-        <!-- 重做按钮 -->
-        <Button
-          variant="ghost"
-          size="icon"
-          class="h-7 w-7"
-          :disabled="!canRedo"
-          title="重做 (Ctrl+Y)"
-          @click="handleRedo"
-        >
-          <Redo2 class="h-3.5 w-3.5" />
-        </Button>
-
-        <div class="w-px h-4 bg-border mx-1" />
-
-        <!-- 引用上游节点按钮 -->
+      <template #extra-actions>
         <UpstreamNodeSelector
           :open="selectorOpen"
           :upstream-nodes="upstreamNodes"
@@ -354,52 +314,8 @@ defineExpose({
             <GitBranch class="h-3.5 w-3.5" />
           </Button>
         </UpstreamNodeSelector>
-
-        <div class="w-px h-4 bg-border mx-1" />
-
-        <!-- 最大化/还原按钮 -->
-        <Button
-          variant="ghost"
-          size="icon"
-          class="h-7 w-7"
-          :title="isMaximized ? '还原' : '最大化'"
-          @click="handleToggleMaximize"
-        >
-          <Minimize2 v-if="isMaximized" class="h-3.5 w-3.5" />
-          <Maximize2 v-else class="h-3.5 w-3.5" />
-        </Button>
-      </div>
-
-      <div class="flex-1" />
-
-      <!-- 字体大小输入 -->
-      <div class="flex items-center">
-        <input
-          v-model.number="currentFontSize"
-          type="text"
-          class="h-7 w-12 text-xs text-center border border-input rounded px-1 bg-background"
-          title="字体大小 (10-24)"
-          @blur="
-            () => {
-              currentFontSize = Math.min(
-                FONT_SIZE_MAX,
-                Math.max(FONT_SIZE_MIN, currentFontSize || FONT_SIZE_DEFAULT),
-              )
-              handleFontSizeChange(currentFontSize)
-            }
-          "
-          @keydown.enter="
-            () => {
-              currentFontSize = Math.min(
-                FONT_SIZE_MAX,
-                Math.max(FONT_SIZE_MIN, currentFontSize || FONT_SIZE_DEFAULT),
-              )
-              handleFontSizeChange(currentFontSize)
-            }
-          "
-        />
-      </div>
-    </div>
+      </template>
+    </EditorToolbar>
 
     <!-- Monaco编辑器 -->
     <MonacoEditor
@@ -429,20 +345,6 @@ defineExpose({
 
 .editor-toolbar {
   transition: all 0.2s ease;
-}
-
-.editor-toolbar :deep(button:disabled) {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-.editor-toolbar :deep(button:not(:disabled):hover) {
-  background-color: hsl(var(--accent));
-  color: hsl(var(--accent-foreground));
-}
-
-.editor-toolbar :deep(input) {
-  text-align: center;
 }
 
 :deep(.node-ref-decoration) {

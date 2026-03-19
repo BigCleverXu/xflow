@@ -120,6 +120,10 @@ const handleFontSizeInput = () => {
 
       <div class="w-px h-4 bg-border mx-1" />
 
+      <slot name="extra-actions" />
+
+      <div class="w-px h-4 bg-border mx-1" />
+
       <Button
         variant="ghost"
         size="icon"
