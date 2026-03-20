@@ -169,11 +169,6 @@ onBeforeUnmount(() => {
         <div class="flex items-center gap-2">
           <FileText class="h-5 w-5 text-gray-600" />
           <h3 class="text-lg font-semibold text-gray-800">执行日志</h3>
-          <span
-            class="px-2 py-0.5 text-xs rounded-full bg-gray-100 text-gray-600"
-          >
-            {{ stats.total }}
-          </span>
         </div>
       </template>
       <template #default="{ instanceId: drawerInstanceId }">

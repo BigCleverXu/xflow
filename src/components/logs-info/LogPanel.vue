@@ -574,48 +574,32 @@ onUnmounted(() => {
     </div>
 
     <div class="border-t bg-gray-50/80 shrink-0">
-      <div
-        class="flex items-center justify-between px-3 py-1.5 border-b border-gray-200/50"
-      >
-        <div class="flex items-center gap-3 text-xs">
-          <span class="text-muted-foreground">级别统计:</span>
-          <span v-if="stats.debug > 0" class="text-gray-500">
-            <span class="font-medium">{{ stats.debug }}</span> 调试
-          </span>
-          <span v-if="stats.info > 0" class="text-blue-500">
-            <span class="font-medium">{{ stats.info }}</span> 信息
-          </span>
-          <span v-if="stats.warning > 0" class="text-yellow-500">
-            <span class="font-medium">{{ stats.warning }}</span> 警告
-          </span>
-          <span v-if="stats.error > 0" class="text-red-500">
-            <span class="font-medium">{{ stats.error }}</span> 错误
-          </span>
-          <span v-if="stats.fatal > 0" class="text-purple-600">
-            <span class="font-medium">{{ stats.fatal }}</span> 致命
-          </span>
-        </div>
-      </div>
-      <div class="flex items-center justify-between px-3 py-1.5">
-        <div class="flex items-center gap-3 text-xs">
-          <span class="text-muted-foreground">分类统计:</span>
-          <span v-if="categoryStats.system > 0" class="text-slate-600">
-            <span class="font-medium">{{ categoryStats.system }}</span> 系统
-          </span>
-          <span v-if="categoryStats.execution > 0" class="text-green-600">
-            <span class="font-medium">{{ categoryStats.execution }}</span> 执行
-          </span>
-          <span v-if="categoryStats.uncategorized > 0" class="text-gray-500">
-            <span class="font-medium">{{ categoryStats.uncategorized }}</span>
-            未分类
-          </span>
-        </div>
-        <div class="flex items-center gap-2 text-xs text-muted-foreground">
-          <span>共 {{ logs.length }} 条日志</span>
-          <span v-if="enableVirtualScroll" class="text-green-600">
-            | 虚拟滚动已启用
-          </span>
-        </div>
+      <div class="flex items-center gap-4 px-3 py-1.5">
+        <span v-if="categoryStats.system > 0" class="text-slate-600">
+          <span class="font-medium">{{ categoryStats.system }}</span> 系统
+        </span>
+        <span v-if="categoryStats.execution > 0" class="text-green-600">
+          <span class="font-medium">{{ categoryStats.execution }}</span> 执行
+        </span>
+        <span v-if="categoryStats.uncategorized > 0" class="text-gray-500">
+          <span class="font-medium">{{ categoryStats.uncategorized }}</span>
+          未分类
+        </span>
+        <span v-if="stats.debug > 0" class="text-gray-500">
+          <span class="font-medium">{{ stats.debug }}</span> 调试
+        </span>
+        <span v-if="stats.info > 0" class="text-blue-500">
+          <span class="font-medium">{{ stats.info }}</span> 信息
+        </span>
+        <span v-if="stats.warning > 0" class="text-yellow-500">
+          <span class="font-medium">{{ stats.warning }}</span> 警告
+        </span>
+        <span v-if="stats.error > 0" class="text-red-500">
+          <span class="font-medium">{{ stats.error }}</span> 错误
+        </span>
+        <span v-if="stats.fatal > 0" class="text-purple-600">
+          <span class="font-medium">{{ stats.fatal }}</span> 致命
+        </span>
       </div>
     </div>
   </div>
