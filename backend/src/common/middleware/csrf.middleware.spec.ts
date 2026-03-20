@@ -1,5 +1,5 @@
 import { CsrfMiddleware } from './csrf.middleware';
-import { Request, Response, NextFunction } from 'express';
+import { Request, Response } from 'express';
 
 describe('CsrfMiddleware', () => {
   let middleware: CsrfMiddleware;

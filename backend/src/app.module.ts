@@ -23,13 +23,13 @@ import { OperateLogModule } from '@/modules/operate-log/operate-log.module';
     ThrottlerModule.forRoot([
       {
         name: 'default',
-        ttl: 60000,
-        limit: 100,
+        ttl: parseInt(process.env.THROTTLER_TTL ?? '60000'),
+        limit: parseInt(process.env.THROTTLER_LIMIT ?? '100'),
       },
       {
         name: 'strict',
-        ttl: 60000,
-        limit: 10,
+        ttl: parseInt(process.env.THROTTLER_TTL ?? '60000'),
+        limit: parseInt(process.env.THROTTLER_STRICT_LIMIT ?? '10'),
       },
     ]),
     PrismaModule,

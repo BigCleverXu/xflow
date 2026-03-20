@@ -1,40 +1,53 @@
 <script setup lang="ts">
-  import { ref, computed } from 'vue'
-  import { ChevronRight, ChevronDown } from 'lucide-vue-next'
-  import { DataType, type InputVariable, type OutputProperty } from '@/types/model/node'
-  import Badge from '@/components/ui/badge/Badge.vue'
+import { ref, computed } from 'vue'
+import { ChevronRight, ChevronDown } from 'lucide-vue-next'
+import {
+  DataType,
+  type InputVariable,
+  type OutputProperty,
+} from '@/types/model/node'
+import Badge from '@/components/ui/badge/Badge.vue'
 
-  type ParamItem = InputVariable | OutputProperty
+type ParamItem = InputVariable | OutputProperty
 
-  const props = defineProps<{
-    item: ParamItem
-    depth?: number
-  }>()
+const props = defineProps<{
+  item: ParamItem
+  depth?: number
+}>()
 
-  const depth = props.depth ?? 0
-  const isExpanded = ref(depth < 2)
+const depth = props.depth ?? 0
+const isExpanded = ref(depth < 2)
 
-  const hasChildren = computed(() => {
-    return props.item.children && props.item.children.length > 0
-  })
+const hasChildren = computed(() => {
+  return props.item.children && props.item.children.length > 0
+})
 
-  const isObjectType = computed(() => {
-    return props.item.type === DataType.OBJECT || props.item.type === DataType.ARRAY
-  })
+const isObjectType = computed(() => {
+  return (
+    props.item.type === DataType.OBJECT || props.item.type === DataType.ARRAY
+  )
+})
 
-  const toggle = () => {
-    isExpanded.value = !isExpanded.value
-  }
+const toggle = () => {
+  isExpanded.value = !isExpanded.value
+}
 
-  const formatType = (type: string) => {
-    return type
-  }
+const formatType = (type: string) => {
+  return type
+}
 </script>
 
 <template>
   <div class="param-item">
-    <div class="flex items-center gap-2 py-1.5" :style="{ paddingLeft: depth * 16 + 'px' }">
-      <button v-if="hasChildren || isObjectType" class="flex h-4 w-4 items-center justify-center rounded hover:bg-muted" @click="toggle">
+    <div
+      class="flex items-center gap-2 py-1.5"
+      :style="{ paddingLeft: depth * 16 + 'px' }"
+    >
+      <button
+        v-if="hasChildren || isObjectType"
+        class="flex h-4 w-4 items-center justify-center rounded hover:bg-muted"
+        @click="toggle"
+      >
         <ChevronDown v-if="isExpanded" class="h-3 w-3" />
         <ChevronRight v-else class="h-3 w-3" />
       </button>
@@ -46,14 +59,35 @@
         {{ formatType(item.type) }}
       </Badge>
 
-      <Badge v-if="'required' in item && item.required" variant="default" class="text-xs"> 必填 </Badge>
+      <Badge
+        v-if="'required' in item && item.required"
+        variant="default"
+        class="text-xs"
+      >
+        必填
+      </Badge>
 
-      <span v-if="!hasChildren && item.type === DataType.OBJECT" class="text-xs text-muted-foreground"> (空对象) </span>
-      <span v-else-if="!hasChildren && item.type === DataType.ARRAY" class="text-xs text-muted-foreground"> (空数组) </span>
+      <span
+        v-if="!hasChildren && item.type === DataType.OBJECT"
+        class="text-xs text-muted-foreground"
+      >
+        (空对象)
+      </span>
+      <span
+        v-else-if="!hasChildren && item.type === DataType.ARRAY"
+        class="text-xs text-muted-foreground"
+      >
+        (空数组)
+      </span>
     </div>
 
     <template v-if="hasChildren && isExpanded">
-      <ParamItem v-for="child in item.children" :key="child.id" :item="child" :depth="depth + 1" />
+      <ParamItem
+        v-for="child in item.children"
+        :key="child.id"
+        :item="child"
+        :depth="depth + 1"
+      />
     </template>
   </div>
 </template>

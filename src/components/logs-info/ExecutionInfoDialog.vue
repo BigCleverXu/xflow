@@ -1,15 +1,5 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
-import { toast } from 'vue-sonner'
-import { Copy } from 'lucide-vue-next'
-import {
-  DataType,
-  type InputVariable,
-  type OutputProperty,
-} from '@/types/model/node'
 import Button from '@/components/ui/button/Button.vue'
-import Badge from '@/components/ui/badge/Badge.vue'
-import ParamItem from '@/components/ui/param-item/ParamItem.vue'
 import {
   Dialog,
   DialogContent,
@@ -17,14 +7,15 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import ParamItem from '@/components/ui/param-item/ParamItem.vue'
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
+  DataType,
+  type InputVariable,
+  type OutputProperty,
+} from '@/types/model/node'
+import { Copy } from 'lucide-vue-next'
+import { computed, ref } from 'vue'
+import { toast } from 'vue-sonner'
 
 const props = defineProps<{
   open: boolean
