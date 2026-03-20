@@ -4,7 +4,7 @@ module.exports = {
     project: 'tsconfig.json',
     sourceType: 'module'
   },
-  plugins: ['@typescript-eslint/eslint-plugin'],
+  plugins: ['@typescript-eslint/eslint-plugin', 'security'],
   extends: ['plugin:@typescript-eslint/recommended', 'plugin:prettier/recommended'],
   root: true,
   env: {
@@ -38,6 +38,8 @@ module.exports = {
         semi: true,
         printWidth: 80
       }
-    ]
+    ],
+    'no-eval': 'error',
+    'no-implied-eval': 'error'
   }
 }

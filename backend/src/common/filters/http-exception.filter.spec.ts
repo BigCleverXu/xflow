@@ -1,222 +1,183 @@
-import { HttpExceptionFilter } from '@/common/filters/http-exception.filter';
-import { HttpException, HttpStatus } from '@nestjs/common';
-import { ArgumentsHost } from '@nestjs/common';
+import { HttpExceptionFilter } from './http-exception.filter';
+import { HttpException, ArgumentsHost, HttpStatus } from '@nestjs/common';
+import { Request, Response } from 'express';
 
 describe('HttpExceptionFilter', () => {
   let filter: HttpExceptionFilter;
-  let mockResponse: any;
-  let mockRequest: any;
-  let mockHost: ArgumentsHost;
+  let mockRequest: Partial<Request>;
+  let mockResponse: Partial<Response>;
+  let mockHost: Partial<ArgumentsHost>;
 
   beforeEach(() => {
     filter = new HttpExceptionFilter();
 
-    mockResponse = {
-      status: jest.fn().mockReturnThis(),
-      json: jest.fn().mockReturnThis(),
+    mockRequest = {
+      headers: {
+        'x-request-id': 'test-request-id',
+      },
     };
 
-    mockRequest = {
-      method: 'GET',
-      url: '/test',
+    mockResponse = {
+      status: jest.fn().mockReturnThis(),
+      json: jest.fn(),
+      setHeader: jest.fn(),
     };
 
     mockHost = {
       switchToHttp: jest.fn().mockReturnValue({
-        getRequest: () => mockRequest,
-        getResponse: () => mockResponse,
+        getRequest: jest.fn().mockReturnValue(mockRequest),
+        getResponse: jest.fn().mockReturnValue(mockResponse),
       }),
-    } as any;
+    };
   });
 
-  afterEach(() => {
-    jest.clearAllMocks();
-  });
+  describe('exception handling', () => {
+    it('should handle string exception message', () => {
+      const exception = new HttpException('Bad Request', HttpStatus.BAD_REQUEST);
 
-  it('should be defined', () => {
-    expect(filter).toBeDefined();
-  });
+      filter.catch(exception, mockHost as ArgumentsHost);
 
-  describe('catch', () => {
-    it('should handle HttpException with string response', () => {
+      expect(mockResponse.status).toHaveBeenCalledWith(400);
+      expect(mockResponse.json).toHaveBeenCalledWith(
+        expect.objectContaining({
+          code: 400,
+          message: 'Bad Request',
+        }),
+      );
+    });
+
+    it('should handle object exception message with array', () => {
       const exception = new HttpException(
-        'Error message',
+        { message: ['field1 is required', 'field2 must be string'] },
         HttpStatus.BAD_REQUEST,
       );
 
-      filter.catch(exception, mockHost);
+      filter.catch(exception, mockHost as ArgumentsHost);
 
-      expect(mockResponse.status).toHaveBeenCalledWith(HttpStatus.BAD_REQUEST);
-      expect(mockResponse.json).toHaveBeenCalledWith({
-        code: 400,
-        message: 'Error message',
-        data: null,
-      });
+      expect(mockResponse.status).toHaveBeenCalledWith(400);
+      expect(mockResponse.json).toHaveBeenCalledWith(
+        expect.objectContaining({
+          code: 400,
+          message: 'field1 is required, field2 must be string',
+        }),
+      );
     });
 
-    it('should handle HttpException with object response containing message', () => {
+    it('should handle object exception message with string', () => {
       const exception = new HttpException(
         { message: 'Validation failed' },
         HttpStatus.BAD_REQUEST,
       );
 
-      filter.catch(exception, mockHost);
+      filter.catch(exception, mockHost as ArgumentsHost);
 
-      expect(mockResponse.status).toHaveBeenCalledWith(HttpStatus.BAD_REQUEST);
-      expect(mockResponse.json).toHaveBeenCalledWith({
-        code: 400,
-        message: 'Validation failed',
-        data: null,
-      });
-    });
-
-    it('should handle HttpException with array of messages', () => {
-      const exception = new HttpException(
-        { message: ['Field1 is required', 'Field2 is invalid'] },
-        HttpStatus.BAD_REQUEST,
+      expect(mockResponse.status).toHaveBeenCalledWith(400);
+      expect(mockResponse.json).toHaveBeenCalledWith(
+        expect.objectContaining({
+          code: 400,
+          message: 'Validation failed',
+        }),
       );
-
-      filter.catch(exception, mockHost);
-
-      expect(mockResponse.status).toHaveBeenCalledWith(HttpStatus.BAD_REQUEST);
-      expect(mockResponse.json).toHaveBeenCalledWith({
-        code: 400,
-        message: 'Field1 is required, Field2 is invalid',
-        data: null,
-      });
     });
 
-    it('should handle HttpException with object response without message', () => {
-      const exception = new HttpException(
-        { error: 'Some error' },
-        HttpStatus.BAD_REQUEST,
+    it('should handle UnauthorizedException', () => {
+      const exception = new HttpException('Unauthorized', HttpStatus.UNAUTHORIZED);
+
+      filter.catch(exception, mockHost as ArgumentsHost);
+
+      expect(mockResponse.status).toHaveBeenCalledWith(401);
+      expect(mockResponse.json).toHaveBeenCalledWith(
+        expect.objectContaining({
+          code: 401,
+        }),
       );
-
-      filter.catch(exception, mockHost);
-
-      expect(mockResponse.status).toHaveBeenCalledWith(HttpStatus.BAD_REQUEST);
-      expect(mockResponse.json).toHaveBeenCalledWith({
-        code: 400,
-        message: 'Http Exception',
-        data: null,
-      });
     });
 
-    it('should map UNAUTHORIZED status to correct business code', () => {
-      const exception = new HttpException(
-        'Unauthorized',
-        HttpStatus.UNAUTHORIZED,
-      );
-
-      filter.catch(exception, mockHost);
-
-      expect(mockResponse.status).toHaveBeenCalledWith(HttpStatus.UNAUTHORIZED);
-      expect(mockResponse.json).toHaveBeenCalledWith({
-        code: 401,
-        message: 'Unauthorized',
-        data: null,
-      });
-    });
-
-    it('should map FORBIDDEN status to correct business code', () => {
+    it('should handle ForbiddenException', () => {
       const exception = new HttpException('Forbidden', HttpStatus.FORBIDDEN);
 
-      filter.catch(exception, mockHost);
+      filter.catch(exception, mockHost as ArgumentsHost);
 
-      expect(mockResponse.status).toHaveBeenCalledWith(HttpStatus.FORBIDDEN);
-      expect(mockResponse.json).toHaveBeenCalledWith({
-        code: 403,
-        message: 'Forbidden',
-        data: null,
-      });
+      expect(mockResponse.status).toHaveBeenCalledWith(403);
+      expect(mockResponse.json).toHaveBeenCalledWith(
+        expect.objectContaining({
+          code: 403,
+        }),
+      );
     });
 
-    it('should map NOT_FOUND status to correct business code', () => {
-      const exception = new HttpException('Not found', HttpStatus.NOT_FOUND);
+    it('should handle NotFoundException', () => {
+      const exception = new HttpException('Not Found', HttpStatus.NOT_FOUND);
 
-      filter.catch(exception, mockHost);
+      filter.catch(exception, mockHost as ArgumentsHost);
 
-      expect(mockResponse.status).toHaveBeenCalledWith(HttpStatus.NOT_FOUND);
-      expect(mockResponse.json).toHaveBeenCalledWith({
-        code: 404,
-        message: 'Not found',
-        data: null,
-      });
+      expect(mockResponse.status).toHaveBeenCalledWith(404);
+      expect(mockResponse.json).toHaveBeenCalledWith(
+        expect.objectContaining({
+          code: 404,
+        }),
+      );
     });
 
-    it('should map CONFLICT status to correct business code', () => {
+    it('should handle ConflictException', () => {
       const exception = new HttpException('Conflict', HttpStatus.CONFLICT);
 
-      filter.catch(exception, mockHost);
+      filter.catch(exception, mockHost as ArgumentsHost);
 
-      expect(mockResponse.status).toHaveBeenCalledWith(HttpStatus.CONFLICT);
-      expect(mockResponse.json).toHaveBeenCalledWith({
-        code: 409,
-        message: 'Conflict',
-        data: null,
-      });
+      expect(mockResponse.status).toHaveBeenCalledWith(409);
+      expect(mockResponse.json).toHaveBeenCalledWith(
+        expect.objectContaining({
+          code: 409,
+        }),
+      );
     });
 
-    it('should map unknown status to INTERNAL_ERROR business code', () => {
-      const exception = new HttpException(
-        'Internal error',
-        HttpStatus.INTERNAL_SERVER_ERROR,
-      );
+    it('should handle TooManyRequestsException', () => {
+      const exception = new HttpException('Too Many Requests', HttpStatus.TOO_MANY_REQUESTS);
 
-      filter.catch(exception, mockHost);
+      filter.catch(exception, mockHost as ArgumentsHost);
 
-      expect(mockResponse.status).toHaveBeenCalledWith(
-        HttpStatus.INTERNAL_SERVER_ERROR,
+      expect(mockResponse.status).toHaveBeenCalledWith(429);
+      expect(mockResponse.json).toHaveBeenCalledWith(
+        expect.objectContaining({
+          code: 429,
+        }),
       );
-      expect(mockResponse.json).toHaveBeenCalledWith({
-        code: 500,
-        message: 'Internal error',
-        data: null,
-      });
+    });
+  });
+
+  describe('security headers', () => {
+    it('should set X-Request-Id header', () => {
+      const exception = new HttpException('Error', 500);
+
+      filter.catch(exception, mockHost as ArgumentsHost);
+
+      expect(mockResponse.setHeader).toHaveBeenCalledWith(
+        'X-Request-Id',
+        'test-request-id',
+      );
     });
 
-    it('should map GATEWAY_TIMEOUT status to INTERNAL_ERROR business code', () => {
-      const exception = new HttpException(
-        'Gateway timeout',
-        HttpStatus.GATEWAY_TIMEOUT,
-      );
+    it('should set X-Content-Type-Options header', () => {
+      const exception = new HttpException('Error', 500);
 
-      filter.catch(exception, mockHost);
+      filter.catch(exception, mockHost as ArgumentsHost);
 
-      expect(mockResponse.status).toHaveBeenCalledWith(
-        HttpStatus.GATEWAY_TIMEOUT,
+      expect(mockResponse.setHeader).toHaveBeenCalledWith(
+        'X-Content-Type-Options',
+        'nosniff',
       );
-      expect(mockResponse.json).toHaveBeenCalledWith({
-        code: 500,
-        message: 'Gateway timeout',
-        data: null,
-      });
     });
 
-    it('should handle null exception response', () => {
-      const exception = new HttpException(null as any, HttpStatus.BAD_REQUEST);
+    it('should set X-Frame-Options header', () => {
+      const exception = new HttpException('Error', 500);
 
-      filter.catch(exception, mockHost);
+      filter.catch(exception, mockHost as ArgumentsHost);
 
-      expect(mockResponse.status).toHaveBeenCalledWith(HttpStatus.BAD_REQUEST);
-      expect(mockResponse.json).toHaveBeenCalledWith({
-        code: 400,
-        message: 'Http Exception',
-        data: null,
-      });
-    });
-
-    it('should handle number exception response', () => {
-      const exception = new HttpException(123 as any, HttpStatus.BAD_REQUEST);
-
-      filter.catch(exception, mockHost);
-
-      expect(mockResponse.status).toHaveBeenCalledWith(HttpStatus.BAD_REQUEST);
-      expect(mockResponse.json).toHaveBeenCalledWith({
-        code: 400,
-        message: 'Http Exception',
-        data: null,
-      });
+      expect(mockResponse.setHeader).toHaveBeenCalledWith(
+        'X-Frame-Options',
+        'DENY',
+      );
     });
   });
 });

@@ -5,7 +5,7 @@ import {
   HttpException,
   HttpStatus,
 } from '@nestjs/common';
-import { Response } from 'express';
+import { Request, Response } from 'express';
 import {
   ApiResponse,
   BusinessCode,
@@ -16,8 +16,12 @@ export class HttpExceptionFilter implements ExceptionFilter<HttpException> {
   catch(exception: HttpException, host: ArgumentsHost) {
     const ctx = host.switchToHttp();
     const response = ctx.getResponse<Response>();
+    const request = ctx.getRequest<Request>();
     const status = exception.getStatus();
     const exceptionResponse = exception.getResponse();
+    const requestId =
+      request.headers['x-request-id'] ||
+      `err_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
 
     let message: string;
     if (typeof exceptionResponse === 'string') {
@@ -46,6 +50,9 @@ export class HttpExceptionFilter implements ExceptionFilter<HttpException> {
       data: null,
     };
 
+    response.setHeader('X-Request-Id', requestId);
+    response.setHeader('X-Content-Type-Options', 'nosniff');
+    response.setHeader('X-Frame-Options', 'DENY');
     response.status(status).json(errorResponse);
   }
 
@@ -61,6 +68,8 @@ export class HttpExceptionFilter implements ExceptionFilter<HttpException> {
         return BusinessCode.NOT_FOUND;
       case HttpStatus.CONFLICT:
         return BusinessCode.CONFLICT;
+      case HttpStatus.TOO_MANY_REQUESTS:
+        return BusinessCode.TOO_MANY_REQUESTS || 429;
       default:
         return BusinessCode.INTERNAL_ERROR;
     }

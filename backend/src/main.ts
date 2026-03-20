@@ -1,29 +1,46 @@
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
+import helmet from 'helmet';
 import { AppModule } from '@/app.module';
 import { TransformInterceptor } from '@/common/interceptors/transform.interceptor';
+import { SecurityInterceptor } from '@/common/interceptors/security.interceptor';
 import { HttpExceptionFilter } from '@/common/filters/http-exception.filter';
 import { AllExceptionsFilter } from '@/common/filters/all-exceptions.filter';
+import { SanitizationService } from '@/common/services/sanitization.service';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
+
+  app.use(helmet());
 
   app.useGlobalFilters(new AllExceptionsFilter(), new HttpExceptionFilter());
 
   app.useGlobalInterceptors(new TransformInterceptor());
 
+  const sanitizationService = app.get(SanitizationService);
+  app.useGlobalInterceptors(new SecurityInterceptor(sanitizationService));
+
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,
+      forbidNonWhitelisted: true,
       transform: true,
     }),
   );
 
-  app.enableCors();
+  app.enableCors({
+    origin: process.env.CORS_ORIGIN || '*',
+    methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
+    credentials: true,
+  });
 
   app.use((req: any, res: any, next: any) => {
     res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('X-XSS-Protection', '1; mode=block');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     next();
   });
 

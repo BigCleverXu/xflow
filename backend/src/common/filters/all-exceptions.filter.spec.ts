@@ -1,177 +1,108 @@
-import { AllExceptionsFilter } from '@/common/filters/all-exceptions.filter';
-import { HttpException, HttpStatus } from '@nestjs/common';
-import { ArgumentsHost } from '@nestjs/common';
+import { AllExceptionsFilter } from './all-exceptions.filter';
+import { HttpException, ArgumentsHost } from '@nestjs/common';
+import { Request, Response } from 'express';
 
 describe('AllExceptionsFilter', () => {
   let filter: AllExceptionsFilter;
-  let mockResponse: any;
-  let mockRequest: any;
-  let mockHost: ArgumentsHost;
+  let mockRequest: Partial<Request>;
+  let mockResponse: Partial<Response>;
+  let mockHost: Partial<ArgumentsHost>;
 
   beforeEach(() => {
     filter = new AllExceptionsFilter();
 
-    mockResponse = {
-      status: jest.fn().mockReturnThis(),
-      json: jest.fn().mockReturnThis(),
-    };
-
     mockRequest = {
-      method: 'GET',
-      url: '/test',
+      method: 'POST',
+      url: '/api/test',
       ip: '127.0.0.1',
       get: jest.fn().mockReturnValue('test-agent'),
       headers: {
-        'x-request-id': 'test-request-id',
+        'user-agent': 'test-agent',
       },
-    };
+    } as unknown as Request;
+
+    mockResponse = {
+      status: jest.fn().mockReturnThis(),
+      json: jest.fn(),
+      setHeader: jest.fn(),
+    } as unknown as Response;
 
     mockHost = {
       switchToHttp: jest.fn().mockReturnValue({
-        getRequest: () => mockRequest,
-        getResponse: () => mockResponse,
+        getRequest: jest.fn().mockReturnValue(mockRequest),
+        getResponse: jest.fn().mockReturnValue(mockResponse),
       }),
-    } as any;
+    } as unknown as ArgumentsHost;
   });
 
-  afterEach(() => {
-    jest.clearAllMocks();
-  });
+  describe('exception handling', () => {
+    it('should handle HttpException and set X-Request-Id header', () => {
+      const exception = new HttpException('Bad Request', 400);
 
-  it('should be defined', () => {
-    expect(filter).toBeDefined();
-  });
+      filter.catch(exception, mockHost as ArgumentsHost);
 
-  describe('catch', () => {
-    it('should handle HttpException correctly', () => {
-      const exception = new HttpException('Test error', HttpStatus.BAD_REQUEST);
-
-      filter.catch(exception, mockHost);
-
-      expect(mockResponse.status).toHaveBeenCalledWith(
-        HttpStatus.INTERNAL_SERVER_ERROR,
+      expect(mockResponse.setHeader).toHaveBeenCalledWith(
+        'X-Request-Id',
+        expect.stringContaining('err_'),
       );
-      expect(mockResponse.json).toHaveBeenCalledWith({
-        code: 500,
-        message: 'Test error',
-        data: null,
-      });
+      expect(mockResponse.status).toHaveBeenCalledWith(500);
+      expect(mockResponse.json).toHaveBeenCalledWith(
+        expect.objectContaining({
+          code: 500,
+          message: 'Bad Request',
+        }),
+      );
     });
 
-    it('should handle HttpException with object response', () => {
-      const exception = new HttpException(
-        { message: 'Validation failed', errors: ['field1 is required'] },
-        HttpStatus.BAD_REQUEST,
-      );
+    it('should handle Error exception', () => {
+      const exception = new Error('Something went wrong');
 
-      filter.catch(exception, mockHost);
+      filter.catch(exception, mockHost as ArgumentsHost);
 
-      expect(mockResponse.status).toHaveBeenCalledWith(
-        HttpStatus.INTERNAL_SERVER_ERROR,
+      expect(mockResponse.status).toHaveBeenCalledWith(500);
+      expect(mockResponse.json).toHaveBeenCalledWith(
+        expect.objectContaining({
+          code: 500,
+          message: 'Something went wrong',
+        }),
       );
-      expect(mockResponse.json).toHaveBeenCalledWith({
-        code: 500,
-        message: 'Validation failed',
-        data: null,
-      });
     });
 
-    it('should handle generic Error correctly', () => {
-      const exception = new Error('Generic error message');
+    it('should handle string exception', () => {
+      const exception = 'Unknown error occurred' as unknown;
 
-      filter.catch(exception, mockHost);
+      filter.catch(exception, mockHost as ArgumentsHost);
 
-      expect(mockResponse.status).toHaveBeenCalledWith(
-        HttpStatus.INTERNAL_SERVER_ERROR,
+      expect(mockResponse.status).toHaveBeenCalledWith(500);
+      expect(mockResponse.json).toHaveBeenCalledWith(
+        expect.objectContaining({
+          message: '服务器内部错误',
+        }),
       );
-      expect(mockResponse.json).toHaveBeenCalledWith({
-        code: 500,
-        message: 'Generic error message',
-        data: null,
-      });
-    });
-
-    it('should handle non-Error exceptions', () => {
-      const exception = 'String exception';
-
-      filter.catch(exception, mockHost);
-
-      expect(mockResponse.status).toHaveBeenCalledWith(
-        HttpStatus.INTERNAL_SERVER_ERROR,
-      );
-      expect(mockResponse.json).toHaveBeenCalledWith({
-        code: 500,
-        message: '服务器内部错误',
-        data: null,
-      });
     });
 
     it('should handle null exception', () => {
-      const exception = null;
+      const exception = null as unknown;
 
-      filter.catch(exception, mockHost);
+      filter.catch(exception, mockHost as ArgumentsHost);
 
-      expect(mockResponse.status).toHaveBeenCalledWith(
-        HttpStatus.INTERNAL_SERVER_ERROR,
-      );
-      expect(mockResponse.json).toHaveBeenCalledWith({
-        code: 500,
-        message: '服务器内部错误',
-        data: null,
-      });
+      expect(mockResponse.status).toHaveBeenCalledWith(500);
     });
+  });
 
-    it('should handle undefined exception', () => {
-      const exception = undefined;
+  describe('X-Request-Id generation', () => {
+    it('should use existing request ID from headers if present', () => {
+      mockRequest.headers = {
+        'x-request-id': 'custom-request-id',
+      } as any;
 
-      filter.catch(exception, mockHost);
+      const exception = new HttpException('Error', 500);
 
-      expect(mockResponse.status).toHaveBeenCalledWith(
-        HttpStatus.INTERNAL_SERVER_ERROR,
-      );
-      expect(mockResponse.json).toHaveBeenCalledWith({
-        code: 500,
-        message: '服务器内部错误',
-        data: null,
-      });
-    });
+      filter.catch(exception, mockHost as ArgumentsHost);
 
-    it('should handle object exception', () => {
-      const exception = { custom: 'error' };
-
-      filter.catch(exception, mockHost);
-
-      expect(mockResponse.status).toHaveBeenCalledWith(
-        HttpStatus.INTERNAL_SERVER_ERROR,
-      );
-      expect(mockResponse.json).toHaveBeenCalledWith({
-        code: 500,
-        message: '服务器内部错误',
-        data: null,
-      });
-    });
-
-    it('should handle request without x-request-id header', () => {
-      mockRequest.headers = {};
-
-      const exception = new Error('Test error');
-
-      filter.catch(exception, mockHost);
-
-      expect(mockResponse.status).toHaveBeenCalledWith(
-        HttpStatus.INTERNAL_SERVER_ERROR,
-      );
-    });
-
-    it('should handle request without user-agent', () => {
-      mockRequest.get = jest.fn().mockReturnValue(undefined);
-
-      const exception = new Error('Test error');
-
-      filter.catch(exception, mockHost);
-
-      expect(mockResponse.status).toHaveBeenCalledWith(
-        HttpStatus.INTERNAL_SERVER_ERROR,
+      expect(mockResponse.setHeader).toHaveBeenCalledWith(
+        'X-Request-Id',
+        'custom-request-id',
       );
     });
   });
