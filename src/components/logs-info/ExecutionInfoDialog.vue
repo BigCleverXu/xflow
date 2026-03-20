@@ -9,6 +9,7 @@ import {
 } from '@/types/model/node'
 import Button from '@/components/ui/button/Button.vue'
 import Badge from '@/components/ui/badge/Badge.vue'
+import ParamItem from '@/components/ui/param-item/ParamItem.vue'
 import {
   Dialog,
   DialogContent,
@@ -47,8 +48,20 @@ const requestUrl = computed(() => {
   return `${baseUrl.value}/api/workflow/instance/${props.instanceId}/execute`
 })
 
-const generateMockValue = (type: DataType): unknown => {
-  switch (type) {
+const generateMockValue = (variable: InputVariable): unknown => {
+  if (variable.children && variable.children.length > 0) {
+    if (variable.type === DataType.ARRAY) {
+      return variable.children.map((child) => generateMockValue(child))
+    } else {
+      const obj: Record<string, unknown> = {}
+      variable.children.forEach((child) => {
+        obj[child.name] = generateMockValue(child)
+      })
+      return obj
+    }
+  }
+
+  switch (variable.type) {
     case DataType.STRING:
       return 'mock_string_' + Math.random().toString(36).substring(2, 10)
     case DataType.NUMBER:
@@ -73,7 +86,7 @@ const formattedInputVariables = computed(() => {
   const inputData: Record<string, unknown> = {}
 
   props.inputVariables.forEach((variable) => {
-    inputData[variable.name] = generateMockValue(variable.type)
+    inputData[variable.name] = generateMockValue(variable)
   })
 
   return JSON.stringify({ inputData }, null, 2)
@@ -132,31 +145,14 @@ const handleCopyUrl = async () => {
           >
             暂无入参定义
           </div>
-          <div v-else class="rounded-md border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>变量名</TableHead>
-                  <TableHead>类型</TableHead>
-                  <TableHead>是否必填</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                <TableRow v-for="variable in inputVariables" :key="variable.id">
-                  <TableCell class="font-medium">{{ variable.name }}</TableCell>
-                  <TableCell>
-                    <Badge variant="outline">{{ variable.type }}</Badge>
-                  </TableCell>
-                  <TableCell>
-                    <Badge
-                      :variant="variable.required ? 'default' : 'secondary'"
-                    >
-                      {{ variable.required ? '必填' : '可选' }}
-                    </Badge>
-                  </TableCell>
-                </TableRow>
-              </TableBody>
-            </Table>
+          <div v-else class="rounded-md border p-2">
+            <div class="max-h-64 overflow-y-auto">
+              <ParamItem
+                v-for="variable in inputVariables"
+                :key="variable.id"
+                :item="variable"
+              />
+            </div>
           </div>
         </div>
 
@@ -168,30 +164,14 @@ const handleCopyUrl = async () => {
           >
             暂无出参定义
           </div>
-          <div v-else class="rounded-md border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>变量名</TableHead>
-                  <TableHead>类型</TableHead>
-                  <TableHead>描述</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                <TableRow
-                  v-for="property in outputProperties"
-                  :key="property.id"
-                >
-                  <TableCell class="font-medium">{{ property.name }}</TableCell>
-                  <TableCell>
-                    <Badge variant="outline">{{ property.type }}</Badge>
-                  </TableCell>
-                  <TableCell class="text-muted-foreground">
-                    {{ property.description || '-' }}
-                  </TableCell>
-                </TableRow>
-              </TableBody>
-            </Table>
+          <div v-else class="rounded-md border p-2">
+            <div class="max-h-64 overflow-y-auto">
+              <ParamItem
+                v-for="property in outputProperties"
+                :key="property.id"
+                :item="property"
+              />
+            </div>
           </div>
         </div>
 
