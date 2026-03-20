@@ -39,6 +39,10 @@ function sanitizeResponseData(data: any): any {
   }
 
   if (typeof data === 'object') {
+    if (data instanceof Date) {
+      return data.toISOString();
+    }
+
     const sanitized: any = {};
     for (const key of Object.keys(data)) {
       if (containsSensitiveKey(key)) {

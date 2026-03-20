@@ -16,6 +16,7 @@ import {
   ApiParam,
   ApiQuery,
 } from '@nestjs/swagger';
+import { OperateLog } from '@/common/annotations';
 import { WorkflowExecutionLogService } from './workflow-execution-log.service';
 import { CreateWorkflowExecutionLogDto } from './dto/create-workflow-execution-log.dto';
 import { BatchCreateLogDto } from './dto/batch-create-log.dto';
@@ -32,6 +33,7 @@ export class WorkflowExecutionLogController {
   constructor(private readonly logService: WorkflowExecutionLogService) {}
 
   @Post()
+  @OperateLog({ description: '创建工作流执行日志', module: '日志管理' })
   @ApiOperation({ summary: '创建日志', description: '创建单条工作流执行日志' })
   @ApiResponse({
     status: HttpStatus.CREATED,
@@ -50,6 +52,7 @@ export class WorkflowExecutionLogController {
 
   @Post('batch')
   @HttpCode(HttpStatus.CREATED)
+  @OperateLog({ description: '批量创建工作流执行日志', module: '日志管理' })
   @ApiOperation({
     summary: '批量创建日志',
     description: '批量创建工作流执行日志，适用于高并发场景',
@@ -71,6 +74,7 @@ export class WorkflowExecutionLogController {
   }
 
   @Get('execution/:executionId')
+  @OperateLog({ description: '查询执行日志列表', module: '日志管理' })
   @ApiOperation({
     summary: '查询执行日志列表',
     description: '分页查询指定执行实例的日志，支持按日志级别筛选',
@@ -108,6 +112,7 @@ export class WorkflowExecutionLogController {
   }
 
   @Get('execution/:executionId/all')
+  @OperateLog({ description: '查询所有执行日志', module: '日志管理' })
   @ApiOperation({
     summary: '查询执行日志列表（不分页）',
     description: '查询指定执行实例的所有日志，支持按日志级别筛选',
@@ -140,6 +145,7 @@ export class WorkflowExecutionLogController {
   }
 
   @Get('instance/:instanceId')
+  @OperateLog({ description: '按实例查询日志', module: '日志管理' })
   @ApiOperation({
     summary: '按工作流实例ID查询日志',
     description:

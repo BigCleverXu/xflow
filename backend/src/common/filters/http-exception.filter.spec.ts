@@ -33,7 +33,10 @@ describe('HttpExceptionFilter', () => {
 
   describe('exception handling', () => {
     it('should handle string exception message', () => {
-      const exception = new HttpException('Bad Request', HttpStatus.BAD_REQUEST);
+      const exception = new HttpException(
+        'Bad Request',
+        HttpStatus.BAD_REQUEST,
+      );
 
       filter.catch(exception, mockHost as ArgumentsHost);
 
@@ -81,7 +84,10 @@ describe('HttpExceptionFilter', () => {
     });
 
     it('should handle UnauthorizedException', () => {
-      const exception = new HttpException('Unauthorized', HttpStatus.UNAUTHORIZED);
+      const exception = new HttpException(
+        'Unauthorized',
+        HttpStatus.UNAUTHORIZED,
+      );
 
       filter.catch(exception, mockHost as ArgumentsHost);
 
@@ -133,7 +139,10 @@ describe('HttpExceptionFilter', () => {
     });
 
     it('should handle TooManyRequestsException', () => {
-      const exception = new HttpException('Too Many Requests', HttpStatus.TOO_MANY_REQUESTS);
+      const exception = new HttpException(
+        'Too Many Requests',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
 
       filter.catch(exception, mockHost as ArgumentsHost);
 

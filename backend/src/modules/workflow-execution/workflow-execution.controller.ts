@@ -8,6 +8,7 @@ import {
   Query,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiQuery } from '@nestjs/swagger';
+import { OperateLog } from '@/common/annotations';
 import {
   WorkflowExecutionService,
   QueryWorkflowExecutionDto,
@@ -25,6 +26,7 @@ export class WorkflowExecutionController {
   constructor(private readonly executionService: WorkflowExecutionService) {}
 
   @Post()
+  @OperateLog({ description: '创建执行实例', module: '工作流执行' })
   @ApiOperation({ summary: '创建执行实例' })
   @ApiResponse({ status: 201, description: '执行实例创建成功' })
   @ApiResponse({ status: 404, description: '工作流不存在' })
@@ -33,6 +35,7 @@ export class WorkflowExecutionController {
   }
 
   @Get()
+  @OperateLog({ description: '查询执行实例列表', module: '工作流执行' })
   @ApiOperation({ summary: '查询执行实例列表' })
   @ApiResponse({ status: 200, description: '返回执行实例列表' })
   @ApiQuery({
@@ -78,6 +81,7 @@ export class WorkflowExecutionController {
   }
 
   @Get(':id')
+  @OperateLog({ description: '查询执行实例详情', module: '工作流执行' })
   @ApiOperation({ summary: '查询单个执行实例' })
   @ApiResponse({ status: 200, description: '返回执行实例详情' })
   @ApiResponse({ status: 404, description: '执行实例不存在' })
@@ -86,6 +90,7 @@ export class WorkflowExecutionController {
   }
 
   @Get(':id/progress')
+  @OperateLog({ description: '查询执行进度', module: '工作流执行' })
   @ApiOperation({ summary: '查询执行进度' })
   @ApiResponse({ status: 200, description: '返回执行进度信息' })
   @ApiResponse({ status: 404, description: '执行实例不存在' })
@@ -94,6 +99,7 @@ export class WorkflowExecutionController {
   }
 
   @Get(':id/logs')
+  @OperateLog({ description: '查询执行日志', module: '工作流执行' })
   @ApiOperation({ summary: '查询执行日志' })
   @ApiResponse({ status: 200, description: '返回执行日志列表' })
   @ApiResponse({ status: 404, description: '执行实例不存在' })
@@ -129,6 +135,7 @@ export class WorkflowExecutionController {
   }
 
   @Get('workflow/:workflowId')
+  @OperateLog({ description: '查询工作流执行历史', module: '工作流执行' })
   @ApiOperation({ summary: '查询工作流执行历史' })
   @ApiResponse({ status: 200, description: '返回工作流执行历史' })
   @ApiResponse({ status: 404, description: '工作流不存在' })
@@ -172,6 +179,7 @@ export class WorkflowExecutionController {
   }
 
   @Patch(':id/status')
+  @OperateLog({ description: '更新执行状态', module: '工作流执行' })
   @ApiOperation({ summary: '更新执行状态' })
   @ApiResponse({ status: 200, description: '执行状态更新成功' })
   @ApiResponse({ status: 404, description: '执行实例不存在' })
@@ -193,6 +201,7 @@ export class WorkflowExecutionController {
   }
 
   @Post(':id/start')
+  @OperateLog({ description: '开始执行工作流', module: '工作流执行' })
   @ApiOperation({ summary: '开始执行' })
   @ApiResponse({ status: 200, description: '执行开始成功' })
   @ApiResponse({ status: 404, description: '执行实例不存在' })
@@ -202,6 +211,7 @@ export class WorkflowExecutionController {
   }
 
   @Post(':id/complete')
+  @OperateLog({ description: '完成工作流执行', module: '工作流执行' })
   @ApiOperation({ summary: '完成执行' })
   @ApiResponse({ status: 200, description: '执行完成成功' })
   @ApiResponse({ status: 404, description: '执行实例不存在' })
@@ -214,6 +224,7 @@ export class WorkflowExecutionController {
   }
 
   @Post(':id/fail')
+  @OperateLog({ description: '标记工作流执行失败', module: '工作流执行' })
   @ApiOperation({ summary: '执行失败' })
   @ApiResponse({ status: 200, description: '执行失败记录成功' })
   @ApiResponse({ status: 404, description: '执行实例不存在' })
@@ -223,6 +234,7 @@ export class WorkflowExecutionController {
   }
 
   @Post(':id/cancel')
+  @OperateLog({ description: '取消工作流执行', module: '工作流执行' })
   @ApiOperation({ summary: '取消执行' })
   @ApiResponse({ status: 200, description: '执行取消成功' })
   @ApiResponse({ status: 404, description: '执行实例不存在' })

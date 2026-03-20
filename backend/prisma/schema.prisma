@@ -50,6 +50,11 @@ enum LogCategory {
   EXECUTION
 }
 
+enum OperateLogStatus {
+  success
+  fail
+}
+
 model Workflow {
   id                      String    @id @default(uuid())
   instanceId              String    @unique @map("instance_id") @db.VarChar(32)
@@ -204,4 +209,26 @@ model WorkflowStatusHistory {
   @@index([workflowId])
   @@index([changedAt])
   @@map("workflow_status_history")
+}
+
+model OperateLog {
+  id             Int              @id @default(autoincrement())
+  userIp         String?          @map("user_ip") @db.VarChar(45)
+  interfacePath  String?          @map("interface_path") @db.VarChar(255)
+  httpMethod     String?          @map("http_method") @db.VarChar(10)
+  description    String?          @db.VarChar(500)
+  module         String?          @db.VarChar(100)
+  requestParams Json?          @map("request_params")
+  responseSummary Json?         @map("response_summary")
+  status         OperateLogStatus @default(success)
+  errorMessage   String?          @map("error_message") @db.Text
+  operateTime   DateTime         @default(now()) @map("operate_time")
+  duration       Int              @default(0)
+
+  @@index([userIp])
+  @@index([interfacePath])
+  @@index([module])
+  @@index([status])
+  @@index([operateTime])
+  @@map("operate_log")
 }

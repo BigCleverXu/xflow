@@ -26,7 +26,11 @@ describe('CsrfMiddleware', () => {
 
   describe('GET requests', () => {
     it('should generate CSRF token and set cookie for GET requests', () => {
-      middleware.use(mockRequest as Request, mockResponse as Response, nextFunction);
+      middleware.use(
+        mockRequest as Request,
+        mockResponse as Response,
+        nextFunction,
+      );
 
       expect(mockResponse.cookie).toHaveBeenCalledWith(
         'csrf_token',
@@ -36,7 +40,10 @@ describe('CsrfMiddleware', () => {
           sameSite: 'strict',
         }),
       );
-      expect(mockResponse.setHeader).toHaveBeenCalledWith('X-CSRF-Token', expect.any(String));
+      expect(mockResponse.setHeader).toHaveBeenCalledWith(
+        'X-CSRF-Token',
+        expect.any(String),
+      );
       expect(nextFunction).toHaveBeenCalled();
     });
   });
@@ -47,7 +54,11 @@ describe('CsrfMiddleware', () => {
       mockRequest.headers = {};
 
       expect(() => {
-        middleware.use(mockRequest as Request, mockResponse as Response, nextFunction);
+        middleware.use(
+          mockRequest as Request,
+          mockResponse as Response,
+          nextFunction,
+        );
       }).toThrow('CSRF token missing');
 
       expect(nextFunction).not.toHaveBeenCalled();
@@ -60,7 +71,11 @@ describe('CsrfMiddleware', () => {
       };
 
       expect(() => {
-        middleware.use(mockRequest as Request, mockResponse as Response, nextFunction);
+        middleware.use(
+          mockRequest as Request,
+          mockResponse as Response,
+          nextFunction,
+        );
       }).toThrow('Invalid CSRF token');
 
       expect(nextFunction).not.toHaveBeenCalled();
@@ -77,7 +92,11 @@ describe('CsrfMiddleware', () => {
         expiresAt: Date.now() + 3600000,
       });
 
-      middleware.use(mockRequest as Request, mockResponse as Response, nextFunction);
+      middleware.use(
+        mockRequest as Request,
+        mockResponse as Response,
+        nextFunction,
+      );
 
       expect(nextFunction).toHaveBeenCalled();
     });
@@ -87,7 +106,11 @@ describe('CsrfMiddleware', () => {
     it('should allow OPTIONS requests without token', () => {
       mockRequest.method = 'OPTIONS';
 
-      middleware.use(mockRequest as Request, mockResponse as Response, nextFunction);
+      middleware.use(
+        mockRequest as Request,
+        mockResponse as Response,
+        nextFunction,
+      );
 
       expect(nextFunction).toHaveBeenCalled();
     });
@@ -97,7 +120,11 @@ describe('CsrfMiddleware', () => {
     it('should allow HEAD requests without token', () => {
       mockRequest.method = 'HEAD';
 
-      middleware.use(mockRequest as Request, mockResponse as Response, nextFunction);
+      middleware.use(
+        mockRequest as Request,
+        mockResponse as Response,
+        nextFunction,
+      );
 
       expect(nextFunction).toHaveBeenCalled();
     });
@@ -109,7 +136,11 @@ describe('CsrfMiddleware', () => {
       mockRequest.headers = {};
 
       expect(() => {
-        middleware.use(mockRequest as Request, mockResponse as Response, nextFunction);
+        middleware.use(
+          mockRequest as Request,
+          mockResponse as Response,
+          nextFunction,
+        );
       }).toThrow('CSRF token missing');
     });
   });
@@ -120,7 +151,11 @@ describe('CsrfMiddleware', () => {
       mockRequest.headers = {};
 
       expect(() => {
-        middleware.use(mockRequest as Request, mockResponse as Response, nextFunction);
+        middleware.use(
+          mockRequest as Request,
+          mockResponse as Response,
+          nextFunction,
+        );
       }).toThrow('CSRF token missing');
     });
   });

@@ -142,6 +142,29 @@ CREATE TABLE `workflow_status_history` (
     PRIMARY KEY (`id`)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
+-- CreateTable
+CREATE TABLE `operate_log` (
+    `id` INTEGER NOT NULL AUTO_INCREMENT,
+    `user_ip` VARCHAR(45) NULL,
+    `interface_path` VARCHAR(255) NULL,
+    `http_method` VARCHAR(10) NULL,
+    `description` VARCHAR(500) NULL,
+    `module` VARCHAR(100) NULL,
+    `request_params` JSON NULL,
+    `response_summary` JSON NULL,
+    `status` ENUM('success', 'fail') NOT NULL DEFAULT 'success',
+    `error_message` TEXT NULL,
+    `operate_time` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    `duration` INTEGER NOT NULL DEFAULT 0,
+
+    INDEX `operate_log_user_ip_idx`(`user_ip`),
+    INDEX `operate_log_interface_path_idx`(`interface_path`),
+    INDEX `operate_log_module_idx`(`module`),
+    INDEX `operate_log_status_idx`(`status`),
+    INDEX `operate_log_operate_time_idx`(`operate_time`),
+    PRIMARY KEY (`id`)
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
 -- AddForeignKey
 ALTER TABLE `workflow_version` ADD CONSTRAINT `workflow_version_workflow_id_fkey` FOREIGN KEY (`workflow_id`) REFERENCES `workflow`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
 

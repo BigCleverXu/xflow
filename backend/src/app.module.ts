@@ -11,6 +11,7 @@ import { WorkflowSnapshotModule } from '@/modules/workflow-snapshot/workflow-sna
 import { WorkflowExecutionModule } from '@/modules/workflow-execution/workflow-execution.module';
 import { WorkflowExecutionLogModule } from '@/modules/workflow-execution-log/workflow-execution-log.module';
 import { WorkflowStatusHistoryModule } from '@/modules/workflow-status-history/workflow-status-history.module';
+import { OperateLogModule } from '@/modules/operate-log/operate-log.module';
 
 @Module({
   imports: [
@@ -39,6 +40,7 @@ import { WorkflowStatusHistoryModule } from '@/modules/workflow-status-history/w
     WorkflowExecutionModule,
     WorkflowExecutionLogModule,
     WorkflowStatusHistoryModule,
+    OperateLogModule,
   ],
   controllers: [],
   providers: [

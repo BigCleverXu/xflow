@@ -12,7 +12,9 @@ describe('SecurityInterceptor', () => {
       sanitize: jest.fn((dirty) => dirty),
     };
 
-    interceptor = new SecurityInterceptor(mockSanitizationService as SanitizationService);
+    interceptor = new SecurityInterceptor(
+      mockSanitizationService as SanitizationService,
+    );
   });
 
   describe('response data sanitization', () => {
@@ -191,6 +193,96 @@ describe('SecurityInterceptor', () => {
       interceptor.intercept(mockContext, mockCallHandler).subscribe({
         next: (result) => {
           expect(result).toBeNull();
+          done();
+        },
+        error: done.fail,
+      });
+    });
+
+    it('should convert Date objects to ISO string format', (done) => {
+      const testDate = new Date('2024-01-15T10:30:00.000Z');
+      const responseData = {
+        id: '123',
+        createdAt: testDate,
+        updatedAt: testDate,
+      };
+
+      const mockContext = {
+        switchToHttp: jest.fn().mockReturnValue({
+          getResponse: jest.fn().mockReturnValue({}),
+          getRequest: jest.fn().mockReturnValue({}),
+        }),
+      } as unknown as ExecutionContext;
+
+      const mockCallHandler: CallHandler = {
+        handle: () => of(responseData),
+      };
+
+      interceptor.intercept(mockContext, mockCallHandler).subscribe({
+        next: (result) => {
+          expect(result.createdAt).toBe('2024-01-15T10:30:00.000Z');
+          expect(result.updatedAt).toBe('2024-01-15T10:30:00.000Z');
+          done();
+        },
+        error: done.fail,
+      });
+    });
+
+    it('should handle Date objects in nested structures', (done) => {
+      const testDate = new Date('2024-03-20T12:00:00.000Z');
+      const responseData = {
+        workflow: {
+          id: 'wf-123',
+          createdAt: testDate,
+          updatedAt: testDate,
+        },
+      };
+
+      const mockContext = {
+        switchToHttp: jest.fn().mockReturnValue({
+          getResponse: jest.fn().mockReturnValue({}),
+          getRequest: jest.fn().mockReturnValue({}),
+        }),
+      } as unknown as ExecutionContext;
+
+      const mockCallHandler: CallHandler = {
+        handle: () => of(responseData),
+      };
+
+      interceptor.intercept(mockContext, mockCallHandler).subscribe({
+        next: (result) => {
+          expect(result.workflow.createdAt).toBe('2024-03-20T12:00:00.000Z');
+          expect(result.workflow.updatedAt).toBe('2024-03-20T12:00:00.000Z');
+          done();
+        },
+        error: done.fail,
+      });
+    });
+
+    it('should handle Date objects in arrays', (done) => {
+      const testDate = new Date('2024-06-15T08:00:00.000Z');
+      const responseData = {
+        items: [
+          { id: '1', createdAt: testDate },
+          { id: '2', createdAt: testDate },
+        ],
+      };
+
+      const mockContext = {
+        switchToHttp: jest.fn().mockReturnValue({
+          getResponse: jest.fn().mockReturnValue({}),
+          getRequest: jest.fn().mockReturnValue({}),
+        }),
+      } as unknown as ExecutionContext;
+
+      const mockCallHandler: CallHandler = {
+        handle: () => of(responseData),
+      };
+
+      interceptor.intercept(mockContext, mockCallHandler).subscribe({
+        next: (result) => {
+          expect(result.items[0].createdAt).toBe('2024-06-15T08:00:00.000Z');
+          expect(result.items[1].createdAt).toBe('2024-06-15T08:00:00.000Z');
           done();
         },
         error: done.fail,

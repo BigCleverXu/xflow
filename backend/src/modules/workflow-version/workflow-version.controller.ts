@@ -7,6 +7,7 @@ import {
   Post,
 } from '@nestjs/common';
 import { ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { OperateLog } from '@/common/annotations';
 import { CreateWorkflowVersionDto } from '@/modules/workflow-version/dto/create-workflow-version.dto';
 import { WorkflowVersion } from '@/modules/workflow-version/entities/workflow-version.entity';
 import { WorkflowVersionService } from '@/modules/workflow-version/workflow-version.service';
@@ -19,6 +20,7 @@ export class WorkflowVersionController {
   ) {}
 
   @Post(':workflowId')
+  @OperateLog({ description: '创建工作流版本', module: '版本管理' })
   @ApiOperation({ summary: '创建新版本' })
   @ApiParam({ name: 'workflowId', description: '工作流ID' })
   @ApiResponse({ status: 201, description: '创建成功', type: WorkflowVersion })
@@ -35,6 +37,7 @@ export class WorkflowVersionController {
   }
 
   @Get('workflow/:workflowId')
+  @OperateLog({ description: '查询工作流版本列表', module: '版本管理' })
   @ApiOperation({ summary: '查询工作流版本列表' })
   @ApiParam({ name: 'workflowId', description: '工作流ID' })
   @ApiResponse({
@@ -50,6 +53,7 @@ export class WorkflowVersionController {
   }
 
   @Get(':id')
+  @OperateLog({ description: '查询版本详情', module: '版本管理' })
   @ApiOperation({ summary: '查询单个版本' })
   @ApiParam({ name: 'id', description: '版本ID' })
   @ApiResponse({ status: 200, description: '查询成功', type: WorkflowVersion })
@@ -59,6 +63,7 @@ export class WorkflowVersionController {
   }
 
   @Get('workflow/:workflowId/latest')
+  @OperateLog({ description: '查询最新版本', module: '版本管理' })
   @ApiOperation({ summary: '查询最新版本' })
   @ApiParam({ name: 'workflowId', description: '工作流ID' })
   @ApiResponse({ status: 200, description: '查询成功', type: WorkflowVersion })
@@ -70,6 +75,7 @@ export class WorkflowVersionController {
   }
 
   @Get('workflow/:workflowId/published')
+  @OperateLog({ description: '查询已发布版本', module: '版本管理' })
   @ApiOperation({ summary: '查询已发布版本' })
   @ApiParam({ name: 'workflowId', description: '工作流ID' })
   @ApiResponse({ status: 200, description: '查询成功', type: WorkflowVersion })
@@ -81,6 +87,7 @@ export class WorkflowVersionController {
   }
 
   @Post('rollback/:workflowId/:versionNumber')
+  @OperateLog({ description: '回滚工作流版本', module: '版本管理' })
   @ApiOperation({ summary: '版本回溯' })
   @ApiParam({ name: 'workflowId', description: '工作流ID' })
   @ApiParam({ name: 'versionNumber', description: '版本号' })
@@ -97,6 +104,7 @@ export class WorkflowVersionController {
   }
 
   @Post('copy/:workflowId/:versionNumber')
+  @OperateLog({ description: '复制工作流版本', module: '版本管理' })
   @ApiOperation({ summary: '复制版本' })
   @ApiParam({ name: 'workflowId', description: '工作流ID' })
   @ApiParam({ name: 'versionNumber', description: '版本号' })

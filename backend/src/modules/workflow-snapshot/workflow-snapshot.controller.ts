@@ -8,6 +8,7 @@ import {
   HttpStatus,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiParam } from '@nestjs/swagger';
+import { OperateLog } from '@/common/annotations';
 import { WorkflowSnapshotService } from '@/modules/workflow-snapshot/workflow-snapshot.service';
 import { CreateWorkflowSnapshotDto } from '@/modules/workflow-snapshot/dto/create-workflow-snapshot.dto';
 import { WorkflowSnapshot } from '@/modules/workflow-snapshot/entities/workflow-snapshot.entity';
@@ -19,6 +20,7 @@ export class WorkflowSnapshotController {
 
   @Post()
   @HttpCode(HttpStatus.CREATED)
+  @OperateLog({ description: '创建工作流快照', module: '版本快照' })
   @ApiOperation({
     summary: '创建工作流快照',
     description: '保存指定版本的工作流定义快照',
@@ -37,6 +39,7 @@ export class WorkflowSnapshotController {
 
   @Post('draft/:workflowId')
   @HttpCode(HttpStatus.CREATED)
+  @OperateLog({ description: '保存草稿快照', module: '版本快照' })
   @ApiOperation({
     summary: '保存草稿快照',
     description: '保存工作流草稿快照（不创建版本）',
@@ -60,6 +63,7 @@ export class WorkflowSnapshotController {
   }
 
   @Get('draft/:workflowId')
+  @OperateLog({ description: '获取草稿快照', module: '版本快照' })
   @ApiOperation({
     summary: '获取草稿快照',
     description: '获取工作流的草稿快照',
@@ -78,6 +82,7 @@ export class WorkflowSnapshotController {
   }
 
   @Get('version/:versionId')
+  @OperateLog({ description: '按版本查询快照', module: '版本快照' })
   @ApiOperation({
     summary: '查询版本快照',
     description: '根据版本ID查询对应的工作流快照',
@@ -96,6 +101,7 @@ export class WorkflowSnapshotController {
   }
 
   @Get('workflow/:workflowId')
+  @OperateLog({ description: '查询工作流快照列表', module: '版本快照' })
   @ApiOperation({
     summary: '查询工作流快照列表',
     description: '根据工作流ID查询所有快照',
@@ -113,6 +119,7 @@ export class WorkflowSnapshotController {
   }
 
   @Get('restore/:versionId')
+  @OperateLog({ description: '恢复快照版本', module: '版本快照' })
   @ApiOperation({
     summary: '恢复快照',
     description: '恢复指定版本的工作流定义快照',
@@ -125,6 +132,7 @@ export class WorkflowSnapshotController {
   }
 
   @Get(':id')
+  @OperateLog({ description: '查询快照详情', module: '版本快照' })
   @ApiOperation({ summary: '查询单个快照', description: '根据快照ID查询详情' })
   @ApiParam({ name: 'id', description: '快照ID', type: 'string' })
   @ApiResponse({

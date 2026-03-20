@@ -10,6 +10,7 @@ import {
   HttpStatus,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiQuery } from '@nestjs/swagger';
+import { OperateLog } from '@/common/annotations';
 import {
   WorkflowService,
   QueryWorkflowDto,
@@ -30,6 +31,7 @@ export class WorkflowController {
   constructor(private readonly workflowService: WorkflowService) {}
 
   @Post()
+  @OperateLog({ description: '创建工作流', module: '工作流管理' })
   @ApiOperation({ summary: '创建工作流' })
   @ApiResponse({
     status: HttpStatus.CREATED,
@@ -44,6 +46,7 @@ export class WorkflowController {
   }
 
   @Get()
+  @OperateLog({ description: '查询工作流列表', module: '工作流管理' })
   @ApiOperation({ summary: '查询工作流列表' })
   @ApiResponse({ status: HttpStatus.OK, description: '查询成功' })
   @ApiQuery({
@@ -77,6 +80,7 @@ export class WorkflowController {
   }
 
   @Get(':id')
+  @OperateLog({ description: '获取工作流详情', module: '工作流管理' })
   @ApiOperation({ summary: '查询单个工作流' })
   @ApiResponse({
     status: HttpStatus.OK,
@@ -89,6 +93,7 @@ export class WorkflowController {
   }
 
   @Patch(':id')
+  @OperateLog({ description: '更新工作流', module: '工作流管理' })
   @ApiOperation({ summary: '更新工作流' })
   @ApiResponse({
     status: HttpStatus.OK,
@@ -108,6 +113,7 @@ export class WorkflowController {
   }
 
   @Delete(':id')
+  @OperateLog({ description: '删除工作流', module: '工作流管理' })
   @ApiOperation({ summary: '删除工作流' })
   @ApiResponse({ status: HttpStatus.OK, description: '删除成功' })
   @ApiResponse({ status: HttpStatus.NOT_FOUND, description: '工作流不存在' })
@@ -117,6 +123,7 @@ export class WorkflowController {
   }
 
   @Post(':id/publish')
+  @OperateLog({ description: '发布工作流', module: '工作流管理' })
   @ApiOperation({ summary: '发布工作流' })
   @ApiResponse({
     status: HttpStatus.OK,
@@ -138,6 +145,7 @@ export class WorkflowController {
   }
 
   @Post('instance/:instanceId/execute')
+  @OperateLog({ description: '通过实例ID执行工作流', module: '工作流执行' })
   @ApiOperation({ summary: '通过实例ID执行工作流' })
   @ApiResponse({
     status: HttpStatus.OK,
@@ -162,6 +170,7 @@ export class WorkflowController {
   }
 
   @Get('instance/:instanceId/execution-info')
+  @OperateLog({ description: '获取工作流执行信息', module: '工作流执行' })
   @ApiOperation({ summary: '通过实例ID获取工作流执行信息' })
   @ApiResponse({
     status: HttpStatus.OK,
