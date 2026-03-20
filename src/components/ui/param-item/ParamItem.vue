@@ -7,6 +7,7 @@ import {
   type OutputProperty,
 } from '@/types/model/node'
 import Badge from '@/components/ui/badge/Badge.vue'
+import { DATA_TYPE_COLORS } from '@/config/colors'
 
 type ParamItem = InputVariable | OutputProperty
 
@@ -35,6 +36,10 @@ const toggle = () => {
 const formatType = (type: string) => {
   return type
 }
+
+const getTypeColor = (type: string) => {
+  return DATA_TYPE_COLORS[type.toLowerCase()] || DATA_TYPE_COLORS.any
+}
 </script>
 
 <template>
@@ -55,7 +60,14 @@ const formatType = (type: string) => {
 
       <span class="font-medium">{{ item.name }}</span>
 
-      <Badge variant="outline" class="text-xs">
+      <Badge
+        variant="outline"
+        class="text-xs"
+        :style="{
+          color: getTypeColor(item.type),
+          borderColor: getTypeColor(item.type),
+        }"
+      >
         {{ formatType(item.type) }}
       </Badge>
 
