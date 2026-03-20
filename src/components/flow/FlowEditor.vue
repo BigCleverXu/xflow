@@ -174,18 +174,6 @@ onBeforeUnmount(() => {
           >
             {{ stats.total }}
           </span>
-          <span
-            v-if="stats.error > 0"
-            class="px-2 py-0.5 text-xs rounded-full bg-red-100 text-red-600"
-          >
-            {{ stats.error }} 错误
-          </span>
-          <span
-            v-if="stats.warning > 0"
-            class="px-2 py-0.5 text-xs rounded-full bg-yellow-100 text-yellow-600"
-          >
-            {{ stats.warning }} 警告
-          </span>
         </div>
       </template>
       <template #default="{ instanceId: drawerInstanceId }">

@@ -16,6 +16,9 @@ import {
   Calendar,
   ChevronDown,
   ChevronLeft,
+  ChevronRight,
+  ArrowLeftToLine,
+  ArrowRightToLine,
   Filter,
   Info,
 } from 'lucide-vue-next'
@@ -534,8 +537,7 @@ onUnmounted(() => {
             :disabled="pagination.page <= 1 || loading"
             @click="handlePageChange(1)"
           >
-            <ChevronLeft class="w-3 h-3" />
-            <ChevronLeft class="w-3 h-3 -ml-2" />
+            <ArrowLeftToLine class="w-3 h-3" />
           </Button>
           <Button
             variant="outline"
@@ -565,8 +567,7 @@ onUnmounted(() => {
             :disabled="pagination.page >= totalPages || loading"
             @click="handlePageChange(totalPages)"
           >
-            <ChevronRight class="w-3 h-3" />
-            <ChevronRight class="w-3 h-3 -ml-2" />
+            <ArrowRightToLine class="w-3 h-3" />
           </Button>
         </div>
       </div>

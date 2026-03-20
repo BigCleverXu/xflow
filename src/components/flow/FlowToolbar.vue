@@ -178,18 +178,6 @@ const handleNodeDragStart = (event: DragEvent, nodeType: string) => {
           @click="emit('toggle-log-panel')"
         >
           <FileText class="h-4 w-4" />
-          <span
-            v-if="stats.error > 0"
-            class="absolute -top-1 -right-1 min-w-[18px] h-4.5 flex items-center justify-center px-1 text-[10px] font-semibold rounded-full bg-red-500 text-white shadow-sm"
-          >
-            {{ stats.error }}
-          </span>
-          <span
-            v-else-if="stats.warning > 0"
-            class="absolute -top-1 -right-1 min-w-[18px] h-4.5 flex items-center justify-center px-1 text-[10px] font-semibold rounded-full bg-amber-500 text-white shadow-sm"
-          >
-            {{ stats.warning }}
-          </span>
         </Button>
 
         <Button
