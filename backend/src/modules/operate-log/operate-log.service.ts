@@ -159,7 +159,8 @@ export class OperateLogService implements OnModuleDestroy {
       description: item.description || undefined,
       module: item.module || undefined,
       requestParams: (item.requestParams as Record<string, any>) || undefined,
-      responseSummary: (item.responseSummary as Record<string, any>) || undefined,
+      responseSummary:
+        (item.responseSummary as Record<string, any>) || undefined,
       status: item.status as OperateLogStatus,
       errorMessage: item.errorMessage || undefined,
       operateTime: item.operateTime,

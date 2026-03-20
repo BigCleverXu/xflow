@@ -427,15 +427,16 @@ defineExpose({
 })
 
 let resizeObserver: ResizeObserver | null = null
-let resizeDebounceTimer: ReturnType<typeof setTimeout> | null = null
+let resizeRafId: number | null = null
 
 const handleResize = () => {
-  if (resizeDebounceTimer) {
-    clearTimeout(resizeDebounceTimer)
+  if (resizeRafId !== null) {
+    cancelAnimationFrame(resizeRafId)
   }
-  resizeDebounceTimer = setTimeout(() => {
+  resizeRafId = requestAnimationFrame(() => {
     resizeEditor()
-  }, 100)
+    resizeRafId = null
+  })
 }
 
 onMounted(() => {
@@ -457,9 +458,9 @@ onBeforeUnmount(() => {
     hintPanelTimeout.value = null
   }
 
-  if (resizeDebounceTimer) {
-    clearTimeout(resizeDebounceTimer)
-    resizeDebounceTimer = null
+  if (resizeRafId !== null) {
+    cancelAnimationFrame(resizeRafId)
+    resizeRafId = null
   }
 
   if (resizeObserver) {

@@ -106,7 +106,7 @@ CREATE TABLE `workflow_execution_log` (
     `log_time` VARCHAR(17) NOT NULL,
     `log_level` ENUM('DEBUG', 'INFO', 'WARN', 'ERROR', 'FATAL') NOT NULL,
     `message` TEXT NOT NULL,
-    `node_id` VARCHAR(36) NULL,
+    `node_id` VARCHAR(100) NULL,
     `node_type` VARCHAR(50) NULL,
     `operator_id` VARCHAR(36) NULL,
     `metadata` JSON NULL,

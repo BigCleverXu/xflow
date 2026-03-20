@@ -89,7 +89,7 @@ export default defineConfig(({ mode }) => {
       target: 'esnext',
       cssMinify: isProduction,
       sourcemap: !isProduction,
-      chunkSizeWarningLimit: 1000,
+      chunkSizeWarningLimit: 500,
       rollupOptions,
     },
     server: {

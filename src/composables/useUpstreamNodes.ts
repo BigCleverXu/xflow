@@ -1,4 +1,4 @@
-import { ref, watch, type Ref } from 'vue'
+import { ref, watch, computed, type Ref } from 'vue'
 import type { InputVariable, OutputProperty } from '@/types/model/node'
 import { DataType } from '@/types/model/node'
 import { useFlowStore } from '@/stores/flow'
@@ -185,12 +185,20 @@ export function useUpstreamNodes(
     upstreamNodes.value = getAllUpstreamNodes()
   }
 
+  const graphDataVersion = computed(() => {
+    const graphData = flowStore.graphData
+    if (!graphData) return 'empty'
+    const nodesLen = graphData.nodes?.length ?? 0
+    const edgesLen = graphData.edges?.length ?? 0
+    return `${nodesLen}-${edgesLen}`
+  })
+
   watch(
-    [lf, nodeIdValue, () => flowStore.graphData],
+    [lf, nodeIdValue, graphDataVersion],
     () => {
       refreshUpstreamNodes()
     },
-    { immediate: true, deep: true },
+    { immediate: true },
   )
 
   return {

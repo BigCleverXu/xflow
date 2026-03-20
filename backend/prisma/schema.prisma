@@ -172,7 +172,7 @@ model WorkflowExecutionLog {
   logTime        String       @map("log_time") @db.VarChar(17)
   logLevel       LogLevel     @map("log_level")
   message        String       @db.Text
-  nodeId         String?      @map("node_id") @db.VarChar(36)
+  nodeId         String?      @map("node_id") @db.VarChar(100)
   nodeType       String?      @map("node_type") @db.VarChar(50)
   operatorId     String?      @map("operator_id") @db.VarChar(36)
   metadata       Json?

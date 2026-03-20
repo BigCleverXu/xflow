@@ -1,0 +1,15 @@
+- [x] ConditionRuleEditor.vue 正确导入 UpstreamNodeSelector 组件
+- [x] ConditionRuleEditor.vue 正确导入 UpstreamNode 类型
+- [x] 移除 getSourceCurrentOptions 计算属性
+- [x] 移除 handleSourceOptionClick 函数
+- [x] 移除 handleSourceGoBack 函数
+- [x] 移除 sourceActivePath ref
+- [x] 移除 sourcePopoverOpen ref（替换为 sourcePopoverOpenForRule）
+- [x] 添加新的 handleSourceSelect 事件处理函数
+- [x] 模板中 Popover 替换为 UpstreamNodeSelector 组件
+- [x] UpstreamNodeSelector 正确传递 open prop
+- [x] UpstreamNodeSelector 正确传递 upstreamNodes prop
+- [x] UpstreamNodeSelector 正确处理 update:open 事件
+- [x] UpstreamNodeSelector 正确处理 select 事件
+- [x] 类型检查通过 (pnpm run typecheck)
+- [x] 代码规范检查通过 (pnpm run lint)
