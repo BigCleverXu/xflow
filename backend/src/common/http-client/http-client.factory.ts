@@ -6,8 +6,38 @@ import { HttpClientConfig } from '@/common/http-client/http-client.config';
 /**
  * HTTP客户端工厂类
  * 用于创建配置好的Axios实例
+ * 支持单例模式，避免重复创建连接
  */
 export class HttpClientFactory {
+  private static instanceCache = new Map<string, AxiosInstance>();
+
+  private static generateCacheKey(config: HttpClientConfig): string {
+    return JSON.stringify({
+      baseURL: config.baseURL || '',
+      timeout: config.timeout,
+      maxRedirects: config.maxRedirects,
+      maxContentLength: config.maxContentLength,
+      connectionPool: config.connectionPool,
+    });
+  }
+
+  /**
+   * 获取HTTP客户端实例（单例模式）
+   * 相同配置的请求会复用同一实例
+   * @param config HTTP客户端配置
+   * @returns Axios实例
+   */
+  static getInstance(config: HttpClientConfig): AxiosInstance {
+    const key = this.generateCacheKey(config);
+
+    if (!this.instanceCache.has(key)) {
+      const instance = this.create(config);
+      this.instanceCache.set(key, instance);
+    }
+
+    return this.instanceCache.get(key)!;
+  }
+
   /**
    * 创建HTTP客户端实例
    * @param config HTTP客户端配置
@@ -46,6 +76,22 @@ export class HttpClientFactory {
     const instance = axios.create(axiosConfig);
 
     return instance;
+  }
+
+  /**
+   * 创建带重试功能的HTTP客户端实例（单例模式）
+   * @param config HTTP客户端配置
+   * @returns Axios实例
+   */
+  static getInstanceWithRetry(config: HttpClientConfig): AxiosInstance {
+    const key = this.generateCacheKey(config) + '_retry';
+
+    if (!this.instanceCache.has(key)) {
+      const instance = this.createWithRetry(config);
+      this.instanceCache.set(key, instance);
+    }
+
+    return this.instanceCache.get(key)!;
   }
 
   /**

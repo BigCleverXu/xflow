@@ -33,7 +33,7 @@ export class WorkflowVersion {
   @ApiProperty({ description: '版本描述', required: false })
   @IsString()
   @IsOptional()
-  description?: string;
+  description?: string | null;
 
   @ApiProperty({ description: '创建者ID', maxLength: 36 })
   @IsString()

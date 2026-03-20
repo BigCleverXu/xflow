@@ -530,17 +530,19 @@ describe('WorkflowService', () => {
     it('should return execution info for a workflow', async () => {
       const workflowWithVersion = {
         ...mockWorkflow,
-        currentVersion: 1,
+        currentVersion: 2,
+        latestPublishedVersion: 1,
       };
 
-      const currentVersion = {
+      const publishedVersion = {
         id: 'version-uuid-1234',
         workflowId: workflowWithVersion.id,
         versionNumber: 1,
+        status: 'published',
       };
 
       const snapshot = {
-        versionId: currentVersion.id,
+        versionId: publishedVersion.id,
         definition: {
           nodes: [
             {
@@ -575,7 +577,7 @@ describe('WorkflowService', () => {
         workflowWithVersion,
       );
       mockPrismaService.workflowVersion.findFirst.mockResolvedValue(
-        currentVersion,
+        publishedVersion,
       );
       mockPrismaService.workflowSnapshot.findFirst.mockResolvedValue(snapshot);
 
@@ -595,9 +597,27 @@ describe('WorkflowService', () => {
       );
     });
 
-    it('should throw NotFoundException if current version not found', async () => {
+    it('should throw BadRequestException if workflow has no published version', async () => {
+      const workflowWithoutPublished = {
+        ...mockWorkflow,
+        latestPublishedVersion: null,
+      };
       mockPrismaService.findUniqueWithSoftDelete.mockResolvedValue(
-        mockWorkflow,
+        workflowWithoutPublished,
+      );
+
+      await expect(service.getExecutionInfo('test-uuid-1234')).rejects.toThrow(
+        BadRequestException,
+      );
+    });
+
+    it('should throw NotFoundException if published version not found', async () => {
+      const workflowWithPublished = {
+        ...mockWorkflow,
+        latestPublishedVersion: 1,
+      };
+      mockPrismaService.findUniqueWithSoftDelete.mockResolvedValue(
+        workflowWithPublished,
       );
       mockPrismaService.workflowVersion.findFirst.mockResolvedValue(null);
 
@@ -607,11 +627,16 @@ describe('WorkflowService', () => {
     });
 
     it('should throw NotFoundException if snapshot not found', async () => {
+      const workflowWithPublished = {
+        ...mockWorkflow,
+        latestPublishedVersion: 1,
+      };
       mockPrismaService.findUniqueWithSoftDelete.mockResolvedValue(
-        mockWorkflow,
+        workflowWithPublished,
       );
       mockPrismaService.workflowVersion.findFirst.mockResolvedValue({
         id: 'version-uuid',
+        status: 'published',
       });
       mockPrismaService.workflowSnapshot.findFirst.mockResolvedValue(null);
 
@@ -621,11 +646,16 @@ describe('WorkflowService', () => {
     });
 
     it('should handle workflow without start and end nodes', async () => {
+      const workflowWithPublished = {
+        ...mockWorkflow,
+        latestPublishedVersion: 1,
+      };
       mockPrismaService.findUniqueWithSoftDelete.mockResolvedValue(
-        mockWorkflow,
+        workflowWithPublished,
       );
       mockPrismaService.workflowVersion.findFirst.mockResolvedValue({
         id: 'version-uuid',
+        status: 'published',
       });
       mockPrismaService.workflowSnapshot.findFirst.mockResolvedValue({
         definition: { nodes: [], edges: [] },

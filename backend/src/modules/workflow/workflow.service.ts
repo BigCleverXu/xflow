@@ -1,91 +1,73 @@
-import {
-  BadRequestException,
-  Injectable,
-  InternalServerErrorException,
-  NotFoundException,
-} from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import { Prisma } from '@prisma/client';
-import { v4 as uuidv4 } from 'uuid';
-import { PaginatedResult } from '@/common/interfaces/pagination.interface';
-import { PaginationService } from '@/common/services/pagination.service';
-import { fromTimestamp17, toTimestamp17 } from '@/common/utils/timestamp.util';
-import { PrismaService } from '@/prisma/prisma.service';
-import { LogLevel } from '@/modules/workflow-execution-log/entities/workflow-execution-log.entity';
-import { WorkflowExecutionLogService } from '@/modules/workflow-execution-log/workflow-execution-log.service';
-import { WorkflowStatusHistoryService } from '@/modules/workflow-status-history/workflow-status-history.service';
-import { CreateWorkflowDto } from './dto/create-workflow.dto';
-import { ExecuteWorkflowDto } from './dto/execute-workflow.dto';
-import { UpdateWorkflowDto } from './dto/update-workflow.dto';
-import {
-  nodeRegistry,
-  type NodeExecutionContext,
-  type NodeExecutionResult,
-} from './executors';
-import './executors/nodes';
-import {
-  buildNodeMaps,
-  checkNodeDependencies,
-  executeWithRetry,
-  executeWithTimeout,
-  getNodeText,
-  prepareStartOutput,
-  validateInputVariables,
-  validateWorkflowDefinition,
-} from './executors/utils/workflow-execution-helpers';
-import { createWorkflowLogger } from './executors/utils/workflow-execution-logger';
+import { BadRequestException, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common'
+import { ConfigService } from '@nestjs/config'
+import { Prisma } from '@prisma/client'
+import { v4 as uuidv4 } from 'uuid'
+import { PaginatedResult } from '@/common/interfaces/pagination.interface'
+import { PaginationService } from '@/common/services/pagination.service'
+import { fromTimestamp17, toTimestamp17 } from '@/common/utils/timestamp.util'
+import { PrismaService } from '@/prisma/prisma.service'
+import { LogLevel } from '@/modules/workflow-execution-log/entities/workflow-execution-log.entity'
+import { WorkflowExecutionLogService } from '@/modules/workflow-execution-log/workflow-execution-log.service'
+import { WorkflowStatusHistoryService } from '@/modules/workflow-status-history/workflow-status-history.service'
+import { CreateWorkflowDto } from './dto/create-workflow.dto'
+import { ExecuteWorkflowDto } from './dto/execute-workflow.dto'
+import { UpdateWorkflowDto } from './dto/update-workflow.dto'
+import { nodeRegistry, type NodeExecutionContext, type NodeExecutionResult } from './executors'
+import './executors/nodes'
+import { buildNodeMaps, checkNodeDependencies, executeWithRetry, executeWithTimeout, getNodeText, prepareStartOutput, validateInputVariables, validateWorkflowDefinition } from './executors/utils/workflow-execution-helpers'
+import { createWorkflowLogger } from './executors/utils/workflow-execution-logger'
 
 export interface QueryWorkflowDto {
-  page?: number;
-  limit?: number;
-  creatorId?: string;
-  name?: string;
+  page?: number
+  limit?: number
+  creatorId?: string
+  name?: string
 }
 
 export interface VariableDefinition {
-  id: string;
-  name: string;
-  type: string;
-  required?: boolean;
-  isFixedValue?: boolean;
-  fixedValue?: any;
-  sourceNodeId?: string;
-  sourceFieldPath?: string;
-  value?: any;
-  children?: VariableDefinition[];
+  id: string
+  name: string
+  type: string
+  required?: boolean
+  isFixedValue?: boolean
+  fixedValue?: any
+  sourceNodeId?: string
+  sourceFieldPath?: string
+  value?: any
+  children?: VariableDefinition[]
 }
 
 export interface ExecutionInfoResult {
-  workflowId: string;
-  executionUrl: string;
-  inputVariables: VariableDefinition[];
-  outputVariables: VariableDefinition[];
+  workflowId: string
+  executionUrl: string
+  inputVariables: VariableDefinition[]
+  outputVariables: VariableDefinition[]
 }
 
 function generateInstanceId(): string {
-  const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
-  let result = 'wf_';
+  const chars = 'abcdefghijklmnopqrstuvwxyz0123456789'
+  let result = 'wf_'
   for (let i = 0; i < 16; i++) {
-    result += chars.charAt(Math.floor(Math.random() * chars.length));
+    result += chars.charAt(Math.floor(Math.random() * chars.length))
   }
-  return result;
+  return result
 }
 
 // 节点执行参数接口
 interface NodeExecutionParams {
-  executionId: string;
-  nodeId: string;
-  nodeMap: Map<string, any>;
-  edgeMap: Map<string, any[]>;
-  nodeDependencies: Map<string, string[]>;
-  nodeIdToTextMap: Record<string, string>;
-  outputCache: Map<string, any>;
-  processedNodes: Set<string>;
-  edges: any[];
-  logExecution: any;
-  checkCancelled?: () => Promise<boolean>;
-  onNodeStart?: (nodeId: string, nodeText: string) => Promise<void>;
-  onNodeCancelled?: (nodeId: string) => Promise<void>;
+  executionId: string
+  nodeId: string
+  nodeMap: Map<string, any>
+  edgeMap: Map<string, any[]>
+  nodeDependencies: Map<string, string[]>
+  nodeIdToTextMap: Record<string, string>
+  outputCache: Map<string, any>
+  processedNodes: Set<string>
+  edges: any[]
+  logExecution: any
+  checkCancelled?: () => Promise<boolean>
+  onNodeStart?: (nodeId: string, nodeText: string) => Promise<void>
+  onNodeCancelled?: (nodeId: string) => Promise<void>
 }
 
 @Injectable()
@@ -95,22 +77,22 @@ export class WorkflowService {
     private readonly configService: ConfigService,
     private readonly statusHistoryService: WorkflowStatusHistoryService,
     private readonly executionLogService: WorkflowExecutionLogService,
-    private readonly paginationService: PaginationService,
+    private readonly paginationService: PaginationService
   ) {}
 
   async create(createWorkflowDto: CreateWorkflowDto) {
-    await this.checkNameUnique(createWorkflowDto.name);
+    await this.checkNameUnique(createWorkflowDto.name)
 
-    return this.prisma.$transaction(async (tx) => {
+    return this.prisma.$transaction(async tx => {
       const savedWorkflow = await tx.workflow.create({
         data: {
           ...createWorkflowDto,
           instanceId: generateInstanceId(),
           status: 'draft',
           currentVersion: 1,
-          currentVersionStatus: 'draft',
-        },
-      });
+          currentVersionStatus: 'draft'
+        }
+      })
 
       const savedVersion = await tx.workflowVersion.create({
         data: {
@@ -119,36 +101,36 @@ export class WorkflowService {
           description: '初始版本',
           creatorId: createWorkflowDto.creatorId,
           creatorName: createWorkflowDto.creatorName,
-          status: 'draft',
-        },
-      });
+          status: 'draft'
+        }
+      })
 
       const defaultDefinition = {
         nodes: [],
-        edges: [],
-      };
+        edges: []
+      }
 
       await tx.workflowSnapshot.create({
         data: {
           workflowId: savedWorkflow.id,
           versionId: savedVersion.id,
-          definition: defaultDefinition,
-        },
-      });
+          definition: defaultDefinition
+        }
+      })
 
-      return savedWorkflow;
-    });
+      return savedWorkflow
+    })
   }
 
   async findAll(query: QueryWorkflowDto): Promise<PaginatedResult<any>> {
     const whereCondition: Prisma.WorkflowWhereInput = {
-      deletedAt: null,
-    };
+      deletedAt: null
+    }
     if (query.creatorId) {
-      whereCondition.creatorId = query.creatorId;
+      whereCondition.creatorId = query.creatorId
     }
     if (query.name) {
-      whereCondition.name = { contains: query.name };
+      whereCondition.name = { contains: query.name }
     }
 
     return this.paginationService.paginate(this.prisma.workflow, {
@@ -156,86 +138,68 @@ export class WorkflowService {
       limit: query.limit,
       where: whereCondition,
       sortBy: 'createdAt',
-      sortOrder: 'desc',
-    });
+      sortOrder: 'desc'
+    })
   }
 
   async findOne(id: string) {
     const workflow = await this.prisma.findUniqueWithSoftDelete('workflow', {
-      where: { id },
-    });
+      where: { id }
+    })
     if (!workflow) {
-      throw new NotFoundException(`Workflow with ID "${id}" not found`);
+      throw new NotFoundException(`Workflow with ID "${id}" not found`)
     }
-    return workflow;
+    return workflow
   }
 
   async findByInstanceId(instanceId: string) {
     const workflow = await this.prisma.findUniqueWithSoftDelete('workflow', {
-      where: { instanceId },
-    });
+      where: { instanceId }
+    })
     if (!workflow) {
-      throw new NotFoundException(
-        `Workflow with instanceId "${instanceId}" not found`,
-      );
+      throw new NotFoundException(`Workflow with instanceId "${instanceId}" not found`)
     }
-    return workflow;
+    return workflow
   }
 
   async update(id: string, updateWorkflowDto: UpdateWorkflowDto) {
-    await this.findOne(id);
+    await this.findOne(id)
 
     if (updateWorkflowDto.name) {
-      await this.checkNameUnique(updateWorkflowDto.name, id);
+      await this.checkNameUnique(updateWorkflowDto.name, id)
     }
 
     return await this.prisma.workflow.update({
       where: { id },
-      data: updateWorkflowDto,
-    });
+      data: updateWorkflowDto
+    })
   }
 
   async remove(id: string): Promise<void> {
-    await this.findOne(id);
+    await this.findOne(id)
     await this.prisma.deleteWithSoftDelete('workflow', {
-      where: { id },
-    });
+      where: { id }
+    })
   }
 
-  private async checkNameUnique(
-    name: string,
-    excludeId?: string,
-  ): Promise<void> {
+  private async checkNameUnique(name: string, excludeId?: string): Promise<void> {
     const existing = await this.prisma.workflow.findFirst({
       where: {
         name,
         deletedAt: null,
-        ...(excludeId && { NOT: { id: excludeId } }),
-      },
-    });
+        ...(excludeId && { NOT: { id: excludeId } })
+      }
+    })
 
     if (existing) {
-      throw new BadRequestException(
-        `工作流名称 "${name}" 已存在，请使用其他名称`,
-      );
+      throw new BadRequestException(`工作流名称 "${name}" 已存在，请使用其他名称`)
     }
   }
 
   /**
    * 记录节点执行日志
    */
-  private async logNodeExecution(
-    executionId: string,
-    nodeId: string,
-    nodeType: string,
-    nodeText: string,
-    status: string,
-    startTime?: string,
-    endTime?: string,
-    inputData?: any,
-    outputData?: any,
-    errorMessage?: string,
-  ): Promise<void> {
+  private async logNodeExecution(executionId: string, nodeId: string, nodeType: string, nodeText: string, status: string, startTime?: string, endTime?: string, inputData?: any, outputData?: any, errorMessage?: string): Promise<void> {
     await this.prisma.workflowNodeExecutionLog.create({
       data: {
         executionId,
@@ -248,131 +212,88 @@ export class WorkflowService {
         inputData,
         outputData,
         errorMessage,
-        duration:
-          endTime && startTime
-            ? fromTimestamp17(endTime).getTime() -
-              fromTimestamp17(startTime).getTime()
-            : undefined,
-      },
-    });
+        duration: endTime && startTime ? fromTimestamp17(endTime).getTime() - fromTimestamp17(startTime).getTime() : undefined
+      }
+    })
   }
 
   /**
    * 更新执行进度
    */
-  private async updateProgress(
-    executionId: string,
-    currentNodeId: string,
-    nodeText: string,
-    completed: number,
-    previousNodeId?: string | null,
-  ): Promise<void> {
+  private async updateProgress(executionId: string, currentNodeId: string, nodeText: string, completed: number, previousNodeId?: string | null): Promise<void> {
     await this.prisma.workflowExecution.update({
       where: { id: executionId },
       data: {
         currentNodeId,
         previousNodeId,
         currentNodeText: nodeText,
-        completedNodes: completed,
-      },
-    });
+        completedNodes: completed
+      }
+    })
   }
 
   /**
    * 执行单个节点
    */
-  private async executeNode(
-    params: NodeExecutionParams,
-    completedNodesRef: { value: number },
-    lastExecutedNodeIdRef: { value: string | null },
-  ): Promise<void> {
-    const {
-      nodeId,
-      nodeMap,
-      edgeMap,
-      nodeDependencies,
-      nodeIdToTextMap,
-      outputCache,
-      processedNodes,
-      edges,
-      logExecution,
-      checkCancelled,
-      onNodeStart,
-    } = params;
+  private async executeNode(params: NodeExecutionParams, completedNodesRef: { value: number }, lastExecutedNodeIdRef: { value: string | null }): Promise<void> {
+    const { nodeId, nodeMap, edgeMap, nodeDependencies, nodeIdToTextMap, outputCache, processedNodes, edges, logExecution, checkCancelled, onNodeStart } = params
 
-    if (processedNodes.has(nodeId)) return;
+    if (processedNodes.has(nodeId)) return
 
     // 检查是否被取消
     if (checkCancelled && (await checkCancelled())) {
       if (params.onNodeCancelled) {
-        await params.onNodeCancelled(nodeId);
+        await params.onNodeCancelled(nodeId)
       }
-      throw new Error('WORKFLOW_CANCELLED');
+      throw new Error('WORKFLOW_CANCELLED')
     }
 
-    const node = nodeMap.get(nodeId);
-    if (!node) return;
+    const node = nodeMap.get(nodeId)
+    if (!node) return
 
     // 使用辅助函数检查节点依赖
-    if (
-      !checkNodeDependencies(nodeId, nodeDependencies, processedNodes, nodeMap)
-    )
-      return;
+    if (!checkNodeDependencies(nodeId, nodeDependencies, processedNodes, nodeMap)) return
 
-    processedNodes.add(nodeId);
+    processedNodes.add(nodeId)
 
-    const nodeType = node.type;
-    const nodeText = getNodeText(node);
-    const properties = node.properties || {};
+    const nodeType = node.type
+    const nodeText = getNodeText(node)
+    const properties = node.properties || {}
 
     // 调用节点开始回调
     if (onNodeStart) {
-      await onNodeStart(nodeId, nodeText);
+      await onNodeStart(nodeId, nodeText)
     }
 
-    lastExecutedNodeIdRef.value = nodeId;
+    lastExecutedNodeIdRef.value = nodeId
 
-    const nodeStartTime = toTimestamp17(new Date());
+    const nodeStartTime = toTimestamp17(new Date())
 
-    const prevEdges = edges.filter((e: any) => e.targetNodeId === nodeId);
-    let inputData: any = {};
+    const prevEdges = edges.filter((e: any) => e.targetNodeId === nodeId)
+    let inputData: any = {}
 
     if (nodeType === 'start-node') {
-      inputData = outputCache.get(nodeId) || {};
+      inputData = outputCache.get(nodeId) || {}
     } else if (prevEdges.length > 0) {
-      const sourceNode = nodeMap.get(prevEdges[0].sourceNodeId);
+      const sourceNode = nodeMap.get(prevEdges[0].sourceNodeId)
       if (sourceNode) {
-        inputData = outputCache.get(sourceNode.id) || {};
+        inputData = outputCache.get(sourceNode.id) || {}
       }
     }
 
-    const executor = nodeRegistry.getExecutor(nodeType);
+    const executor = nodeRegistry.getExecutor(nodeType)
 
     if (!executor) {
-      console.warn(`未找到节点类型 "${nodeType}" 的执行器，跳过执行`);
-      outputCache.set(nodeId, inputData);
-      const nodeEndTime = toTimestamp17(new Date());
-      await this.logNodeExecution(
-        params.executionId,
-        nodeId,
-        nodeType,
-        nodeText,
-        'completed',
-        nodeStartTime,
-        nodeEndTime,
-        inputData,
-        inputData,
-      );
-      completedNodesRef.value++;
-      const nextEdges = edgeMap.get(nodeId) || [];
+      console.warn(`未找到节点类型 "${nodeType}" 的执行器，跳过执行`)
+      outputCache.set(nodeId, inputData)
+      const nodeEndTime = toTimestamp17(new Date())
+      await this.logNodeExecution(params.executionId, nodeId, nodeType, nodeText, 'completed', nodeStartTime, nodeEndTime, inputData, inputData)
+      completedNodesRef.value++
+      const nextEdges = edgeMap.get(nodeId) || []
       for (const edge of nextEdges) {
-        await this.executeNode(
-          { ...params, nodeId: edge.targetNodeId },
-          completedNodesRef,
-          lastExecutedNodeIdRef,
-        );
+        await this.executeNode({ ...params, nodeId: edge.targetNodeId }, completedNodesRef, lastExecutedNodeIdRef)
       }
-      return;
+      return
     }
 
     const context: NodeExecutionContext = {
@@ -388,8 +309,8 @@ export class WorkflowService {
           info: LogLevel.INFO,
           warning: LogLevel.WARN,
           error: LogLevel.ERROR,
-          debug: LogLevel.DEBUG,
-        };
+          debug: LogLevel.DEBUG
+        }
         await logExecution(
           logLevelMap[level] || LogLevel.INFO,
           message,
@@ -398,36 +319,33 @@ export class WorkflowService {
           {
             ...details,
             nodeText,
-            duration,
+            duration
           },
           {
             logTime: nodeStartTime,
-            executionTime: duration,
-          },
-        );
-      },
-    };
-
-    const retries = properties.retries || 0;
-    const retryDelay = properties.retryDelay || 1000;
-
-    let timeout = properties.timeout || 30000;
-    if (nodeType === 'delay-node') {
-      const delayValue = properties.timeout ?? 1000;
-      const units = properties.units || 'milliseconds';
-      let delayMs = delayValue;
-      if (units === 'seconds') delayMs = delayValue * 1000;
-      if (units === 'minutes') delayMs = delayValue * 60000;
-      timeout = delayMs + 5000;
+            executionTime: duration
+          }
+        )
+      }
     }
 
-    let executionResult: NodeExecutionResult;
+    const retries = properties.retries || 0
+    const retryDelay = properties.retryDelay || 1000
+
+    let timeout = properties.timeout || 30000
+    if (nodeType === 'delay-node') {
+      const delayValue = properties.timeout ?? 1000
+      const units = properties.units || 'milliseconds'
+      let delayMs = delayValue
+      if (units === 'seconds') delayMs = delayValue * 1000
+      if (units === 'minutes') delayMs = delayValue * 60000
+      timeout = delayMs + 5000
+    }
+
+    let executionResult: NodeExecutionResult
 
     try {
-      executionResult = await executeWithTimeout(
-        executeWithRetry(executor, context, retries, retryDelay),
-        timeout,
-      );
+      executionResult = await executeWithTimeout(executeWithRetry(executor, context, retries, retryDelay), timeout)
     } catch (error) {
       executionResult = {
         success: false,
@@ -436,174 +354,119 @@ export class WorkflowService {
         logs: [
           {
             level: 'error',
-            message: error instanceof Error ? error.message : String(error),
-          },
-        ],
-      };
+            message: error instanceof Error ? error.message : String(error)
+          }
+        ]
+      }
     }
 
     if (!executionResult.success) {
-      const nodeEndTime = toTimestamp17(new Date());
-      await this.logNodeExecution(
-        params.executionId,
-        nodeId,
-        nodeType,
-        nodeText,
-        'error',
-        nodeStartTime,
-        nodeEndTime,
-        inputData,
-        undefined,
-        executionResult.error,
-      );
-      throw new BadRequestException(
-        `节点 "${nodeText}" 执行失败: ${executionResult.error || '未知错误'}`,
-      );
+      const nodeEndTime = toTimestamp17(new Date())
+      await this.logNodeExecution(params.executionId, nodeId, nodeType, nodeText, 'error', nodeStartTime, nodeEndTime, inputData, undefined, executionResult.error)
+      throw new BadRequestException(`节点 "${nodeText}" 执行失败: ${executionResult.error || '未知错误'}`)
     }
 
-    outputCache.set(nodeId, executionResult.outputData);
+    outputCache.set(nodeId, executionResult.outputData)
 
-    const nodeEndTime = toTimestamp17(new Date());
-    const logInputData =
-      executionResult.inputData !== undefined
-        ? executionResult.inputData
-        : inputData;
-    await this.logNodeExecution(
-      params.executionId,
-      nodeId,
-      nodeType,
-      nodeText,
-      'completed',
-      nodeStartTime,
-      nodeEndTime,
-      logInputData,
-      executionResult.outputData,
-    );
-    completedNodesRef.value++;
+    const nodeEndTime = toTimestamp17(new Date())
+    const logInputData = executionResult.inputData !== undefined ? executionResult.inputData : inputData
+    await this.logNodeExecution(params.executionId, nodeId, nodeType, nodeText, 'completed', nodeStartTime, nodeEndTime, logInputData, executionResult.outputData)
+    completedNodesRef.value++
 
     // 处理不同节点类型的后续执行
     if (nodeType === 'condition-node') {
-      const conditionResult = executionResult.outputData?.result === true;
-      const nextEdges = edgeMap.get(nodeId) || [];
+      const conditionResult = executionResult.outputData?.result === true
+      const nextEdges = edgeMap.get(nodeId) || []
       for (const edge of nextEdges) {
-        const sourceAnchorId = edge.sourceAnchorId || '';
+        const sourceAnchorId = edge.sourceAnchorId || ''
         if (conditionResult && sourceAnchorId.includes('_output_true')) {
-          await this.executeNode(
-            { ...params, nodeId: edge.targetNodeId },
-            completedNodesRef,
-            lastExecutedNodeIdRef,
-          );
-        } else if (
-          !conditionResult &&
-          sourceAnchorId.includes('_output_false')
-        ) {
-          await this.executeNode(
-            { ...params, nodeId: edge.targetNodeId },
-            completedNodesRef,
-            lastExecutedNodeIdRef,
-          );
+          await this.executeNode({ ...params, nodeId: edge.targetNodeId }, completedNodesRef, lastExecutedNodeIdRef)
+        } else if (!conditionResult && sourceAnchorId.includes('_output_false')) {
+          await this.executeNode({ ...params, nodeId: edge.targetNodeId }, completedNodesRef, lastExecutedNodeIdRef)
         }
       }
     } else if (nodeType === 'switch-node') {
-      const matchedIndex = executionResult.outputData?.matchedIndex;
-      const nextEdges = edgeMap.get(nodeId) || [];
-      let matched = false;
+      const matchedIndex = executionResult.outputData?.matchedIndex
+      const nextEdges = edgeMap.get(nodeId) || []
+      let matched = false
 
       for (const edge of nextEdges) {
-        const sourceAnchorId = edge.sourceAnchorId || '';
-        if (
-          matchedIndex !== undefined &&
-          matchedIndex >= 0 &&
-          sourceAnchorId.includes(`_output_${matchedIndex}`)
-        ) {
-          await this.executeNode(
-            { ...params, nodeId: edge.targetNodeId },
-            completedNodesRef,
-            lastExecutedNodeIdRef,
-          );
-          matched = true;
+        const sourceAnchorId = edge.sourceAnchorId || ''
+        if (matchedIndex !== undefined && matchedIndex >= 0 && sourceAnchorId.includes(`_output_${matchedIndex}`)) {
+          await this.executeNode({ ...params, nodeId: edge.targetNodeId }, completedNodesRef, lastExecutedNodeIdRef)
+          matched = true
         }
       }
 
       if (!matched) {
         for (const edge of nextEdges) {
-          const sourceAnchorId = edge.sourceAnchorId || '';
+          const sourceAnchorId = edge.sourceAnchorId || ''
           if (sourceAnchorId.includes('_output_default')) {
-            await this.executeNode(
-              { ...params, nodeId: edge.targetNodeId },
-              completedNodesRef,
-              lastExecutedNodeIdRef,
-            );
+            await this.executeNode({ ...params, nodeId: edge.targetNodeId }, completedNodesRef, lastExecutedNodeIdRef)
           }
         }
       }
     } else {
-      const nextEdges = edgeMap.get(nodeId) || [];
+      const nextEdges = edgeMap.get(nodeId) || []
       for (const edge of nextEdges) {
-        await this.executeNode(
-          { ...params, nodeId: edge.targetNodeId },
-          completedNodesRef,
-          lastExecutedNodeIdRef,
-        );
+        await this.executeNode({ ...params, nodeId: edge.targetNodeId }, completedNodesRef, lastExecutedNodeIdRef)
       }
     }
   }
 
   async publish(id: string, versionNumber?: number) {
     const workflow = await this.prisma.findUniqueWithSoftDelete('workflow', {
-      where: { id },
-    });
+      where: { id }
+    })
 
     if (!workflow) {
-      throw new NotFoundException(`Workflow with ID "${id}" not found`);
+      throw new NotFoundException(`Workflow with ID "${id}" not found`)
     }
 
-    const targetVersionNumber = versionNumber ?? workflow.currentVersion;
+    const targetVersionNumber = versionNumber ?? workflow.currentVersion
 
     const targetVersion = await this.prisma.workflowVersion.findFirst({
       where: {
         workflowId: id,
-        versionNumber: targetVersionNumber,
-      },
-    });
+        versionNumber: targetVersionNumber
+      }
+    })
 
     if (!targetVersion) {
-      throw new NotFoundException(`版本 ${targetVersionNumber} 不存在`);
+      throw new NotFoundException(`版本 ${targetVersionNumber} 不存在`)
     }
 
     if (targetVersion.status === 'published') {
-      throw new BadRequestException(
-        `版本 ${targetVersionNumber} 已发布，无需重复发布`,
-      );
+      throw new BadRequestException(`版本 ${targetVersionNumber} 已发布，无需重复发布`)
     }
 
-    return this.prisma.$transaction(async (tx) => {
+    return this.prisma.$transaction(async tx => {
       const currentPublishedVersion = await tx.workflowVersion.findFirst({
-        where: { workflowId: id, status: 'published' },
-      });
+        where: { workflowId: id, status: 'published' }
+      })
 
       if (currentPublishedVersion) {
         await tx.workflowVersion.update({
           where: { id: currentPublishedVersion.id },
-          data: { status: 'history' },
-        });
+          data: { status: 'history' }
+        })
       }
 
       await tx.workflowVersion.update({
         where: { id: targetVersion.id },
-        data: { status: 'published' },
-      });
+        data: { status: 'published' }
+      })
 
-      const previousStatus = workflow.status;
+      const previousStatus = workflow.status
       const updatedWorkflow = await tx.workflow.update({
         where: { id },
         data: {
           status: 'published',
           currentVersionStatus: 'published',
           latestPublishedVersion: targetVersion.versionNumber,
-          latestPublishedAt: new Date(),
-        },
-      });
+          latestPublishedAt: new Date()
+        }
+      })
 
       await this.statusHistoryService.create(
         id,
@@ -612,341 +475,61 @@ export class WorkflowService {
           toStatus: 'published',
           changedById: targetVersion.creatorId,
           changedByName: targetVersion.creatorName,
-          reason: `发布版本 ${targetVersion.versionNumber}`,
+          reason: `发布版本 ${targetVersion.versionNumber}`
         } as any,
-        tx,
-      );
+        tx
+      )
 
-      return updatedWorkflow;
-    });
+      return updatedWorkflow
+    })
   }
 
-  async execute(
-    id: string,
-    executeWorkflowDto: ExecuteWorkflowDto,
-    executorId: string = 'system',
-    executorName: string = 'System',
-  ): Promise<{
-    executionId: string;
-    status: string;
-    output: Record<string, any>;
-    startTime: string;
-    endTime: string;
-  }> {
-    const workflow = await this.prisma.findUniqueWithSoftDelete('workflow', {
-      where: { id },
-    });
-
-    if (!workflow) {
-      throw new NotFoundException(`工作流不存在: ${id}`);
-    }
-
-    if (!workflow.latestPublishedVersion) {
-      throw new BadRequestException('工作流没有已发布的版本，无法执行');
-    }
-
-    const publishedVersion = await this.prisma.workflowVersion.findFirst({
-      where: {
-        workflowId: id,
-        versionNumber: workflow.latestPublishedVersion,
-        status: 'published',
-      },
-    });
-
-    if (!publishedVersion) {
-      throw new BadRequestException('已发布版本不存在');
-    }
-
-    const snapshot = await this.prisma.workflowSnapshot.findFirst({
-      where: { versionId: publishedVersion.id },
-    });
-
-    if (!snapshot) {
-      throw new BadRequestException('工作流快照不存在');
-    }
-
-    const savedExecution = await this.prisma.workflowExecution.create({
-      data: {
-        workflowId: id,
-        versionNumber: workflow.latestPublishedVersion,
-        status: 'pending',
-        executorId,
-        executorName,
-        inputData: executeWorkflowDto.inputData || {},
-      },
-    });
-
-    const updatedExecution = await this.prisma.workflowExecution.update({
-      where: { id: savedExecution.id },
-      data: {
-        status: 'running',
-        startTime: toTimestamp17(new Date()),
-      },
-    });
-
-    const traceId = uuidv4();
-
-    const logger = createWorkflowLogger({
-      executionId: updatedExecution.id,
-      workflowId: id,
-      instanceId: workflow.instanceId,
-      versionNumber: workflow.latestPublishedVersion,
-      executorId,
-      executorName,
-      traceId,
-      createLog: async (params) => {
-        await this.executionLogService.create(updatedExecution.id, params);
-      },
-    });
-
-    await logger.logWorkflowStart(executeWorkflowDto.inputData);
-
-    const logExecution = logger.getLogExecution();
-
-    const completedNodes = 0;
-    const completedNodesRef = { value: completedNodes };
-    const lastExecutedNodeId: string | null = null;
-    const lastExecutedNodeIdRef = { value: lastExecutedNodeId };
-
-    try {
-      const definition = snapshot.definition as any;
-      const nodes = definition.nodes || [];
-      const edges = definition.edges || [];
-
-      // 使用辅助函数验证工作流定义
-      const { startNode, endNode } = validateWorkflowDefinition(nodes);
-
-      const outputCache = new Map<string, any>();
-
-      const inputVariables = startNode.properties?.inputVariables || [];
-      const variables = executeWorkflowDto.inputData || {};
-
-      // 使用辅助函数验证输入变量
-      const missingRequired = validateInputVariables(inputVariables, variables);
-      if (missingRequired.length > 0) {
-        throw new BadRequestException(
-          `必填变量未提供: ${missingRequired.join(', ')}`,
-        );
-      }
-
-      // 使用辅助函数准备开始节点输出
-      const startOutput = prepareStartOutput(inputVariables, variables);
-      outputCache.set(startNode.id, startOutput);
-
-      // 使用辅助函数构建节点映射
-      const {
-        nodeMap,
-        edgeMap,
-        nodeDependencies,
-        nodeIdToTextMap,
-        totalNodes,
-      } = buildNodeMaps(nodes, edges);
-
-      await this.prisma.workflowExecution.update({
-        where: { id: updatedExecution.id },
-        data: { totalNodes: totalNodes.size },
-      });
-
-      const processedNodes = new Set<string>();
-
-      const nodeParams: NodeExecutionParams = {
-        executionId: updatedExecution.id,
-        nodeId: startNode.id,
-        nodeMap,
-        edgeMap,
-        nodeDependencies,
-        nodeIdToTextMap,
-        outputCache,
-        processedNodes,
-        edges,
-        logExecution,
-        onNodeStart: async (nodeId: string, nodeText: string) => {
-          await this.updateProgress(
-            updatedExecution.id,
-            nodeId,
-            nodeText,
-            completedNodesRef.value,
-            lastExecutedNodeIdRef.value,
-          );
-        },
-      };
-
-      await this.executeNode(
-        nodeParams,
-        completedNodesRef,
-        lastExecutedNodeIdRef,
-      );
-
-      const endOutput = outputCache.get(endNode.id) || {};
-
-      const finalExecution = await this.prisma.workflowExecution.update({
-        where: { id: updatedExecution.id },
-        data: {
-          status: 'completed',
-          endTime: toTimestamp17(new Date()),
-          resultSummary: JSON.stringify(endOutput),
-        },
-      });
-
-      await logger.logWorkflowComplete(
-        endOutput,
-        finalExecution.completedNodes,
-        finalExecution.totalNodes,
-      );
-
-      return {
-        executionId: finalExecution.id,
-        status: finalExecution.status,
-        output: endOutput,
-        startTime: finalExecution.startTime || '',
-        endTime: finalExecution.endTime || '',
-      };
-    } catch (error) {
-      await this.prisma.workflowExecution.update({
-        where: { id: updatedExecution.id },
-        data: {
-          status: 'failed',
-          endTime: toTimestamp17(new Date()),
-          errorMessage: error instanceof Error ? error.message : String(error),
-        },
-      });
-
-      await logger.logWorkflowFailed(
-        error instanceof Error ? error.message : String(error),
-      );
-
-      throw new InternalServerErrorException(
-        `工作流执行失败: ${error instanceof Error ? error.message : String(error)}`,
-      );
-    }
-  }
-
-  async executeWithProgress(
-    workflowId: string,
-    versionNumber: number,
+  private async executeWorkflowCore(
+    snapshot: any,
     variables: Record<string, any>,
-    executionId: string,
-    executorId: string = 'system',
-    executorName: string = 'System',
+    execution: any,
+    logger: any,
+    checkCancelled?: () => Promise<boolean>,
+    onNodeCancelled?: (nodeId: string) => Promise<void>
   ): Promise<{
-    executionId: string;
-    status: string;
-    output: Record<string, any>;
-    startTime: string;
-    endTime: string;
+    executionId: string
+    status: string
+    output: Record<string, any>
+    startTime: string
+    endTime: string
   }> {
-    const workflow = await this.prisma.findUniqueWithSoftDelete('workflow', {
-      where: { id: workflowId },
-    });
+    const logExecution = logger.getLogExecution()
 
-    if (!workflow) {
-      throw new NotFoundException(`工作流不存在: ${workflowId}`);
-    }
-
-    const version = await this.prisma.workflowVersion.findFirst({
-      where: {
-        workflowId: workflowId,
-        versionNumber: versionNumber,
-      },
-    });
-
-    if (!version) {
-      throw new BadRequestException('版本不存在');
-    }
-
-    const snapshot = await this.prisma.workflowSnapshot.findFirst({
-      where: { versionId: version.id },
-    });
-
-    if (!snapshot) {
-      throw new BadRequestException('工作流快照不存在');
-    }
-
-    const execution = await this.prisma.workflowExecution.findUnique({
-      where: { id: executionId },
-    });
-
-    if (!execution) {
-      throw new NotFoundException(`执行记录不存在: ${executionId}`);
-    }
-
-    const actualVariables =
-      (execution.inputData as Record<string, any>) || variables || {};
-
-    const traceId = uuidv4();
-
-    const logger = createWorkflowLogger({
-      executionId: execution.id,
-      workflowId,
-      instanceId: workflow.instanceId,
-      versionNumber,
-      executorId,
-      executorName,
-      traceId,
-      createLog: async (params) => {
-        await this.executionLogService.create(execution.id, params);
-      },
-    });
-
-    await logger.logWorkflowStart(actualVariables);
-
-    const logExecution = logger.getLogExecution();
-
-    const checkExecutionCancelled = async (): Promise<boolean> => {
-      const currentExecution = await this.prisma.workflowExecution.findUnique({
-        where: { id: execution.id },
-        select: { status: true },
-      });
-      return currentExecution?.status === 'cancelled';
-    };
-
-    const completedNodes = 0;
-    const completedNodesRef = { value: completedNodes };
-    const lastExecutedNodeId: string | null = null;
-    const lastExecutedNodeIdRef = { value: lastExecutedNodeId };
+    const completedNodesRef = { value: 0 }
+    const lastExecutedNodeIdRef = { value: null }
 
     try {
-      const definition = snapshot.definition as any;
-      const nodes = definition.nodes || [];
-      const edges = definition.edges || [];
+      const definition = snapshot.definition as any
+      const nodes = definition.nodes || []
+      const edges = definition.edges || []
 
-      // 使用辅助函数验证工作流定义
-      const { startNode, endNode } = validateWorkflowDefinition(nodes);
+      const { startNode, endNode } = validateWorkflowDefinition(nodes)
 
-      const outputCache = new Map<string, any>();
+      const outputCache = new Map<string, any>()
 
-      const inputVariables = startNode.properties?.inputVariables || [];
+      const inputVariables = startNode.properties?.inputVariables || []
 
-      // 使用辅助函数验证输入变量
-      const missingRequired = validateInputVariables(
-        inputVariables,
-        actualVariables,
-      );
+      const missingRequired = validateInputVariables(inputVariables, variables)
       if (missingRequired.length > 0) {
-        throw new BadRequestException(
-          `必填变量未提供: ${missingRequired.join(', ')}`,
-        );
+        throw new BadRequestException(`必填变量未提供: ${missingRequired.join(', ')}`)
       }
 
-      // 使用辅助函数准备开始节点输出
-      const startOutput = prepareStartOutput(inputVariables, actualVariables);
-      outputCache.set(startNode.id, startOutput);
+      const startOutput = prepareStartOutput(inputVariables, variables)
+      outputCache.set(startNode.id, startOutput)
 
-      // 使用辅助函数构建节点映射
-      const {
-        nodeMap,
-        edgeMap,
-        nodeDependencies,
-        nodeIdToTextMap,
-        totalNodes,
-      } = buildNodeMaps(nodes, edges);
+      const { nodeMap, edgeMap, nodeDependencies, nodeIdToTextMap, totalNodes } = buildNodeMaps(nodes, edges)
 
       await this.prisma.workflowExecution.update({
         where: { id: execution.id },
-        data: { totalNodes: totalNodes.size },
-      });
+        data: { totalNodes: totalNodes.size }
+      })
 
-      const processedNodes = new Set<string>();
+      const processedNodes = new Set<string>()
 
       const nodeParams: NodeExecutionParams = {
         executionId: execution.id,
@@ -959,51 +542,35 @@ export class WorkflowService {
         processedNodes,
         edges,
         logExecution,
-        checkCancelled: checkExecutionCancelled,
+        checkCancelled,
         onNodeStart: async (nodeId: string, nodeText: string) => {
-          await this.updateProgress(
-            execution.id,
-            nodeId,
-            nodeText,
-            completedNodesRef.value,
-            lastExecutedNodeIdRef.value,
-          );
+          await this.updateProgress(execution.id, nodeId, nodeText, completedNodesRef.value, lastExecutedNodeIdRef.value)
         },
-        onNodeCancelled: async (nodeId: string) => {
-          await logger.logWorkflowCancelled(nodeId);
-        },
-      };
+        onNodeCancelled
+      }
 
-      await this.executeNode(
-        nodeParams,
-        completedNodesRef,
-        lastExecutedNodeIdRef,
-      );
+      await this.executeNode(nodeParams, completedNodesRef, lastExecutedNodeIdRef)
 
-      const endOutput = outputCache.get(endNode.id) || {};
+      const endOutput = outputCache.get(endNode.id) || {}
 
       const finalExecution = await this.prisma.workflowExecution.update({
         where: { id: execution.id },
         data: {
           status: 'completed',
           endTime: toTimestamp17(new Date()),
-          resultSummary: JSON.stringify(endOutput),
-        },
-      });
+          resultSummary: JSON.stringify(endOutput)
+        }
+      })
 
-      await logger.logWorkflowComplete(
-        endOutput,
-        finalExecution.completedNodes,
-        finalExecution.totalNodes,
-      );
+      await logger.logWorkflowComplete(endOutput, finalExecution.completedNodes, finalExecution.totalNodes)
 
       return {
         executionId: finalExecution.id,
         status: finalExecution.status,
         output: endOutput,
         startTime: finalExecution.startTime || '',
-        endTime: finalExecution.endTime || '',
-      };
+        endTime: finalExecution.endTime || ''
+      }
     } catch (error) {
       if (error instanceof Error && error.message === 'WORKFLOW_CANCELLED') {
         return {
@@ -1011,8 +578,8 @@ export class WorkflowService {
           status: 'cancelled',
           output: {},
           startTime: execution.startTime || '',
-          endTime: toTimestamp17(new Date()),
-        };
+          endTime: toTimestamp17(new Date())
+        }
       }
 
       await this.prisma.workflowExecution.update({
@@ -1020,68 +587,232 @@ export class WorkflowService {
         data: {
           status: 'failed',
           endTime: toTimestamp17(new Date()),
-          errorMessage: error instanceof Error ? error.message : String(error),
-        },
-      });
+          errorMessage: error instanceof Error ? error.message : String(error)
+        }
+      })
 
-      await logger.logWorkflowFailed(
-        error instanceof Error ? error.message : String(error),
-      );
+      await logger.logWorkflowFailed(error instanceof Error ? error.message : String(error))
 
-      throw new InternalServerErrorException(
-        `工作流执行失败: ${error instanceof Error ? error.message : String(error)}`,
-      );
+      throw new InternalServerErrorException(`工作流执行失败: ${error instanceof Error ? error.message : String(error)}`)
     }
+  }
+
+  async execute(
+    id: string,
+    executeWorkflowDto: ExecuteWorkflowDto,
+    executorId: string = 'system',
+    executorName: string = 'System'
+  ): Promise<{
+    executionId: string
+    status: string
+    output: Record<string, any>
+    startTime: string
+    endTime: string
+  }> {
+    const workflow = await this.prisma.findUniqueWithSoftDelete('workflow', {
+      where: { id }
+    })
+
+    if (!workflow) {
+      throw new NotFoundException(`工作流不存在: ${id}`)
+    }
+
+    if (!workflow.latestPublishedVersion) {
+      throw new BadRequestException('工作流没有已发布的版本，无法执行')
+    }
+
+    const publishedVersion = await this.prisma.workflowVersion.findFirst({
+      where: {
+        workflowId: id,
+        versionNumber: workflow.latestPublishedVersion,
+        status: 'published'
+      }
+    })
+
+    if (!publishedVersion) {
+      throw new BadRequestException('已发布版本不存在')
+    }
+
+    const snapshot = await this.prisma.workflowSnapshot.findFirst({
+      where: { versionId: publishedVersion.id }
+    })
+
+    if (!snapshot) {
+      throw new BadRequestException('工作流快照不存在')
+    }
+
+    const savedExecution = await this.prisma.workflowExecution.create({
+      data: {
+        workflowId: id,
+        versionNumber: workflow.latestPublishedVersion,
+        status: 'pending',
+        executorId,
+        executorName,
+        inputData: executeWorkflowDto.inputData || {}
+      }
+    })
+
+    const updatedExecution = await this.prisma.workflowExecution.update({
+      where: { id: savedExecution.id },
+      data: {
+        status: 'running',
+        startTime: toTimestamp17(new Date())
+      }
+    })
+
+    const traceId = uuidv4()
+
+    const logger = createWorkflowLogger({
+      executionId: updatedExecution.id,
+      workflowId: id,
+      instanceId: workflow.instanceId,
+      versionNumber: workflow.latestPublishedVersion,
+      executorId,
+      executorName,
+      traceId,
+      createLog: async params => {
+        await this.executionLogService.create(updatedExecution.id, params)
+      }
+    })
+
+    await logger.logWorkflowStart(executeWorkflowDto.inputData)
+
+    return this.executeWorkflowCore(snapshot, executeWorkflowDto.inputData || {}, updatedExecution, logger)
+  }
+
+  async executeWithProgress(
+    workflowId: string,
+    versionNumber: number,
+    variables: Record<string, any>,
+    executionId: string,
+    executorId: string = 'system',
+    executorName: string = 'System'
+  ): Promise<{
+    executionId: string
+    status: string
+    output: Record<string, any>
+    startTime: string
+    endTime: string
+  }> {
+    const workflow = await this.prisma.findUniqueWithSoftDelete('workflow', {
+      where: { id: workflowId }
+    })
+
+    if (!workflow) {
+      throw new NotFoundException(`工作流不存在: ${workflowId}`)
+    }
+
+    const version = await this.prisma.workflowVersion.findFirst({
+      where: {
+        workflowId: workflowId,
+        versionNumber: versionNumber
+      }
+    })
+
+    if (!version) {
+      throw new BadRequestException('版本不存在')
+    }
+
+    const snapshot = await this.prisma.workflowSnapshot.findFirst({
+      where: { versionId: version.id }
+    })
+
+    if (!snapshot) {
+      throw new BadRequestException('工作流快照不存在')
+    }
+
+    const execution = await this.prisma.workflowExecution.findUnique({
+      where: { id: executionId }
+    })
+
+    if (!execution) {
+      throw new NotFoundException(`执行记录不存在: ${executionId}`)
+    }
+
+    const actualVariables = (execution.inputData as Record<string, any>) || variables || {}
+
+    const traceId = uuidv4()
+
+    const logger = createWorkflowLogger({
+      executionId: execution.id,
+      workflowId,
+      instanceId: workflow.instanceId,
+      versionNumber,
+      executorId,
+      executorName,
+      traceId,
+      createLog: async params => {
+        await this.executionLogService.create(execution.id, params)
+      }
+    })
+
+    await logger.logWorkflowStart(actualVariables)
+
+    const checkExecutionCancelled = async (): Promise<boolean> => {
+      const currentExecution = await this.prisma.workflowExecution.findUnique({
+        where: { id: execution.id },
+        select: { status: true }
+      })
+      return currentExecution?.status === 'cancelled'
+    }
+
+    const onNodeCancelled = async (nodeId: string) => {
+      await logger.logWorkflowCancelled(nodeId)
+    }
+
+    return this.executeWorkflowCore(snapshot, actualVariables, execution, logger, checkExecutionCancelled, onNodeCancelled)
   }
 
   async getExecutionInfo(id: string): Promise<ExecutionInfoResult> {
     const workflow = await this.prisma.findUniqueWithSoftDelete('workflow', {
-      where: { id },
-    });
+      where: { id }
+    })
 
     if (!workflow) {
-      throw new NotFoundException(`Workflow with ID "${id}" not found`);
+      throw new NotFoundException(`Workflow with ID "${id}" not found`)
     }
 
-    const currentVersion = await this.prisma.workflowVersion.findFirst({
+    if (!workflow.latestPublishedVersion) {
+      throw new BadRequestException('工作流没有可用的已发布版本')
+    }
+
+    const publishedVersion = await this.prisma.workflowVersion.findFirst({
       where: {
         workflowId: id,
-        versionNumber: workflow.currentVersion,
-      },
-    });
+        versionNumber: workflow.latestPublishedVersion,
+        status: 'published'
+      }
+    })
 
-    if (!currentVersion) {
-      throw new NotFoundException(`当前版本不存在`);
+    if (!publishedVersion) {
+      throw new NotFoundException(`已发布版本不存在`)
     }
 
     const snapshot = await this.prisma.workflowSnapshot.findFirst({
-      where: { versionId: currentVersion.id },
-    });
+      where: { versionId: publishedVersion.id }
+    })
 
     if (!snapshot) {
-      throw new NotFoundException(`工作流快照不存在`);
+      throw new NotFoundException(`工作流快照不存在`)
     }
 
-    const definition = snapshot.definition as any;
-    const nodes = definition?.nodes || [];
+    const definition = snapshot.definition as any
+    const nodes = definition?.nodes || []
 
-    const startNode = nodes.find((node: any) => node.type === 'start-node');
-    const endNode = nodes.find((node: any) => node.type === 'end-node');
+    const startNode = nodes.find((node: any) => node.type === 'start-node')
+    const endNode = nodes.find((node: any) => node.type === 'end-node')
 
-    const inputVariables: VariableDefinition[] =
-      startNode?.properties?.inputVariables || [];
-    const outputVariables: VariableDefinition[] =
-      endNode?.properties?.outputVariables || [];
+    const inputVariables: VariableDefinition[] = startNode?.properties?.inputVariables || []
+    const outputVariables: VariableDefinition[] = endNode?.properties?.outputVariables || []
 
-    const appUrl =
-      this.configService.get<string>('APP_URL') || 'http://localhost:3000';
-    const executionUrl = `${appUrl}/workflow/${id}/execute`;
+    const appUrl = this.configService.get<string>('APP_URL') || 'http://localhost:3000'
+    const executionUrl = `${appUrl}/workflow/${id}/execute`
 
     return {
       workflowId: id,
       executionUrl,
       inputVariables,
-      outputVariables,
-    };
+      outputVariables
+    }
   }
 }

@@ -14,7 +14,7 @@ export class WorkflowSnapshot {
   })
   @IsString()
   @IsOptional()
-  versionId?: string;
+  versionId?: string | null;
 
   @ApiProperty({ description: '工作流ID', maxLength: 36 })
   @IsString()
@@ -24,7 +24,7 @@ export class WorkflowSnapshot {
   @ApiProperty({ description: '工作流定义JSON' })
   @IsObject()
   @IsNotEmpty()
-  definition: Record<string, any>;
+  definition: Record<string, any> | null;
 
   @ApiProperty({ description: '创建时间' })
   createdAt: Date;

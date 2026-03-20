@@ -138,6 +138,7 @@ model WorkflowExecution {
   @@index([workflowId])
   @@index([status])
   @@index([startTime])
+  @@index([workflowId, status, startTime])
   @@map("workflow_execution")
 }
 
@@ -162,6 +163,7 @@ model WorkflowNodeExecutionLog {
   @@index([nodeId])
   @@index([status])
   @@index([startTime])
+  @@index([executionId, nodeId])
   @@map("workflow_node_execution_log")
 }
 
