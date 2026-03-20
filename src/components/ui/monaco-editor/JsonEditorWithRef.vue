@@ -213,6 +213,9 @@ const handleNodeSelect = (selection: {
   // 插入到编辑器光标位置
   insertTextAtCursor(pathString)
 
+  // 立即更新装饰器以显示新的节点引用
+  updateNodeRefDecorations()
+
   // 关闭选择器并恢复焦点
   selectorOpen.value = false
   if (editorRef.value) {
