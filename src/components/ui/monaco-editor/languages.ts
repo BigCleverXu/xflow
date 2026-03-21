@@ -1,12 +1,8 @@
 import type { languages } from 'monaco-editor'
+import type { SupportedLanguage } from '@/types/editor'
 import { registerCompletionProvider } from './completions'
 
-export type SupportedLanguage =
-  | 'javascript'
-  | 'json'
-  | 'sql'
-  | 'mustache'
-  | 'plaintext'
+export { type SupportedLanguage }
 
 export interface LanguageConfig {
   id: string

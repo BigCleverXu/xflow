@@ -11,13 +11,16 @@ import {
 } from 'vue'
 import loader from '@monaco-editor/loader'
 import { cn } from '@/lib/utils'
-import type { SupportedLanguage, EditorThemeName } from './types'
-import { FONT_SIZE_DEFAULT, FONT_SIZE_MIN, FONT_SIZE_MAX } from './types'
+import type { SupportedLanguage, EditorThemeName } from '@/types/editor'
+
 import {
   getEditorOptions,
   configureJsonSchemaValidation,
   disableJsonSchemaValidation,
-} from './editor-config'
+  FONT_SIZE_DEFAULT,
+  FONT_SIZE_MAX,
+  FONT_SIZE_MIN,
+} from './editorConfig'
 import { registerAllLanguages, getLanguageFromField } from './languages'
 import { defineAllThemes } from './themes'
 import {

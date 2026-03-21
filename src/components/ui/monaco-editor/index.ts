@@ -1,7 +1,7 @@
 export { default as MonacoEditor } from './MonacoEditor.vue'
 export { default as EditorToolbar } from './EditorToolbar.vue'
 export { default as JsonEditorWithRef } from './JsonEditorWithRef.vue'
-export * from './types'
+export * from '@/types/editor'
 export {
   themeMap,
   defineTheme,
@@ -19,13 +19,9 @@ export {
   baseEditorOptions,
   languageSpecificOptions,
   getEditorOptions,
-  mergeEditorOptions,
-} from './editor-config'
+} from './editorConfig'
 export {
   languageCompletionConfigs,
-  CompletionItemKind,
-  InsertTextRule,
-  createCompletionProvider,
   registerCompletionProvider,
   registerAllCompletionProviders,
   getBestPractices,

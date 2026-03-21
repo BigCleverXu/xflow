@@ -1,12 +1,8 @@
 import type { languages, Position, IRange, editor } from 'monaco-editor'
 import type { JsonSchema } from '@/types/schema'
+import type { SupportedLanguage } from '@/types/editor'
 
-export type SupportedLanguage =
-  | 'javascript'
-  | 'json'
-  | 'sql'
-  | 'mustache'
-  | 'plaintext'
+export { type SupportedLanguage }
 
 export const CompletionItemKind = {
   Method: 0,

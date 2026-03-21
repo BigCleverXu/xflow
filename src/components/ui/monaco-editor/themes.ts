@@ -1,6 +1,7 @@
 import type { editor } from 'monaco-editor'
+import type { EditorThemeName } from '@/types/editor'
 
-export type EditorThemeName = 'light' | 'dark' | 'custom'
+export { type EditorThemeName }
 
 export interface EditorThemeConfig {
   base: 'vs' | 'vs-dark' | 'hc-black'

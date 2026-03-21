@@ -11,7 +11,7 @@ import {
 import { toast } from 'vue-sonner'
 import Button from '@/components/ui/button/Button.vue'
 import Input from '@/components/ui/input/Input.vue'
-import { FONT_SIZE_MIN, FONT_SIZE_MAX } from './types'
+import { FONT_SIZE_MIN, FONT_SIZE_MAX } from './editorConfig'
 
 interface Props {
   readOnly?: boolean
@@ -53,18 +53,6 @@ const handleFormat = () => {
   toast.success('代码格式化成功')
 }
 
-const handleUndo = () => {
-  emit('undo')
-}
-
-const handleRedo = () => {
-  emit('redo')
-}
-
-const handleToggleMaximize = () => {
-  emit('toggle-maximize')
-}
-
 const handleFontSizeInput = () => {
   const size = parseInt(fontSizeInput.value, 10)
   if (isNaN(size)) {
@@ -102,7 +90,7 @@ const handleFontSizeInput = () => {
         class="h-7 w-7"
         :disabled="!canUndo"
         title="撤销 (Ctrl+Z)"
-        @click="handleUndo"
+        @click="$emit('undo')"
       >
         <Undo2 class="h-3.5 w-3.5" />
       </Button>
@@ -113,7 +101,7 @@ const handleFontSizeInput = () => {
         class="h-7 w-7"
         :disabled="!canRedo"
         title="重做 (Ctrl+Y)"
-        @click="handleRedo"
+        @click="$emit('redo')"
       >
         <Redo2 class="h-3.5 w-3.5" />
       </Button>
@@ -129,7 +117,7 @@ const handleFontSizeInput = () => {
         size="icon"
         class="h-7 w-7"
         :title="isMaximized ? '还原' : '最大化'"
-        @click="handleToggleMaximize"
+        @click="$emit('toggle-maximize')"
       >
         <Minimize2 v-if="isMaximized" class="h-3.5 w-3.5" />
         <Maximize2 v-else class="h-3.5 w-3.5" />

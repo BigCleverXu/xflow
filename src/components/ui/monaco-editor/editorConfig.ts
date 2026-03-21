@@ -1,6 +1,13 @@
 import type { editor } from 'monaco-editor'
 import type { JsonSchema } from '@/types/schema'
+import type { SupportedLanguage } from '@/types/editor'
 
+export { type SupportedLanguage }
+
+export const FONT_SIZE_MIN = 10
+export const FONT_SIZE_MAX = 24
+export const FONT_SIZE_DEFAULT = 14
+export const FONT_SIZE_STEP = 2
 export interface EditorConfig {
   minimap?: editor.IEditorMinimapOptions
   scrollBeyondLastLine?: boolean
@@ -45,13 +52,6 @@ export interface JsonValidationConfig {
     schema: JsonSchema
   }>
 }
-
-export type SupportedLanguage =
-  | 'javascript'
-  | 'json'
-  | 'sql'
-  | 'mustache'
-  | 'plaintext'
 
 export const baseEditorOptions: EditorConfig = {
   minimap: { enabled: false },

@@ -9,11 +9,6 @@ export type SupportedLanguage =
 
 export type EditorThemeName = 'light' | 'dark' | 'custom'
 
-export const FONT_SIZE_MIN = 10
-export const FONT_SIZE_MAX = 24
-export const FONT_SIZE_DEFAULT = 14
-export const FONT_SIZE_STEP = 2
-
 export interface MonacoEditorProps {
   modelValue: string
   language?: SupportedLanguage
@@ -26,6 +21,8 @@ export interface MonacoEditorProps {
   class?: string
   placeholder?: string
   showToolbar?: boolean
+  showHints?: boolean
+  schema?: import('@/types/schema').JsonSchema
 }
 
 export interface MonacoEditorExpose {
@@ -43,7 +40,6 @@ export interface MonacoEditorExpose {
   setFontSize(size: number): void
   getFontSize(): number
   setLanguage(language: SupportedLanguage): void
-  setTheme(theme: EditorThemeName): void
 }
 
 export interface EditorState {
@@ -63,7 +59,6 @@ export interface ToolbarProps {
 export interface ToolbarEmits {
   (e: 'format'): void
   (e: 'toggle-maximize'): void
-  (e: 'save'): void
   (e: 'undo'): void
   (e: 'redo'): void
   (e: 'font-size-change', size: number): void

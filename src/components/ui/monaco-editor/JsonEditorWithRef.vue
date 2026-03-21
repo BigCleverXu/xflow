@@ -10,14 +10,15 @@ import EditorToolbar from './EditorToolbar.vue'
 import UpstreamNodeSelector from '@/components/selectors/UpstreamNodeSelector.vue'
 import { Button } from '@/components/ui/button'
 import { useUpstreamNodes } from '@/composables/useUpstreamNodes'
-import type { SupportedLanguage } from './types'
-import { FONT_SIZE_DEFAULT } from './types'
+import type { SupportedLanguage } from '@/types/editor'
+
 import {
   matchNodeRefs,
   createNodeRefDecorations,
   updateNodeRefDecorations as applyNodeRefDecorations,
   buildNodeIdToLabelMap,
 } from './nodeRefDecoration'
+import { FONT_SIZE_DEFAULT } from './editorConfig'
 
 interface JsonEditorWithRefProps {
   modelValue: string
