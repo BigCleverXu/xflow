@@ -407,6 +407,10 @@ const handleVersionChange = async (value: unknown) => {
         : NaN
   if (isNaN(versionNum)) return
 
+  if (versionNum === selectedVersionNumber.value || isSnapshotLoading.value) {
+    return
+  }
+
   if (hasUnsavedChanges.value) {
     const confirmed = await showConfirm(
       '切换版本确认',

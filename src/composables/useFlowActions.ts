@@ -29,6 +29,8 @@ export function useFlowActions(options: UseFlowActionsOptions) {
   const { updateGraphData } = flowStore
 
   const miniMapVisible = ref(false)
+  const isLayouting = ref(false)
+  const isExporting = ref(false)
 
   const handleSave = (onSave?: (data: any) => void) => {
     if (!lfInstance.value) return
@@ -165,6 +167,87 @@ export function useFlowActions(options: UseFlowActionsOptions) {
     setStatusText(miniMapVisible.value ? '小地图已显示' : '小地图已隐藏')
   }
 
+  const handleAutoLayout = () => {
+    if (!lfInstance.value) return
+
+    const graphData = lfInstance.value.getGraphData() as any
+    const nodes = graphData.nodes || []
+
+    if (nodes.length === 0) {
+      toast.warning('请先添加节点', {
+        description: '画布上没有节点，无法执行自动布局',
+      })
+      setStatusText('请先添加节点')
+      return
+    }
+
+    isLayouting.value = true
+    setStatusText('正在布局')
+
+    try {
+      const ext = lfInstance.value.extension as any
+      if (ext && ext.dagre) {
+        ext.dagre.layout({
+          rankdir: 'LR',
+          align: 'UL',
+          nodesep: 100,
+          ranksep: 150,
+          marginx: 120,
+          marginy: 120,
+          isDefaultAnchor: true,
+        })
+        lfInstance.value.fitView()
+        updateGraphData()
+        setStatusText('布局完成')
+      } else {
+        throw new Error('Dagre 插件未注册')
+      }
+    } catch (error) {
+      console.error('Auto layout failed:', error)
+      toast.error('布局失败', {
+        description: '自动布局执行失败，请重试',
+      })
+      setStatusText('布局失败')
+    } finally {
+      isLayouting.value = false
+    }
+  }
+
+  const handleExportSnapshot = () => {
+    if (!lfInstance.value) return
+
+    const graphData = lfInstance.value.getGraphData() as any
+    const nodes = graphData.nodes || []
+
+    if (nodes.length === 0) {
+      toast.warning('画布上没有内容', {
+        description: '请先添加节点后再导出图片',
+      })
+      setStatusText('画布上没有内容')
+      return
+    }
+
+    isExporting.value = true
+    setStatusText('正在导出')
+
+    try {
+      lfInstance.value.getSnapshot('工作流图', {
+        fileType: 'png',
+        backgroundColor: '#ffffff',
+        padding: 40,
+      })
+      setStatusText('导出成功')
+    } catch (error) {
+      console.error('Export snapshot failed:', error)
+      toast.error('导出失败', {
+        description: '导出图片失败，请重试',
+      })
+      setStatusText('导出失败')
+    } finally {
+      isExporting.value = false
+    }
+  }
+
   const handleResize = useDebounceFn(() => {
     if (lfInstance.value && containerRef.value) {
       const containerWidth = containerRef.value.clientWidth
@@ -205,6 +288,8 @@ export function useFlowActions(options: UseFlowActionsOptions) {
 
   return {
     miniMapVisible,
+    isLayouting,
+    isExporting,
     handleSave,
     handleLoad,
     handleClear,
@@ -216,6 +301,8 @@ export function useFlowActions(options: UseFlowActionsOptions) {
     handleCopySelected,
     handleToggleSelectionMode,
     handleToggleMiniMap,
+    handleAutoLayout,
+    handleExportSnapshot,
     handleResize,
   }
 }

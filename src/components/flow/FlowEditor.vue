@@ -74,6 +74,8 @@ const {
 
 const {
   miniMapVisible,
+  isLayouting,
+  isExporting,
   handleClear,
   handleRun,
   handleZoomIn,
@@ -82,6 +84,8 @@ const {
   handleDeleteSelected,
   handleToggleSelectionMode,
   handleToggleMiniMap,
+  handleAutoLayout,
+  handleExportSnapshot,
   handleResize,
 } = useFlowActions({
   lfInstance,
@@ -143,6 +147,8 @@ onBeforeUnmount(() => {
       :get-node-label="getNodeLabel"
       :get-node-icon="getNodeIcon"
       :is-running="isRunning"
+      :is-layouting="isLayouting"
+      :is-exporting="isExporting"
       @clear="handleClear"
       @run="handleRun(props.isRunning ? handleStop : onRun)"
       @stop="emit('flow-stop')"
@@ -153,6 +159,8 @@ onBeforeUnmount(() => {
       @toggle-selection-mode="handleToggleSelectionMode"
       @toggle-log-panel="toggleLogPanel"
       @toggle-mini-map="handleToggleMiniMap"
+      @auto-layout="handleAutoLayout"
+      @export-snapshot="handleExportSnapshot"
       @update:node-library-open="nodeLibraryOpen = $event"
       @update:search-keyword="(val) => (searchKeyword = val)"
       @node-dragstart="handleDragStart"

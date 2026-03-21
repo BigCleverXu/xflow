@@ -2,7 +2,13 @@ import { ref, shallowRef, onMounted, onBeforeUnmount, type Ref } from 'vue'
 import LogicFlow from '@logicflow/core'
 import '@logicflow/core/dist/index.css'
 import '@logicflow/extension/lib/style/index.css'
-import { DndPanel, SelectionSelect, MiniMap } from '@logicflow/extension'
+import {
+  DndPanel,
+  SelectionSelect,
+  MiniMap,
+  Snapshot,
+} from '@logicflow/extension'
+import { Dagre } from '@logicflow/layout'
 import { registerAllNodes } from '@/nodes'
 import { useAppStore } from '@/stores/app'
 import { useFlowStore } from '@/stores/flow'
@@ -46,6 +52,8 @@ export function useLogicFlow(options: UseLogicFlowOptions) {
     LogicFlow.use(DndPanel)
     LogicFlow.use(SelectionSelect)
     LogicFlow.use(MiniMap)
+    LogicFlow.use(Dagre)
+    LogicFlow.use(Snapshot)
 
     const lf = new LogicFlow({
       container: containerRef.value,
