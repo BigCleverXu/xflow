@@ -7,14 +7,26 @@
       name: string
       type: DataType
       required?: boolean
+      isFixedValue?: boolean
+      fixedValue?: any
+      sourceNodeId?: string
+      sourceFieldPath?: string
       children?: T[]
     }
   "
 >
 import type { DataType } from '@/types/model/node'
 import { DataType as DataTypeEnum } from '@/types/model/node'
-import { ChevronDown, ChevronRight, Plus, X } from 'lucide-vue-next'
-import { computed, ref } from 'vue'
+import {
+  ChevronDown,
+  ChevronRight,
+  Plus,
+  X,
+  Link,
+  Unlink,
+  Edit,
+} from 'lucide-vue-next'
+import { computed, ref, toRef, watch } from 'vue'
 import Input from '@/components/ui/input/Input.vue'
 import Select from '@/components/ui/select/Select.vue'
 import SelectContent from '@/components/ui/select/SelectContent.vue'
@@ -28,6 +40,19 @@ import {
 } from '@/components/ui/collapsible'
 import { Button } from '@/components/ui/button'
 import { TYPE_SELECT_OPTIONS } from '@/utils/dataTypeHelpers'
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip'
+import { cn } from '@/lib/utils'
+import {
+  useUpstreamNodes,
+  type UpstreamNode,
+} from '@/composables/useUpstreamNodes'
+import UpstreamNodeSelector from '@/components/selectors/UpstreamNodeSelector.vue'
+import { shouldConvertType } from '@/utils/typeConversion'
 
 interface Props {
   item: T
@@ -39,6 +64,9 @@ interface Props {
   nameMaxLength?: number
   disabled?: boolean
   createChild?: () => T
+  lf?: any
+  nodeId?: string
+  upstreamNodes?: UpstreamNode[]
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -50,6 +78,9 @@ const props = withDefaults(defineProps<Props>(), {
   nameMaxLength: 20,
   disabled: false,
   createChild: undefined,
+  lf: undefined,
+  nodeId: undefined,
+  upstreamNodes: undefined,
 })
 
 const emit = defineEmits<{
@@ -58,13 +89,33 @@ const emit = defineEmits<{
   (e: 'addChild'): void
 }>()
 
+const lfRef = toRef(props, 'lf')
+const nodeIdRef = toRef(props, 'nodeId')
+
+const { upstreamNodes: computedUpstreamNodes } = useUpstreamNodes(
+  lfRef,
+  nodeIdRef,
+)
+
+const upstreamNodesList = computed(() => {
+  if (props.upstreamNodes) {
+    return props.upstreamNodes
+  }
+  return computedUpstreamNodes.value
+})
+
 const isObjectType = computed(() => props.item.type === DataTypeEnum.OBJECT)
 const hasChildren = computed(
   () => props.item.children && props.item.children.length > 0,
 )
+const shouldHideValueSourceControls = computed(() => {
+  return isObjectType.value && hasChildren.value
+})
+
 const isOpen = ref(true)
 const isDuplicate = computed(() => props.duplicateIds.has(props.item.id))
 const isEmpty = computed(() => props.emptyIds.has(props.item.id))
+const isSelectorOpen = ref(false)
 
 const getNameError = computed(() => {
   if (isEmpty.value) return `${props.namePlaceholder}不能为空`
@@ -73,6 +124,37 @@ const getNameError = computed(() => {
 })
 
 const hasError = computed(() => !!getNameError.value)
+
+watch(hasChildren, (newVal) => {
+  if (
+    (newVal && (props.item as any).sourceNodeId) ||
+    (props.item as any).sourceFieldPath
+  ) {
+    clearValueSource()
+  }
+})
+
+const hasValueSource = computed(() => {
+  return (props.item as any).isFixedValue || (props.item as any).sourceNodeId
+})
+
+const valueSourceDisplay = computed<string>(() => {
+  if ((props.item as any).sourceNodeId) {
+    const node = upstreamNodesList.value.find(
+      (n) => n.id === (props.item as any).sourceNodeId,
+    )
+    if (node) {
+      if ((props.item as any).sourceFieldPath) {
+        return `${node.label}.${(props.item as any).sourceFieldPath}`
+      }
+      return node.label
+    }
+  }
+  if ((props.item as any).isFixedValue) {
+    return '固定值'
+  }
+  return '选择来源'
+})
 
 const updateName = (event: Event) => {
   const target = event.target as HTMLInputElement
@@ -147,6 +229,75 @@ const addChild = () => {
 const indentStyle = computed(() => ({
   paddingLeft: `${props.depth * 20}px`,
 }))
+
+const toggleValueType = () => {
+  const newType = (props.item as any).isFixedValue ? false : true
+  if (newType) {
+    emit('update', {
+      ...props.item,
+      isFixedValue: true,
+      fixedValue: (props.item as any).fixedValue || '',
+      sourceNodeId: undefined,
+      sourceFieldPath: undefined,
+    } as T)
+  } else {
+    emit('update', {
+      ...props.item,
+      isFixedValue: false,
+      fixedValue: undefined,
+      sourceNodeId: undefined,
+      sourceFieldPath: undefined,
+    } as T)
+  }
+}
+
+const updateFixedValue = (event: Event) => {
+  const target = event.target as HTMLInputElement
+  emit('update', {
+    ...props.item,
+    fixedValue: target.value,
+  } as T)
+}
+
+const handleSelect = (selection: {
+  nodeId: string
+  fieldPath?: string
+  dataType?: DataType
+}) => {
+  const sourceDataType = selection.dataType || DataTypeEnum.ANY
+  const currentType = props.item.type
+  const newType = shouldConvertType(currentType, sourceDataType)
+    ? sourceDataType
+    : currentType
+
+  const updatedVariable: T = {
+    ...props.item,
+    sourceNodeId: selection.nodeId,
+    sourceFieldPath: selection.fieldPath,
+    isFixedValue: false,
+    fixedValue: undefined,
+    type: newType,
+  } as T
+
+  if (newType === DataTypeEnum.OBJECT && !(props.item as any).children) {
+    ;(updatedVariable as any).children = []
+  }
+  if (newType !== DataTypeEnum.OBJECT) {
+    delete (updatedVariable as any).children
+  }
+
+  emit('update', updatedVariable)
+}
+
+const clearValueSource = () => {
+  emit('update', {
+    ...props.item,
+    sourceNodeId: undefined,
+    sourceFieldPath: undefined,
+    isFixedValue: false,
+    fixedValue: undefined,
+  } as T)
+}
 </script>
 
 <template>
@@ -228,6 +379,95 @@ const indentStyle = computed(() => ({
 
       <slot name="extra-controls" :item="item"></slot>
 
+      <div
+        v-if="lf && nodeId && !shouldHideValueSourceControls"
+        class="flex items-center gap-1 shrink-0"
+      >
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          :class="
+            cn(
+              'shrink-0',
+              (item as any).isFixedValue
+                ? 'bg-blue-50 border border-blue-300 text-blue-600'
+                : 'border border-input text-muted-foreground',
+            )
+          "
+          :title="
+            (item as any).isFixedValue ? '切换到节点属性' : '切换到固定值'
+          "
+          @click="toggleValueType"
+        >
+          <Edit v-if="(item as any).isFixedValue" class="w-3.5 h-3.5" />
+          <Link v-else class="w-3.5 h-3.5" />
+        </Button>
+
+        <Input
+          v-if="(item as any).isFixedValue"
+          :model-value="(item as any).fixedValue || ''"
+          placeholder="输入固定值"
+          class="h-7 text-xs w-32"
+          @input="updateFixedValue"
+        />
+
+        <template v-else>
+          <TooltipProvider v-if="shouldHideValueSourceControls">
+            <Tooltip>
+              <TooltipTrigger as-child>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled
+                  class="shrink-0 cursor-not-allowed opacity-50 border border-input text-muted-foreground"
+                >
+                  <span class="truncate max-w-20 text-xs">已添加子节点</span>
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent side="top" align="center">
+                <p>已添加子节点，不再支持输入</p>
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+          <UpstreamNodeSelector
+            v-else
+            :open="isSelectorOpen"
+            :upstream-nodes="upstreamNodesList"
+            @update:open="isSelectorOpen = $event"
+            @select="handleSelect"
+          >
+            <Button
+              variant="ghost"
+              size="sm"
+              :class="
+                cn(
+                  'shrink-0 text-xs',
+                  hasValueSource
+                    ? 'border border-blue-300 bg-blue-50/50 text-blue-700'
+                    : 'border border-input text-muted-foreground',
+                )
+              "
+            >
+              <Link v-if="hasValueSource" class="w-3 h-3" />
+              <span class="truncate max-w-20">{{ valueSourceDisplay }}</span>
+              <div class="flex items-center gap-1 shrink-0">
+                <Button
+                  v-if="hasValueSource"
+                  variant="ghost"
+                  size="icon-sm"
+                  class="hover:bg-blue-100 rounded p-0.5"
+                  title="取消链接"
+                  @click.stop="clearValueSource"
+                >
+                  <Unlink class="w-3 h-3" />
+                </Button>
+                <ChevronDown class="w-3 h-3 opacity-50" />
+              </div>
+            </Button>
+          </UpstreamNodeSelector>
+        </template>
+      </div>
+
       <Button
         v-if="isObjectType"
         type="button"
@@ -263,6 +503,9 @@ const indentStyle = computed(() => ({
         :name-placeholder="namePlaceholder"
         :name-max-length="nameMaxLength"
         :create-child="createChild"
+        :lf="lf"
+        :node-id="nodeId"
+        :upstream-nodes="upstreamNodesList"
         @update="(updatedChild: T) => updateChild(index, updatedChild)"
         @delete="deleteChild(index)"
       />

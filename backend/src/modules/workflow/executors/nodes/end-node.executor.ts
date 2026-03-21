@@ -14,6 +14,17 @@ enum DataType {
   ARRAY = 'array',
 }
 
+interface OutputVariable {
+  id: string;
+  name?: string;
+  type: DataType;
+  isFixedValue?: boolean;
+  fixedValue?: any;
+  sourceNodeId?: string;
+  sourceFieldPath?: string;
+  children?: OutputVariable[];
+}
+
 const createResult = (
   success: boolean,
   outputData: any,
@@ -117,6 +128,139 @@ const convertValueToType = (
   }
 };
 
+const getSourceValue = (
+  variable: OutputVariable,
+  context: NodeExecutionContext,
+): any => {
+  if (variable.sourceNodeId) {
+    const nodeOutput = context.outputCache.get(variable.sourceNodeId);
+    if (nodeOutput !== undefined) {
+      return variable.sourceFieldPath
+        ? getNestedValue(nodeOutput, variable.sourceFieldPath)
+        : nodeOutput;
+    }
+  } else if (variable.sourceFieldPath) {
+    return getNestedValue(context.inputData, variable.sourceFieldPath);
+  }
+  return context.inputData;
+};
+
+const applyFixedValue = (variable: OutputVariable): any => {
+  if (variable.isFixedValue) {
+    let value = variable.fixedValue;
+    if (variable.type === DataType.OBJECT || variable.type === DataType.ARRAY) {
+      try {
+        value =
+          typeof variable.fixedValue === 'string'
+            ? JSON.parse(variable.fixedValue)
+            : variable.fixedValue;
+      } catch {
+        value = variable.fixedValue;
+      }
+    } else if (variable.type === DataType.NUMBER) {
+      value = Number(variable.fixedValue);
+    } else if (variable.type === DataType.BOOLEAN) {
+      value = variable.fixedValue === 'true' || variable.fixedValue === true;
+    }
+    return value;
+  }
+  return undefined;
+};
+
+const processVariableRecursive = (
+  variable: OutputVariable,
+  context: NodeExecutionContext,
+): any => {
+  if (variable.children && variable.children.length > 0) {
+    const result: Record<string, any> = {};
+    for (const child of variable.children) {
+      if (child.children && child.children.length > 0) {
+        result[child.name || child.id] = processVariableRecursive(
+          child,
+          context,
+        );
+      } else {
+        const childValue = applyFixedValue(child);
+        if (childValue === undefined) {
+          const sourceValue = getSourceValue(child, context);
+          result[child.name || child.id] = sourceValue;
+        } else {
+          result[child.name || child.id] = childValue;
+        }
+      }
+    }
+    return result;
+  }
+
+  const fixedValue = applyFixedValue(variable);
+  if (fixedValue !== undefined) {
+    return fixedValue;
+  }
+
+  return getSourceValue(variable, context);
+};
+
+const collectVariablesForLogging = (
+  variable: OutputVariable,
+  context: NodeExecutionContext,
+  logInputData: Record<string, any>,
+  parentKey?: string,
+): void => {
+  if (variable.children && variable.children.length > 0) {
+    for (const child of variable.children) {
+      if (child.children && child.children.length > 0) {
+        collectVariablesForLogging(child, context, logInputData, parentKey);
+      } else if (!child.isFixedValue) {
+        const childName = child.name || child.id;
+        const fullKey = parentKey ? `${parentKey}.${childName}` : childName;
+
+        if (child.sourceNodeId) {
+          const sourceNodeText =
+            context.nodeIdToTextMap?.[child.sourceNodeId] || child.sourceNodeId;
+          const key = `${sourceNodeText}.${fullKey}`;
+          const nodeOutput = context.outputCache.get(child.sourceNodeId);
+          let value: any = undefined;
+          if (nodeOutput !== undefined) {
+            value = child.sourceFieldPath
+              ? getNestedValue(nodeOutput, child.sourceFieldPath)
+              : nodeOutput;
+          }
+          logInputData[key] = value;
+        } else if (child.sourceFieldPath) {
+          const value = getNestedValue(
+            context.inputData,
+            child.sourceFieldPath,
+          );
+          logInputData[fullKey] = value;
+        }
+      }
+    }
+  } else if (!variable.isFixedValue) {
+    const varName = variable.name || variable.id;
+
+    if (variable.sourceNodeId) {
+      const sourceNodeText =
+        context.nodeIdToTextMap?.[variable.sourceNodeId] ||
+        variable.sourceNodeId;
+      const key = parentKey
+        ? `${sourceNodeText}.${parentKey}.${varName}`
+        : `${sourceNodeText}.${varName}`;
+
+      const nodeOutput = context.outputCache.get(variable.sourceNodeId);
+      let value: any = undefined;
+      if (nodeOutput !== undefined) {
+        value = variable.sourceFieldPath
+          ? getNestedValue(nodeOutput, variable.sourceFieldPath)
+          : nodeOutput;
+      }
+      logInputData[key] = value;
+    } else if (variable.sourceFieldPath) {
+      const value = getNestedValue(context.inputData, variable.sourceFieldPath);
+      logInputData[parentKey ? `${parentKey}.${varName}` : varName] = value;
+    }
+  }
+};
+
 export const executeEndNode: NodeExecutor = async (
   context: NodeExecutionContext,
 ): Promise<NodeExecutionResult> => {
@@ -135,59 +279,64 @@ export const executeEndNode: NodeExecutor = async (
 
     for (const variable of outputVariables) {
       const varName = variable.name || variable.id;
-      let value: any = undefined;
 
-      if (variable.isFixedValue) {
-        value = variable.fixedValue;
-        if (
-          variable.type === DataType.OBJECT ||
-          variable.type === DataType.ARRAY
-        ) {
-          try {
-            value =
-              typeof variable.fixedValue === 'string'
-                ? JSON.parse(variable.fixedValue)
-                : variable.fixedValue;
-          } catch {
-            value = variable.fixedValue;
-          }
-        } else if (variable.type === DataType.NUMBER) {
-          value = Number(variable.fixedValue);
-        } else if (variable.type === DataType.BOOLEAN) {
-          value =
-            variable.fixedValue === 'true' || variable.fixedValue === true;
-        }
-      } else if (variable.sourceNodeId) {
-        const nodeOutput = context.outputCache.get(variable.sourceNodeId);
-        if (nodeOutput !== undefined) {
-          value = variable.sourceFieldPath
-            ? getNestedValue(nodeOutput, variable.sourceFieldPath)
-            : nodeOutput;
-        }
+      if (variable.children && variable.children.length > 0) {
+        outputData[varName] = processVariableRecursive(variable, context);
       } else {
-        value = variable.sourceFieldPath
-          ? getNestedValue(context.inputData, variable.sourceFieldPath)
-          : context.inputData;
-      }
+        let value: any = undefined;
 
-      if (variable.type && value !== undefined && value !== null) {
-        const conversionResult = convertValueToType(
-          value,
-          variable.type,
-          varName,
-        );
-        value = conversionResult.value;
-
-        if (conversionResult.success) {
-          const convMessage = `变量 "${varName}" 类型转换成功: ${conversionResult.originalType} -> ${conversionResult.convertedType}`;
-          logger.logInfo(convMessage);
+        if (variable.isFixedValue) {
+          value = variable.fixedValue;
+          if (
+            variable.type === DataType.OBJECT ||
+            variable.type === DataType.ARRAY
+          ) {
+            try {
+              value =
+                typeof variable.fixedValue === 'string'
+                  ? JSON.parse(variable.fixedValue)
+                  : variable.fixedValue;
+            } catch {
+              value = variable.fixedValue;
+            }
+          } else if (variable.type === DataType.NUMBER) {
+            value = Number(variable.fixedValue);
+          } else if (variable.type === DataType.BOOLEAN) {
+            value =
+              variable.fixedValue === 'true' || variable.fixedValue === true;
+          }
+        } else if (variable.sourceNodeId) {
+          const nodeOutput = context.outputCache.get(variable.sourceNodeId);
+          if (nodeOutput !== undefined) {
+            value = variable.sourceFieldPath
+              ? getNestedValue(nodeOutput, variable.sourceFieldPath)
+              : nodeOutput;
+          }
         } else {
-          const convMessage = `变量 "${varName}" 类型转换失败: 无法将 ${conversionResult.originalType} 转换为 ${variable.type}`;
-          logger.logWarning(convMessage);
+          value = variable.sourceFieldPath
+            ? getNestedValue(context.inputData, variable.sourceFieldPath)
+            : context.inputData;
         }
-      }
 
-      outputData[varName] = value;
+        if (variable.type && value !== undefined && value !== null) {
+          const conversionResult = convertValueToType(
+            value,
+            variable.type,
+            varName,
+          );
+          value = conversionResult.value;
+
+          if (conversionResult.success) {
+            const convMessage = `变量 "${varName}" 类型转换成功: ${conversionResult.originalType} -> ${conversionResult.convertedType}`;
+            logger.logInfo(convMessage);
+          } else {
+            const convMessage = `变量 "${varName}" 类型转换失败: 无法将 ${conversionResult.originalType} 转换为 ${variable.type}`;
+            logger.logWarning(convMessage);
+          }
+        }
+
+        outputData[varName] = value;
+      }
     }
   }
 
@@ -200,33 +349,7 @@ export const executeEndNode: NodeExecutor = async (
 
   if (hasOutputVariables) {
     for (const variable of outputVariables) {
-      if (variable.isFixedValue) {
-        continue;
-      }
-
-      if (variable.sourceNodeId) {
-        const sourceNodeText =
-          context.nodeIdToTextMap?.[variable.sourceNodeId] ||
-          variable.sourceNodeId;
-        const varName = variable.name || variable.id;
-        const key = `${sourceNodeText}.${varName}`;
-
-        const nodeOutput = context.outputCache.get(variable.sourceNodeId);
-        let value: any = undefined;
-        if (nodeOutput !== undefined) {
-          value = variable.sourceFieldPath
-            ? getNestedValue(nodeOutput, variable.sourceFieldPath)
-            : nodeOutput;
-        }
-        logInputData[key] = value;
-      } else if (variable.sourceFieldPath) {
-        const value = getNestedValue(
-          context.inputData,
-          variable.sourceFieldPath,
-        );
-        const varName = variable.name || variable.id;
-        logInputData[varName] = value;
-      }
+      collectVariablesForLogging(variable, context, logInputData);
     }
   }
 

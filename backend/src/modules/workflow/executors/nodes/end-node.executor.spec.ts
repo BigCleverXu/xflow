@@ -660,4 +660,233 @@ describe('executeEndNode', () => {
       });
     });
   });
+
+  describe('嵌套变量结构（Children）', () => {
+    it('子属性引用上游节点特定属性时应返回正确格式', async () => {
+      const outputCache = new Map<string, any>();
+      outputCache.set('http-node-1', {
+        status: 200,
+        data: { id: 1, name: 'test', value: 100 },
+      });
+
+      const context = createMockContext(
+        {
+          outputVariables: [
+            {
+              id: 'var-a',
+              name: 'a',
+              type: 'object',
+              children: [
+                {
+                  id: 'var-a-id',
+                  name: 'id',
+                  type: 'number',
+                  sourceNodeId: 'http-node-1',
+                  sourceFieldPath: 'data.id',
+                },
+              ],
+            },
+          ],
+        },
+        {},
+        outputCache,
+        { 'http-node-1': 'HTTP请求节点' },
+      );
+
+      const result = await executeEndNode(context);
+
+      expect(result.success).toBe(true);
+      expect(result.outputData).toEqual({ a: { id: 1 } });
+    });
+
+    it('多个子属性各自引用不同上游节点属性', async () => {
+      const outputCache = new Map<string, any>();
+      outputCache.set('http-node-1', { status: 200, data: { id: 1 } });
+      outputCache.set('http-node-2', { status: 200, data: { name: 'test' } });
+
+      const context = createMockContext(
+        {
+          outputVariables: [
+            {
+              id: 'var-a',
+              name: 'a',
+              type: 'object',
+              children: [
+                {
+                  id: 'var-a-id',
+                  name: 'id',
+                  type: 'number',
+                  sourceNodeId: 'http-node-1',
+                  sourceFieldPath: 'data.id',
+                },
+                {
+                  id: 'var-a-name',
+                  name: 'name',
+                  type: 'string',
+                  sourceNodeId: 'http-node-2',
+                  sourceFieldPath: 'data.name',
+                },
+              ],
+            },
+          ],
+        },
+        {},
+        outputCache,
+        { 'http-node-1': 'HTTP请求1', 'http-node-2': 'HTTP请求2' },
+      );
+
+      const result = await executeEndNode(context);
+
+      expect(result.success).toBe(true);
+      expect(result.outputData).toEqual({ a: { id: 1, name: 'test' } });
+    });
+
+    it('子属性使用固定值时应使用固定值', async () => {
+      const outputCache = new Map<string, any>();
+      outputCache.set('http-node-1', { status: 200, data: { id: 1 } });
+
+      const context = createMockContext(
+        {
+          outputVariables: [
+            {
+              id: 'var-a',
+              name: 'a',
+              type: 'object',
+              children: [
+                {
+                  id: 'var-a-id',
+                  name: 'id',
+                  type: 'number',
+                  isFixedValue: true,
+                  fixedValue: '42',
+                },
+              ],
+            },
+          ],
+        },
+        {},
+        outputCache,
+      );
+
+      const result = await executeEndNode(context);
+
+      expect(result.success).toBe(true);
+      expect(result.outputData).toEqual({ a: { id: 42 } });
+    });
+
+    it('嵌套子属性应正确递归处理', async () => {
+      const outputCache = new Map<string, any>();
+      outputCache.set('http-node-1', {
+        status: 200,
+        data: { user: { id: 1, name: 'test' } },
+      });
+
+      const context = createMockContext(
+        {
+          outputVariables: [
+            {
+              id: 'var-a',
+              name: 'a',
+              type: 'object',
+              children: [
+                {
+                  id: 'var-a-user',
+                  name: 'user',
+                  type: 'object',
+                  children: [
+                    {
+                      id: 'var-a-user-id',
+                      name: 'id',
+                      type: 'number',
+                      sourceNodeId: 'http-node-1',
+                      sourceFieldPath: 'data.user.id',
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        {},
+        outputCache,
+        { 'http-node-1': 'HTTP请求节点' },
+      );
+
+      const result = await executeEndNode(context);
+
+      expect(result.success).toBe(true);
+      expect(result.outputData).toEqual({ a: { user: { id: 1 } } });
+    });
+
+    it('混合嵌套变量和顶层变量时应正确处理', async () => {
+      const outputCache = new Map<string, any>();
+      outputCache.set('http-node-1', { status: 200, data: { id: 1 } });
+
+      const context = createMockContext(
+        {
+          outputVariables: [
+            {
+              id: 'var-1',
+              name: 'topVar',
+              type: 'number',
+              sourceNodeId: 'http-node-1',
+              sourceFieldPath: 'status',
+            },
+            {
+              id: 'var-a',
+              name: 'a',
+              type: 'object',
+              children: [
+                {
+                  id: 'var-a-id',
+                  name: 'id',
+                  type: 'number',
+                  sourceNodeId: 'http-node-1',
+                  sourceFieldPath: 'data.id',
+                },
+              ],
+            },
+          ],
+        },
+        {},
+        outputCache,
+        { 'http-node-1': 'HTTP请求节点' },
+      );
+
+      const result = await executeEndNode(context);
+
+      expect(result.success).toBe(true);
+      expect(result.outputData).toEqual({ topVar: 200, a: { id: 1 } });
+    });
+
+    it('子属性引用输入数据而非上游节点时应正确处理', async () => {
+      const inputData = { status: 200, data: { id: 1 } };
+
+      const context = createMockContext(
+        {
+          outputVariables: [
+            {
+              id: 'var-a',
+              name: 'a',
+              type: 'object',
+              children: [
+                {
+                  id: 'var-a-id',
+                  name: 'id',
+                  type: 'number',
+                  sourceFieldPath: 'data.id',
+                },
+              ],
+            },
+          ],
+        },
+        inputData,
+      );
+
+      const result = await executeEndNode(context);
+
+      expect(result.success).toBe(true);
+      expect(result.outputData).toEqual({ a: { id: 1 } });
+    });
+  });
 });
