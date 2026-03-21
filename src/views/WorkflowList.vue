@@ -284,47 +284,12 @@
         </div>
 
         <div v-if="totalPages > 1" class="p-4 border-t bg-muted/20">
-          <div class="flex items-center justify-between">
-            <p class="text-sm text-muted-foreground">
-              共
-              <span class="font-medium text-foreground">{{ total }}</span>
-              条记录
-            </p>
-            <div class="flex items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                class="h-8"
-                :disabled="currentPage === 1"
-                @click="handlePageChange(currentPage - 1)"
-              >
-                <ChevronLeft class="h-4 w-4" />
-                上一页
-              </Button>
-              <div class="flex items-center gap-1">
-                <Button
-                  v-for="page in visiblePages"
-                  :key="page"
-                  :variant="page === currentPage ? 'default' : 'outline'"
-                  size="sm"
-                  class="h-8 w-8 p-0"
-                  @click="handlePageChange(page)"
-                >
-                  {{ page }}
-                </Button>
-              </div>
-              <Button
-                variant="outline"
-                size="sm"
-                class="h-8"
-                :disabled="currentPage === totalPages"
-                @click="handlePageChange(currentPage + 1)"
-              >
-                下一页
-                <ChevronRight class="h-4 w-4" />
-              </Button>
-            </div>
-          </div>
+          <Pagination
+            v-model="currentPage"
+            v-model:page-size="pageSize"
+            :total="total"
+            @page-change="fetchWorkflows"
+          />
         </div>
       </div>
 
@@ -368,14 +333,13 @@ import {
   Pencil,
   FileText,
   Trash2,
-  ChevronLeft,
-  ChevronRight,
 } from 'lucide-vue-next'
 import { workflowApi } from '@/api'
 import type { Workflow } from '@/types/api/index'
 import type { InputVariable, OutputProperty } from '@/types/model/node'
 import { useZodForm } from '@/composables/useZodForm'
 import { usePagination } from '@/composables/usePagination'
+import { Pagination } from '@/components/ui/pagination'
 import Button from '@/components/ui/button/Button.vue'
 import Input from '@/components/ui/input/Input.vue'
 import Textarea from '@/components/ui/textarea/Textarea.vue'
@@ -441,8 +405,6 @@ const {
   total,
   pageSize,
   totalPages,
-  visiblePages,
-  handlePageChange: changePage,
   reset: resetPage,
 } = usePagination()
 
@@ -496,11 +458,6 @@ const fetchWorkflows = async () => {
 
 const handleSearch = () => {
   resetPage()
-  fetchWorkflows()
-}
-
-const handlePageChange = (page: number) => {
-  changePage(page)
   fetchWorkflows()
 }
 

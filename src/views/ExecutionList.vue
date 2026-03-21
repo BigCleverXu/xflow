@@ -31,17 +31,10 @@ import {
   toTimestamp17,
 } from '@/utils/dateUtils'
 import { usePagination } from '@/composables/usePagination'
-import {
-  ArrowLeft,
-  CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
-  RefreshCw,
-  Search,
-  X,
-} from 'lucide-vue-next'
+import { ArrowLeft, CheckCircle2, RefreshCw, Search, X } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
 import dayjs from 'dayjs'
+import { Pagination } from '@/components/ui/pagination'
 
 const route = useRoute()
 const router = useRouter()
@@ -58,8 +51,6 @@ const {
   total,
   pageSize,
   totalPages,
-  visiblePages,
-  handlePageChange: changePage,
   reset: resetPage,
 } = usePagination()
 
@@ -189,11 +180,6 @@ const handleClearFilters = () => {
   startTimeFilter.value = ''
   endTimeFilter.value = ''
   resetPage()
-  fetchExecutions()
-}
-
-const handlePageChange = (page: number) => {
-  changePage(page)
   fetchExecutions()
 }
 
@@ -458,47 +444,12 @@ onMounted(() => {
         </div>
 
         <div v-if="totalPages > 1" class="p-4 border-t bg-muted/20">
-          <div class="flex items-center justify-between">
-            <p class="text-sm text-muted-foreground">
-              共
-              <span class="font-medium text-foreground">{{ total }}</span>
-              条记录
-            </p>
-            <div class="flex items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                class="h-8"
-                :disabled="currentPage === 1"
-                @click="handlePageChange(currentPage - 1)"
-              >
-                <ChevronLeft class="h-4 w-4" />
-                上一页
-              </Button>
-              <div class="flex items-center gap-1">
-                <Button
-                  v-for="page in visiblePages"
-                  :key="page"
-                  :variant="page === currentPage ? 'default' : 'outline'"
-                  size="sm"
-                  class="h-8 w-8 p-0"
-                  @click="handlePageChange(page)"
-                >
-                  {{ page }}
-                </Button>
-              </div>
-              <Button
-                variant="outline"
-                size="sm"
-                class="h-8"
-                :disabled="currentPage === totalPages"
-                @click="handlePageChange(currentPage + 1)"
-              >
-                下一页
-                <ChevronRight class="h-4 w-4" />
-              </Button>
-            </div>
-          </div>
+          <Pagination
+            v-model="currentPage"
+            v-model:page-size="pageSize"
+            :total="total"
+            @page-change="fetchExecutions"
+          />
         </div>
       </div>
     </div>

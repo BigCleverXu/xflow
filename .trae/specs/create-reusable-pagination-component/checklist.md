@@ -1,0 +1,14 @@
+- [x] Pagination 组件已创建于 src/components/ui/pagination/Pagination.vue
+- [x] 组件支持 v-model:modelValue 绑定当前页码
+- [x] 组件支持 v-model:pageSize 绑定每页数量
+- [x] 组件显示上一页/下一页按钮且功能正常
+- [x] 组件支持直接点击页码跳转
+- [x] 组件支持自定义 siblingCount 配置左右显示页码数
+- [x] 组件支持页码大小选择器（showPageSizeSelector）
+- [x] 组件触发 page-change 回调事件
+- [x] 组件触发 pagesize-change 回调事件
+- [x] 组件支持 disabled 禁用状态
+- [x] ExecutionList.vue 已使用新组件替换内联分页
+- [x] WorkflowList.vue 已使用新组件替换内联分页
+- [x] 代码通过 lint 检查
+- [x] 代码通过类型检查
