@@ -448,7 +448,6 @@ const clearValueSource = () => {
                 )
               "
             >
-              <Link v-if="hasValueSource" class="w-3 h-3" />
               <span class="truncate max-w-20">{{ valueSourceDisplay }}</span>
               <div class="flex items-center gap-1 shrink-0">
                 <Button

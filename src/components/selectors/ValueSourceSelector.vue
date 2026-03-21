@@ -356,7 +356,6 @@ const handleVariableSelect = (selection: {
         "
       >
         <span class="truncate flex items-center gap-1 min-w-0">
-          <Link v-if="hasValue" class="w-3 h-3 shrink-0" />
           <span class="truncate">{{ displayText }}</span>
         </span>
         <div class="flex items-center gap-1 shrink-0">
