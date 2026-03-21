@@ -23,8 +23,6 @@ import {
   Info,
 } from 'lucide-vue-next'
 import { LOG_LEVEL_CONFIG } from '@/constants/logLevels'
-import { storeToRefs } from 'pinia'
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { toDate, subtract, toTimestamp17 } from '@/utils/dateUtils'
 import LogItem from './LogItem.vue'
 

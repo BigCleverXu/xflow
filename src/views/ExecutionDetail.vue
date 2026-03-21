@@ -35,8 +35,6 @@ import { formatTimestamp17 } from '@/utils/dateUtils'
 import { LOG_LEVEL_CONFIG } from '@/constants/logLevels'
 import { useVirtualizer } from '@tanstack/vue-virtual'
 import { AlertCircle, ArrowLeft, FileText, RefreshCw } from 'lucide-vue-next'
-import { computed, onMounted, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
 import { toast } from 'vue-sonner'
 
 const route = useRoute()

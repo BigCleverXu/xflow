@@ -40,8 +40,6 @@ import {
   Search,
   X,
 } from 'lucide-vue-next'
-import { computed, onMounted, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
 import { toast } from 'vue-sonner'
 import dayjs from 'dayjs'
 

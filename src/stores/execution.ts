@@ -1,5 +1,4 @@
 import { defineStore } from 'pinia'
-import { ref, computed } from 'vue'
 
 export const useExecutionStore = defineStore('execution', () => {
   const isRunning = ref(false)

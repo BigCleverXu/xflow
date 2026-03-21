@@ -1,7 +1,4 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import { storeToRefs } from 'pinia'
 import { toast } from 'vue-sonner'
 import { ArrowLeft, Save, Loader2, Upload, Copy } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'

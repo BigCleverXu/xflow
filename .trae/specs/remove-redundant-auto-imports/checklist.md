@@ -1,0 +1,21 @@
+# Checklist
+
+- [x] stores/app.ts - 冗余导入已移除（保留 defineStore）
+- [x] stores/flow.ts - 冗余导入已移除
+- [x] stores/execution.ts - 冗余导入已移除
+- [x] stores/log.ts - 冗余导入已移除
+- [x] stores/loading.ts - 冗余导入已移除
+- [x] views/WorkflowEditor.vue - 冗余导入已移除
+- [x] views/ExecutionDetail.vue - 冗余导入已移除
+- [x] views/ExecutionList.vue - 冗余导入已移除
+- [x] views/WorkflowList.vue - 冗余导入已移除
+- [x] components/flow/FlowEditor.vue - 冗余导入已移除
+- [x] components/logs-info/LogPanel.vue - 冗余导入已移除
+- [x] composables/useFlowActions.ts - 冗余导入已移除（保留 type Ref）
+- [x] composables/useNodeLibrary.ts - 冗余导入已移除
+- [x] main.ts - 冗余导入已移除
+- [x] tests 目录 - 跳过（vitest 未配置 AutoImport，需保留显式导入）
+- [x] .eslintrc.cjs - 已添加 globals 配置支持自动导入
+- [x] pnpm run build 编译成功
+- [x] pnpm run typecheck 类型检查通过
+- [x] pnpm run lint 代码规范检查通过
