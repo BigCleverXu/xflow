@@ -347,6 +347,7 @@ const handleVariableSelect = (selection: {
         :class="
           cn(
             'h-8 w-full justify-between whitespace-nowrap px-3 py-1.5 text-xs shadow-sm border',
+            'max-w-full overflow-hidden',
             hasValue
               ? 'border-blue-300 bg-blue-50/50 text-blue-700'
               : 'border-input bg-transparent text-muted-foreground',
@@ -354,9 +355,9 @@ const handleVariableSelect = (selection: {
           )
         "
       >
-        <span class="truncate flex items-center gap-1">
-          <Link v-if="hasValue" class="w-3 h-3" />
-          <span>{{ displayText }}</span>
+        <span class="truncate flex items-center gap-1 min-w-0">
+          <Link v-if="hasValue" class="w-3 h-3 shrink-0" />
+          <span class="truncate">{{ displayText }}</span>
         </span>
         <div class="flex items-center gap-1 shrink-0">
           <Button

@@ -290,6 +290,7 @@ const deleteRule = (index: number) => {
                   :class="
                     cn(
                       'flex h-8 w-full items-center justify-between whitespace-nowrap rounded-md border px-3 py-1.5 text-xs shadow-sm',
+                      'max-w-full overflow-hidden',
                       'hover:bg-accent hover:text-accent-foreground',
                       'focus:outline-none focus:ring-1 focus:ring-ring',
                       !hasUpstreamNodes ? 'opacity-50 cursor-not-allowed' : '',
@@ -299,9 +300,9 @@ const deleteRule = (index: number) => {
                     )
                   "
                 >
-                  <span class="truncate flex items-center gap-1">
-                    <Link v-if="rule.sourceNodeId" class="w-3 h-3" />
-                    <span>{{ getSourceDisplay(rule) }}</span>
+                  <span class="truncate flex items-center gap-1 min-w-0">
+                    <Link v-if="rule.sourceNodeId" class="w-3 h-3 shrink-0" />
+                    <span class="truncate">{{ getSourceDisplay(rule) }}</span>
                   </span>
                   <ChevronDown class="w-3 h-3 opacity-50 shrink-0" />
                 </Button>

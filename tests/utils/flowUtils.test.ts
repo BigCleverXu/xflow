@@ -204,6 +204,177 @@ describe('flowUtils', () => {
       expect(cleared.nodes).toHaveLength(2)
       expect(cleared.edges).toHaveLength(0)
     })
+
+    it('应该重置开始节点的inputVariables为空数组', () => {
+      const graphData = {
+        nodes: [
+          {
+            id: 'start-1',
+            type: 'start-node',
+            properties: {
+              text: '开始',
+              inputVariables: [
+                { id: 'var-1', name: 'param1', type: 'string' },
+                { id: 'var-2', name: 'param2', type: 'number' },
+              ],
+              data: '{"param1":"value1"}',
+            },
+          },
+          { id: 'end-1', type: 'end-node', properties: { text: '结束' } },
+        ],
+        edges: [],
+      }
+
+      const cleared = createClearedFlowData(graphData)
+      const startNode = cleared.nodes.find((n: any) => n.type === 'start-node')
+
+      expect(startNode.properties.inputVariables).toEqual([])
+      expect(startNode.properties.data).toBe('')
+    })
+
+    it('应该重置结束节点的outputVariables为空数组', () => {
+      const graphData = {
+        nodes: [
+          { id: 'start-1', type: 'start-node', properties: { text: '开始' } },
+          {
+            id: 'end-1',
+            type: 'end-node',
+            properties: {
+              text: '结束',
+              outputVariables: [
+                { id: 'out-1', name: 'result1', type: 'string' },
+              ],
+            },
+          },
+        ],
+        edges: [],
+      }
+
+      const cleared = createClearedFlowData(graphData)
+      const endNode = cleared.nodes.find((n: any) => n.type === 'end-node')
+
+      expect(endNode.properties.outputVariables).toEqual([])
+    })
+
+    it('应该保留节点的基本属性如id、type、x、y', () => {
+      const graphData = {
+        nodes: [
+          {
+            id: 'start-1',
+            type: 'start-node',
+            x: 100,
+            y: 200,
+            properties: {
+              text: '开始',
+              inputVariables: [{ id: 'var-1', name: 'param1', type: 'string' }],
+            },
+          },
+          {
+            id: 'end-1',
+            type: 'end-node',
+            x: 300,
+            y: 200,
+            properties: { text: '结束' },
+          },
+        ],
+        edges: [],
+      }
+
+      const cleared = createClearedFlowData(graphData)
+      const startNode = cleared.nodes.find((n: any) => n.type === 'start-node')
+      const endNode = cleared.nodes.find((n: any) => n.type === 'end-node')
+
+      expect(startNode.id).toBe('start-1')
+      expect(startNode.type).toBe('start-node')
+      expect(startNode.x).toBe(100)
+      expect(startNode.y).toBe(200)
+      expect(endNode.id).toBe('end-1')
+      expect(endNode.type).toBe('end-node')
+    })
+
+    it('应该正确处理连续多次清空操作', () => {
+      const graphData1 = {
+        nodes: [
+          {
+            id: 'start-1',
+            type: 'start-node',
+            properties: {
+              text: '开始',
+              inputVariables: [{ id: 'var-1', name: 'param1', type: 'string' }],
+            },
+          },
+          {
+            id: 'end-1',
+            type: 'end-node',
+            properties: {
+              text: '结束',
+              outputVariables: [
+                { id: 'out-1', name: 'result1', type: 'string' },
+              ],
+            },
+          },
+        ],
+        edges: [],
+      }
+
+      const cleared1 = createClearedFlowData(graphData1)
+      expect(cleared1.nodes[0].properties.inputVariables).toEqual([])
+      expect(cleared1.nodes[1].properties.outputVariables).toEqual([])
+
+      const cleared2 = createClearedFlowData(cleared1)
+      expect(cleared2.nodes[0].properties.inputVariables).toEqual([])
+      expect(cleared2.nodes[1].properties.outputVariables).toEqual([])
+    })
+
+    it('应该正确处理没有变量定义的节点', () => {
+      const graphData = {
+        nodes: [
+          {
+            id: 'start-1',
+            type: 'start-node',
+            properties: { text: '开始' },
+          },
+          {
+            id: 'end-1',
+            type: 'end-node',
+            properties: { text: '结束' },
+          },
+        ],
+        edges: [],
+      }
+
+      const cleared = createClearedFlowData(graphData)
+      const startNode = cleared.nodes.find((n: any) => n.type === 'start-node')
+      const endNode = cleared.nodes.find((n: any) => n.type === 'end-node')
+
+      expect(startNode.properties.inputVariables).toEqual([])
+      expect(endNode.properties.outputVariables).toEqual([])
+    })
+
+    it('应该正确处理undefined和null的properties', () => {
+      const graphData = {
+        nodes: [
+          {
+            id: 'start-1',
+            type: 'start-node',
+            properties: null,
+          },
+          {
+            id: 'end-1',
+            type: 'end-node',
+          },
+        ],
+        edges: [],
+      }
+
+      const cleared = createClearedFlowData(graphData)
+      const startNode = cleared.nodes.find((n: any) => n.type === 'start-node')
+      const endNode = cleared.nodes.find((n: any) => n.type === 'end-node')
+
+      expect(startNode.properties.inputVariables).toEqual([])
+      expect(startNode.properties.data).toBe('')
+      expect(endNode.properties.outputVariables).toEqual([])
+    })
   })
 
   describe('isEmptyFlowData', () => {

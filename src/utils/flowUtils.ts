@@ -229,9 +229,28 @@ export function createDefaultFlowData(options?: {
 }
 
 export function createClearedFlowData(graphData: any): any {
-  const reservedNodes = (graphData.nodes || []).filter((node: any) => {
-    return node.type === 'start-node' || node.type === 'end-node'
-  })
+  const reservedNodes = (graphData.nodes || [])
+    .filter((node: any) => {
+      return node.type === 'start-node' || node.type === 'end-node'
+    })
+    .map((node: any) => {
+      const resetNode = { ...node }
+
+      if (node.type === 'start-node') {
+        resetNode.properties = {
+          ...(node.properties || {}),
+          inputVariables: [],
+          data: '',
+        }
+      } else if (node.type === 'end-node') {
+        resetNode.properties = {
+          ...(node.properties || {}),
+          outputVariables: [],
+        }
+      }
+
+      return resetNode
+    })
 
   return {
     nodes: reservedNodes,

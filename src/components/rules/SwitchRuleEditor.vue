@@ -390,6 +390,7 @@ const handleSourceSelectInGroup = (
                   :class="
                     cn(
                       'flex h-8 w-full items-center justify-between whitespace-nowrap rounded-md border px-3 py-1.5 text-xs shadow-sm',
+                      'max-w-full overflow-hidden',
                       'hover:bg-accent hover:text-accent-foreground',
                       'focus:outline-none focus:ring-1 focus:ring-ring',
                       !hasUpstreamNodes ? 'opacity-50 cursor-not-allowed' : '',
@@ -399,9 +400,9 @@ const handleSourceSelectInGroup = (
                     )
                   "
                 >
-                  <span class="truncate flex items-center gap-1">
-                    <Link v-if="item.sourceNodeId" class="w-3 h-3" />
-                    <span>{{ getSourceDisplay(item) }}</span>
+                  <span class="truncate flex items-center gap-1 min-w-0">
+                    <Link v-if="item.sourceNodeId" class="w-3 h-3 shrink-0" />
+                    <span class="truncate">{{ getSourceDisplay(item) }}</span>
                   </span>
                   <ChevronDown class="w-3 h-3 opacity-50 shrink-0" />
                 </Button>
@@ -586,6 +587,7 @@ const handleSourceSelectInGroup = (
                       :class="
                         cn(
                           'flex h-6 w-full items-center justify-between whitespace-nowrap rounded-md border px-2 py-1 text-xs shadow-sm',
+                          'max-w-full overflow-hidden',
                           'hover:bg-accent hover:text-accent-foreground',
                           'focus:outline-none focus:ring-1 focus:ring-ring',
                           !hasUpstreamNodes
@@ -597,9 +599,14 @@ const handleSourceSelectInGroup = (
                         )
                       "
                     >
-                      <span class="truncate flex items-center gap-1">
-                        <Link v-if="rule.sourceNodeId" class="w-2.5 h-2.5" />
-                        <span>{{ getSourceDisplay(rule) }}</span>
+                      <span class="truncate flex items-center gap-1 min-w-0">
+                        <Link
+                          v-if="rule.sourceNodeId"
+                          class="w-2.5 h-2.5 shrink-0"
+                        />
+                        <span class="truncate">{{
+                          getSourceDisplay(rule)
+                        }}</span>
                       </span>
                       <ChevronDown class="w-2.5 h-2.5 opacity-50 shrink-0" />
                     </Button>

@@ -115,8 +115,8 @@ export class ConditionNodeView extends BaseNodeView {
           index < conditionRules.length - 1
             ? `<span style="color: #1890ff; font-size: 12px; margin-left: 4px;">${this.getLogicRelationLabel(conditionRules[index + 1]?.logicRelation)}</span>`
             : ''
-        return `<div style="display: flex; align-items: center; gap: 4px;">
-        <span style="background: #f0f5ff; color: #2f54eb; padding: 2px 8px; border-radius: 4px; font-size: 12px; white-space: nowrap; overflow: visible; text-overflow: ellipsis; max-width: 200px;">${expression}</span>
+        return `<div style="display: flex; align-items: flex-start; gap: 4px; flex-wrap: wrap;">
+        <span style="background: #f0f5ff; color: #2f54eb; padding: 2px 8px; border-radius: 4px; font-size: 12px; white-space: normal; overflow: hidden; text-overflow: ellipsis; ">${expression}</span>
         ${logicLabel}
       </div>`
       })
@@ -148,8 +148,8 @@ export class SwitchNodeView extends BaseNodeView {
           index < switchRules.length - 1
             ? `<span style="color: #1890ff; font-size: 12px; margin-left: 4px;">${this.getLogicRelationLabel()}</span>`
             : ''
-        return `<div style="display: flex; align-items: center; gap: 4px;">
-        <span style="background: #e6f7ff; color: #1890ff; padding: 2px 8px; border-radius: 4px; font-size: 12px; white-space: nowrap; overflow: visible; text-overflow: ellipsis; max-width: 220px;">${expression}</span>
+        return `<div style="display: flex; align-items: flex-start; gap: 4px; flex-wrap: wrap;">
+        <span style="background: #e6f7ff; color: #1890ff; padding: 2px 8px; border-radius: 4px; font-size: 12px; white-space: normal; overflow: hidden; text-overflow: ellipsis; ">${expression}</span>
         ${logicLabel}
       </div>`
       })
