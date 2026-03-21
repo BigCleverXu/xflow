@@ -44,6 +44,7 @@ const props = withDefaults(defineProps<JsonEditorWithRefProps>(), {
   placeholder: '',
   showToolbar: true,
   allowedDataTypes: undefined,
+  schema: undefined,
   enableSchemaValidation: true,
 })
 

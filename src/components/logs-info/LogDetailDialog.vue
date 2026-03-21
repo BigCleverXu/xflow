@@ -150,7 +150,7 @@ const handleClose = () => {
 <template>
   <Dialog v-model:open="dialogOpen">
     <DialogContent class="max-w-2xl max-h-[85vh] overflow-hidden flex flex-col">
-      <DialogHeader class="flex-shrink-0">
+      <DialogHeader class="shrink-0">
         <div class="flex items-center justify-between">
           <DialogTitle>日志详情</DialogTitle>
           <div class="flex items-center gap-1">

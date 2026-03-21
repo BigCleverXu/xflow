@@ -155,7 +155,7 @@ const variableCount = computed(() => localVariables.value.length)
       class="w-full sm:max-w-lg md:max-w-xl p-0 flex flex-col overflow-hidden"
     >
       <SheetHeader
-        class="p-4 border-b border-gray-200 bg-white flex-shrink-0 shadow-sm"
+        class="p-4 border-b border-gray-200 bg-white shrink-0 shadow-sm"
       >
         <div class="flex items-center justify-between w-full">
           <div class="flex items-center gap-3">
@@ -222,7 +222,7 @@ const variableCount = computed(() => localVariables.value.length)
       </div>
 
       <div
-        class="flex gap-3 p-4 border-t border-gray-200 bg-white flex-shrink-0 shadow-sm"
+        class="flex gap-3 p-4 border-t border-gray-200 bg-white shrink-0 shadow-sm"
       >
         <Button
           variant="outline"

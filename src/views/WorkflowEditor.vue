@@ -586,7 +586,7 @@ onBeforeUnmount(() => {
 <template>
   <div class="h-screen flex flex-col bg-gray-100 overflow-hidden">
     <header
-      class="h-14 bg-white border-b border-gray-200 flex items-center justify-between px-4 flex-shrink-0 shadow-sm"
+      class="h-14 bg-white border-b border-gray-200 flex items-center justify-between px-4 shrink-0 shadow-sm"
     >
       <div class="flex items-center gap-4">
         <Button variant="ghost" size="sm" class="gap-2" @click="handleGoBack">

@@ -97,7 +97,7 @@ const handleNodeDragStart = (event: DragEvent, nodeType: string) => {
 
 <template>
   <div
-    class="flex items-center justify-between px-4 py-2.5 bg-white border-b border-gray-200 flex-shrink-0"
+    class="flex items-center justify-between px-4 py-2.5 bg-white border-b border-gray-200 shrink-0"
   >
     <div class="flex items-center gap-2">
       <FlowNodeLibraryPanel

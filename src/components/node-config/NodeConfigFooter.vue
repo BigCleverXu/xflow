@@ -29,7 +29,7 @@ const handleCancel = () => {
 
 <template>
   <div
-    class="flex gap-2 p-4 border-t border-gray-200 bg-white flex-shrink-0 shadow-sm"
+    class="flex gap-2 p-4 border-t border-gray-200 bg-white shrink-0 shadow-sm"
   >
     <Button
       variant="default"

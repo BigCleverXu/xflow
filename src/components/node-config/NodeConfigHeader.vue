@@ -21,7 +21,7 @@ defineProps<Props>()
 
 <template>
   <div
-    class="p-4 border-b border-gray-200 bg-white flex-shrink-0 shadow-sm flex items-center justify-between w-full"
+    class="p-4 border-b border-gray-200 bg-white shrink-0 shadow-sm flex items-center justify-between w-full"
   >
     <div class="flex items-center gap-3">
       <div

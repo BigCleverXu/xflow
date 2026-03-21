@@ -53,9 +53,7 @@ watch(
       side="right"
       class="w-full sm:max-w-xl md:max-w-2xl lg:max-w-3xl p-0 flex flex-col -gap-4"
     >
-      <SheetHeader
-        class="p-4 border-b border-gray-200 bg-gray-50 flex-shrink-0"
-      >
+      <SheetHeader class="p-4 border-b border-gray-200 bg-gray-50 shrink-0">
         <div class="flex items-center justify-between">
           <SheetTitle class="text-lg font-semibold text-gray-800">
             <slot name="header">执行日志</slot>
@@ -79,7 +77,7 @@ watch(
 
       <div
         v-if="$slots.footer"
-        class="p-4 border-t border-gray-200 bg-gray-50 flex-shrink-0"
+        class="p-4 border-t border-gray-200 bg-gray-50 shrink-0"
       >
         <slot name="footer"></slot>
       </div>

@@ -56,6 +56,7 @@ const props = withDefaults(defineProps<MonacoEditorProps>(), {
   placeholder: '',
   showToolbar: true,
   showHints: true,
+  schema: undefined,
 })
 
 const emit = defineEmits<{
@@ -555,7 +556,7 @@ onBeforeUnmount(() => {
           <div class="flex items-start justify-between gap-2">
             <div class="flex-1">
               <div class="flex items-center gap-2 mb-2">
-                <AlertCircle class="h-4 w-4 text-primary flex-shrink-0" />
+                <AlertCircle class="h-4 w-4 text-primary shrink-0" />
                 <span class="text-xs font-semibold text-primary">代码提示</span>
               </div>
               <ul class="space-y-1">
@@ -572,7 +573,7 @@ onBeforeUnmount(() => {
             <Button
               variant="ghost"
               size="icon-sm"
-              class="flex-shrink-0"
+              class="shrink-0"
               @click="dismissHintPanel"
             >
               <X class="h-4 w-4" />

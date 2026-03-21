@@ -17,7 +17,7 @@ withDefaults(
 
 <template>
   <div
-    class="flex items-center p-2 bg-white border-t border-gray-200 text-xs text-gray-600 flex-shrink-0 gap-6 flex-wrap"
+    class="flex items-center p-2 bg-white border-t border-gray-200 text-xs text-gray-600 shrink-0 gap-6 flex-wrap"
   >
     <div class="flex items-center gap-1.5">
       <span class="font-medium text-gray-400">状态:</span>

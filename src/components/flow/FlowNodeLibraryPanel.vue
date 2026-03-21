@@ -107,7 +107,7 @@ const handleDragStart = (event: DragEvent, nodeType: string) => {
                 >
                   <component
                     :is="getNodeIcon(node.type)"
-                    class="h-4 w-4 flex-shrink-0"
+                    class="h-4 w-4 shrink-0"
                     :style="{ color: category.color }"
                   />
                   <span class="text-xs font-medium text-gray-700 truncate">{{

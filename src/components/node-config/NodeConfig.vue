@@ -234,7 +234,7 @@ const handleUpdateNodeProperties = (value: Record<string, any>) => {
           v-if="typeWarning"
           class="mb-4 p-3 bg-yellow-50 border border-yellow-200 rounded-lg flex items-start gap-2 animate-fade-in"
         >
-          <AlertTriangle class="h-4 w-4 text-yellow-600 mt-0.5 flex-shrink-0" />
+          <AlertTriangle class="h-4 w-4 text-yellow-600 mt-0.5 shrink-0" />
           <span class="text-sm text-yellow-800">{{ typeWarning }}</span>
         </div>
 
@@ -315,7 +315,7 @@ const handleUpdateNodeProperties = (value: Record<string, any>) => {
                 v-if="!httpParamsValidation.valid"
                 class="mt-2 p-2 bg-red-50 border border-red-200 rounded-lg flex items-center gap-2"
               >
-                <AlertTriangle class="h-4 w-4 text-red-600 flex-shrink-0" />
+                <AlertTriangle class="h-4 w-4 text-red-600 shrink-0" />
                 <span class="text-sm text-red-800"
                   >存在重复的参数键名，请修正后再保存</span
                 >

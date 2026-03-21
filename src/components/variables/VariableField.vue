@@ -251,7 +251,7 @@ watch(
       <div class="flex items-center gap-2 mb-2">
         <component
           :is="getTypeIcon(variable.type)"
-          class="h-4 w-4 text-gray-400 flex-shrink-0"
+          class="h-4 w-4 text-gray-400 shrink-0"
         />
         <FormLabel
           :required="variable.required"
@@ -261,7 +261,7 @@ watch(
         </FormLabel>
         <span
           :class="[
-            'text-xs px-2 py-1 rounded-md font-medium flex-shrink-0',
+            'text-xs px-2 py-1 rounded-md font-medium shrink-0',
             getTypeStyle(variable.type),
           ]"
         >
