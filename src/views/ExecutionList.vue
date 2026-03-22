@@ -187,6 +187,11 @@ const handleRowClick = (execution: WorkflowExecution) => {
   router.push({ name: 'ExecutionDetail', params: { id: execution.id } })
 }
 
+const handlePageChange = (page: number) => {
+  currentPage.value = page
+  fetchExecutions()
+}
+
 const handleBack = () => {
   router.push({ name: 'WorkflowList' })
 }
@@ -230,6 +235,12 @@ watch(
 onMounted(() => {
   restoreFiltersFromUrl()
   fetchExecutions()
+})
+
+defineExpose({
+  handlePageChange,
+  handleRowClick,
+  formatDuration,
 })
 </script>
 

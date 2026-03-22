@@ -2,6 +2,7 @@
 import type { InputVariable } from '@/types/model/node'
 import type { UpstreamNode } from '@/composables/useUpstreamNodes'
 import { DataType } from '@/types/model/node'
+import { shouldConvertType } from '@/utils/typeConversion'
 import { computed, toRef } from 'vue'
 import { generateId } from '@/utils/typeUtils'
 import { useUpstreamNodes } from '@/composables/useUpstreamNodes'
@@ -52,6 +53,31 @@ const createChild = (): InputVariable => ({
   name: '',
   type: DataType.STRING,
   required: false,
+})
+
+const handleSelect = (selection: {
+  nodeId: string
+  fieldPath?: string
+  dataType?: DataType
+}) => {
+  const sourceDataType = selection.dataType || DataType.ANY
+  const currentType = props.variable.type
+  const newType = shouldConvertType(currentType, sourceDataType)
+    ? sourceDataType
+    : currentType
+
+  emit('update', {
+    ...props.variable,
+    sourceNodeId: selection.nodeId,
+    sourceFieldPath: selection.fieldPath,
+    isFixedValue: false,
+    fixedValue: undefined,
+    type: newType,
+  })
+}
+
+defineExpose({
+  handleSelect,
 })
 </script>
 

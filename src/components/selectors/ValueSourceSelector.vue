@@ -3,7 +3,7 @@ import type { DataType } from '@/types/model/node'
 import type { UpstreamNode } from '@/composables/useUpstreamNodes'
 import { useUpstreamNodes } from '@/composables/useUpstreamNodes'
 import { DataType as DataTypeEnum } from '@/types/model/node'
-import { ChevronDown, Edit, Link, Unlink, Link2, Eye } from 'lucide-vue-next'
+import { ChevronDown, Edit, Link, Unlink, Link2 } from 'lucide-vue-next'
 import { computed, ref, toRef } from 'vue'
 import { cn } from '@/lib/utils'
 import Input from '@/components/ui/input/Input.vue'
@@ -12,14 +12,12 @@ import SelectContent from '@/components/ui/select/SelectContent.vue'
 import SelectItem from '@/components/ui/select/SelectItem.vue'
 import SelectTrigger from '@/components/ui/select/SelectTrigger.vue'
 import SelectValue from '@/components/ui/select/SelectValue.vue'
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from '@/components/ui/popover'
 import Button from '@/components/ui/button/Button.vue'
 import UpstreamNodeSelector from './UpstreamNodeSelector.vue'
+import NodeRefEditor from '@/components/selectors/NodeRefEditor.vue'
 import type { ValueSource } from '@/types/model/node'
+
+type ValueSourceMode = 'simple' | 'node' | 'rich'
 
 interface Props {
   modelValue: ValueSource
@@ -27,14 +25,14 @@ interface Props {
   nodeId: string
   placeholder?: string
   disabled?: boolean
-  enableTemplate?: boolean
+  mode?: ValueSourceMode
   allowedDataTypes?: DataType[]
 }
 
 const props = withDefaults(defineProps<Props>(), {
   placeholder: '选择值来源...',
   disabled: false,
-  enableTemplate: false,
+  mode: 'node',
   allowedDataTypes: undefined,
 })
 
@@ -48,15 +46,45 @@ const nodeIdRef = toRef(props, 'nodeId')
 const { upstreamNodes } = useUpstreamNodes(lfRef, nodeIdRef)
 
 const openPopover = ref(false)
-const openVariablePopover = ref(false)
+
+const isFixedValue = computed(() => props.modelValue.valueType === 'fixed')
+
+const isBooleanType = computed(
+  () => props.modelValue.sourceDataType === DataTypeEnum.BOOLEAN,
+)
+
+const isNumberType = computed(
+  () => props.modelValue.sourceDataType === DataTypeEnum.NUMBER,
+)
+
+const showBooleanSelect = computed(
+  () => isFixedValue.value && isBooleanType.value,
+)
+
+const showNumberInput = computed(() => isFixedValue.value && isNumberType.value)
+
+const showTextInput = computed(
+  () => isFixedValue.value && !isBooleanType.value && !isNumberType.value,
+)
+
+const showNodeSelector = computed(() => !isFixedValue.value)
+
+const showRichEditor = computed(
+  () => isFixedValue.value && props.mode === 'rich',
+)
+
+const hasValue = computed((): boolean => {
+  if (isFixedValue.value) {
+    return (
+      props.modelValue.fixedValue !== undefined &&
+      props.modelValue.fixedValue !== ''
+    )
+  }
+  return !!props.modelValue.sourceNodeId
+})
 
 const displayText = computed((): string => {
-  if (props.modelValue.valueType === 'fixed') {
-    if (props.modelValue.sourceDataType === DataTypeEnum.BOOLEAN) {
-      return props.modelValue.fixedValue !== undefined
-        ? String(props.modelValue.fixedValue)
-        : props.placeholder
-    }
+  if (isFixedValue.value) {
     return props.modelValue.fixedValue !== undefined
       ? String(props.modelValue.fixedValue)
       : props.placeholder
@@ -73,51 +101,6 @@ const displayText = computed((): string => {
     }
   }
   return props.placeholder
-})
-
-const hasValue = computed((): boolean => {
-  if (props.modelValue.valueType === 'fixed') {
-    return (
-      props.modelValue.fixedValue !== undefined &&
-      props.modelValue.fixedValue !== ''
-    )
-  }
-  return !!props.modelValue.sourceNodeId
-})
-
-const isBooleanType = computed((): boolean => {
-  return props.modelValue.sourceDataType === DataTypeEnum.BOOLEAN
-})
-
-const isNumberType = computed((): boolean => {
-  return props.modelValue.sourceDataType === DataTypeEnum.NUMBER
-})
-
-const shouldShowBooleanSelect = computed((): boolean => {
-  return props.modelValue.valueType === 'fixed' && isBooleanType.value
-})
-
-const shouldShowNumberInput = computed((): boolean => {
-  return props.modelValue.valueType === 'fixed' && isNumberType.value
-})
-
-const hasVariableRef = computed((): boolean => {
-  const regex = /\{\{([^}]+)\}\}/g
-  return regex.test(props.modelValue.fixedValue || '')
-})
-
-const previewText = computed((): string => {
-  const value = props.modelValue.fixedValue || ''
-  const regex = /\{\{([^}]+)\}\}/g
-  return value.replace(regex, (match: string, ref: string) => {
-    const [nodeId, ...propertyParts] = ref.trim().split('.')
-    const propertyPath = propertyParts.join('.')
-    const node = upstreamNodes.value.find((n) => n.id === nodeId)
-    if (node) {
-      return `{{${node.label}.${propertyPath}}}`
-    }
-    return match
-  })
 })
 
 const toggleValueType = () => {
@@ -138,13 +121,6 @@ const updateFixedValue = (value: string) => {
     ...props.modelValue,
     fixedValue: value,
   })
-  checkForTriggerChar(value)
-}
-
-const checkForTriggerChar = (value: string) => {
-  if (value.endsWith('{') || value.endsWith('{{')) {
-    openVariablePopover.value = true
-  }
 }
 
 const updateBooleanValue = (value: unknown) => {
@@ -196,27 +172,6 @@ const handleNodeSelect = (selection: {
   })
   openPopover.value = false
 }
-
-const handleVariableSelect = (selection: {
-  nodeId: string
-  fieldPath?: string
-}) => {
-  const variableRef = `{{${selection.nodeId}.${selection.fieldPath || ''}}}`
-
-  let currentValue = props.modelValue.fixedValue || ''
-  if (currentValue.endsWith('{{')) {
-    currentValue = currentValue.slice(0, -2)
-  } else if (currentValue.endsWith('{')) {
-    currentValue = currentValue.slice(0, -1)
-  }
-
-  emit('update:modelValue', {
-    ...props.modelValue,
-    fixedValue: currentValue + variableRef,
-  })
-
-  openVariablePopover.value = false
-}
 </script>
 
 <template>
@@ -245,7 +200,7 @@ const handleVariableSelect = (selection: {
     </Button>
 
     <Select
-      v-if="shouldShowBooleanSelect"
+      v-if="showBooleanSelect"
       :model-value="
         modelValue.fixedValue !== undefined ? String(modelValue.fixedValue) : ''
       "
@@ -262,7 +217,7 @@ const handleVariableSelect = (selection: {
     </Select>
 
     <Input
-      v-else-if="shouldShowNumberInput"
+      v-else-if="showNumberInput"
       type="number"
       :model-value="
         modelValue.fixedValue !== undefined ? String(modelValue.fixedValue) : ''
@@ -275,64 +230,49 @@ const handleVariableSelect = (selection: {
       "
     />
 
-    <div
-      v-else-if="modelValue.valueType === 'fixed'"
-      class="flex items-center gap-1 flex-1"
+    <NodeRefEditor
+      v-else-if="showRichEditor"
+      :model-value="modelValue.fixedValue || ''"
+      :upstream-nodes="upstreamNodes as UpstreamNode[]"
+      :placeholder="placeholder || '输入固定值或选择节点属性...'"
+      :disabled="disabled"
+      :allowed-data-types="allowedDataTypes"
+      @update:model-value="updateFixedValue"
     >
-      <Input
-        :model-value="
-          modelValue.fixedValue !== undefined
-            ? String(modelValue.fixedValue)
-            : ''
-        "
-        :placeholder="placeholder || '输入固定值'"
-        :disabled="disabled"
-        class="h-8 text-sm flex-1"
-        @input="
-          (e: Event) => updateFixedValue((e.target as HTMLInputElement).value)
-        "
-      />
-      <Popover v-if="hasVariableRef && enableTemplate">
-        <PopoverTrigger as-child>
-          <Button
-            type="button"
-            variant="outline"
-            size="icon-sm"
-            class="h-8 w-8 shrink-0"
-            title="预览变量引用"
-          >
-            <Eye class="w-3.5 h-3.5" />
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent class="w-72 p-2" align="start">
-          <div class="text-sm text-muted-foreground mb-1">变量引用预览</div>
-          <div class="text-sm font-mono bg-muted p-2 rounded break-all">
-            {{ previewText }}
-          </div>
-        </PopoverContent>
-      </Popover>
-      <UpstreamNodeSelector
-        v-if="enableTemplate"
-        :open="openVariablePopover"
-        :upstream-nodes="upstreamNodes as UpstreamNode[]"
-        :allowed-data-types="allowedDataTypes"
-        @update:open="openVariablePopover = $event"
-        @select="handleVariableSelect"
-      >
+      <template #trigger>
         <Button
-          type="button"
-          variant="outline"
-          size="icon-sm"
-          class="h-8 w-8 shrink-0"
-          title="插入变量"
+          variant="ghost"
+          size="sm"
+          :disabled="upstreamNodes.length === 0"
+          :title="upstreamNodes.length > 0 ? '选择节点属性' : '无上游节点'"
         >
-          <Link2 class="w-3.5 h-3.5" />
+          <Link2
+            class="w-4 h-4"
+            :class="
+              upstreamNodes.length > 0
+                ? 'text-muted-foreground'
+                : 'text-muted-foreground/50'
+            "
+          />
         </Button>
-      </UpstreamNodeSelector>
-    </div>
+      </template>
+    </NodeRefEditor>
+
+    <Input
+      v-else-if="showTextInput"
+      :model-value="
+        modelValue.fixedValue !== undefined ? String(modelValue.fixedValue) : ''
+      "
+      :placeholder="placeholder || '输入固定值'"
+      :disabled="disabled"
+      class="h-8 text-sm flex-1"
+      @input="
+        (e: Event) => updateFixedValue((e.target as HTMLInputElement).value)
+      "
+    />
 
     <UpstreamNodeSelector
-      v-else
+      v-else-if="showNodeSelector"
       :open="openPopover"
       :upstream-nodes="upstreamNodes as UpstreamNode[]"
       :allowed-data-types="allowedDataTypes"

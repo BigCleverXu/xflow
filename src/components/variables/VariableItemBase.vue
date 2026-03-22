@@ -298,6 +298,10 @@ const clearValueSource = () => {
     fixedValue: undefined,
   } as T)
 }
+
+defineExpose({
+  handleSelect,
+})
 </script>
 
 <template>

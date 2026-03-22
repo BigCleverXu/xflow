@@ -314,7 +314,7 @@ const applyPreset = (preset: AuthPreset) => {
                       :model-value="getValueSource(param)"
                       :lf="lf"
                       :node-id="nodeId"
-                      :enable-template="true"
+                      mode="rich"
                       placeholder="输入值或选择变量..."
                       @update:model-value="
                         (valueSource: ValueSource) =>
@@ -376,7 +376,7 @@ const applyPreset = (preset: AuthPreset) => {
                     :model-value="getValueSource(param)"
                     :lf="lf"
                     :node-id="nodeId"
-                    :enable-template="true"
+                    mode="simple"
                     placeholder="输入值或选择变量..."
                     @update:model-value="
                       (valueSource: ValueSource) =>
@@ -470,7 +470,7 @@ const applyPreset = (preset: AuthPreset) => {
                       :model-value="getValueSource(param)"
                       :lf="lf"
                       :node-id="nodeId"
-                      :enable-template="true"
+                      mode="rich"
                       placeholder="输入值或选择变量..."
                       @update:model-value="
                         (valueSource: ValueSource) =>
@@ -532,7 +532,7 @@ const applyPreset = (preset: AuthPreset) => {
                     :model-value="getValueSource(param)"
                     :lf="lf"
                     :node-id="nodeId"
-                    :enable-template="true"
+                    mode="simple"
                     placeholder="输入值或选择变量..."
                     @update:model-value="
                       (valueSource: ValueSource) =>

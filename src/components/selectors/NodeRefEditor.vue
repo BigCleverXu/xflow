@@ -370,7 +370,7 @@ defineExpose({
           ref="editorRef"
           v-editor-focus
           contenteditable="true"
-          class="min-h-[36px] px-3 py-2 text-sm border rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+          class="'flex h-8 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50'"
           :class="[
             hasUpstreamNodes && !disabled
               ? 'cursor-text'
@@ -394,18 +394,7 @@ defineExpose({
         @update:open="isOpen = $event"
         @select="handleSelect"
       >
-        <slot name="trigger">
-          <Button
-            variant="ghost"
-            size="sm"
-            :disabled="!hasUpstreamNodes || disabled"
-            :title="hasUpstreamNodes ? '选择节点属性' : '无上游节点'"
-          >
-            <slot name="trigger-icon">
-              <span class="text-sm">#</span>
-            </slot>
-          </Button>
-        </slot>
+        <slot name="trigger"> </slot>
       </UpstreamNodeSelector>
     </div>
   </div>
