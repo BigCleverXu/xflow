@@ -22,6 +22,7 @@ import Button from '@/components/ui/button/Button.vue'
 import UpstreamNodeSelector from './UpstreamNodeSelector.vue'
 import NodeRefEditor from '@/components/selectors/NodeRefEditor.vue'
 import type { ValueSource } from '@/types/model/node'
+import Input from '@/components/ui/input/Input.vue'
 
 type ValueSourceMode = 'simple' | 'node' | 'rich'
 

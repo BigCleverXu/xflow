@@ -3,7 +3,7 @@ import type { editor } from 'monaco-editor'
 import type { DataType } from '@/types/model/node'
 import type { JsonSchema } from '@/types/schema'
 import { ref, computed, toRef, watch } from 'vue'
-import { GitBranch } from 'lucide-vue-next'
+import { Link } from 'lucide-vue-next'
 import { cn } from '@/lib/utils'
 import MonacoEditor from './MonacoEditor.vue'
 import EditorToolbar from './EditorToolbar.vue'
@@ -316,7 +316,7 @@ defineExpose({
             title="引用上游节点"
             @click="handleOpenSelector"
           >
-            <GitBranch class="h-3.5 w-3.5" />
+            <Link class="h-3.5 w-3.5" />
           </Button>
         </UpstreamNodeSelector>
       </template>
