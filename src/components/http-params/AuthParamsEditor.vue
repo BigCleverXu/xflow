@@ -70,9 +70,17 @@ const queryParams = computed({
   },
 })
 
-const isDuplicateKey = (id: string, key: string): boolean => {
+const isDuplicateKey = (
+  id: string,
+  key: string,
+  location: 'header' | 'query',
+): boolean => {
   if (!key) return false
-  return params.value.filter((p) => p.key === key && p.id !== id).length > 0
+  return (
+    params.value.filter(
+      (p) => p.key === key && p.location === location && p.id !== id,
+    ).length > 0
+  )
 }
 
 const getKeyError = (key: string): string | undefined => {
@@ -87,7 +95,7 @@ const getKeyError = (key: string): string | undefined => {
 }
 
 const getParamError = (param: AuthParamMapping): string | undefined => {
-  if (isDuplicateKey(param.id, param.key)) {
+  if (isDuplicateKey(param.id, param.key, param.location)) {
     return '参数名重复'
   }
   return getKeyError(param.key)
