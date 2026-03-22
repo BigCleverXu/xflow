@@ -33,3 +33,13 @@
 
 - **插件文档**: https://docs.logic-flow.cn/docs/#/zh/
 - **UI文档**: https://www.shadcn-vue.com/docs/introduction
+
+## 6. 图标使用规范
+
+- **图标库**: 必须使用 [lucide-vue-next](https://lucide.dev/) 作为唯一图标库
+- **文档链接**: https://lucide.dev/
+- **使用规则**:
+  - 禁止在代码中直接使用内联 SVG 元素渲染图标
+  - 所有图标必须从 `lucide-vue-next` 导入对应的图标组件
+  - 例如: `import { Plus, Trash2 } from 'lucide-vue-next'`
+- **适用场景**: 所有需要图标的前端组件，包括但不限于按钮、菜单、提示等 UI 元素

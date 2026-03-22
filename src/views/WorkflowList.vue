@@ -1,3 +1,186 @@
+<script setup lang="ts">
+import { workflowApi } from '@/api'
+import Button from '@/components/ui/button/Button.vue'
+import Input from '@/components/ui/input/Input.vue'
+import { Pagination } from '@/components/ui/pagination'
+import Textarea from '@/components/ui/textarea/Textarea.vue'
+import { usePagination } from '@/composables/usePagination'
+import { useZodForm } from '@/composables/useZodForm'
+import type { Workflow } from '@/types/api/index'
+import type { InputVariable, OutputProperty } from '@/types/model/node'
+import {
+  Eye,
+  FilePlus,
+  FileText,
+  Pencil,
+  Plus,
+  Search,
+  Trash2,
+} from 'lucide-vue-next'
+import { toast } from 'vue-sonner'
+
+import ExecutionInfoDialog from '@/components/logs-info/ExecutionInfoDialog.vue'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog'
+import {
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip'
+import { workflowCreateSchema } from '@/schemas/workFlowListSchema'
+import { formatDateTime } from '@/utils/dateUtils'
+
+const router = useRouter()
+
+const workflows = ref<Workflow[]>([])
+const loading = ref(false)
+const searchName = ref('')
+const createDialogOpen = ref(false)
+const executionInfoDialogOpen = ref(false)
+const selectedInstanceId = ref('')
+const selectedInputVariables = ref<InputVariable[]>([])
+const selectedOutputProperties = ref<OutputProperty[]>([])
+const deleteDialogOpen = ref(false)
+const workflowToDelete = ref<Workflow | null>(null)
+
+const {
+  currentPage,
+  total,
+  pageSize,
+  totalPages,
+  reset: resetPage,
+} = usePagination()
+
+const createForm = useZodForm({
+  schema: workflowCreateSchema,
+  initialValues: {
+    name: '',
+    description: '',
+  },
+  onSubmit: async (values) => {
+    try {
+      await workflowApi.create({
+        name: values.name,
+        description: values.description,
+        creatorId: 'current-user',
+        creatorName: '当前用户',
+      })
+      toast.success('工作流创建成功')
+      createDialogOpen.value = false
+      createForm.resetForm()
+      fetchWorkflows()
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : '创建失败')
+    }
+  },
+})
+
+const handleCreateSubmit = createForm.handleSubmit
+
+const fetchWorkflows = async () => {
+  loading.value = true
+  try {
+    const response = await workflowApi.list({
+      page: currentPage.value,
+      limit: pageSize.value,
+      name: searchName.value || undefined,
+    })
+    workflows.value = response.data.items
+    total.value = response.data.total
+  } catch {
+    toast.error('加载失败')
+  } finally {
+    loading.value = false
+  }
+}
+
+const handleSearch = () => {
+  resetPage()
+  fetchWorkflows()
+}
+
+const handleEdit = (id: string) => {
+  router.push(`/workflows/${id}`)
+}
+
+const handleViewLogs = (id: string) => {
+  router.push({ name: 'ExecutionList', params: { id } })
+}
+
+const showDeleteDialog = (workflow: Workflow) => {
+  workflowToDelete.value = workflow
+  deleteDialogOpen.value = true
+}
+
+const handleDelete = async () => {
+  if (!workflowToDelete.value) return
+  try {
+    await workflowApi.remove(workflowToDelete.value.id)
+    toast.success('删除成功')
+    deleteDialogOpen.value = false
+    workflowToDelete.value = null
+    fetchWorkflows()
+  } catch {
+    toast.error('删除失败')
+  }
+}
+
+const handleViewExecutionInfo = async (workflow: Workflow) => {
+  try {
+    const response = await workflowApi.getExecutionInfoByInstanceId(
+      workflow.instanceId,
+    )
+    if (response.code === 0 && response.data) {
+      selectedInputVariables.value = (response.data.inputVariables as any) || []
+      selectedOutputProperties.value =
+        (response.data.outputVariables as any) || []
+      selectedInstanceId.value = workflow.instanceId
+      executionInfoDialogOpen.value = true
+    } else {
+      toast.error('无法获取执行信息')
+    }
+  } catch {
+    toast.error('加载执行信息失败')
+  }
+}
+
+onMounted(() => {
+  fetchWorkflows()
+})
+</script>
 <template>
   <div class="min-h-screen bg-background">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -321,192 +504,3 @@
     </div>
   </div>
 </template>
-
-<script setup lang="ts">
-import { toast } from 'vue-sonner'
-import { z } from 'zod'
-import {
-  Eye,
-  Search,
-  Plus,
-  FilePlus,
-  Pencil,
-  FileText,
-  Trash2,
-} from 'lucide-vue-next'
-import { workflowApi } from '@/api'
-import type { Workflow } from '@/types/api/index'
-import type { InputVariable, OutputProperty } from '@/types/model/node'
-import { useZodForm } from '@/composables/useZodForm'
-import { usePagination } from '@/composables/usePagination'
-import { Pagination } from '@/components/ui/pagination'
-import Button from '@/components/ui/button/Button.vue'
-import Input from '@/components/ui/input/Input.vue'
-import Textarea from '@/components/ui/textarea/Textarea.vue'
-
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
-import {
-  FormField,
-  FormItem,
-  FormLabel,
-  FormControl,
-  FormMessage,
-} from '@/components/ui/form'
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from '@/components/ui/tooltip'
-import ExecutionInfoDialog from '@/components/logs-info/ExecutionInfoDialog.vue'
-import { formatDateTime } from '@/utils/dateUtils'
-
-const router = useRouter()
-
-const workflows = ref<Workflow[]>([])
-const loading = ref(false)
-const searchName = ref('')
-const createDialogOpen = ref(false)
-const executionInfoDialogOpen = ref(false)
-const selectedInstanceId = ref('')
-const selectedInputVariables = ref<InputVariable[]>([])
-const selectedOutputProperties = ref<OutputProperty[]>([])
-const deleteDialogOpen = ref(false)
-const workflowToDelete = ref<Workflow | null>(null)
-
-const {
-  currentPage,
-  total,
-  pageSize,
-  totalPages,
-  reset: resetPage,
-} = usePagination()
-
-const createSchema = z.object({
-  name: z.string().min(1, '名称不能为空').max(100, '名称不能超过100个字符'),
-  description: z.string().max(500, '描述不能超过500个字符').optional(),
-})
-
-const createForm = useZodForm({
-  schema: createSchema,
-  initialValues: {
-    name: '',
-    description: '',
-  },
-  onSubmit: async (values) => {
-    try {
-      await workflowApi.create({
-        name: values.name,
-        description: values.description,
-        creatorId: 'current-user',
-        creatorName: '当前用户',
-      })
-      toast.success('工作流创建成功')
-      createDialogOpen.value = false
-      createForm.resetForm()
-      fetchWorkflows()
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : '创建失败')
-    }
-  },
-})
-
-const handleCreateSubmit = createForm.handleSubmit
-
-const fetchWorkflows = async () => {
-  loading.value = true
-  try {
-    const response = await workflowApi.list({
-      page: currentPage.value,
-      limit: pageSize.value,
-      name: searchName.value || undefined,
-    })
-    workflows.value = response.data.items
-    total.value = response.data.total
-  } catch {
-    toast.error('加载失败')
-  } finally {
-    loading.value = false
-  }
-}
-
-const handleSearch = () => {
-  resetPage()
-  fetchWorkflows()
-}
-
-const handleEdit = (id: string) => {
-  router.push(`/workflows/${id}`)
-}
-
-const handleViewLogs = (id: string) => {
-  router.push({ name: 'ExecutionList', params: { id } })
-}
-
-const showDeleteDialog = (workflow: Workflow) => {
-  workflowToDelete.value = workflow
-  deleteDialogOpen.value = true
-}
-
-const handleDelete = async () => {
-  if (!workflowToDelete.value) return
-  try {
-    await workflowApi.remove(workflowToDelete.value.id)
-    toast.success('删除成功')
-    deleteDialogOpen.value = false
-    workflowToDelete.value = null
-    fetchWorkflows()
-  } catch {
-    toast.error('删除失败')
-  }
-}
-
-const handleViewExecutionInfo = async (workflow: Workflow) => {
-  try {
-    const response = await workflowApi.getExecutionInfoByInstanceId(
-      workflow.instanceId,
-    )
-    if (response.code === 0 && response.data) {
-      selectedInputVariables.value = (response.data.inputVariables as any) || []
-      selectedOutputProperties.value =
-        (response.data.outputVariables as any) || []
-      selectedInstanceId.value = workflow.instanceId
-      executionInfoDialogOpen.value = true
-    } else {
-      toast.error('无法获取执行信息')
-    }
-  } catch {
-    toast.error('加载执行信息失败')
-  }
-}
-
-onMounted(() => {
-  fetchWorkflows()
-})
-</script>

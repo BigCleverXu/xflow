@@ -2,7 +2,7 @@
 import type { BodyParamMapping, ValueSource } from '@/types/model/node'
 import { DataType } from '@/types/model/node'
 import { computed, ref, watch } from 'vue'
-import { Plus, Trash2 } from 'lucide-vue-next'
+import { Plus, Trash2, Link } from 'lucide-vue-next'
 import Button from '@/components/ui/button/Button.vue'
 import Input from '@/components/ui/input/Input.vue'
 import Select from '@/components/ui/select/Select.vue'
@@ -303,23 +303,7 @@ const handleJsonValidate = (errors: any[]) => {
         <p class="text-xs text-gray-500">
           提示：使用JSON编辑器直接编辑请求体内容，支持引用上游节点（点击工具栏中的
           <span class="inline-flex items-center">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="12"
-              height="12"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              class="mx-0.5"
-            >
-              <line x1="6" x2="6" y1="3" y2="15" />
-              <circle cx="18" cy="6" r="3" />
-              <circle cx="6" cy="18" r="3" />
-              <path d="M18 9a9 9 0 0 1-9 9" />
-            </svg>
+            <Link class="mx-0.5 w-3 h-3" />
           </span>
           图标）
         </p>
