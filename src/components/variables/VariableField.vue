@@ -290,6 +290,11 @@ watch(
       <FormControl v-else-if="variable.type === DataType.NUMBER">
         <NumberField
           :model-value="modelValue"
+          :format-options="{
+            maximumSignificantDigits: 8,
+            maximumFractionDigits: 8,
+          }"
+          :step="0.00000001"
           @update:model-value="
             (v: number | undefined) =>
               handleValueChange(v === undefined ? '' : String(v))

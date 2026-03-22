@@ -28,6 +28,7 @@ import {
   isSwitchRule,
 } from '@/types/model/node'
 import { generateId } from '@/utils/typeUtils'
+import { formatNumberForDisplay } from '@/utils/typeConversion'
 import {
   ArrowDown,
   ArrowUp,
@@ -95,7 +96,7 @@ const getSourceDisplay = (rule: SwitchRule): string => {
 const getTargetDisplay = (rule: SwitchRule): string => {
   if (rule.targetType === 'fixed') {
     return rule.fixedValue !== undefined
-      ? String(rule.fixedValue)
+      ? formatNumberForDisplay(rule.fixedValue as number)
       : '输入固定值...'
   }
   if (!rule.targetNodeId) return '选择目标属性...'

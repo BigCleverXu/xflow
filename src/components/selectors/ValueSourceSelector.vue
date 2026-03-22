@@ -230,6 +230,11 @@ const handleNodeSelect = (selection: {
           ? Number(modelValue.fixedValue)
           : undefined
       "
+      :format-options="{
+        maximumSignificantDigits: 8,
+        maximumFractionDigits: 8,
+      }"
+      :step="0.00000001"
       :disabled="disabled"
       class="h-8 text-sm flex-1"
       @update:model-value="updateNumberValue"

@@ -6,6 +6,7 @@ import type {
 } from '@/types/model/node'
 import { isSwitchRule, isSwitchConditionGroup } from '@/types/model/node'
 import { DELAY_UNIT_LABELS } from '@/config/colors'
+import { formatNumberForDisplay } from '@/utils/typeConversion'
 
 function getNodeName(graphModel: any, nodeId: string | undefined): string {
   if (!nodeId) return '未知节点'
@@ -24,6 +25,8 @@ function formatTargetValue(
   if (targetType === 'fixed') {
     if (fixedValue === null || fixedValue === undefined) return '空'
     if (typeof fixedValue === 'string') return `"${fixedValue}"`
+    if (typeof fixedValue === 'number')
+      return formatNumberForDisplay(fixedValue)
     return String(fixedValue)
   }
   const targetNodeName = getNodeName(graphModel, targetNodeId)

@@ -20,6 +20,7 @@ import {
   getFilteredOperatorOptions,
 } from '@/config/nodeConstants'
 import type { ValueSource } from '@/types/model/node'
+import { formatNumberForDisplay } from '@/utils/typeConversion'
 
 interface Props {
   modelValue: ConditionRule[]
@@ -63,7 +64,7 @@ const getSourceDisplay = (rule: ConditionRule): string => {
 const getTargetDisplay = (rule: ConditionRule): string => {
   if (rule.targetType === 'fixed') {
     return rule.fixedValue !== undefined
-      ? String(rule.fixedValue)
+      ? formatNumberForDisplay(rule.fixedValue as number)
       : '输入固定值...'
   }
   if (!rule.targetNodeId) return '选择目标属性...'

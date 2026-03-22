@@ -136,6 +136,11 @@ const updateOutputTypeConfig = (value: any) => {
           v-else-if="field.type === 'number'"
           :id="field.key"
           :model-value="nodeProperties[field.key]"
+          :format-options="{
+            maximumSignificantDigits: 8,
+            maximumFractionDigits: 8,
+          }"
+          :step="0.00000001"
           class="text-sm transition-all duration-200"
           :class="{
             'ring-red-200 ring-offset-2 ring-1': validationErrors[field.key],
