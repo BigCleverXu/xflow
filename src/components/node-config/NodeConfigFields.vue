@@ -1,6 +1,13 @@
 <script setup lang="ts">
 import { Input } from '@/components/ui/input'
 import {
+  NumberField,
+  NumberFieldContent,
+  NumberFieldDecrement,
+  NumberFieldIncrement,
+  NumberFieldInput,
+} from '@/components/ui/number-field'
+import {
   Select,
   SelectContent,
   SelectItem,
@@ -95,7 +102,7 @@ const updateOutputTypeConfig = (value: any) => {
         class="space-y-2 transition-all duration-200"
       >
         <div class="flex items-center justify-between">
-          <Label :for="field.key" class="font-medium">
+          <Label :for="field.key">
             {{ field.label }}
             <span v-if="field.required" class="text-red-500 ml-1">*</span>
           </Label>
@@ -125,20 +132,23 @@ const updateOutputTypeConfig = (value: any) => {
           @update:model-value="updateField(field.key, $event)"
         />
 
-        <Input
+        <NumberField
           v-else-if="field.type === 'number'"
           :id="field.key"
           :model-value="nodeProperties[field.key]"
-          type="number"
           class="text-sm transition-all duration-200"
           :class="{
             'ring-red-200 ring-offset-2 ring-1': validationErrors[field.key],
           }"
           :disabled="disabled"
-          @update:model-value="
-            updateField(field.key, $event ? Number($event) : undefined)
-          "
-        />
+          @update:model-value="updateField(field.key, $event)"
+        >
+          <NumberFieldContent>
+            <NumberFieldDecrement />
+            <NumberFieldInput />
+            <NumberFieldIncrement />
+          </NumberFieldContent>
+        </NumberField>
 
         <MonacoEditor
           v-else-if="field.type === 'textarea'"
@@ -187,7 +197,7 @@ const updateOutputTypeConfig = (value: any) => {
             :disabled="disabled"
             @update:checked="updateField(field.key, $event)"
           />
-          <Label :for="field.key" class="text-sm font-normal">
+          <Label :for="field.key">
             {{ field.label }}
             <span v-if="field.required" class="text-red-500 ml-1">*</span>
           </Label>

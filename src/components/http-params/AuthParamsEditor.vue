@@ -4,6 +4,7 @@ import { ChevronDown, Plus, Sparkles, Trash2 } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import Button from '@/components/ui/button/Button.vue'
 import Input from '@/components/ui/input/Input.vue'
+import Label from '@/components/ui/label/Label.vue'
 import {
   Table,
   TableBody,
@@ -352,9 +353,7 @@ const applyPreset = (preset: AuthPreset) => {
                 class="p-3 space-y-3"
               >
                 <div class="space-y-1">
-                  <label class="text-xs font-medium text-gray-500"
-                    >参数名</label
-                  >
+                  <Label>参数名</Label>
                   <Input
                     :model-value="param.key"
                     placeholder="如 Authorization"
@@ -379,7 +378,7 @@ const applyPreset = (preset: AuthPreset) => {
                   </p>
                 </div>
                 <div class="space-y-1">
-                  <label class="text-xs font-medium text-gray-500">值</label>
+                  <Label>值</Label>
                   <ValueSourceSelector
                     :model-value="getValueSource(param)"
                     :lf="lf"
@@ -508,9 +507,7 @@ const applyPreset = (preset: AuthPreset) => {
                 class="p-3 space-y-3"
               >
                 <div class="space-y-1">
-                  <label class="text-xs font-medium text-gray-500"
-                    >参数名</label
-                  >
+                  <Label>参数名</Label>
                   <Input
                     :model-value="param.key"
                     placeholder="如 access_token"
@@ -535,7 +532,7 @@ const applyPreset = (preset: AuthPreset) => {
                   </p>
                 </div>
                 <div class="space-y-1">
-                  <label class="text-xs font-medium text-gray-500">值</label>
+                  <Label>值</Label>
                   <ValueSourceSelector
                     :model-value="getValueSource(param)"
                     :lf="lf"

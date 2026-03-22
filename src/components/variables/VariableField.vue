@@ -7,6 +7,13 @@ import {
 } from '@/components/ui/form'
 import { provideFormField } from '@/components/ui/form/context'
 import { Input } from '@/components/ui/input'
+import {
+  NumberField,
+  NumberFieldContent,
+  NumberFieldDecrement,
+  NumberFieldIncrement,
+  NumberFieldInput,
+} from '@/components/ui/number-field'
 import { MonacoEditor } from '@/components/ui/monaco-editor'
 import {
   Select,
@@ -281,15 +288,19 @@ watch(
       </FormControl>
 
       <FormControl v-else-if="variable.type === DataType.NUMBER">
-        <Input
-          type="number"
+        <NumberField
           :model-value="modelValue"
-          :placeholder="getPlaceholder(variable.type)"
           @update:model-value="
-            (v: string | number) => handleValueChange(String(v))
+            (v: number | undefined) =>
+              handleValueChange(v === undefined ? '' : String(v))
           "
-          @blur="handleBlur"
-        />
+        >
+          <NumberFieldContent>
+            <NumberFieldDecrement />
+            <NumberFieldInput />
+            <NumberFieldIncrement />
+          </NumberFieldContent>
+        </NumberField>
       </FormControl>
 
       <FormControl v-else-if="variable.type === DataType.BOOLEAN">

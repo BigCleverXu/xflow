@@ -1,24 +1,6 @@
 <script setup lang="ts">
-import type { SwitchRuleItem, SwitchConditionGroup } from '@/types/model/node'
-import {
-  ConditionOperator,
-  DataType,
-  type LogicRelation,
-  isSwitchRule,
-  isSwitchConditionGroup,
-} from '@/types/model/node'
-import {
-  ChevronDown,
-  ChevronRight,
-  Plus,
-  X,
-  Link,
-  GripVertical,
-  ArrowUp,
-  ArrowDown,
-} from 'lucide-vue-next'
-import { computed, ref, toRef } from 'vue'
-import { cn } from '@/lib/utils'
+import UpstreamNodeSelector from '@/components/selectors/UpstreamNodeSelector.vue'
+import ValueSourceSelector from '@/components/selectors/ValueSourceSelector.vue'
 import Button from '@/components/ui/button/Button.vue'
 import Input from '@/components/ui/input/Input.vue'
 import Select from '@/components/ui/select/Select.vue'
@@ -26,16 +8,36 @@ import SelectContent from '@/components/ui/select/SelectContent.vue'
 import SelectItem from '@/components/ui/select/SelectItem.vue'
 import SelectTrigger from '@/components/ui/select/SelectTrigger.vue'
 import SelectValue from '@/components/ui/select/SelectValue.vue'
-import { generateId } from '@/utils/typeUtils'
 import { useUpstreamNodes } from '@/composables/useUpstreamNodes'
-import type { SwitchRule } from '@/types/model/node'
-import ValueSourceSelector from '@/components/selectors/ValueSourceSelector.vue'
-import UpstreamNodeSelector from '@/components/selectors/UpstreamNodeSelector.vue'
 import {
   OPERATOR_OPTIONS,
   getFilteredOperatorOptions,
 } from '@/config/nodeConstants'
-import type { ValueSource } from '@/types/model/node'
+import { cn } from '@/lib/utils'
+import type {
+  SwitchConditionGroup,
+  SwitchRule,
+  SwitchRuleItem,
+  ValueSource,
+} from '@/types/model/node'
+import {
+  ConditionOperator,
+  DataType,
+  type LogicRelation,
+  isSwitchConditionGroup,
+  isSwitchRule,
+} from '@/types/model/node'
+import { generateId } from '@/utils/typeUtils'
+import {
+  ArrowDown,
+  ArrowUp,
+  ChevronDown,
+  ChevronRight,
+  Link,
+  Plus,
+  X,
+} from 'lucide-vue-next'
+import { computed, ref, toRef } from 'vue'
 
 const switchRuleToValueSource = (rule: SwitchRule): ValueSource => ({
   valueType: rule.targetType || 'fixed',
@@ -541,9 +543,6 @@ const handleSourceSelectInGroup = (
               >
                 <div class="flex items-center justify-between mb-2">
                   <div class="flex items-center gap-2">
-                    <GripVertical
-                      class="w-3 h-3 text-muted-foreground cursor-grab"
-                    />
                     <Input
                       :model-value="rule.label"
                       class="w-20 h-5 text-xs"

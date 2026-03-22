@@ -6,7 +6,13 @@ import { DataType as DataTypeEnum } from '@/types/model/node'
 import { ChevronDown, Edit, Link, Unlink, Link2 } from 'lucide-vue-next'
 import { computed, ref, toRef } from 'vue'
 import { cn } from '@/lib/utils'
-import Input from '@/components/ui/input/Input.vue'
+import {
+  NumberField,
+  NumberFieldContent,
+  NumberFieldDecrement,
+  NumberFieldIncrement,
+  NumberFieldInput,
+} from '@/components/ui/number-field'
 import Select from '@/components/ui/select/Select.vue'
 import SelectContent from '@/components/ui/select/SelectContent.vue'
 import SelectItem from '@/components/ui/select/SelectItem.vue'
@@ -139,8 +145,8 @@ const updateBooleanValue = (value: unknown) => {
   })
 }
 
-const updateNumberValue = (value: string) => {
-  const numValue = value === '' ? undefined : Number(value)
+const updateNumberValue = (value: number | undefined) => {
+  const numValue = value === undefined ? undefined : value
   emit('update:modelValue', {
     ...props.modelValue,
     fixedValue: numValue,
@@ -216,19 +222,23 @@ const handleNodeSelect = (selection: {
       </SelectContent>
     </Select>
 
-    <Input
+    <NumberField
       v-else-if="showNumberInput"
-      type="number"
       :model-value="
-        modelValue.fixedValue !== undefined ? String(modelValue.fixedValue) : ''
+        modelValue.fixedValue !== undefined
+          ? Number(modelValue.fixedValue)
+          : undefined
       "
-      placeholder="输入数值"
       :disabled="disabled"
       class="h-8 text-sm flex-1"
-      @input="
-        (e: Event) => updateNumberValue((e.target as HTMLInputElement).value)
-      "
-    />
+      @update:model-value="updateNumberValue"
+    >
+      <NumberFieldContent>
+        <NumberFieldDecrement />
+        <NumberFieldInput />
+        <NumberFieldIncrement />
+      </NumberFieldContent>
+    </NumberField>
 
     <NodeRefEditor
       v-else-if="showRichEditor"

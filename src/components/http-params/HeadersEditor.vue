@@ -15,6 +15,7 @@ import {
   CollapsibleTrigger,
 } from '@/components/ui/collapsible'
 import Input from '@/components/ui/input/Input.vue'
+import Label from '@/components/ui/label/Label.vue'
 import {
   Table,
   TableBody,
@@ -429,7 +430,7 @@ const getHeaderErrorMsg = (header: HttpHeader): string | undefined => {
                 </Button>
               </div>
               <div class="space-y-1">
-                <label class="text-xs font-medium text-gray-500">值</label>
+                <Label>值</Label>
                 <div
                   v-if="getPresetHeader(header.key)?.presetValues"
                   class="relative"
@@ -575,7 +576,7 @@ const getHeaderErrorMsg = (header: HttpHeader): string | undefined => {
             class="p-3 space-y-3"
           >
             <div class="space-y-1">
-              <label class="text-xs font-medium text-gray-500">键名</label>
+              <Label>键名</Label>
               <Input
                 :model-value="header.key"
                 placeholder="请求头名称"
@@ -600,7 +601,7 @@ const getHeaderErrorMsg = (header: HttpHeader): string | undefined => {
               </p>
             </div>
             <div class="space-y-1">
-              <label class="text-xs font-medium text-gray-500">值</label>
+              <Label>值</Label>
               <ValueSourceSelector
                 :model-value="headerToValueSource(header)"
                 :lf="lf"

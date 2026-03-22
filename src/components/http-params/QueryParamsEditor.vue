@@ -4,6 +4,7 @@ import { Trash2 } from 'lucide-vue-next'
 import { computed } from 'vue'
 import Button from '@/components/ui/button/Button.vue'
 import Input from '@/components/ui/input/Input.vue'
+import Label from '@/components/ui/label/Label.vue'
 import { TableCell, TableRow } from '@/components/ui/table'
 import ParamsEditorBase from './ParamsEditorBase.vue'
 import ValueSourceSelector from '@/components/selectors/ValueSourceSelector.vue'
@@ -145,7 +146,7 @@ const getParamErrorMsg = (param: QueryParamMapping): string | undefined => {
     >
       <div v-for="param in paramList" :key="param.id" class="p-3 space-y-3">
         <div class="space-y-1">
-          <label class="text-xs font-medium text-gray-500">参数名称</label>
+          <Label>参数名称</Label>
           <Input
             :model-value="param.key"
             placeholder="输入参数名称"
@@ -163,7 +164,7 @@ const getParamErrorMsg = (param: QueryParamMapping): string | undefined => {
           </p>
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-medium text-gray-500">参数值</label>
+          <Label>参数值</Label>
           <ValueSourceSelector
             :model-value="{
               valueType: param.valueType,

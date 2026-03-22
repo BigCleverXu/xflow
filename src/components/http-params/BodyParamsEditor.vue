@@ -5,6 +5,7 @@ import { computed, ref, watch } from 'vue'
 import { Plus, Trash2, Link } from 'lucide-vue-next'
 import Button from '@/components/ui/button/Button.vue'
 import Input from '@/components/ui/input/Input.vue'
+import Label from '@/components/ui/label/Label.vue'
 import Select from '@/components/ui/select/Select.vue'
 import SelectContent from '@/components/ui/select/SelectContent.vue'
 import SelectItem from '@/components/ui/select/SelectItem.vue'
@@ -399,7 +400,7 @@ const handleJsonValidate = (errors: any[]) => {
           class="border rounded-lg p-3 space-y-3"
         >
           <div class="space-y-1">
-            <label class="text-xs font-medium text-gray-500">键名</label>
+            <Label>键名</Label>
             <div class="flex items-center gap-2">
               <Input
                 :model-value="param.key"
@@ -428,7 +429,7 @@ const handleJsonValidate = (errors: any[]) => {
             </p>
           </div>
           <div class="space-y-1">
-            <label class="text-xs font-medium text-gray-500">值</label>
+            <Label>值</Label>
             <ValueSourceSelector
               :model-value="getValueSource(param)"
               :lf="lf"

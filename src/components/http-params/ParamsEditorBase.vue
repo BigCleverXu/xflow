@@ -4,6 +4,7 @@ import { Plus, Trash2 } from 'lucide-vue-next'
 import { computed } from 'vue'
 import Button from '@/components/ui/button/Button.vue'
 import Input from '@/components/ui/input/Input.vue'
+import Label from '@/components/ui/label/Label.vue'
 import {
   Table,
   TableBody,
@@ -231,9 +232,7 @@ defineExpose({
         >
           <div v-for="param in params" :key="param.id" class="p-3 space-y-3">
             <div class="space-y-1">
-              <label class="text-xs font-medium text-gray-500">{{
-                keyLabel
-              }}</label>
+              <Label>{{ keyLabel }}</Label>
               <slot name="mobile-key-input" :param="param">
                 <Input
                   :model-value="param.key"
@@ -253,9 +252,7 @@ defineExpose({
               </p>
             </div>
             <div class="space-y-1">
-              <label class="text-xs font-medium text-gray-500">{{
-                valueLabel
-              }}</label>
+              <Label>{{ valueLabel }}</Label>
               <slot name="mobile-value-input" :param="param">
                 <ValueSourceSelector
                   :model-value="{
