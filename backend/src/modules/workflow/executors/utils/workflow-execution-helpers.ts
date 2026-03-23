@@ -152,8 +152,10 @@ export function checkNodeDependencies(
   const deps = nodeDependencies.get(nodeId) || [];
   const node = nodeMap.get(nodeId);
   const isEndNode = node?.type === 'end-node';
+  const isDelayNode = node?.type === 'delay-node';
 
-  if (isEndNode) {
+  if (isEndNode || isDelayNode) {
+    if (deps.length === 0) return true;
     return deps.some((depId) => processedNodes.has(depId));
   }
   return deps.every((depId) => processedNodes.has(depId));
