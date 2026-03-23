@@ -1,8 +1,13 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
 import type { OutputTypeConfig, OutputTypeProperty } from '@/types/model/node'
 import { DataType } from '@/types/model/node'
-import { Plus, ChevronDown, ChevronRight } from 'lucide-vue-next'
+import {
+  Plus,
+  ChevronDown,
+  ChevronRight,
+  Braces,
+  AlertCircle,
+} from 'lucide-vue-next'
 import Button from '@/components/ui/button/Button.vue'
 import VariableItem from './VariableItemBase.vue'
 import { generateId } from '@/utils/typeUtils'
@@ -17,6 +22,15 @@ import Input from '@/components/ui/input/Input.vue'
 import { TYPE_SELECT_OPTIONS } from '@/utils/dataTypeHelpers'
 import { Collapsible, CollapsibleContent } from '@/components/ui/collapsible'
 import { findAllDuplicates, findEmptyNames } from '@/utils/validationUtils'
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from '@/components/ui/dialog'
+import MonacoEditor from '@/components/ui/monaco-editor/MonacoEditor.vue'
 
 interface Props {
   modelValue: OutputTypeConfig
@@ -169,6 +183,107 @@ const emptyPropertyIds = computed(() => {
   }
   return new Set<string>()
 })
+
+const parseJsonToOutputType = (
+  jsonValue: any,
+  name: string,
+): OutputTypeProperty => {
+  const actualType = Array.isArray(jsonValue) ? 'array' : typeof jsonValue
+
+  if (actualType === 'array') {
+    const arrayProperty: OutputTypeProperty = {
+      id: generateId('prop'),
+      name,
+      type: DataType.ARRAY,
+    }
+    if (jsonValue.length > 0) {
+      const firstElement = jsonValue[0]
+      const elementType = Array.isArray(firstElement)
+        ? 'array'
+        : typeof firstElement
+      if (elementType === 'object' && firstElement !== null) {
+        arrayProperty.children = [
+          {
+            id: generateId('prop'),
+            name: '[0]',
+            type: DataType.OBJECT,
+            children: Object.keys(firstElement).map((key) =>
+              parseJsonToOutputType(firstElement[key], key),
+            ),
+          },
+        ]
+      } else if (elementType === 'array') {
+        arrayProperty.children = [parseJsonToOutputType(firstElement, '[0]')]
+      } else {
+        arrayProperty.children = [
+          {
+            id: generateId('prop'),
+            name: '[0]',
+            type:
+              firstElement === null ? DataType.NULL : (elementType as DataType),
+          },
+        ]
+      }
+    }
+    return arrayProperty
+  }
+
+  if (actualType === 'object' && jsonValue !== null) {
+    const objectProperty: OutputTypeProperty = {
+      id: generateId('prop'),
+      name,
+      type: DataType.OBJECT,
+      children: Object.keys(jsonValue).map((key) =>
+        parseJsonToOutputType(jsonValue[key], key),
+      ),
+    }
+    return objectProperty
+  }
+
+  return {
+    id: generateId('prop'),
+    name,
+    type: jsonValue === null ? DataType.NULL : (actualType as DataType),
+  }
+}
+
+const parseJsonString = (jsonString: string): OutputTypeProperty | null => {
+  try {
+    const parsed = JSON.parse(jsonString)
+    if (parsed === null || parsed === undefined) {
+      return null
+    }
+    return parseJsonToOutputType(parsed, OUTPUT_DATA_NAME)
+  } catch {
+    return null
+  }
+}
+
+const parseDialogOpen = ref(false)
+const parseEditorValue = ref('')
+const parseError = ref('')
+
+const openParseDialog = () => {
+  parseEditorValue.value = ''
+  parseError.value = ''
+  parseDialogOpen.value = true
+}
+
+const handleParseConfirm = () => {
+  parseError.value = ''
+  const result = parseJsonString(parseEditorValue.value)
+  if (!result) {
+    parseError.value = 'JSON 格式无效，请检查输入'
+    return
+  }
+  updateRootProperty(result)
+  parseDialogOpen.value = false
+}
+
+const handleParseCancel = () => {
+  parseDialogOpen.value = false
+  parseError.value = ''
+}
 </script>
 
 <template>
@@ -239,6 +354,18 @@ const emptyPropertyIds = computed(() => {
           variant="ghost"
           size="icon-sm"
           class="hover:bg-blue-100 text-gray-400 hover:text-blue-500"
+          title="从 JSON 解析"
+          @click="openParseDialog"
+        >
+          <Braces class="w-3.5 h-3.5" />
+        </Button>
+
+        <Button
+          v-if="isObjectType"
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          class="hover:bg-blue-100 text-gray-400 hover:text-blue-500"
           title="添加子属性"
           @click="addChildToRoot"
         >
@@ -262,5 +389,36 @@ const emptyPropertyIds = computed(() => {
         />
       </CollapsibleContent>
     </Collapsible>
+
+    <Dialog v-model:open="parseDialogOpen">
+      <DialogContent class="max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>从 JSON 解析对象结构</DialogTitle>
+          <DialogDescription>
+            输入 JSON 对象，程序将自动解析其结构并生成输出类型配置
+          </DialogDescription>
+        </DialogHeader>
+        <div class="py-4">
+          <MonacoEditor
+            v-model="parseEditorValue"
+            language="json"
+            :min-height="'200px'"
+            :max-height="'400px'"
+            placeholder='输入 JSON 对象，如: { "name": "test", "value": 123 }'
+          />
+          <div
+            v-if="parseError"
+            class="mt-2 flex items-center gap-2 text-sm text-destructive"
+          >
+            <AlertCircle class="h-4 w-4" />
+            <span>{{ parseError }}</span>
+          </div>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" @click="handleParseCancel">取消</Button>
+          <Button @click="handleParseConfirm">解析</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   </div>
 </template>
