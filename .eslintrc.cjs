@@ -106,6 +106,8 @@ module.exports = {
     useCssModule: 'readonly',
     useCssVars: 'readonly',
     useDebounceFn: 'readonly',
+    useEventListener: 'readonly',
+    useClipboard: 'readonly',
     useId: 'readonly',
     useLink: 'readonly',
     useModel: 'readonly',

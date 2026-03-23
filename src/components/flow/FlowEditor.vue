@@ -125,13 +125,7 @@ const handleStop = () => {
   emit('flow-stop')
 }
 
-onMounted(() => {
-  window.addEventListener('resize', handleResize)
-})
-
-onBeforeUnmount(() => {
-  window.removeEventListener('resize', handleResize)
-})
+useEventListener(window, 'resize', handleResize)
 </script>
 
 <template>

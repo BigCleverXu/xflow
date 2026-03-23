@@ -16,6 +16,7 @@ import {
 import { Copy } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import { toast } from 'vue-sonner'
+import { useClipboard } from '@vueuse/core'
 
 const props = defineProps<{
   open: boolean
@@ -34,6 +35,8 @@ const dialogOpen = computed({
 })
 
 const baseUrl = ref(window.location.origin)
+
+const { copy } = useClipboard()
 
 const requestUrl = computed(() => {
   return `${baseUrl.value}/api/workflow/instance/${props.instanceId}/execute`
@@ -88,22 +91,13 @@ const handleCopyInputVariables = async () => {
     toast.info('暂无入参定义')
     return
   }
-
-  try {
-    await navigator.clipboard.writeText(formattedInputVariables.value)
-    toast.success('入参Mock数据已复制到剪贴板')
-  } catch {
-    toast.error('复制失败')
-  }
+  await copy(formattedInputVariables.value)
+  toast.success('入参Mock数据已复制到剪贴板')
 }
 
 const handleCopyUrl = async () => {
-  try {
-    await navigator.clipboard.writeText(requestUrl.value)
-    toast.success('请求地址已复制到剪贴板')
-  } catch {
-    toast.error('复制失败')
-  }
+  await copy(requestUrl.value)
+  toast.success('请求地址已复制到剪贴板')
 }
 </script>
 <template>

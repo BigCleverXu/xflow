@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
 import { toast } from 'vue-sonner'
 import { ChevronDown, ChevronRight, X, Copy } from 'lucide-vue-next'
 import type { WorkflowExecutionLog, LogLevel } from '@/types/api/index'
@@ -26,6 +25,8 @@ const dialogOpen = computed({
   get: () => props.open,
   set: (value: boolean) => emit('update:open', value),
 })
+
+const { copy, copied } = useClipboard()
 
 const metadataExpanded = ref(false)
 
@@ -115,29 +116,10 @@ const handleCopy = async () => {
   if (!props.log) return
 
   const content = formatLogContent(props.log)
-
-  try {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      await navigator.clipboard.writeText(content)
-      toast.success('日志内容已复制到剪贴板')
-    } else {
-      const textArea = document.createElement('textarea')
-      textArea.value = content
-      textArea.style.position = 'fixed'
-      textArea.style.left = '-9999px'
-      textArea.style.top = '-9999px'
-      document.body.appendChild(textArea)
-      textArea.focus()
-      textArea.select()
-      const successful = document.execCommand('copy')
-      document.body.removeChild(textArea)
-      if (successful) {
-        toast.success('日志内容已复制到剪贴板')
-      } else {
-        toast.error('复制失败，请手动复制')
-      }
-    }
-  } catch {
+  await copy(content)
+  if (copied) {
+    toast.success('日志内容已复制到剪贴板')
+  } else {
     toast.error('复制失败，请手动复制')
   }
 }

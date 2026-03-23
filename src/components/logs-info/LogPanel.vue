@@ -24,6 +24,7 @@ import {
 } from 'lucide-vue-next'
 import { LOG_LEVEL_CONFIG } from '@/constants/logLevels'
 import { toDate, subtract, toTimestamp17 } from '@/utils/dateUtils'
+import { useClipboard } from '@vueuse/core'
 import LogItem from './LogItem.vue'
 
 const logStore = useLogStore()
@@ -48,6 +49,8 @@ const logContainerRef = ref<HTMLElement | null>(null)
 const autoScroll = ref(true)
 const expandedLogs = ref<Set<string>>(new Set())
 const copiedLogId = ref<string | null>(null)
+
+const { copy } = useClipboard()
 
 const VIRTUAL_SCROLL_THRESHOLD = 100
 const ITEM_HEIGHT = 80
@@ -289,16 +292,12 @@ const isLogExpanded = (logId: string) => {
 }
 
 const copyLogToClipboard = async (log: any) => {
-  try {
-    const jsonStr = JSON.stringify(log, null, 2)
-    await navigator.clipboard.writeText(jsonStr)
-    copiedLogId.value = log.id
-    setTimeout(() => {
-      copiedLogId.value = null
-    }, 2000)
-  } catch (err) {
-    console.error('复制失败:', err)
-  }
+  const jsonStr = JSON.stringify(log, null, 2)
+  await copy(jsonStr)
+  copiedLogId.value = log.id
+  setTimeout(() => {
+    copiedLogId.value = null
+  }, 2000)
 }
 
 const handleClearFilters = async () => {

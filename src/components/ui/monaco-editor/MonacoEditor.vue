@@ -32,6 +32,7 @@ import type { JsonSchema } from '@/types/schema'
 import EditorToolbar from './EditorToolbar.vue'
 import { Button } from '@/components/ui/button'
 import { Loader2, AlertCircle, X } from 'lucide-vue-next'
+import { useTimeoutFn } from '@vueuse/core'
 
 interface MonacoEditorProps {
   modelValue: string
@@ -92,7 +93,9 @@ const canUndo = ref(false)
 const canRedo = ref(false)
 const showHintPanel = ref(false)
 const currentBestPractices = ref<string[]>([])
-const hintPanelTimeout = ref<ReturnType<typeof setTimeout> | null>(null)
+const { start: startHintTimeout, stop: clearHintTimeout } = useTimeoutFn(() => {
+  showHintPanel.value = false
+}, 5000)
 
 const resolvedLanguage = computed(() => {
   if (currentLanguage.value && currentLanguage.value !== 'plaintext') {
@@ -373,21 +376,14 @@ const setLanguage = (language: SupportedLanguage) => {
 
   if (props.showHints && bestPractices.length > 0) {
     showHintPanel.value = true
-    if (hintPanelTimeout.value) {
-      clearTimeout(hintPanelTimeout.value)
-    }
-    hintPanelTimeout.value = setTimeout(() => {
-      showHintPanel.value = false
-    }, 5000)
+    clearHintTimeout()
+    startHintTimeout()
   }
 }
 
 const dismissHintPanel = () => {
   showHintPanel.value = false
-  if (hintPanelTimeout.value) {
-    clearTimeout(hintPanelTimeout.value)
-    hintPanelTimeout.value = null
-  }
+  clearHintTimeout()
 }
 
 const handleToolbarFormat = () => {
@@ -457,10 +453,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   isDisposed.value = true
 
-  if (hintPanelTimeout.value) {
-    clearTimeout(hintPanelTimeout.value)
-    hintPanelTimeout.value = null
-  }
+  clearHintTimeout()
 
   if (resizeRafId !== null) {
     cancelAnimationFrame(resizeRafId)

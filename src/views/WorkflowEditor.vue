@@ -572,14 +572,14 @@ const handleBeforeUnload = (event: BeforeUnloadEvent) => {
   }
 }
 
+useEventListener(window, 'beforeunload', handleBeforeUnload)
+
 onMounted(async () => {
   await loadWorkflow()
   await loadVersions()
-  window.addEventListener('beforeunload', handleBeforeUnload)
 })
 
 onBeforeUnmount(() => {
-  window.removeEventListener('beforeunload', handleBeforeUnload)
   flowStore.$reset()
 })
 </script>

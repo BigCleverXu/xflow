@@ -43,3 +43,14 @@
   - 所有图标必须从 `lucide-vue-next` 导入对应的图标组件
   - 例如: `import { Plus, Trash2 } from 'lucide-vue-next'`
 - **适用场景**: 所有需要图标的前端组件，包括但不限于按钮、菜单、提示等 UI 元素
+
+## 7. VueUse 使用规范
+
+### 优先使用 VueUse 的场景
+
+- **剪贴板操作**: 使用 `useClipboard` 替代原生 `navigator.clipboard`
+- **事件监听**: 使用 `useEventListener` 替代 `addEventListener`/`removeEventListener`
+- **防抖/节流**: 使用 `useDebounceFn`/`useThrottleFn`
+- **浏览器状态**: 使用 `useOnline`/`useNetwork` 等
+- **DOM 操作**: 使用 `useResizeObserver`/`useScroll`/`useMouse` 等
+- **状态管理**: 使用 `useLocalStorage`/`useSessionStorage`
