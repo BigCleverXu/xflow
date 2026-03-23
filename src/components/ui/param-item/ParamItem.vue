@@ -7,6 +7,7 @@ import {
   type OutputProperty,
 } from '@/types/model/node'
 import Badge from '@/components/ui/badge/Badge.vue'
+import Button from '@/components/ui/button/Button.vue'
 import { DATA_TYPE_COLORS } from '@/config/colors'
 
 type ParamItem = InputVariable | OutputProperty
@@ -48,14 +49,16 @@ const getTypeColor = (type: string) => {
       class="flex items-center gap-2 py-1.5"
       :style="{ paddingLeft: depth * 16 + 'px' }"
     >
-      <button
+      <Button
         v-if="hasChildren || isObjectType"
-        class="flex h-4 w-4 items-center justify-center rounded hover:bg-muted"
+        variant="ghost"
+        size="icon-sm"
+        class="h-4 w-4 p-0"
         @click="toggle"
       >
         <ChevronDown v-if="isExpanded" class="h-3 w-3" />
         <ChevronRight v-else class="h-3 w-3" />
-      </button>
+      </Button>
       <span v-else class="w-4" />
 
       <span class="font-medium">{{ item.name }}</span>

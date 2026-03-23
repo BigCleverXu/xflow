@@ -253,18 +253,19 @@ const getHeaderErrorMsg = (header: HttpHeader): string | undefined => {
             class="absolute right-0 top-full mt-1 bg-white border rounded-md shadow-lg z-50 min-w-[200px] max-h-64 overflow-y-auto"
           >
             <div class="p-1">
-              <button
+              <Button
                 v-for="preset in availablePresets"
                 :key="preset.key"
-                type="button"
-                class="w-full px-3 py-2 text-left text-sm hover:bg-gray-100 rounded transition-colors"
+                variant="ghost"
+                size="sm"
+                class="w-full justify-start h-auto py-2 px-3"
                 @click="addPresetHeader(preset)"
               >
                 <div class="font-medium">{{ preset.label }}</div>
                 <div class="text-xs text-gray-500">
                   {{ preset.description }}
                 </div>
-              </button>
+              </Button>
             </div>
           </div>
         </div>

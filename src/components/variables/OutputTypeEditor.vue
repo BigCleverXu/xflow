@@ -308,15 +308,16 @@ const handleParseCancel = () => {
       <div
         class="flex items-start gap-1.5 py-1.5 border-b border-gray-100 hover:bg-gray-50/50 transition-colors group"
       >
-        <button
+        <Button
           v-if="isObjectType && hasChildren"
-          type="button"
+          variant="ghost"
+          size="icon-sm"
           class="p-0.5 rounded hover:bg-gray-200 transition-colors shrink-0"
           @click="isOpen = !isOpen"
         >
           <ChevronDown v-if="isOpen" class="w-3.5 h-3.5 text-gray-500" />
           <ChevronRight v-else class="w-3.5 h-3.5 text-gray-500" />
-        </button>
+        </Button>
         <div v-else class="w-4"></div>
 
         <div class="flex items-center gap-1 shrink-0">
@@ -350,7 +351,6 @@ const handleParseCancel = () => {
 
         <Button
           v-if="isObjectType"
-          type="button"
           variant="ghost"
           size="icon-sm"
           class="hover:bg-blue-100 text-gray-400 hover:text-blue-500"
@@ -362,7 +362,6 @@ const handleParseCancel = () => {
 
         <Button
           v-if="isObjectType"
-          type="button"
           variant="ghost"
           size="icon-sm"
           class="hover:bg-blue-100 text-gray-400 hover:text-blue-500"

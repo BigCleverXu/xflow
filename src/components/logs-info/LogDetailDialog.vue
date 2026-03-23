@@ -280,14 +280,16 @@ const handleClose = () => {
           v-if="log.metadata && Object.keys(log.metadata).length > 0"
           class="space-y-2"
         >
-          <button
-            class="flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
+          <Button
+            variant="ghost"
+            size="sm"
+            class="flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors p-0 h-auto"
             @click="toggleMetadata"
           >
             <ChevronRight v-if="!metadataExpanded" class="h-4 w-4" />
             <ChevronDown v-else class="h-4 w-4" />
             元数据
-          </button>
+          </Button>
           <div
             v-show="metadataExpanded"
             class="rounded-md border bg-muted/30 overflow-hidden"
