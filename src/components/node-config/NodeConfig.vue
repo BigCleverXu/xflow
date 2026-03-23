@@ -167,16 +167,20 @@ const getNodeColor = () => {
   return getNodeColorByType(props.node?.type || '')
 }
 
+const NODES_WITHOUT_INPUT_SELECTOR = [
+  'condition-node',
+  'switch-node',
+  'delay-node',
+  'end-node',
+  'http-node',
+  'serialize-node',
+  'deserialize-node',
+]
+
 const showInputFieldSelector = computed(() => {
   return (
     hasInputAnchor.value &&
-    !isConditionNode.value &&
-    !isSwitchNode.value &&
-    !isDelayNode.value &&
-    !isEndNode.value &&
-    !isHttpRequestNode.value &&
-    !isSerializeNode.value &&
-    !isDeserializeNode.value
+    !NODES_WITHOUT_INPUT_SELECTOR.includes(props.node?.type)
   )
 })
 

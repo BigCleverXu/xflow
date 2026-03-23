@@ -26,7 +26,10 @@ import {
   Unlink,
   Edit,
 } from 'lucide-vue-next'
-import { computed, ref, toRef, watch } from 'vue'
+import { computed, inject, provide, ref, watch } from 'vue'
+import type { InjectionKey } from 'vue'
+import type { LogicFlow } from '@logicflow/core'
+import type { UpstreamNode } from '@/composables/useUpstreamNodes'
 import Input from '@/components/ui/input/Input.vue'
 import Select from '@/components/ui/select/Select.vue'
 import SelectContent from '@/components/ui/select/SelectContent.vue'
@@ -47,12 +50,26 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
-import {
-  useUpstreamNodes,
-  type UpstreamNode,
-} from '@/composables/useUpstreamNodes'
+import { useUpstreamNodes } from '@/composables/useUpstreamNodes'
 import UpstreamNodeSelector from '@/components/selectors/UpstreamNodeSelector.vue'
 import { shouldConvertType } from '@/utils/typeConversion'
+
+interface VariableItemConfig {
+  lf: LogicFlow | undefined
+  nodeId: string | undefined
+  upstreamNodes: UpstreamNode[]
+  duplicateIds: Set<string>
+  emptyIds: Set<string>
+  showRequired: boolean
+  namePlaceholder: string
+  nameMaxLength: number
+  disabled: boolean
+  createChild: (() => any) | undefined
+}
+
+const VARIABLE_ITEM_CONFIG_KEY = Symbol(
+  'variableItemConfig',
+) as InjectionKey<VariableItemConfig>
 
 interface Props {
   item: T
@@ -89,8 +106,25 @@ const emit = defineEmits<{
   (e: 'addChild'): void
 }>()
 
-const lfRef = toRef(props, 'lf')
-const nodeIdRef = toRef(props, 'nodeId')
+const injectedConfig = inject(VARIABLE_ITEM_CONFIG_KEY)
+
+const effectiveConfig = computed(() => ({
+  lf: injectedConfig?.lf ?? props.lf,
+  nodeId: injectedConfig?.nodeId ?? props.nodeId,
+  upstreamNodes: injectedConfig?.upstreamNodes ?? props.upstreamNodes ?? [],
+  duplicateIds: injectedConfig?.duplicateIds ?? props.duplicateIds,
+  emptyIds: injectedConfig?.emptyIds ?? props.emptyIds,
+  showRequired: injectedConfig?.showRequired ?? props.showRequired,
+  namePlaceholder: injectedConfig?.namePlaceholder ?? props.namePlaceholder,
+  nameMaxLength: injectedConfig?.nameMaxLength ?? props.nameMaxLength,
+  disabled: injectedConfig?.disabled ?? props.disabled,
+  createChild: injectedConfig?.createChild ?? props.createChild,
+}))
+
+provide(VARIABLE_ITEM_CONFIG_KEY, effectiveConfig.value)
+
+const lfRef = computed(() => effectiveConfig.value.lf)
+const nodeIdRef = computed(() => effectiveConfig.value.nodeId)
 
 const { upstreamNodes: computedUpstreamNodes } = useUpstreamNodes(
   lfRef,
@@ -98,8 +132,8 @@ const { upstreamNodes: computedUpstreamNodes } = useUpstreamNodes(
 )
 
 const upstreamNodesList = computed(() => {
-  if (props.upstreamNodes) {
-    return props.upstreamNodes
+  if (effectiveConfig.value.upstreamNodes.length > 0) {
+    return effectiveConfig.value.upstreamNodes
   }
   return computedUpstreamNodes.value
 })
@@ -113,12 +147,16 @@ const shouldHideValueSourceControls = computed(() => {
 })
 
 const isOpen = ref(true)
-const isDuplicate = computed(() => props.duplicateIds.has(props.item.id))
-const isEmpty = computed(() => props.emptyIds.has(props.item.id))
+const isDuplicate = computed(() =>
+  effectiveConfig.value.duplicateIds.has(props.item.id),
+)
+const isEmpty = computed(() =>
+  effectiveConfig.value.emptyIds.has(props.item.id),
+)
 const isSelectorOpen = ref(false)
 
 const getNameError = computed(() => {
-  if (isEmpty.value) return `${props.namePlaceholder}不能为空`
+  if (isEmpty.value) return `${effectiveConfig.value.namePlaceholder}不能为空`
   if (isDuplicate.value) return '名称已存在'
   return ''
 })
@@ -206,8 +244,8 @@ const deleteChild = (index: number) => {
 }
 
 const addChildToSelf = () => {
-  if (props.createChild) {
-    const newChild = props.createChild()
+  if (effectiveConfig.value.createChild) {
+    const newChild = effectiveConfig.value.createChild()
     const newChildren = [...(props.item.children || []), newChild]
     emit('update', {
       ...props.item,
@@ -332,9 +370,9 @@ defineExpose({
         <div class="flex items-center gap-1">
           <Input
             :model-value="item.name"
-            :placeholder="namePlaceholder"
-            :maxlength="nameMaxLength"
-            :disabled="disabled"
+            :placeholder="effectiveConfig.namePlaceholder"
+            :maxlength="effectiveConfig.nameMaxLength"
+            :disabled="effectiveConfig.disabled"
             :class="[
               'h-7 text-xs w-28',
               hasError && 'ring-1 ring-red-300 border-red-300',
@@ -342,7 +380,9 @@ defineExpose({
             @input="updateName"
           />
           <span class="text-xs text-gray-400 w-8"
-            >{{ item.name?.length || 0 }}/{{ nameMaxLength }}</span
+            >{{ item.name?.length || 0 }}/{{
+              effectiveConfig.nameMaxLength
+            }}</span
           >
         </div>
         <p v-if="getNameError" class="text-xs font-medium text-red-500">
@@ -366,7 +406,7 @@ defineExpose({
       </Select>
 
       <Button
-        v-if="showRequired"
+        v-if="effectiveConfig.showRequired"
         type="button"
         variant="ghost"
         size="sm"
@@ -384,7 +424,11 @@ defineExpose({
       <slot name="extra-controls" :item="item"></slot>
 
       <div
-        v-if="lf && nodeId && !shouldHideValueSourceControls"
+        v-if="
+          effectiveConfig.lf &&
+          effectiveConfig.nodeId &&
+          !shouldHideValueSourceControls
+        "
         class="flex items-center gap-1 shrink-0"
       >
         <Button
@@ -495,23 +539,14 @@ defineExpose({
     </div>
 
     <CollapsibleContent v-if="isObjectType && hasChildren">
-      <VariableItemBase
-        v-for="(child, index) in item.children"
-        :key="child.id"
-        :item="child"
-        :depth="depth + 1"
-        :duplicate-ids="duplicateIds"
-        :empty-ids="emptyIds"
-        :show-required="showRequired"
-        :name-placeholder="namePlaceholder"
-        :name-max-length="nameMaxLength"
-        :create-child="createChild"
-        :lf="lf"
-        :node-id="nodeId"
-        :upstream-nodes="upstreamNodesList"
-        @update="(updatedChild: T) => updateChild(index, updatedChild)"
-        @delete="deleteChild(index)"
-      />
+      <template v-for="(child, index) in item.children" :key="child.id">
+        <VariableItemBase
+          :item="child"
+          :depth="depth + 1"
+          @update="(updatedChild: T) => updateChild(index, updatedChild)"
+          @delete="deleteChild(index)"
+        />
+      </template>
     </CollapsibleContent>
   </Collapsible>
 </template>

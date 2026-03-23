@@ -15,12 +15,9 @@ import { useUpstreamNodes } from '@/composables/useUpstreamNodes'
 import type { UpstreamNode } from '@/composables/useUpstreamNodes'
 import ValueSourceSelector from '@/components/selectors/ValueSourceSelector.vue'
 import UpstreamNodeSelector from '@/components/selectors/UpstreamNodeSelector.vue'
-import {
-  OPERATOR_OPTIONS,
-  getFilteredOperatorOptions,
-} from '@/config/nodeConstants'
+import { getFilteredOperatorOptions } from '@/config/nodeConstants'
 import type { ValueSource } from '@/types/model/node'
-import { formatNumberForDisplay } from '@/utils/typeConversion'
+import { useRuleEditorCommon } from '@/composables/useRuleEditorCommon'
 
 interface Props {
   modelValue: ConditionRule[]
@@ -51,52 +48,8 @@ const logicRelationOptions: { value: LogicRelation; label: string }[] = [
 
 const hasUpstreamNodes = computed(() => upstreamNodes.value.length > 0)
 
-const getSourceDisplay = (rule: ConditionRule): string => {
-  if (!rule.sourceNodeId) return '选择源属性...'
-  const node = upstreamNodes.value.find((n) => n.id === rule.sourceNodeId)
-  if (!node) return '选择源属性...'
-  if (rule.sourceFieldPath) {
-    return `${node.label}.${rule.sourceFieldPath}`
-  }
-  return node.label
-}
-
-const getTargetDisplay = (rule: ConditionRule): string => {
-  if (rule.targetType === 'fixed') {
-    return rule.fixedValue !== undefined
-      ? formatNumberForDisplay(rule.fixedValue as number)
-      : '输入固定值...'
-  }
-  if (!rule.targetNodeId) return '选择目标属性...'
-  const node = upstreamNodes.value.find((n) => n.id === rule.targetNodeId)
-  if (!node) return '选择目标属性...'
-  if (rule.targetFieldPath) {
-    return `${node.label}.${rule.targetFieldPath}`
-  }
-  return node.label
-}
-
-const getOperatorLabel = (operator: ConditionOperator): string => {
-  const option = OPERATOR_OPTIONS.find((o) => o.value === operator)
-  return option ? option.label : operator
-}
-
-const isNoTargetOperator = (operator: ConditionOperator): boolean => {
-  return (
-    operator === ConditionOperator.IS_EMPTY ||
-    operator === ConditionOperator.IS_NOT_EMPTY
-  )
-}
-
-const getRulePreview = (rule: ConditionRule): string => {
-  const source = getSourceDisplay(rule)
-  const operator = getOperatorLabel(rule.operator)
-  if (isNoTargetOperator(rule.operator)) {
-    return `${source} ${operator}`
-  }
-  const target = getTargetDisplay(rule)
-  return `${source} ${operator} ${target}`
-}
+const { getSourceDisplay, isNoTargetOperator, getRulePreview } =
+  useRuleEditorCommon(upstreamNodes.value)
 
 const getLogicRelationColor = (relation?: LogicRelation): string => {
   if (relation === 'AND') return 'bg-green-100 text-green-800'

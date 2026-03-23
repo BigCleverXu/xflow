@@ -1,4 +1,7 @@
 <script setup lang="ts">
+function isEqual(a: any, b: any): boolean {
+  return JSON.stringify(a) === JSON.stringify(b)
+}
 import type { OutputProperty } from '@/types/model/node'
 import { DataType } from '@/types/model/node'
 import { FileOutput, Plus, GripVertical } from 'lucide-vue-next'
@@ -23,8 +26,8 @@ const localModelValue = ref<OutputProperty[]>([...props.modelValue])
 watch(
   () => props.modelValue,
   (newValue) => {
-    if (JSON.stringify(newValue) !== JSON.stringify(localModelValue.value)) {
-      localModelValue.value = [...newValue]
+    if (!isEqual(newValue, localModelValue.value)) {
+      localModelValue.value = newValue
     }
   },
   { deep: true },
@@ -33,8 +36,8 @@ watch(
 watch(
   localModelValue,
   (newValue) => {
-    if (JSON.stringify(newValue) !== JSON.stringify(props.modelValue)) {
-      emit('update:modelValue', [...newValue])
+    if (!isEqual(newValue, props.modelValue)) {
+      emit('update:modelValue', newValue)
     }
   },
   { deep: true },

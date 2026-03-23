@@ -1,3 +1,4 @@
+import { ref, shallowRef, computed, watch } from 'vue'
 import { nodeRegistry } from '@/nodes'
 import {
   getNodeIcon,
@@ -24,9 +25,7 @@ export function useNodeLibrary() {
     debouncedSearchKeyword.value = keyword
   }, 200)
 
-  watchEffect(() => {
-    debouncedSearch(searchKeyword.value)
-  })
+  watch(searchKeyword, (val) => debouncedSearch(val))
 
   const filteredCategories = computed(() => {
     const keyword = debouncedSearchKeyword.value.toLowerCase().trim()

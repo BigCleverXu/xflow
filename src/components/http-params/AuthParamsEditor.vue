@@ -26,6 +26,7 @@ import {
   getAuthPreset,
   type AuthPreset,
 } from '@/config/httpConfig'
+import { useParamsEditor } from './useParamsEditor'
 
 interface ValueSource {
   valueType: 'node' | 'fixed'
@@ -59,15 +60,15 @@ const headerParams = computed({
   get: () => params.value.filter((p) => p.location === 'header'),
   set: (value) => {
     const queryParams = params.value.filter((p) => p.location === 'query')
-    params.value = [...value, ...queryParams]
+    emit('update:modelValue', [...value, ...queryParams])
   },
 })
 
 const queryParams = computed({
   get: () => params.value.filter((p) => p.location === 'query'),
   set: (value) => {
-    const headerParams = params.value.filter((p) => p.location === 'header')
-    params.value = [...headerParams, ...value]
+    const headerParamsList = params.value.filter((p) => p.location === 'header')
+    emit('update:modelValue', [...headerParamsList, ...value])
   },
 })
 
@@ -102,6 +103,30 @@ const getParamError = (param: AuthParamMapping): string | undefined => {
   return getKeyError(param.key)
 }
 
+const modelValueRef = computed(() => props.modelValue)
+
+const { deleteParam, updateKey, getValueSource, updateValueSource } =
+  useParamsEditor<AuthParamMapping>({
+    modelValue: modelValueRef,
+    getKeyError: (param, _allParams) => getParamError(param),
+    createNewParam: () => ({
+      id: generateId('authParam'),
+      key: '',
+      location: 'header',
+      valueType: 'fixed',
+      sourceNodeId: '',
+      sourceFieldPath: undefined,
+      fixedValue: '',
+    }),
+    updateParamFromValueSource: (param, valueSource) => ({
+      ...param,
+      valueType: valueSource.valueType,
+      sourceNodeId: valueSource.sourceNodeId,
+      sourceFieldPath: valueSource.sourceFieldPath,
+      fixedValue: valueSource.fixedValue,
+    }),
+  })
+
 const validate = () => {
   const errors: string[] = []
   params.value.forEach((param, index) => {
@@ -122,51 +147,30 @@ defineExpose({
   validate,
 })
 
-const createParam = (
-  location: 'header' | 'query',
-  key: string = '',
-  fixedValue: string = '',
-): AuthParamMapping => ({
-  id: generateId('authParam'),
-  key,
-  location,
-  valueType: 'fixed',
-  sourceNodeId: '',
-  sourceFieldPath: undefined,
-  fixedValue,
-})
-
 const addParam = (location: 'header' | 'query' = 'header') => {
-  const newParam = createParam(location)
-  params.value = [...params.value, newParam]
+  const newParam: AuthParamMapping = {
+    id: generateId('authParam'),
+    key: '',
+    location,
+    valueType: 'fixed',
+    sourceNodeId: '',
+    sourceFieldPath: undefined,
+    fixedValue: '',
+  }
+  emit('update:modelValue', [...params.value, newParam])
 }
 
-const deleteParam = (id: string) => {
-  params.value = params.value.filter((p) => p.id !== id)
+const handleDeleteParam = (id: string) => {
+  deleteParam(id, (value) => emit('update:modelValue', value))
 }
 
-const updateKey = (id: string, key: string) => {
-  params.value = params.value.map((p) => (p.id === id ? { ...p, key } : p))
+const handleUpdateKey = (id: string, key: string) => {
+  updateKey(id, key, (value) => emit('update:modelValue', value))
 }
 
-const getValueSource = (param: AuthParamMapping): ValueSource => ({
-  valueType: param.valueType,
-  sourceNodeId: param.sourceNodeId,
-  sourceFieldPath: param.sourceFieldPath,
-  fixedValue: param.fixedValue,
-})
-
-const updateValueSource = (id: string, valueSource: ValueSource) => {
-  params.value = params.value.map((p) =>
-    p.id === id
-      ? {
-          ...p,
-          valueType: valueSource.valueType,
-          sourceNodeId: valueSource.sourceNodeId,
-          sourceFieldPath: valueSource.sourceFieldPath,
-          fixedValue: valueSource.fixedValue,
-        }
-      : p,
+const handleUpdateValueSource = (id: string, valueSource: ValueSource) => {
+  updateValueSource(id, valueSource, (value) =>
+    emit('update:modelValue', value),
   )
 }
 
@@ -176,13 +180,17 @@ const applyPreset = (preset: AuthPreset) => {
   const authPreset = getAuthPreset(preset.key)
   if (!authPreset) return
 
-  const newParam = createParam(
-    authPreset.location,
-    authPreset.paramKey,
-    authPreset.prefix || '',
-  )
+  const newParam: AuthParamMapping = {
+    id: generateId('authParam'),
+    key: authPreset.paramKey,
+    location: authPreset.location,
+    valueType: 'fixed',
+    sourceNodeId: '',
+    sourceFieldPath: undefined,
+    fixedValue: authPreset.prefix || '',
+  }
 
-  params.value = [...params.value, newParam]
+  emit('update:modelValue', [...params.value, newParam])
   showPresetSelector.value = false
 }
 </script>
@@ -305,7 +313,7 @@ const applyPreset = (preset: AuthPreset) => {
                         }"
                         @input="
                           (e: Event) =>
-                            updateKey(
+                            handleUpdateKey(
                               param.id,
                               (e.target as HTMLInputElement).value,
                             )
@@ -328,7 +336,7 @@ const applyPreset = (preset: AuthPreset) => {
                       placeholder="输入值或选择变量..."
                       @update:model-value="
                         (valueSource: ValueSource) =>
-                          updateValueSource(param.id, valueSource)
+                          handleUpdateValueSource(param.id, valueSource)
                       "
                     />
                   </TableCell>
@@ -338,7 +346,7 @@ const applyPreset = (preset: AuthPreset) => {
                         variant="ghost"
                         size="icon-sm"
                         class="h-6 w-6 text-muted-foreground hover:text-destructive"
-                        @click="deleteParam(param.id)"
+                        @click="handleDeleteParam(param.id)"
                       >
                         <Trash2 class="w-3 h-3" />
                       </Button>
@@ -365,7 +373,7 @@ const applyPreset = (preset: AuthPreset) => {
                     }"
                     @input="
                       (e: Event) =>
-                        updateKey(
+                        handleUpdateKey(
                           param.id,
                           (e.target as HTMLInputElement).value,
                         )
@@ -388,7 +396,7 @@ const applyPreset = (preset: AuthPreset) => {
                     placeholder="输入值或选择变量..."
                     @update:model-value="
                       (valueSource: ValueSource) =>
-                        updateValueSource(param.id, valueSource)
+                        handleUpdateValueSource(param.id, valueSource)
                     "
                   />
                 </div>
@@ -397,7 +405,7 @@ const applyPreset = (preset: AuthPreset) => {
                     variant="ghost"
                     size="icon-sm"
                     class="h-6 w-6 text-muted-foreground hover:text-destructive"
-                    @click="deleteParam(param.id)"
+                    @click="handleDeleteParam(param.id)"
                   >
                     <Trash2 class="w-3 h-3" />
                   </Button>
@@ -459,7 +467,7 @@ const applyPreset = (preset: AuthPreset) => {
                         }"
                         @input="
                           (e: Event) =>
-                            updateKey(
+                            handleUpdateKey(
                               param.id,
                               (e.target as HTMLInputElement).value,
                             )
@@ -482,7 +490,7 @@ const applyPreset = (preset: AuthPreset) => {
                       placeholder="输入值或选择变量..."
                       @update:model-value="
                         (valueSource: ValueSource) =>
-                          updateValueSource(param.id, valueSource)
+                          handleUpdateValueSource(param.id, valueSource)
                       "
                     />
                   </TableCell>
@@ -492,7 +500,7 @@ const applyPreset = (preset: AuthPreset) => {
                         variant="ghost"
                         size="icon-sm"
                         class="h-6 w-6 text-muted-foreground hover:text-destructive"
-                        @click="deleteParam(param.id)"
+                        @click="handleDeleteParam(param.id)"
                       >
                         <Trash2 class="w-3 h-3" />
                       </Button>
@@ -519,7 +527,7 @@ const applyPreset = (preset: AuthPreset) => {
                     }"
                     @input="
                       (e: Event) =>
-                        updateKey(
+                        handleUpdateKey(
                           param.id,
                           (e.target as HTMLInputElement).value,
                         )
@@ -542,7 +550,7 @@ const applyPreset = (preset: AuthPreset) => {
                     placeholder="输入值或选择变量..."
                     @update:model-value="
                       (valueSource: ValueSource) =>
-                        updateValueSource(param.id, valueSource)
+                        handleUpdateValueSource(param.id, valueSource)
                     "
                   />
                 </div>
@@ -551,7 +559,7 @@ const applyPreset = (preset: AuthPreset) => {
                     variant="ghost"
                     size="icon-sm"
                     class="h-6 w-6 text-muted-foreground hover:text-destructive"
-                    @click="deleteParam(param.id)"
+                    @click="handleDeleteParam(param.id)"
                   >
                     <Trash2 class="w-3 h-3" />
                   </Button>

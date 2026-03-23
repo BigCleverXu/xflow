@@ -15,16 +15,6 @@ import {
   CollapsibleTrigger,
 } from '@/components/ui/collapsible'
 import Input from '@/components/ui/input/Input.vue'
-import Label from '@/components/ui/label/Label.vue'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
-import ValueSourceSelector from '@/components/selectors/ValueSourceSelector.vue'
 import {
   HTTP_PRESET_HEADERS,
   isPresetHeaderKey,
@@ -33,6 +23,7 @@ import {
 import type { PresetHeader } from '@/config/httpConfig'
 import type { ValueSource } from '@/types/model/node'
 import { getHeaderError } from '@/utils/validationUtils'
+import { useParamsEditor } from './useParamsEditor'
 
 export interface HttpHeader {
   id: string
@@ -60,18 +51,6 @@ const headers = ref<HttpHeader[]>([])
 const showValueDropdown = ref<string | null>(null)
 const isPresetSectionOpen = ref(true)
 const showPresetSelector = ref(false)
-
-const presetHeaders = computed(() =>
-  headers.value.filter((h) => h.isPreset && isPresetHeaderKey(h.key)),
-)
-const customHeaders = computed(() =>
-  headers.value.filter((h) => !h.isPreset || !isPresetHeaderKey(h.key)),
-)
-
-const availablePresets = computed(() => {
-  const usedKeys = new Set(presetHeaders.value.map((h) => h.key))
-  return HTTP_PRESET_HEADERS.filter((p) => !usedKeys.has(p.key))
-})
 
 const parseHeaders = (jsonString: string): HttpHeader[] => {
   if (!jsonString || jsonString.trim() === '' || jsonString === '{}') {
@@ -131,25 +110,6 @@ const headersToJson = (headerList: HttpHeader[]): string => {
   return JSON.stringify(obj)
 }
 
-const headerToValueSource = (header: HttpHeader): ValueSource => {
-  return {
-    valueType: header.valueType,
-    sourceNodeId: header.sourceNodeId,
-    sourceFieldPath: header.sourceFieldPath,
-    fixedValue: header.fixedValue,
-  }
-}
-
-const updateHeaderValueSource = (id: string, valueSource: ValueSource) => {
-  const header = headers.value.find((h) => h.id === id)
-  if (header) {
-    header.valueType = valueSource.valueType
-    header.sourceNodeId = valueSource.sourceNodeId
-    header.sourceFieldPath = valueSource.sourceFieldPath
-    header.fixedValue = valueSource.fixedValue
-  }
-}
-
 watch(
   () => props.modelValue,
   (newValue) => {
@@ -173,15 +133,50 @@ watch(
   { deep: true },
 )
 
-const addHeader = () => {
-  const newHeader: HttpHeader = {
+const modelValueRef = computed(() => headers.value)
+
+const {
+  addParam,
+  deleteParam,
+  updateKey,
+  getValueSource,
+  updateValueSource,
+  getParamError: getHeaderErrorMsg,
+} = useParamsEditor<HttpHeader>({
+  modelValue: modelValueRef,
+  getKeyError: (param, allParams) => getHeaderError(allParams, param),
+  createNewParam: () => ({
     id: generateId('header'),
     key: '',
     valueType: 'fixed',
     fixedValue: '',
     isPreset: false,
-  }
-  headers.value.push(newHeader)
+  }),
+  updateParamFromValueSource: (param, valueSource) => ({
+    ...param,
+    valueType: valueSource.valueType,
+    sourceNodeId: valueSource.sourceNodeId,
+    sourceFieldPath: valueSource.sourceFieldPath,
+    fixedValue: valueSource.fixedValue,
+  }),
+})
+
+const presetHeaders = computed(() =>
+  headers.value.filter((h) => h.isPreset && isPresetHeaderKey(h.key)),
+)
+const customHeaders = computed(() =>
+  headers.value.filter((h) => !h.isPreset || !isPresetHeaderKey(h.key)),
+)
+
+const availablePresets = computed(() => {
+  const usedKeys = new Set(presetHeaders.value.map((h) => h.key))
+  return HTTP_PRESET_HEADERS.filter((p) => !usedKeys.has(p.key))
+})
+
+const addHeader = () => {
+  addParam((value) => {
+    headers.value = value
+  })
 }
 
 const addPresetHeader = (preset: PresetHeader) => {
@@ -192,23 +187,22 @@ const addPresetHeader = (preset: PresetHeader) => {
     fixedValue: preset.presetValues?.[0] || '',
     isPreset: true,
   }
-  headers.value.push(newHeader)
+  headers.value = [...headers.value, newHeader]
   showPresetSelector.value = false
 }
 
 const deleteHeader = (id: string) => {
-  const index = headers.value.findIndex((h) => h.id === id)
-  if (index !== -1) {
-    headers.value.splice(index, 1)
-  }
+  deleteParam(id, (value) => {
+    headers.value = value
+  })
 }
 
 const updateHeaderKey = (id: string, key: string) => {
-  const header = headers.value.find((h) => h.id === id)
-  if (header) {
-    header.key = key
-    header.isPreset = isPresetHeaderKey(key)
-  }
+  updateKey(id, key, (value) => {
+    headers.value = value.map((h) =>
+      h.id === id ? { ...h, key, isPreset: isPresetHeaderKey(key) } : h,
+    )
+  })
 }
 
 const updateFixedValue = (id: string, value: string) => {
@@ -226,8 +220,13 @@ const selectPresetValue = (id: string, value: string) => {
   showValueDropdown.value = null
 }
 
-const getHeaderErrorMsg = (header: HttpHeader): string | undefined => {
-  return getHeaderError(headers.value, header)
+const handleHeaderValueSourceUpdate = (
+  id: string,
+  valueSource: ValueSource,
+) => {
+  updateValueSource(id, valueSource, (value) => {
+    headers.value = value
+  })
 }
 </script>
 
@@ -544,14 +543,14 @@ const getHeaderErrorMsg = (header: HttpHeader): string | undefined => {
               </TableCell>
               <TableCell class="align-top">
                 <ValueSourceSelector
-                  :model-value="headerToValueSource(header)"
+                  :model-value="getValueSource(header)"
                   :lf="lf"
                   :node-id="nodeId || ''"
                   placeholder="输入固定值..."
                   class="h-8"
                   @update:model-value="
                     (valueSource: ValueSource) =>
-                      updateHeaderValueSource(header.id, valueSource)
+                      handleHeaderValueSourceUpdate(header.id, valueSource)
                   "
                 />
               </TableCell>
@@ -604,14 +603,14 @@ const getHeaderErrorMsg = (header: HttpHeader): string | undefined => {
             <div class="space-y-1">
               <Label>值</Label>
               <ValueSourceSelector
-                :model-value="headerToValueSource(header)"
+                :model-value="getValueSource(header)"
                 :lf="lf"
                 :node-id="nodeId || ''"
                 placeholder="输入固定值..."
                 class="h-8"
                 @update:model-value="
                   (valueSource: ValueSource) =>
-                    updateHeaderValueSource(header.id, valueSource)
+                    handleHeaderValueSourceUpdate(header.id, valueSource)
                 "
               />
             </div>

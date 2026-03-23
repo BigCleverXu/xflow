@@ -24,6 +24,7 @@ import ValueSourceSelector from '@/components/selectors/ValueSourceSelector.vue'
 import { HTTP_CONTENT_TYPES, type BodyContentType } from '@/config/httpConfig'
 import { getParamError } from '@/utils/validationUtils'
 import JsonEditorWithRef from '@/components/ui/monaco-editor/JsonEditorWithRef.vue'
+import { useParamsEditor } from './useParamsEditor'
 
 interface Props {
   modelValue: BodyParamMapping[]
@@ -39,13 +40,52 @@ const emit = defineEmits<{
 
 const selectedContentType = ref<BodyContentType>('json')
 
-const params = computed({
-  get: () => props.modelValue || [],
-  set: (value) => emit('update:modelValue', value),
+const modelValueRef = computed(() => props.modelValue)
+
+const {
+  params,
+  addParam,
+  deleteParam,
+  updateKey,
+  getValueSource,
+  updateValueSource,
+  getParamError: getParamErrorMsg,
+} = useParamsEditor<BodyParamMapping>({
+  modelValue: modelValueRef,
+  getKeyError: (param, allParams) => getParamError(allParams, param),
+  createNewParam: () => ({
+    id: generateId('bodyParam'),
+    key: '',
+    valueType: 'node',
+    sourceNodeId: '',
+    sourceFieldPath: undefined,
+    fixedValue: undefined,
+  }),
+  updateParamFromValueSource: (param, valueSource) => ({
+    ...param,
+    valueType: valueSource.valueType,
+    sourceNodeId: valueSource.sourceNodeId,
+    sourceFieldPath: valueSource.sourceFieldPath,
+    fixedValue: valueSource.fixedValue,
+  }),
 })
 
-const getParamErrorMsg = (param: BodyParamMapping): string | undefined => {
-  return getParamError(params.value, param)
+const handleAddParam = () => {
+  addParam((value) => emit('update:modelValue', value))
+}
+
+const handleDeleteParam = (id: string) => {
+  deleteParam(id, (value) => emit('update:modelValue', value))
+}
+
+const handleUpdateKey = (id: string, key: string) => {
+  updateKey(id, key, (value) => emit('update:modelValue', value))
+}
+
+const handleUpdateValueSource = (id: string, valueSource: ValueSource) => {
+  updateValueSource(id, valueSource, (value) =>
+    emit('update:modelValue', value),
+  )
 }
 
 const validate = () => {
@@ -67,47 +107,6 @@ const validate = () => {
 defineExpose({
   validate,
 })
-
-const addParam = () => {
-  const newParam: BodyParamMapping = {
-    id: generateId('bodyParam'),
-    key: '',
-    valueType: 'node',
-    sourceNodeId: '',
-    sourceFieldPath: undefined,
-    fixedValue: undefined,
-  }
-  params.value = [...params.value, newParam]
-}
-
-const deleteParam = (id: string) => {
-  params.value = params.value.filter((p) => p.id !== id)
-}
-
-const updateKey = (id: string, key: string) => {
-  params.value = params.value.map((p) => (p.id === id ? { ...p, key } : p))
-}
-
-const getValueSource = (param: BodyParamMapping): ValueSource => ({
-  valueType: param.valueType,
-  sourceNodeId: param.sourceNodeId,
-  sourceFieldPath: param.sourceFieldPath,
-  fixedValue: param.fixedValue,
-})
-
-const updateValueSource = (id: string, valueSource: ValueSource) => {
-  params.value = params.value.map((p) =>
-    p.id === id
-      ? {
-          ...p,
-          valueType: valueSource.valueType,
-          sourceNodeId: valueSource.sourceNodeId,
-          sourceFieldPath: valueSource.sourceFieldPath,
-          fixedValue: valueSource.fixedValue,
-        }
-      : p,
-  )
-}
 
 const getContentTypeDescription = computed(() => {
   const option = HTTP_CONTENT_TYPES.find(
@@ -155,7 +154,6 @@ watch(
   () => selectedContentType.value,
   (newType, oldType) => {
     if (oldType && newType !== oldType) {
-      params.value = []
       emit('update:modelValue', [])
     }
     if (newType === 'json') {
@@ -241,7 +239,7 @@ const handleJsonValidate = (errors: any[]) => {
         variant="outline"
         size="sm"
         class="h-7 text-xs"
-        @click="addParam"
+        @click="handleAddParam"
       >
         <Plus class="w-3 h-3 mr-1" />
         添加参数
@@ -344,7 +342,7 @@ const handleJsonValidate = (errors: any[]) => {
                     }"
                     @input="
                       (e: Event) =>
-                        updateKey(
+                        handleUpdateKey(
                           param.id,
                           (e.target as HTMLInputElement).value,
                         )
@@ -373,7 +371,7 @@ const handleJsonValidate = (errors: any[]) => {
                 placeholder="选择值来源..."
                 @update:model-value="
                   (valueSource: ValueSource) =>
-                    updateValueSource(param.id, valueSource)
+                    handleUpdateValueSource(param.id, valueSource)
                 "
               />
             </TableCell>
@@ -383,7 +381,7 @@ const handleJsonValidate = (errors: any[]) => {
                   variant="ghost"
                   size="icon-sm"
                   class="h-6 w-6 text-muted-foreground hover:text-destructive"
-                  @click="deleteParam(param.id)"
+                  @click="handleDeleteParam(param.id)"
                 >
                   <Trash2 class="w-3 h-3" />
                 </Button>
@@ -411,7 +409,10 @@ const handleJsonValidate = (errors: any[]) => {
                 }"
                 @input="
                   (e: Event) =>
-                    updateKey(param.id, (e.target as HTMLInputElement).value)
+                    handleUpdateKey(
+                      param.id,
+                      (e.target as HTMLInputElement).value,
+                    )
                 "
               />
               <span
@@ -437,7 +438,7 @@ const handleJsonValidate = (errors: any[]) => {
               placeholder="选择值来源..."
               @update:model-value="
                 (valueSource: ValueSource) =>
-                  updateValueSource(param.id, valueSource)
+                  handleUpdateValueSource(param.id, valueSource)
               "
             />
           </div>
@@ -446,7 +447,7 @@ const handleJsonValidate = (errors: any[]) => {
               variant="ghost"
               size="icon-sm"
               class="h-6 w-6 text-muted-foreground hover:text-destructive"
-              @click="deleteParam(param.id)"
+              @click="handleDeleteParam(param.id)"
             >
               <Trash2 class="w-3 h-3" />
             </Button>

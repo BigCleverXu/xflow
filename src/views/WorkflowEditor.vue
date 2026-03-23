@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { toast } from 'vue-sonner'
 import { ArrowLeft, Save, Loader2, Upload, Copy } from 'lucide-vue-next'
+import { shallowRef } from 'vue'
 import { Button } from '@/components/ui/button'
 import {
   Select,
@@ -60,7 +61,7 @@ const isInitialized = ref(false)
 const previousVersionNumber = ref<number | null>(null)
 
 const showConfirmDialog = ref(false)
-const confirmDialogConfig = ref({
+const confirmDialogConfig = shallowRef({
   title: '',
   description: '',
   onConfirm: () => {},

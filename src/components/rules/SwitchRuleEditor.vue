@@ -9,10 +9,7 @@ import SelectItem from '@/components/ui/select/SelectItem.vue'
 import SelectTrigger from '@/components/ui/select/SelectTrigger.vue'
 import SelectValue from '@/components/ui/select/SelectValue.vue'
 import { useUpstreamNodes } from '@/composables/useUpstreamNodes'
-import {
-  OPERATOR_OPTIONS,
-  getFilteredOperatorOptions,
-} from '@/config/nodeConstants'
+import { getFilteredOperatorOptions } from '@/config/nodeConstants'
 import { cn } from '@/lib/utils'
 import type {
   SwitchConditionGroup,
@@ -28,7 +25,7 @@ import {
   isSwitchRule,
 } from '@/types/model/node'
 import { generateId } from '@/utils/typeUtils'
-import { formatNumberForDisplay } from '@/utils/typeConversion'
+import { useRuleEditorCommon } from '@/composables/useRuleEditorCommon'
 import {
   ArrowDown,
   ArrowUp,
@@ -83,45 +80,8 @@ const switchRules = computed({
 
 const hasUpstreamNodes = computed(() => upstreamNodes.value.length > 0)
 
-const getSourceDisplay = (rule: SwitchRule): string => {
-  if (!rule.sourceNodeId) return '选择源属性...'
-  const node = upstreamNodes.value.find((n) => n.id === rule.sourceNodeId)
-  if (!node) return '选择源属性...'
-  if (rule.sourceFieldPath) {
-    return `${node.label}.${rule.sourceFieldPath}`
-  }
-  return node.label
-}
-
-const getTargetDisplay = (rule: SwitchRule): string => {
-  if (rule.targetType === 'fixed') {
-    return rule.fixedValue !== undefined
-      ? formatNumberForDisplay(rule.fixedValue as number)
-      : '输入固定值...'
-  }
-  if (!rule.targetNodeId) return '选择目标属性...'
-  const node = upstreamNodes.value.find((n) => n.id === rule.targetNodeId)
-  if (!node) return '选择目标属性...'
-  if (rule.targetFieldPath) {
-    return `${node.label}.${rule.targetFieldPath}`
-  }
-  return node.label
-}
-
-const getOperatorLabel = (operator: ConditionOperator): string => {
-  const option = OPERATOR_OPTIONS.find((o) => o.value === operator)
-  return option ? option.label : operator
-}
-
-const getRulePreview = (rule: SwitchRule): string => {
-  const source = getSourceDisplay(rule)
-  const operator = getOperatorLabel(rule.operator)
-  if (operator === '为空' || operator === '不为空') {
-    return `${source} ${operator}`
-  }
-  const target = getTargetDisplay(rule)
-  return `${source} ${operator} ${target}`
-}
+const { getSourceDisplay, isNoTargetOperator, getRulePreview } =
+  useRuleEditorCommon(upstreamNodes.value)
 
 const userGuideText = computed(() => {
   const count = switchRules.value.filter(isSwitchRule).length
@@ -190,13 +150,6 @@ const moveRuleDown = (index: number) => {
   const newList = [...switchRules.value]
   ;[newList[index], newList[index + 1]] = [newList[index + 1], newList[index]]
   switchRules.value = newList
-}
-
-const isNoTargetOperator = (operator: ConditionOperator): boolean => {
-  return (
-    operator === ConditionOperator.IS_EMPTY ||
-    operator === ConditionOperator.IS_NOT_EMPTY
-  )
 }
 
 const groupCollapsedState = ref<Record<string, boolean>>({})

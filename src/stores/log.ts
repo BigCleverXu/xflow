@@ -14,6 +14,7 @@ import {
   toTimestamp17,
 } from '@/utils/dateUtils'
 import { getLogsByInstanceId } from '@/api/log'
+import { shallowRef } from 'vue'
 
 const LOG_LEVEL_PRIORITY: Record<LogLevel, number> = {
   DEBUG: 0,
@@ -28,7 +29,7 @@ export const useLogStore = defineStore('log', () => {
   const filter = ref<LogFilter>({})
   const loading = ref(false)
   const errorMessage = ref<string | null>(null)
-  const pagination = ref({
+  const pagination = shallowRef({
     page: 1,
     limit: 20,
     total: 0,
@@ -183,14 +184,24 @@ export const useLogStore = defineStore('log', () => {
     return result
   })
 
-  const stats = computed<LogStats>(() => ({
-    total: logs.value.length,
-    debug: logs.value.filter((log) => log.level === 'DEBUG').length,
-    info: logs.value.filter((log) => log.level === 'INFO').length,
-    warning: logs.value.filter((log) => log.level === 'WARNING').length,
-    error: logs.value.filter((log) => log.level === 'ERROR').length,
-    fatal: logs.value.filter((log) => log.level === 'FATAL').length,
-  }))
+  const stats = computed<LogStats>(() => {
+    const result = {
+      total: logs.value.length,
+      debug: 0,
+      info: 0,
+      warning: 0,
+      error: 0,
+      fatal: 0,
+    }
+    for (const log of logs.value) {
+      if (log.level === 'DEBUG') result.debug++
+      else if (log.level === 'INFO') result.info++
+      else if (log.level === 'WARNING') result.warning++
+      else if (log.level === 'ERROR') result.error++
+      else if (log.level === 'FATAL') result.fatal++
+    }
+    return result
+  })
 
   const categoryStats = computed(() => ({
     system: logs.value.filter((log) => log.category === 'SYSTEM').length,

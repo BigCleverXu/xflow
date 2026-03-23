@@ -48,11 +48,6 @@ export function getTypeColor(type?: DataType): string {
   return TYPE_COLORS[type] || TYPE_COLORS[DataType.ANY]
 }
 
-export function getTypeStyle(type?: DataType): string {
-  if (!type) return TYPE_COLORS[DataType.ANY]
-  return TYPE_COLORS[type] || TYPE_COLORS[DataType.ANY]
-}
-
 export const TYPE_SELECT_OPTIONS = [
   { value: DataType.STRING, label: 'String' },
   { value: DataType.NUMBER, label: 'Number' },

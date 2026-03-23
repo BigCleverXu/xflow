@@ -24,7 +24,7 @@ import {
 } from '@/components/ui/select'
 import type { InputVariable } from '@/types/model/node'
 import { DataType } from '@/types/model/node'
-import { getTypeLabelCn, getTypeStyle } from '@/utils/dataTypeHelpers'
+import { getTypeLabelCn, getTypeColor } from '@/utils/dataTypeHelpers'
 import { generateSchemaFromVariable } from '@/utils/schemaGenerator'
 import type { JsonSchema } from '@/types/schema'
 import { computed, ref, useId, watch } from 'vue'
@@ -269,7 +269,7 @@ watch(
         <span
           :class="[
             'text-xs px-2 py-1 rounded-md font-medium shrink-0',
-            getTypeStyle(variable.type),
+            getTypeColor(variable.type),
           ]"
         >
           {{ getTypeLabelCn(variable.type) }}
