@@ -1,6 +1,0 @@
-- [x] PaginationHelper.fromQuery 方法可正确解析查询参数
-- [x] PaginationService.paginate 方法签名保持兼容
-- [x] paginateWithQuery 方法已被移除
-- [x] 返回格式 PaginatedResult<T> 保持不变
-- [x] 所有现有测试通过
-- [x] 类型检查通过
