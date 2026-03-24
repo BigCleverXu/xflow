@@ -1,38 +1,12 @@
 <script setup lang="ts">
-import type { editor, Uri } from 'monaco-editor'
-import {
-  ref,
-  shallowRef,
-  watch,
-  onMounted,
-  onBeforeUnmount,
-  nextTick,
-  computed,
-} from 'vue'
-import loader from '@monaco-editor/loader'
+import { ref, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { cn } from '@/lib/utils'
-import type { SupportedLanguage, EditorThemeName } from '@/types/editor'
-
-import {
-  getEditorOptions,
-  configureJsonSchemaValidation,
-  disableJsonSchemaValidation,
-  FONT_SIZE_DEFAULT,
-  FONT_SIZE_MAX,
-  FONT_SIZE_MIN,
-} from './editorConfig'
-import { registerAllLanguages, getLanguageFromField } from './languages'
-import { defineAllThemes } from './themes'
-import {
-  languageCompletionConfigs,
-  getBestPractices,
-  registerSchemaCompletionProvider,
-} from './completions'
-import type { JsonSchema } from '@/types/schema'
+import type { SupportedLanguage } from '@/types/editor'
 import EditorToolbar from './EditorToolbar.vue'
 import { Button } from '@/components/ui/button'
 import { Loader2, AlertCircle, X } from 'lucide-vue-next'
-import { useTimeoutFn } from '@vueuse/core'
+import { useMonacoEditor } from './useMonacoEditor'
+import type { JsonSchema } from '@/types/schema'
 
 interface MonacoEditorProps {
   modelValue: string
@@ -66,7 +40,7 @@ const props = withDefaults(defineProps<MonacoEditorProps>(), {
 const emit = defineEmits<{
   (e: 'update:modelValue', value: string): void
   (e: 'change', value: string): void
-  (e: 'validate', errors: editor.IMarker[]): void
+  (e: 'validate', errors: any[]): void
   (e: 'ready'): void
   (
     e: 'language-change',
@@ -75,39 +49,85 @@ const emit = defineEmits<{
   ): void
 }>()
 
-const editorContainer = ref<HTMLDivElement | null>(null)
+const onUpdateModelValue = (value: string) => emit('update:modelValue', value)
+const onChange = (value: string) => emit('change', value)
+const onValidate = (errors: any[]) => emit('validate', errors)
+const onReady = () => emit('ready')
+const onLanguageChange = (
+  language: SupportedLanguage,
+  bestPractices: string[],
+) => emit('language-change', language, bestPractices)
+
 const editorWrapper = ref<HTMLDivElement | null>(null)
-const editorInstance = shallowRef<editor.IStandaloneCodeEditor | null>(null)
-const monacoInstance = shallowRef<typeof import('monaco-editor') | null>(null)
-const modelInstance = shallowRef<editor.ITextModel | null>(null)
-const isLoading = ref(true)
-const loadError = ref<string | null>(null)
-const isInitializing = ref(false)
-const isDisposed = ref(false)
-const isMaximized = ref(false)
-const isFormatting = ref(false)
-const currentFontSize = ref(FONT_SIZE_DEFAULT)
-const currentLanguage = ref<SupportedLanguage>(props.language)
-const currentTheme = ref<EditorThemeName>('dark')
-const canUndo = ref(false)
-const canRedo = ref(false)
-const showHintPanel = ref(false)
-const currentBestPractices = ref<string[]>([])
-const { start: startHintTimeout, stop: clearHintTimeout } = useTimeoutFn(() => {
-  showHintPanel.value = false
-}, 5000)
+const editorContainer = ref<HTMLDivElement | null>(null)
 
-const resolvedLanguage = computed(() => {
-  if (currentLanguage.value && currentLanguage.value !== 'plaintext') {
-    return currentLanguage.value
-  }
-  if (props.fieldKey) {
-    return getLanguageFromField(props.fieldKey, props.nodeType)
-  }
-  return currentLanguage.value
-})
+const {
+  isLoading,
+  loadError,
+  isMaximized,
+  isFormatting,
+  currentFontSize,
+  canUndo,
+  canRedo,
+  showHintPanel,
+  currentBestPractices,
+  initializeEditor,
+  retryInit,
+  setFontSize,
+  getFontSize,
+  setLanguage,
+  dismissHintPanel,
+  format,
+  undo,
+  redo,
+  handleResize,
+  cleanup,
+  getEditor,
+  getMonaco,
+  focus,
+  getValue,
+  setValue,
+  resizeEditor,
+} = useMonacoEditor(
+  {
+    modelValue: props.modelValue,
+    language: props.language,
+    fieldKey: props.fieldKey,
+    nodeType: props.nodeType,
+    readOnly: props.readOnly,
+    schema: props.schema,
+  },
+  {
+    'update:modelValue': onUpdateModelValue,
+    change: onChange,
+    validate: onValidate,
+    ready: onReady,
+    'language-change': onLanguageChange,
+  },
+)
 
-const containerStyle = computed(() => {
+watch(
+  () => props.modelValue,
+  (newValue) => {
+    setValue(newValue)
+  },
+)
+
+watch(
+  () => props.minHeight,
+  () => {
+    nextTick(() => resizeEditor())
+  },
+)
+
+watch(
+  () => props.maxHeight,
+  () => {
+    nextTick(() => resizeEditor())
+  },
+)
+
+const computedContainerStyle = () => {
   if (isMaximized.value) {
     return {
       height: 'calc(100vh - 40px)',
@@ -120,270 +140,6 @@ const containerStyle = computed(() => {
     maxHeight: props.maxHeight,
     height: props.minHeight,
   }
-})
-
-const createModel = (
-  monaco: typeof import('monaco-editor'),
-  value: string,
-  language: SupportedLanguage,
-): editor.ITextModel => {
-  return monaco.editor.createModel(value || '', language)
-}
-
-const initializeEditor = async () => {
-  if (!editorContainer.value || isInitializing.value || isDisposed.value) return
-
-  const abortController = new AbortController()
-  const timeoutId = setTimeout(() => {
-    abortController.abort()
-  }, 30000)
-
-  isInitializing.value = true
-  isLoading.value = true
-  loadError.value = null
-
-  try {
-    const monaco = await loader.init()
-
-    if (abortController.signal.aborted || isDisposed.value) {
-      return
-    }
-
-    monacoInstance.value = monaco
-
-    defineAllThemes(monaco)
-    registerAllLanguages(monaco)
-    const model = createModel(
-      monaco,
-      props.modelValue || '',
-      resolvedLanguage.value,
-    )
-    modelInstance.value = model
-
-    const options: editor.IStandaloneEditorConstructionOptions = {
-      ...getEditorOptions(resolvedLanguage.value),
-      theme: currentTheme.value,
-      readOnly: props.readOnly,
-      fontSize: currentFontSize.value,
-    }
-
-    const editor = monaco.editor.create(editorContainer.value, options)
-    editorInstance.value = editor
-
-    editor.setModel(model)
-
-    if (props.schema && monacoInstance.value) {
-      configureJsonSchemaValidation(monacoInstance.value, props.schema)
-      registerSchemaCompletionProvider(monacoInstance.value, props.schema)
-    } else if (monacoInstance.value) {
-      disableJsonSchemaValidation(monacoInstance.value)
-    }
-
-    editor.onDidChangeModelContent(() => {
-      const value = editor.getValue()
-      emit('update:modelValue', value)
-      emit('change', value)
-      updateUndoRedoState()
-    })
-
-    monaco.editor.onDidChangeMarkers((uris: Uri[]) => {
-      const currentModel = editor.getModel()
-      if (
-        currentModel &&
-        uris.some((uri: Uri) => uri.toString() === currentModel.uri.toString())
-      ) {
-        const markers = monaco.editor.getModelMarkers({
-          resource: currentModel.uri,
-        })
-        emit('validate', markers)
-      }
-    })
-
-    isLoading.value = false
-    emit('ready')
-  } catch (error) {
-    if (isDisposed.value) return
-
-    isLoading.value = false
-    if (abortController.signal.aborted) {
-      loadError.value = '编辑器加载超时，请重试'
-    } else {
-      loadError.value =
-        error instanceof Error ? error.message : '编辑器加载失败'
-    }
-    console.error('Monaco Editor initialization failed:', error)
-  } finally {
-    clearTimeout(timeoutId)
-    isInitializing.value = false
-  }
-}
-
-const updateUndoRedoState = () => {
-  if (!editorInstance.value) return
-  const model = editorInstance.value.getModel()
-  if (model) {
-    canUndo.value = editorInstance.value.getModel()?.canUndo() ?? false
-    canRedo.value = editorInstance.value.getModel()?.canRedo() ?? false
-  }
-}
-
-const updateValue = (value: string) => {
-  if (!editorInstance.value || !modelInstance.value) return
-
-  const currentValue = modelInstance.value.getValue()
-  if (currentValue !== value) {
-    modelInstance.value.setValue(value || '')
-  }
-}
-
-const updateLanguage = (language: SupportedLanguage) => {
-  if (!monacoInstance.value || !modelInstance.value || !editorInstance.value)
-    return
-
-  monacoInstance.value.editor.setModelLanguage(modelInstance.value, language)
-
-  const options = getEditorOptions(language)
-  editorInstance.value.updateOptions(options)
-
-  if (languageCompletionConfigs[language]?.snippets.length) {
-    setTimeout(() => {
-      if (editorInstance.value && !isDisposed.value) {
-        editorInstance.value.trigger(
-          'language-change',
-          'editor.action.triggerSuggest',
-          {},
-        )
-      }
-    }, 50)
-  }
-}
-
-const updateReadOnly = (readOnly: boolean) => {
-  if (!editorInstance.value) return
-
-  editorInstance.value.updateOptions({ readOnly })
-}
-
-const retryInit = () => {
-  loadError.value = null
-  isLoading.value = true
-  nextTick(() => {
-    initializeEditor()
-  })
-}
-
-watch(
-  () => props.modelValue,
-  (newValue) => {
-    updateValue(newValue)
-  },
-)
-
-watch(
-  () => props.language,
-  (newLang) => {
-    currentLanguage.value = newLang
-    updateLanguage(resolvedLanguage.value)
-  },
-)
-
-watch(resolvedLanguage, (newLang) => {
-  updateLanguage(newLang)
-})
-
-watch(
-  () => props.readOnly,
-  (newReadOnly) => {
-    updateReadOnly(newReadOnly)
-  },
-)
-
-watch(
-  () => props.schema,
-  (newSchema) => {
-    if (!monacoInstance.value) return
-    if (newSchema) {
-      configureJsonSchemaValidation(monacoInstance.value, newSchema)
-      registerSchemaCompletionProvider(monacoInstance.value, newSchema)
-    } else {
-      disableJsonSchemaValidation(monacoInstance.value)
-    }
-  },
-)
-
-const resizeEditor = () => {
-  if (editorInstance.value) {
-    editorInstance.value.layout()
-  }
-}
-
-const focus = () => {
-  editorInstance.value?.focus()
-}
-
-const getValue = (): string => {
-  return modelInstance.value?.getValue() || ''
-}
-
-const setValue = (value: string) => {
-  updateValue(value)
-}
-
-const format = async () => {
-  if (editorInstance.value) {
-    isFormatting.value = true
-    try {
-      await editorInstance.value
-        .getAction('editor.action.formatDocument')
-        ?.run()
-    } finally {
-      isFormatting.value = false
-    }
-  }
-}
-
-const undo = () => {
-  if (editorInstance.value) {
-    editorInstance.value.trigger('toolbar', 'undo', null)
-    updateUndoRedoState()
-  }
-}
-
-const redo = () => {
-  if (editorInstance.value) {
-    editorInstance.value.trigger('toolbar', 'redo', null)
-    updateUndoRedoState()
-  }
-}
-
-const setFontSize = (size: number) => {
-  if (!editorInstance.value) return
-  const clampedSize = Math.min(FONT_SIZE_MAX, Math.max(FONT_SIZE_MIN, size))
-  currentFontSize.value = clampedSize
-  editorInstance.value.updateOptions({ fontSize: clampedSize })
-}
-
-const getFontSize = (): number => {
-  return currentFontSize.value
-}
-
-const setLanguage = (language: SupportedLanguage) => {
-  currentLanguage.value = language
-  updateLanguage(language)
-  const bestPractices = getBestPractices(language)
-  currentBestPractices.value = bestPractices
-  emit('language-change', language, bestPractices)
-
-  if (props.showHints && bestPractices.length > 0) {
-    showHintPanel.value = true
-    clearHintTimeout()
-    startHintTimeout()
-  }
-}
-
-const dismissHintPanel = () => {
-  showHintPanel.value = false
-  clearHintTimeout()
 }
 
 const handleToolbarFormat = () => {
@@ -409,14 +165,16 @@ const handleFontSizeChange = (size: number) => {
   setFontSize(size)
 }
 
+let resizeObserver: ResizeObserver | null = null
+
 defineExpose({
   focus,
   getValue,
   setValue,
   format,
   resizeEditor,
-  getEditor: () => editorInstance.value,
-  getMonaco: () => monacoInstance.value,
+  getEditor,
+  getMonaco,
   undo,
   redo,
   canUndo: () => canUndo.value,
@@ -426,22 +184,9 @@ defineExpose({
   setLanguage,
 })
 
-let resizeObserver: ResizeObserver | null = null
-let resizeRafId: number | null = null
-
-const handleResize = () => {
-  if (resizeRafId !== null) {
-    cancelAnimationFrame(resizeRafId)
-  }
-  resizeRafId = requestAnimationFrame(() => {
-    resizeEditor()
-    resizeRafId = null
-  })
-}
-
 onMounted(() => {
   nextTick(() => {
-    initializeEditor()
+    initializeEditor(editorContainer.value)
   })
 
   if (editorContainer.value) {
@@ -451,31 +196,12 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
-  isDisposed.value = true
-
-  clearHintTimeout()
-
-  if (resizeRafId !== null) {
-    cancelAnimationFrame(resizeRafId)
-    resizeRafId = null
-  }
+  cleanup()
 
   if (resizeObserver) {
     resizeObserver.disconnect()
     resizeObserver = null
   }
-
-  if (modelInstance.value) {
-    modelInstance.value.dispose()
-    modelInstance.value = null
-  }
-
-  if (editorInstance.value) {
-    editorInstance.value.dispose()
-    editorInstance.value = null
-  }
-
-  monacoInstance.value = null
 })
 </script>
 
@@ -507,7 +233,7 @@ onBeforeUnmount(() => {
     <div
       ref="editorContainer"
       :class="cn('monaco-editor-container', props.class)"
-      :style="containerStyle"
+      :style="computedContainerStyle()"
     ></div>
 
     <div
@@ -543,7 +269,7 @@ onBeforeUnmount(() => {
 
     <Transition name="hint-slide">
       <div
-        v-if="showHintPanel && currentBestPractices.length > 0"
+        v-if="showHints && showHintPanel && currentBestPractices.length > 0"
         class="absolute bottom-0 left-0 right-0 z-10 pointer-events-auto"
       >
         <div

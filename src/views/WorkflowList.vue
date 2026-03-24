@@ -1,25 +1,8 @@
 <script setup lang="ts">
-import { workflowApi } from '@/api'
 import Button from '@/components/ui/button/Button.vue'
 import Input from '@/components/ui/input/Input.vue'
 import { Pagination } from '@/components/ui/pagination'
 import Textarea from '@/components/ui/textarea/Textarea.vue'
-import { usePagination } from '@/composables/usePagination'
-import { useZodForm } from '@/composables/useZodForm'
-import type { Workflow } from '@/types/api/index'
-import type { InputVariable, OutputProperty } from '@/types/model/node'
-import {
-  Eye,
-  FilePlus,
-  FileText,
-  Pencil,
-  Plus,
-  Search,
-  Trash2,
-} from 'lucide-vue-next'
-import { toast } from 'vue-sonner'
-
-import ExecutionInfoDialog from '@/components/logs-info/ExecutionInfoDialog.vue'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -54,83 +37,37 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from '@/components/ui/tooltip'
-import { workflowCreateSchema } from '@/schemas/workFlowListSchema'
-import { formatDateTime } from '@/utils/dateUtils'
+import { FilePlus, Plus, Search } from 'lucide-vue-next'
+
+import ExecutionInfoDialog from '@/components/logs-info/ExecutionInfoDialog.vue'
+import WorkflowListItem from '@/views/WorkflowListItem.vue'
+import { useWorkflowList } from '@/composables/useWorkflowList'
 
 const router = useRouter()
 
-const workflows = ref<Workflow[]>([])
-const loading = ref(false)
-const searchName = ref('')
-const createDialogOpen = ref(false)
-const executionInfoDialogOpen = ref(false)
-const selectedInstanceId = ref('')
-const selectedInputVariables = ref<InputVariable[]>([])
-const selectedOutputProperties = ref<OutputProperty[]>([])
-const deleteDialogOpen = ref(false)
-const workflowToDelete = ref<Workflow | null>(null)
-
 const {
+  workflows,
+  loading,
+  searchName,
+  createDialogOpen,
+  executionInfoDialogOpen,
+  selectedInstanceId,
+  selectedInputVariables,
+  selectedOutputProperties,
+  deleteDialogOpen,
+  workflowToDelete,
   currentPage,
   total,
   pageSize,
   totalPages,
-  reset: resetPage,
-} = usePagination()
-
-const createForm = useZodForm({
-  schema: workflowCreateSchema,
-  initialValues: {
-    name: '',
-    description: '',
-  },
-  onSubmit: async (values) => {
-    try {
-      await workflowApi.create({
-        name: values.name,
-        description: values.description,
-        creatorId: 'current-user',
-        creatorName: '当前用户',
-      })
-      toast.success('工作流创建成功')
-      createDialogOpen.value = false
-      createForm.resetForm()
-      fetchWorkflows()
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : '创建失败')
-    }
-  },
-})
-
-const handleCreateSubmit = createForm.handleSubmit
-
-const fetchWorkflows = async () => {
-  loading.value = true
-  try {
-    const response = await workflowApi.list({
-      page: currentPage.value,
-      limit: pageSize.value,
-      name: searchName.value || undefined,
-    })
-    workflows.value = response.data.items
-    total.value = response.data.total
-  } catch {
-    toast.error('加载失败')
-  } finally {
-    loading.value = false
-  }
-}
-
-const handleSearch = () => {
-  resetPage()
-  fetchWorkflows()
-}
+  createForm,
+  handleCreateSubmit,
+  fetchWorkflows,
+  handleSearch,
+  showDeleteDialog,
+  handleDelete,
+  handleViewExecutionInfo,
+} = useWorkflowList()
 
 const handleEdit = (id: string) => {
   router.push(`/workflows/${id}`)
@@ -138,43 +75,6 @@ const handleEdit = (id: string) => {
 
 const handleViewLogs = (id: string) => {
   router.push({ name: 'ExecutionList', params: { id } })
-}
-
-const showDeleteDialog = (workflow: Workflow) => {
-  workflowToDelete.value = workflow
-  deleteDialogOpen.value = true
-}
-
-const handleDelete = async () => {
-  if (!workflowToDelete.value) return
-  try {
-    await workflowApi.remove(workflowToDelete.value.id)
-    toast.success('删除成功')
-    deleteDialogOpen.value = false
-    workflowToDelete.value = null
-    fetchWorkflows()
-  } catch {
-    toast.error('删除失败')
-  }
-}
-
-const handleViewExecutionInfo = async (workflow: Workflow) => {
-  try {
-    const response = await workflowApi.getExecutionInfoByInstanceId(
-      workflow.instanceId,
-    )
-    if (response.code === 0 && response.data) {
-      selectedInputVariables.value = (response.data.inputVariables as any) || []
-      selectedOutputProperties.value =
-        (response.data.outputVariables as any) || []
-      selectedInstanceId.value = workflow.instanceId
-      executionInfoDialogOpen.value = true
-    } else {
-      toast.error('无法获取执行信息')
-    }
-  } catch {
-    toast.error('加载执行信息失败')
-  }
 }
 
 onMounted(() => {
@@ -348,120 +248,15 @@ onMounted(() => {
                   </div>
                 </TableCell>
               </TableRow>
-              <TableRow
+              <WorkflowListItem
                 v-for="workflow in workflows"
                 :key="workflow.id"
-                class="group transition-colors hover:bg-muted/50"
-              >
-                <TableCell class="font-medium text-foreground">{{
-                  workflow.name
-                }}</TableCell>
-                <TableCell class="max-w-xs">
-                  <TooltipProvider>
-                    <Tooltip>
-                      <TooltipTrigger as-child>
-                        <span class="text-muted-foreground truncate block">{{
-                          workflow.description || '-'
-                        }}</span>
-                      </TooltipTrigger>
-                      <TooltipContent
-                        v-if="workflow.description"
-                        class="max-w-xs break-words"
-                      >
-                        <p>{{ workflow.description }}</p>
-                      </TooltipContent>
-                    </Tooltip>
-                  </TooltipProvider>
-                </TableCell>
-                <TableCell>
-                  <span
-                    class="inline-flex items-center px-2 py-0.5 rounded-md bg-primary/10 text-primary text-sm font-medium"
-                  >
-                    v{{ workflow.currentVersion }}
-                  </span>
-                </TableCell>
-                <TableCell>
-                  <span
-                    v-if="workflow.latestPublishedVersion"
-                    class="inline-flex items-center px-2 py-0.5 rounded-md bg-success/10 text-success text-sm font-medium"
-                  >
-                    v{{ workflow.latestPublishedVersion }}
-                  </span>
-                  <span v-else class="text-muted-foreground">-</span>
-                </TableCell>
-                <TableCell class="text-muted-foreground text-sm">{{
-                  formatDateTime(workflow.createdAt)
-                }}</TableCell>
-                <TableCell class="text-muted-foreground text-sm">{{
-                  formatDateTime(workflow.updatedAt)
-                }}</TableCell>
-                <TableCell class="text-muted-foreground text-sm">
-                  <span v-if="workflow.latestPublishedAt">{{
-                    formatDateTime(workflow.latestPublishedAt)
-                  }}</span>
-                  <span v-else class="text-muted-foreground">-</span>
-                </TableCell>
-                <TableCell class="text-right">
-                  <TooltipProvider>
-                    <div
-                      class="flex justify-end gap-2 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity"
-                    >
-                      <Tooltip>
-                        <TooltipTrigger as-child>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            class="h-8 text-primary hover:text-primary hover:bg-primary/10"
-                            @click="handleEdit(workflow.id)"
-                          >
-                            <Pencil class="h-4 w-4" />
-                          </Button>
-                        </TooltipTrigger>
-                        <TooltipContent>编辑</TooltipContent>
-                      </Tooltip>
-                      <Tooltip>
-                        <TooltipTrigger as-child>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            class="h-8 text-primary hover:text-primary hover:bg-primary/10"
-                            @click="handleViewLogs(workflow.id)"
-                          >
-                            <FileText class="h-4 w-4" />
-                          </Button>
-                        </TooltipTrigger>
-                        <TooltipContent>日志</TooltipContent>
-                      </Tooltip>
-                      <Tooltip>
-                        <TooltipTrigger as-child>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            class="h-8 text-primary hover:text-primary hover:bg-primary/10"
-                            @click="handleViewExecutionInfo(workflow)"
-                          >
-                            <Eye class="h-4 w-4" />
-                          </Button>
-                        </TooltipTrigger>
-                        <TooltipContent>查看执行信息</TooltipContent>
-                      </Tooltip>
-                      <Tooltip>
-                        <TooltipTrigger as-child>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            class="h-8 text-primary hover:text-primary hover:bg-primary/10"
-                            @click="showDeleteDialog(workflow)"
-                          >
-                            <Trash2 class="h-4 w-4" />
-                          </Button>
-                        </TooltipTrigger>
-                        <TooltipContent>删除</TooltipContent>
-                      </Tooltip>
-                    </div>
-                  </TooltipProvider>
-                </TableCell>
-              </TableRow>
+                :workflow="workflow"
+                @edit="handleEdit"
+                @view-logs="handleViewLogs"
+                @view-execution-info="handleViewExecutionInfo"
+                @delete="showDeleteDialog"
+              />
             </TableBody>
           </Table>
         </div>

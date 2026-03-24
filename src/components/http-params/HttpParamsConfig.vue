@@ -7,7 +7,8 @@ import type {
 import { ref } from 'vue'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import AuthParamsEditor from './AuthParamsEditor.vue'
-import HeadersEditor, { type HttpHeader } from './HeadersEditor.vue'
+import HeadersEditor from './HeadersEditor.vue'
+import { type HttpHeader } from './useHeadersEditor'
 import BodyParamsEditor from './BodyParamsEditor.vue'
 import QueryParamsEditor from './QueryParamsEditor.vue'
 

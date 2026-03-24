@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { workflowExecutionApi } from '@/api/workflow-execution'
-import { listAllExecutionLogs } from '@/api/workflow-execution-log'
+import { useExecutionDetail } from '@/composables/useExecutionDetail'
 import LogDetailDialog from '@/components/logs-info/LogDetailDialog.vue'
+import LogDetailItem from '@/components/logs-info/LogDetailItem.vue'
 import { EXECUTION_STATUS_CONFIG } from '@/constants/executionStatus'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -26,59 +26,33 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip'
-import type {
-  LogLevel,
-  WorkflowExecution,
-  WorkflowExecutionLog,
-} from '@/types/api/index'
-import { formatTimestamp17 } from '@/utils/dateUtils'
-import { LOG_LEVEL_CONFIG } from '@/constants/logLevels'
 import { useVirtualizer } from '@tanstack/vue-virtual'
 import { AlertCircle, ArrowLeft, FileText, RefreshCw } from 'lucide-vue-next'
-import { toast } from 'vue-sonner'
 
 const route = useRoute()
 const router = useRouter()
 
 const executionId = route.params.id as string
-const execution = ref<WorkflowExecution | null>(null)
-const logs = ref<WorkflowExecutionLog[]>([])
-const loading = ref(false)
-const logsLoading = ref(false)
-const levelFilter = ref<LogLevel | 'all'>('all')
+
+const {
+  execution,
+  loading,
+  logsLoading,
+  levelFilter,
+  levelOptions,
+  levelColorClass,
+  filteredLogs,
+  useVirtualScroll,
+  ROW_HEIGHT,
+  fetchExecution,
+  fetchLogs,
+  handleLevelChange,
+  formatExecDateTime,
+  handleLogClick,
+} = useExecutionDetail({ executionId })
+
 const dialogOpen = ref(false)
-const selectedLog = ref<WorkflowExecutionLog | null>(null)
-
-const VIRTUAL_SCROLL_THRESHOLD = 100
-const ROW_HEIGHT = 49
-
-const levelOptions: { value: LogLevel | 'all'; label: string }[] = [
-  { value: 'all', label: '全部级别' },
-  { value: 'DEBUG', label: '调试' },
-  { value: 'INFO', label: '信息' },
-  { value: 'WARNING', label: '警告' },
-  { value: 'ERROR', label: '错误' },
-  { value: 'FATAL', label: '致命' },
-]
-
-const levelColorClass: Record<LogLevel, string> = {
-  DEBUG: `${LOG_LEVEL_CONFIG.DEBUG.colorClass} ${LOG_LEVEL_CONFIG.DEBUG.bgClass} border-gray-200`,
-  INFO: `${LOG_LEVEL_CONFIG.INFO.colorClass} ${LOG_LEVEL_CONFIG.INFO.bgClass} border-blue-200`,
-  WARNING: `${LOG_LEVEL_CONFIG.WARNING.colorClass} ${LOG_LEVEL_CONFIG.WARNING.bgClass} border-yellow-200`,
-  ERROR: `${LOG_LEVEL_CONFIG.ERROR.colorClass} ${LOG_LEVEL_CONFIG.ERROR.bgClass} border-red-200`,
-  FATAL: 'text-purple-600 bg-purple-100 border-purple-200',
-}
-
-const filteredLogs = computed(() => {
-  if (levelFilter.value === 'all') {
-    return logs.value
-  }
-  return logs.value.filter((log) => log.logLevel === levelFilter.value)
-})
-
-const useVirtualScroll = computed(
-  () => filteredLogs.value.length > VIRTUAL_SCROLL_THRESHOLD,
-)
+const selectedLog = ref<any | null>(null)
 
 const virtualListRef = ref<HTMLElement | null>(null)
 
@@ -93,44 +67,6 @@ const virtualizer = useVirtualizer(
 
 const virtualItems = computed(() => virtualizer.value.getVirtualItems())
 
-const fetchExecution = async () => {
-  loading.value = true
-  try {
-    const response = await workflowExecutionApi.getById(executionId)
-    if (response.code === 0) {
-      execution.value = response.data
-    } else {
-      toast.error(response.message || '获取执行详情失败')
-    }
-  } catch (error: any) {
-    toast.error(error.message || '获取执行详情失败')
-  } finally {
-    loading.value = false
-  }
-}
-
-const fetchLogs = async () => {
-  logsLoading.value = true
-  try {
-    const response = await listAllExecutionLogs(executionId)
-    if (response.code === 0) {
-      logs.value = response.data.items
-    } else {
-      toast.error(response.message || '获取执行日志失败')
-    }
-  } catch (error: any) {
-    toast.error(error.message || '获取执行日志失败')
-  } finally {
-    logsLoading.value = false
-  }
-}
-
-const handleLevelChange = (value: unknown) => {
-  levelFilter.value = (value === 'all' ? 'all' : String(value)) as
-    | LogLevel
-    | 'all'
-}
-
 const handleBack = () => {
   if (execution.value) {
     router.push({
@@ -142,27 +78,10 @@ const handleBack = () => {
   }
 }
 
-const formatExecDateTime = (timestamp: string | undefined | null) => {
-  if (!timestamp) return '-'
-  try {
-    return formatTimestamp17(timestamp)
-  } catch {
-    return '-'
-  }
-}
-
-const formatLogTimestamp = (timestamp: string) => {
-  if (!timestamp) return '-'
-  try {
-    return formatTimestamp17(timestamp, 'HH:mm:ss.SSS')
-  } catch {
-    return '-'
-  }
-}
-
-const handleLogClick = (log: WorkflowExecutionLog) => {
+const onLogClick = (log: any) => {
   selectedLog.value = log
   dialogOpen.value = true
+  handleLogClick(log)
 }
 
 const handleDialogClose = (open: boolean) => {
@@ -421,54 +340,13 @@ onMounted(() => {
                         :style="{ height: `${virtualItems[0]?.start ?? 0}px` }"
                       />
                     </tr>
-                    <TableRow
+                    <LogDetailItem
                       v-for="virtualItem in virtualItems"
                       :key="filteredLogs[virtualItem.index].id"
-                      class="cursor-pointer group transition-colors hover:bg-muted/50"
-                      @click="handleLogClick(filteredLogs[virtualItem.index])"
-                    >
-                      <TableCell>
-                        <span
-                          :class="[
-                            'inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border',
-                            levelColorClass[
-                              filteredLogs[virtualItem.index].logLevel
-                            ],
-                          ]"
-                        >
-                          {{ filteredLogs[virtualItem.index].logLevel }}
-                        </span>
-                      </TableCell>
-                      <TableCell
-                        class="font-mono text-sm text-muted-foreground"
-                        >{{
-                          formatLogTimestamp(
-                            filteredLogs[virtualItem.index].logTime,
-                          )
-                        }}</TableCell
-                      >
-                      <TableCell
-                        class="font-mono text-sm text-muted-foreground truncate max-w-48"
-                      >
-                        <TooltipProvider>
-                          <Tooltip>
-                            <TooltipTrigger as-child>
-                              <span>{{
-                                filteredLogs[virtualItem.index].nodeId
-                              }}</span>
-                            </TooltipTrigger>
-                            <TooltipContent class="max-w-xs break-words">
-                              <p>
-                                {{ filteredLogs[virtualItem.index].nodeId }}
-                              </p>
-                            </TooltipContent>
-                          </Tooltip>
-                        </TooltipProvider>
-                      </TableCell>
-                      <TableCell class="text-sm text-foreground">{{
-                        filteredLogs[virtualItem.index].message
-                      }}</TableCell>
-                    </TableRow>
+                      :log="filteredLogs[virtualItem.index]"
+                      :level-color-class="levelColorClass"
+                      @click="onLogClick"
+                    />
                   </template>
                 </TableBody>
               </Table>
@@ -515,45 +393,14 @@ onMounted(() => {
                       </div>
                     </TableCell>
                   </TableRow>
-                  <TableRow
+                  <LogDetailItem
                     v-for="log in filteredLogs"
                     v-else
                     :key="log.id"
-                    class="cursor-pointer group transition-colors hover:bg-muted/50"
-                    @click="handleLogClick(log)"
-                  >
-                    <TableCell>
-                      <span
-                        :class="[
-                          'inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border',
-                          levelColorClass[log.logLevel],
-                        ]"
-                      >
-                        {{ log.logLevel }}
-                      </span>
-                    </TableCell>
-                    <TableCell
-                      class="font-mono text-sm text-muted-foreground"
-                      >{{ formatLogTimestamp(log.logTime) }}</TableCell
-                    >
-                    <TableCell
-                      class="font-mono text-sm text-muted-foreground truncate max-w-48"
-                    >
-                      <TooltipProvider>
-                        <Tooltip>
-                          <TooltipTrigger as-child>
-                            <span>{{ log.nodeId }}</span>
-                          </TooltipTrigger>
-                          <TooltipContent class="max-w-xs break-words">
-                            <p>{{ log.nodeId }}</p>
-                          </TooltipContent>
-                        </Tooltip>
-                      </TooltipProvider>
-                    </TableCell>
-                    <TableCell class="text-sm text-foreground">{{
-                      log.message
-                    }}</TableCell>
-                  </TableRow>
+                    :log="log"
+                    :level-color-class="levelColorClass"
+                    @click="onLogClick"
+                  />
                 </TableBody>
               </Table>
             </div>

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { generateId } from '@/utils/typeUtils'
 import {
   ChevronDown,
   ChevronRight,
@@ -7,7 +6,6 @@ import {
   Sparkles,
   Trash2,
 } from 'lucide-vue-next'
-import { computed, ref, watch } from 'vue'
 import Button from '@/components/ui/button/Button.vue'
 import {
   Collapsible,
@@ -16,27 +14,21 @@ import {
 } from '@/components/ui/collapsible'
 import Input from '@/components/ui/input/Input.vue'
 import {
-  HTTP_PRESET_HEADERS,
-  isPresetHeaderKey,
-  getPresetHeader,
-} from '@/config/httpConfig'
-import type { PresetHeader } from '@/config/httpConfig'
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
+import Label from '@/components/ui/label/Label.vue'
+export type { HttpHeader } from './useHeadersEditor'
+import { useHeadersEditor, parseHeaders } from './useHeadersEditor'
+import { getPresetHeader } from '@/config/httpConfig'
 import type { ValueSource } from '@/types/model/node'
-import { getHeaderError } from '@/utils/validationUtils'
-import { useParamsEditor } from './useParamsEditor'
-
-export interface HttpHeader {
-  id: string
-  key: string
-  valueType: 'node' | 'fixed'
-  sourceNodeId?: string
-  sourceFieldPath?: string
-  fixedValue?: string
-  isPreset: boolean
-}
 
 interface Props {
-  modelValue: string | HttpHeader[]
+  modelValue: string | ReturnType<typeof useHeadersEditor>['headers']['value']
   lf?: any
   nodeId?: string
 }
@@ -44,190 +36,42 @@ interface Props {
 const props = defineProps<Props>()
 
 const emit = defineEmits<{
-  (e: 'update:modelValue', value: string | HttpHeader[]): void
+  (
+    e: 'update:modelValue',
+    value: string | ReturnType<typeof useHeadersEditor>['headers']['value'],
+  ): void
 }>()
 
-const headers = ref<HttpHeader[]>([])
-const showValueDropdown = ref<string | null>(null)
-const isPresetSectionOpen = ref(true)
-const showPresetSelector = ref(false)
-
-const parseHeaders = (jsonString: string): HttpHeader[] => {
-  if (!jsonString || jsonString.trim() === '' || jsonString === '{}') {
-    return []
-  }
-
-  try {
-    const parsed = JSON.parse(jsonString)
-    if (typeof parsed !== 'object' || parsed === null) {
-      return []
-    }
-
-    return Object.entries(parsed).map(([key, value]) => {
-      const strValue = String(value)
-      const nodeRefMatch = strValue.match(/^\{\{([^}]+)\}\}$/)
-
-      if (nodeRefMatch) {
-        const ref = nodeRefMatch[1].trim()
-        const [nodeId, ...fieldParts] = ref.split('.')
-        const fieldPath =
-          fieldParts.length > 0 ? fieldParts.join('.') : undefined
-
-        return {
-          id: generateId('header'),
-          key,
-          valueType: 'node' as const,
-          sourceNodeId: nodeId,
-          sourceFieldPath: fieldPath,
-          isPreset: isPresetHeaderKey(key),
-        }
-      }
-
-      return {
-        id: generateId('header'),
-        key,
-        valueType: 'fixed' as const,
-        fixedValue: strValue,
-        isPreset: isPresetHeaderKey(key),
-      }
-    })
-  } catch {
-    return []
-  }
-}
-
-const headersToJson = (headerList: HttpHeader[]): string => {
-  const obj: Record<string, string> = {}
-  headerList.forEach((h) => {
-    if (h.key && h.key.trim()) {
-      if (h.valueType === 'fixed') {
-        obj[h.key] = h.fixedValue || ''
-      } else if (h.sourceNodeId) {
-        obj[h.key] = `{{${h.sourceNodeId}.${h.sourceFieldPath || 'output'}}}`
-      }
-    }
-  })
-  return JSON.stringify(obj)
-}
-
-watch(
-  () => props.modelValue,
-  (newValue) => {
-    const inputArray = Array.isArray(newValue)
-      ? newValue
-      : parseHeaders(newValue || '{}')
-    const currentJson = headersToJson(headers.value)
-    const newJson = headersToJson(inputArray)
-    if (currentJson !== newJson) {
-      headers.value = inputArray
-    }
-  },
-  { immediate: true },
-)
-
-watch(
-  headers,
-  (newHeaders) => {
-    emit('update:modelValue', newHeaders)
-  },
-  { deep: true },
-)
-
-const modelValueRef = computed(() => headers.value)
-
 const {
-  addParam,
-  deleteParam,
-  updateKey,
+  headers,
+  presetHeaders,
+  customHeaders,
+  availablePresets,
+  showValueDropdown,
+  showPresetSelector,
+  addHeader,
+  addPresetHeader,
+  deleteHeader,
+  updateHeaderKey,
+  updateFixedValue,
+  selectPresetValue,
+  handleHeaderValueSourceUpdate,
+  getHeaderErrorMsg,
   getValueSource,
-  updateValueSource,
-  getParamError: getHeaderErrorMsg,
-} = useParamsEditor<HttpHeader>({
-  modelValue: modelValueRef,
-  getKeyError: (param, allParams) => getHeaderError(allParams, param),
-  createNewParam: () => ({
-    id: generateId('header'),
-    key: '',
-    valueType: 'fixed',
-    fixedValue: '',
-    isPreset: false,
+} = useHeadersEditor({
+  modelValue: computed({
+    get: () => props.modelValue,
+    set: (val) => emit('update:modelValue', val),
   }),
-  updateParamFromValueSource: (param, valueSource) => ({
-    ...param,
-    valueType: valueSource.valueType,
-    sourceNodeId: valueSource.sourceNodeId,
-    sourceFieldPath: valueSource.sourceFieldPath,
-    fixedValue: valueSource.fixedValue,
-  }),
+  lf: props.lf,
+  nodeId: props.nodeId,
 })
 
-const presetHeaders = computed(() =>
-  headers.value.filter((h) => h.isPreset && isPresetHeaderKey(h.key)),
-)
-const customHeaders = computed(() =>
-  headers.value.filter((h) => !h.isPreset || !isPresetHeaderKey(h.key)),
-)
+const isPresetSectionOpen = ref(true)
 
-const availablePresets = computed(() => {
-  const usedKeys = new Set(presetHeaders.value.map((h) => h.key))
-  return HTTP_PRESET_HEADERS.filter((p) => !usedKeys.has(p.key))
+defineExpose({
+  parseHeaders,
 })
-
-const addHeader = () => {
-  addParam((value) => {
-    headers.value = value
-  })
-}
-
-const addPresetHeader = (preset: PresetHeader) => {
-  const newHeader: HttpHeader = {
-    id: generateId('header'),
-    key: preset.key,
-    valueType: 'fixed',
-    fixedValue: preset.presetValues?.[0] || '',
-    isPreset: true,
-  }
-  headers.value = [...headers.value, newHeader]
-  showPresetSelector.value = false
-}
-
-const deleteHeader = (id: string) => {
-  deleteParam(id, (value) => {
-    headers.value = value
-  })
-}
-
-const updateHeaderKey = (id: string, key: string) => {
-  updateKey(id, key, (value) => {
-    headers.value = value.map((h) =>
-      h.id === id ? { ...h, key, isPreset: isPresetHeaderKey(key) } : h,
-    )
-  })
-}
-
-const updateFixedValue = (id: string, value: string) => {
-  const header = headers.value.find((h) => h.id === id)
-  if (header) {
-    header.fixedValue = value
-  }
-}
-
-const selectPresetValue = (id: string, value: string) => {
-  const header = headers.value.find((h) => h.id === id)
-  if (header) {
-    header.fixedValue = value
-  }
-  showValueDropdown.value = null
-}
-
-const handleHeaderValueSourceUpdate = (
-  id: string,
-  valueSource: ValueSource,
-) => {
-  updateValueSource(id, valueSource, (value) => {
-    headers.value = value
-  })
-}
 </script>
 
 <template>

@@ -1,11 +1,7 @@
 <script setup lang="ts">
 import type { InputVariable } from '@/types/model/node'
-import type { UpstreamNode } from '@/composables/useUpstreamNodes'
 import { DataType } from '@/types/model/node'
-import { shouldConvertType } from '@/utils/typeConversion'
-import { computed, toRef } from 'vue'
 import { generateId } from '@/utils/typeUtils'
-import { useUpstreamNodes } from '@/composables/useUpstreamNodes'
 import VariableItemBase from './VariableItemBase.vue'
 
 interface Props {
@@ -13,40 +9,18 @@ interface Props {
   depth?: number
   duplicateVariableIds?: Set<string>
   emptyVariableIds?: Set<string>
-  upstreamNodes?: UpstreamNode[]
+  upstreamNodes?: any[]
   lf?: any
   nodeId?: string
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  depth: 0,
-  duplicateVariableIds: () => new Set<string>(),
-  emptyVariableIds: () => new Set<string>(),
-  upstreamNodes: undefined,
-  lf: undefined,
-  nodeId: undefined,
-})
+defineProps<Props>()
 
 const emit = defineEmits<{
   (e: 'update', variable: InputVariable): void
   (e: 'delete'): void
   (e: 'addChild'): void
 }>()
-
-const lfRef = toRef(props, 'lf')
-const nodeIdRef = toRef(props, 'nodeId')
-
-const { upstreamNodes: computedUpstreamNodes } = useUpstreamNodes(
-  lfRef,
-  nodeIdRef,
-)
-
-const upstreamNodesList = computed(() => {
-  if (props.upstreamNodes) {
-    return props.upstreamNodes
-  }
-  return computedUpstreamNodes.value
-})
 
 const createChild = (): InputVariable => ({
   id: generateId('var'),
@@ -55,25 +29,14 @@ const createChild = (): InputVariable => ({
   required: false,
 })
 
+const variableItemBaseRef = ref<any>(null)
+
 const handleSelect = (selection: {
   nodeId: string
   fieldPath?: string
   dataType?: DataType
 }) => {
-  const sourceDataType = selection.dataType || DataType.ANY
-  const currentType = props.variable.type
-  const newType = shouldConvertType(currentType, sourceDataType)
-    ? sourceDataType
-    : currentType
-
-  emit('update', {
-    ...props.variable,
-    sourceNodeId: selection.nodeId,
-    sourceFieldPath: selection.fieldPath,
-    isFixedValue: false,
-    fixedValue: undefined,
-    type: newType,
-  })
+  variableItemBaseRef.value?.handleSelect(selection)
 }
 
 defineExpose({
@@ -83,6 +46,7 @@ defineExpose({
 
 <template>
   <VariableItemBase
+    ref="variableItemBaseRef"
     :item="variable"
     :depth="depth"
     :duplicate-ids="duplicateVariableIds"
@@ -92,7 +56,7 @@ defineExpose({
     :create-child="createChild"
     :lf="lf"
     :node-id="nodeId"
-    :upstream-nodes="upstreamNodesList"
+    :upstream-nodes="upstreamNodes"
     @update="(updated: InputVariable) => emit('update', updated)"
     @delete="emit('delete')"
     @add-child="emit('addChild')"

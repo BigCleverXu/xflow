@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import type { QueryParamMapping, ValueSource } from '@/types/model/node'
-import { Trash2 } from 'lucide-vue-next'
-import { computed } from 'vue'
+import { Trash2, Plus } from 'lucide-vue-next'
 import Button from '@/components/ui/button/Button.vue'
 import Input from '@/components/ui/input/Input.vue'
 import Label from '@/components/ui/label/Label.vue'
@@ -91,7 +90,7 @@ const handleUpdateValueSource = (id: string, valueSource: ValueSource) => {
         class="h-7 text-xs"
         @click="handleAddParam"
       >
-        <Trash2 class="w-3 h-3 mr-1" />
+        <Plus class="w-3 h-3 mr-1" />
         添加参数
       </Button>
     </div>

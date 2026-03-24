@@ -84,12 +84,19 @@ interface Props {
   lf?: any
   nodeId?: string
   upstreamNodes?: UpstreamNode[]
+  variable?: T
+  duplicateVariableIds?: Set<string>
+  emptyVariableIds?: Set<string>
 }
 
 const props = withDefaults(defineProps<Props>(), {
+  item: undefined as any,
+  variable: undefined as any,
   depth: 0,
   duplicateIds: () => new Set<string>(),
   emptyIds: () => new Set<string>(),
+  duplicateVariableIds: undefined as any,
+  emptyVariableIds: undefined as any,
   showRequired: false,
   namePlaceholder: '名称',
   nameMaxLength: 20,
@@ -99,6 +106,8 @@ const props = withDefaults(defineProps<Props>(), {
   nodeId: undefined,
   upstreamNodes: undefined,
 })
+
+const effectiveItem = computed(() => props.item ?? props.variable)
 
 const emit = defineEmits<{
   (e: 'update', item: T): void
@@ -112,8 +121,12 @@ const effectiveConfig = computed(() => ({
   lf: injectedConfig?.lf ?? props.lf,
   nodeId: injectedConfig?.nodeId ?? props.nodeId,
   upstreamNodes: injectedConfig?.upstreamNodes ?? props.upstreamNodes ?? [],
-  duplicateIds: injectedConfig?.duplicateIds ?? props.duplicateIds,
-  emptyIds: injectedConfig?.emptyIds ?? props.emptyIds,
+  duplicateIds:
+    injectedConfig?.duplicateIds ??
+    props.duplicateVariableIds ??
+    props.duplicateIds,
+  emptyIds:
+    injectedConfig?.emptyIds ?? props.emptyVariableIds ?? props.emptyIds,
   showRequired: injectedConfig?.showRequired ?? props.showRequired,
   namePlaceholder: injectedConfig?.namePlaceholder ?? props.namePlaceholder,
   nameMaxLength: injectedConfig?.nameMaxLength ?? props.nameMaxLength,
@@ -138,9 +151,11 @@ const upstreamNodesList = computed(() => {
   return computedUpstreamNodes.value
 })
 
-const isObjectType = computed(() => props.item.type === DataTypeEnum.OBJECT)
+const isObjectType = computed(
+  () => effectiveItem.value.type === DataTypeEnum.OBJECT,
+)
 const hasChildren = computed(
-  () => props.item.children && props.item.children.length > 0,
+  () => effectiveItem.value.children && effectiveItem.value.children.length > 0,
 )
 const shouldHideValueSourceControls = computed(() => {
   return isObjectType.value && hasChildren.value
@@ -148,10 +163,10 @@ const shouldHideValueSourceControls = computed(() => {
 
 const isOpen = ref(true)
 const isDuplicate = computed(() =>
-  effectiveConfig.value.duplicateIds.has(props.item.id),
+  effectiveConfig.value.duplicateIds.has(effectiveItem.value.id),
 )
 const isEmpty = computed(() =>
-  effectiveConfig.value.emptyIds.has(props.item.id),
+  effectiveConfig.value.emptyIds.has(effectiveItem.value.id),
 )
 const isSelectorOpen = ref(false)
 
@@ -165,30 +180,33 @@ const hasError = computed(() => !!getNameError.value)
 
 watch(hasChildren, (newVal) => {
   if (
-    (newVal && (props.item as any).sourceNodeId) ||
-    (props.item as any).sourceFieldPath
+    (newVal && (effectiveItem.value as any).sourceNodeId) ||
+    (effectiveItem.value as any).sourceFieldPath
   ) {
     clearValueSource()
   }
 })
 
 const hasValueSource = computed(() => {
-  return (props.item as any).isFixedValue || (props.item as any).sourceNodeId
+  return (
+    (effectiveItem.value as any).isFixedValue ||
+    (effectiveItem.value as any).sourceNodeId
+  )
 })
 
 const valueSourceDisplay = computed<string>(() => {
-  if ((props.item as any).sourceNodeId) {
+  if ((effectiveItem.value as any).sourceNodeId) {
     const node = upstreamNodesList.value.find(
-      (n) => n.id === (props.item as any).sourceNodeId,
+      (n) => n.id === (effectiveItem.value as any).sourceNodeId,
     )
     if (node) {
-      if ((props.item as any).sourceFieldPath) {
-        return `${node.label}.${(props.item as any).sourceFieldPath}`
+      if ((effectiveItem.value as any).sourceFieldPath) {
+        return `${node.label}.${(effectiveItem.value as any).sourceFieldPath}`
       }
       return node.label
     }
   }
-  if ((props.item as any).isFixedValue) {
+  if ((effectiveItem.value as any).isFixedValue) {
     return '固定值'
   }
   return '选择来源'
@@ -197,7 +215,7 @@ const valueSourceDisplay = computed<string>(() => {
 const updateName = (event: Event) => {
   const target = event.target as HTMLInputElement
   emit('update', {
-    ...props.item,
+    ...effectiveItem.value,
     name: target.value,
   } as T)
 }
@@ -206,10 +224,10 @@ const updateType = (value: unknown) => {
   if (typeof value !== 'string') return
   const newType = value as DataType
   const updatedItem: T = {
-    ...props.item,
+    ...effectiveItem.value,
     type: newType,
   } as T
-  if (newType === DataTypeEnum.OBJECT && !props.item.children) {
+  if (newType === DataTypeEnum.OBJECT && !effectiveItem.value.children) {
     ;(updatedItem as any).children = []
   }
   if (newType !== DataTypeEnum.OBJECT) {
@@ -220,25 +238,25 @@ const updateType = (value: unknown) => {
 
 const toggleRequired = () => {
   emit('update', {
-    ...props.item,
-    required: !props.item.required,
+    ...effectiveItem.value,
+    required: !effectiveItem.value.required,
   } as T)
 }
 
 const updateChild = (index: number, child: T) => {
-  const newChildren = [...(props.item.children || [])]
+  const newChildren = [...(effectiveItem.value.children || [])]
   newChildren[index] = child
   emit('update', {
-    ...props.item,
+    ...effectiveItem.value,
     children: newChildren,
   } as T)
 }
 
 const deleteChild = (index: number) => {
-  const newChildren = [...(props.item.children || [])]
+  const newChildren = [...(effectiveItem.value.children || [])]
   newChildren.splice(index, 1)
   emit('update', {
-    ...props.item,
+    ...effectiveItem.value,
     children: newChildren,
   } as T)
 }
@@ -246,9 +264,9 @@ const deleteChild = (index: number) => {
 const addChildToSelf = () => {
   if (effectiveConfig.value.createChild) {
     const newChild = effectiveConfig.value.createChild()
-    const newChildren = [...(props.item.children || []), newChild]
+    const newChildren = [...(effectiveItem.value.children || []), newChild]
     emit('update', {
-      ...props.item,
+      ...effectiveItem.value,
       children: newChildren,
     } as T)
   } else {
@@ -269,18 +287,18 @@ const indentStyle = computed(() => ({
 }))
 
 const toggleValueType = () => {
-  const newType = (props.item as any).isFixedValue ? false : true
+  const newType = (effectiveItem.value as any).isFixedValue ? false : true
   if (newType) {
     emit('update', {
-      ...props.item,
+      ...effectiveItem.value,
       isFixedValue: true,
-      fixedValue: (props.item as any).fixedValue || '',
+      fixedValue: (effectiveItem.value as any).fixedValue || '',
       sourceNodeId: undefined,
       sourceFieldPath: undefined,
     } as T)
   } else {
     emit('update', {
-      ...props.item,
+      ...effectiveItem.value,
       isFixedValue: false,
       fixedValue: undefined,
       sourceNodeId: undefined,
@@ -292,7 +310,7 @@ const toggleValueType = () => {
 const updateFixedValue = (event: Event) => {
   const target = event.target as HTMLInputElement
   emit('update', {
-    ...props.item,
+    ...effectiveItem.value,
     fixedValue: target.value,
   } as T)
 }
@@ -303,13 +321,13 @@ const handleSelect = (selection: {
   dataType?: DataType
 }) => {
   const sourceDataType = selection.dataType || DataTypeEnum.ANY
-  const currentType = props.item.type
+  const currentType = effectiveItem.value.type
   const newType = shouldConvertType(currentType, sourceDataType)
     ? sourceDataType
     : currentType
 
   const updatedVariable: T = {
-    ...props.item,
+    ...effectiveItem.value,
     sourceNodeId: selection.nodeId,
     sourceFieldPath: selection.fieldPath,
     isFixedValue: false,
@@ -317,7 +335,10 @@ const handleSelect = (selection: {
     type: newType,
   } as T
 
-  if (newType === DataTypeEnum.OBJECT && !(props.item as any).children) {
+  if (
+    newType === DataTypeEnum.OBJECT &&
+    !(effectiveItem.value as any).children
+  ) {
     ;(updatedVariable as any).children = []
   }
   if (newType !== DataTypeEnum.OBJECT) {
@@ -329,7 +350,7 @@ const handleSelect = (selection: {
 
 const clearValueSource = () => {
   emit('update', {
-    ...props.item,
+    ...effectiveItem.value,
     sourceNodeId: undefined,
     sourceFieldPath: undefined,
     isFixedValue: false,
@@ -369,7 +390,7 @@ defineExpose({
       <div class="flex flex-col gap-0.5 shrink-0">
         <div class="flex items-center gap-1">
           <Input
-            :model-value="item.name"
+            :model-value="effectiveItem.name"
             :placeholder="effectiveConfig.namePlaceholder"
             :maxlength="effectiveConfig.nameMaxLength"
             :disabled="effectiveConfig.disabled"
@@ -380,7 +401,7 @@ defineExpose({
             @input="updateName"
           />
           <span class="text-xs text-gray-400 w-8"
-            >{{ item.name?.length || 0 }}/{{
+            >{{ effectiveItem.name?.length || 0 }}/{{
               effectiveConfig.nameMaxLength
             }}</span
           >
@@ -390,7 +411,10 @@ defineExpose({
         </p>
       </div>
 
-      <Select :model-value="item.type" @update:model-value="updateType">
+      <Select
+        :model-value="effectiveItem.type"
+        @update:model-value="updateType"
+      >
         <SelectTrigger class="w-24 h-7 text-xs shrink-0">
           <SelectValue placeholder="类型" />
         </SelectTrigger>
@@ -412,16 +436,16 @@ defineExpose({
         size="sm"
         :class="[
           'text-xs cursor-pointer',
-          item.required
+          effectiveItem.required
             ? 'bg-orange-100 text-orange-600 hover:bg-orange-200'
             : 'bg-gray-100 text-gray-500 hover:bg-gray-200',
         ]"
         @click="toggleRequired"
       >
-        {{ item.required ? '必填' : '可选' }}
+        {{ effectiveItem.required ? '必填' : '可选' }}
       </Button>
 
-      <slot name="extra-controls" :item="item"></slot>
+      <slot name="extra-controls" :item="effectiveItem"></slot>
 
       <div
         v-if="
@@ -437,23 +461,28 @@ defineExpose({
           :class="
             cn(
               'shrink-0',
-              (item as any).isFixedValue
+              (effectiveItem as any).isFixedValue
                 ? 'bg-blue-50 border border-blue-300 text-blue-600'
                 : 'border border-input text-muted-foreground',
             )
           "
           :title="
-            (item as any).isFixedValue ? '切换到节点属性' : '切换到固定值'
+            (effectiveItem as any).isFixedValue
+              ? '切换到节点属性'
+              : '切换到固定值'
           "
           @click="toggleValueType"
         >
-          <Edit v-if="(item as any).isFixedValue" class="w-3.5 h-3.5" />
+          <Edit
+            v-if="(effectiveItem as any).isFixedValue"
+            class="w-3.5 h-3.5"
+          />
           <Link v-else class="w-3.5 h-3.5" />
         </Button>
 
         <Input
-          v-if="(item as any).isFixedValue"
-          :model-value="(item as any).fixedValue || ''"
+          v-if="(effectiveItem as any).isFixedValue"
+          :model-value="(effectiveItem as any).fixedValue || ''"
           placeholder="输入固定值"
           class="h-7 text-xs w-32"
           @input="updateFixedValue"
@@ -539,7 +568,10 @@ defineExpose({
     </div>
 
     <CollapsibleContent v-if="isObjectType && hasChildren">
-      <template v-for="(child, index) in item.children" :key="child.id">
+      <template
+        v-for="(child, index) in effectiveItem.children"
+        :key="child.id"
+      >
         <VariableItemBase
           :item="child"
           :depth="depth + 1"

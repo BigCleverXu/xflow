@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { toast } from 'vue-sonner'
 import { ArrowLeft, Save, Loader2, Upload, Copy } from 'lucide-vue-next'
-import { shallowRef } from 'vue'
 import { Button } from '@/components/ui/button'
 import {
   Select,
@@ -25,18 +24,11 @@ import FlowEditor from '@/components/flow/FlowEditor.vue'
 import NodeConfig from '@/components/node-config/NodeConfig.vue'
 import InputVariablesDialog from '@/components/variables/InputVariablesDialog.vue'
 import { useFlowStore } from '@/stores/flow'
-import { useFlowExecutor } from '@/composables/useFlowExecutor'
 import { workflowApi } from '@/api/workflow'
-import { isEmptyFlowData, createDefaultFlowData } from '@/utils/flowUtils'
-import { workflowVersionApi } from '@/api/workflow-version'
-import { workflowSnapshotApi } from '@/api/workflow-snapshot'
-import type {
-  Workflow,
-  WorkflowVersion,
-  WorkflowSnapshot,
-} from '@/types/api/index'
-import type { InputVariable } from '@/types/model/node'
+import type { Workflow } from '@/types/api/index'
 import { formatDateTime } from '@/utils/dateUtils'
+import { useWorkflowVersion } from '@/composables/useWorkflowVersion'
+import { useWorkflowExecution } from '@/composables/useWorkflowExecution'
 
 const route = useRoute()
 const router = useRouter()
@@ -45,41 +37,55 @@ const flowStore = useFlowStore()
 const workflowId = computed(() => route.params.id as string)
 
 const workflow = ref<Workflow | null>(null)
-const versions = ref<WorkflowVersion[]>([])
-const currentVersion = ref<WorkflowVersion | null>(null)
-const currentSnapshot = ref<WorkflowSnapshot | null>(null)
-const selectedVersionNumber = ref<number>(1)
-
 const isLoading = ref(false)
-const isSaving = ref(false)
-const isPublishing = ref(false)
-const isCopying = ref(false)
-const isVersionsLoading = ref(false)
-const isSnapshotLoading = ref(false)
-const hasUnsavedChanges = ref(false)
 const isInitialized = ref(false)
-const previousVersionNumber = ref<number | null>(null)
-
-const showConfirmDialog = ref(false)
-const confirmDialogConfig = shallowRef({
-  title: '',
-  description: '',
-  onConfirm: () => {},
-})
-
-const showInputDialog = ref(false)
-const startNodeInputVariables = ref<InputVariable[]>([])
+const isCopying = ref(false)
 
 const lfInstance = ref<any>(null)
 
 const { selectedNode, graphData } = storeToRefs(flowStore)
 
-const { isRunning, executeFlow, stopExecution } = useFlowExecutor({
-  lf: lfInstance,
+const {
+  selectedVersionNumber,
+  isVersionsLoading,
+  isSnapshotLoading,
+  sortedVersions,
+  isReadOnly,
+  canPublish,
+  canCopyVersion,
+  getVersionStatus,
+  loadVersions,
+  loadSnapshotByVersion,
+  loadInitialSnapshot,
+  currentVersion,
+} = useWorkflowVersion({
   workflowId,
-  versionNumber: computed(() => currentVersion.value?.versionNumber),
-  executorId: 'system',
-  executorName: 'System User',
+  lfInstance,
+  onDefinitionChange: () => flowStore.updateGraphData(),
+})
+
+const {
+  isSaving,
+  isPublishing,
+  hasUnsavedChanges,
+  isRunning,
+  showConfirmDialog,
+  confirmDialogConfig,
+  showInputDialog,
+  startNodeInputVariables,
+  handleSave,
+  handlePublish,
+  handleCopyVersion,
+  showConfirm,
+  handleFlowRun,
+  handleInputVariablesConfirm,
+  handleInputVariablesCancel,
+  handleStopExecution,
+  markAsChanged,
+} = useWorkflowExecution({
+  workflowId,
+  currentVersion,
+  lfInstance,
 })
 
 const workflowStatusMap: Record<
@@ -93,15 +99,6 @@ const workflowStatusMap: Record<
   published: { label: '已发布', variant: 'default' },
 }
 
-const versionStatusMap: Record<
-  string,
-  { label: string; variant: 'secondary' | 'success' | 'outline' }
-> = {
-  draft: { label: '草稿', variant: 'secondary' },
-  published: { label: '已发布', variant: 'success' },
-  history: { label: '历史', variant: 'outline' },
-}
-
 const currentStatus = computed(() => {
   if (!workflow.value) return { label: '未知', variant: 'secondary' as const }
   return (
@@ -110,35 +107,6 @@ const currentStatus = computed(() => {
       variant: 'secondary' as const,
     }
   )
-})
-
-const getVersionStatus = (version: WorkflowVersion) => {
-  const status = version.status || 'draft'
-  return (
-    versionStatusMap[status] || { label: '草稿', variant: 'secondary' as const }
-  )
-}
-
-const isReadOnly = computed(() => {
-  return currentVersion.value?.status === 'published'
-})
-
-const canPublish = computed(() => {
-  return (
-    currentVersion.value?.status === 'draft' ||
-    currentVersion.value?.status === 'history'
-  )
-})
-
-const canCopyVersion = computed(() => {
-  return (
-    currentVersion.value?.status === 'published' ||
-    currentVersion.value?.status === 'history'
-  )
-})
-
-const sortedVersions = computed(() => {
-  return [...versions.value].sort((a, b) => b.versionNumber - a.versionNumber)
 })
 
 const loadWorkflow = async () => {
@@ -161,244 +129,6 @@ const loadWorkflow = async () => {
   }
 }
 
-const loadVersions = async () => {
-  if (!workflowId.value) return
-
-  isVersionsLoading.value = true
-  try {
-    const response = await workflowVersionApi.list(workflowId.value)
-    if (response.code === 0 && response.data) {
-      versions.value = response.data
-    }
-  } catch (error) {
-    console.error('加载版本列表失败:', error)
-  } finally {
-    isVersionsLoading.value = false
-  }
-}
-
-const loadInitialSnapshot = async () => {
-  if (!workflowId.value) return
-
-  isSnapshotLoading.value = true
-  try {
-    const publishedResponse = await workflowVersionApi.getPublished(
-      workflowId.value,
-    )
-
-    let targetVersion: WorkflowVersion | null = null
-
-    if (publishedResponse.code === 0 && publishedResponse.data) {
-      targetVersion = publishedResponse.data
-    } else {
-      const versionResponse = await workflowVersionApi.getLatest(
-        workflowId.value,
-      )
-      if (versionResponse.code === 0 && versionResponse.data) {
-        targetVersion = versionResponse.data
-      }
-    }
-
-    if (targetVersion) {
-      currentVersion.value = targetVersion
-      selectedVersionNumber.value = targetVersion.versionNumber
-      previousVersionNumber.value = targetVersion.versionNumber
-
-      const snapshotResponse = await workflowSnapshotApi.getByVersionId(
-        targetVersion.id,
-      )
-      if (snapshotResponse.code === 0 && snapshotResponse.data) {
-        currentSnapshot.value = snapshotResponse.data
-        if (lfInstance.value && snapshotResponse.data.definition) {
-          const definition = snapshotResponse.data.definition
-          if (isEmptyFlowData(definition)) {
-            const defaultData = createDefaultFlowData({
-              containerWidth: lfInstance.value.graphModel.width,
-              containerHeight: lfInstance.value.graphModel.height,
-            })
-            lfInstance.value.render(defaultData)
-          } else {
-            lfInstance.value.render(definition)
-          }
-          flowStore.updateGraphData()
-        }
-      } else {
-        toast.error('加载工作流快照失败', {
-          description: snapshotResponse.message || '请稍后重试',
-        })
-      }
-    } else {
-      toast.error('加载工作流版本失败', { description: '未找到可用版本' })
-    }
-  } catch {
-    toast.error('加载工作流失败', { description: '网络错误，请稍后重试' })
-  } finally {
-    isSnapshotLoading.value = false
-  }
-}
-
-const loadSnapshotByVersion = async (versionNum: number) => {
-  if (!workflowId.value) return
-
-  const version = versions.value.find((v) => v.versionNumber === versionNum)
-  if (!version) {
-    toast.error('版本不存在', { description: `未找到版本 v${versionNum}` })
-    if (previousVersionNumber.value !== null) {
-      selectedVersionNumber.value = previousVersionNumber.value
-    }
-    return
-  }
-
-  isSnapshotLoading.value = true
-  previousVersionNumber.value = currentVersion.value?.versionNumber || null
-
-  try {
-    const snapshotResponse = await workflowSnapshotApi.getByVersionId(
-      version.id,
-    )
-    if (snapshotResponse.code === 0 && snapshotResponse.data) {
-      currentSnapshot.value = snapshotResponse.data
-      currentVersion.value = version
-      if (lfInstance.value && snapshotResponse.data.definition) {
-        const definition = snapshotResponse.data.definition
-        if (isEmptyFlowData(definition)) {
-          const defaultData = createDefaultFlowData({
-            containerWidth: lfInstance.value.graphModel.width,
-            containerHeight: lfInstance.value.graphModel.height,
-          })
-          lfInstance.value.render(defaultData)
-        } else {
-          lfInstance.value.render(definition)
-        }
-        flowStore.updateGraphData()
-        hasUnsavedChanges.value = false
-        toast.success(`已切换到版本 ${versionNum}`)
-      }
-    } else {
-      toast.error('加载版本快照失败', {
-        description: snapshotResponse.message || '请稍后重试',
-      })
-      if (previousVersionNumber.value !== null) {
-        selectedVersionNumber.value = previousVersionNumber.value
-      }
-    }
-  } catch {
-    toast.error('加载版本快照失败', { description: '网络错误，请稍后重试' })
-    if (previousVersionNumber.value !== null) {
-      selectedVersionNumber.value = previousVersionNumber.value
-    }
-  } finally {
-    isSnapshotLoading.value = false
-  }
-}
-
-const handleSave = async () => {
-  if (!workflowId.value || !lfInstance.value || isSaving.value) return
-
-  isSaving.value = true
-  try {
-    const graphData = lfInstance.value.getGraphData()
-
-    const response = await workflowSnapshotApi.saveDraft(
-      workflowId.value,
-      graphData,
-      currentVersion.value?.id,
-    )
-
-    if (response.code === 0) {
-      currentSnapshot.value = response.data
-      hasUnsavedChanges.value = false
-      toast.success('保存成功', { description: '流程定义已保存' })
-    } else {
-      toast.error('保存失败', { description: response.message })
-    }
-  } catch {
-    toast.error('保存失败', { description: '网络错误，请稍后重试' })
-  } finally {
-    isSaving.value = false
-  }
-}
-
-const handlePublish = async () => {
-  if (!workflowId.value || !lfInstance.value || isPublishing.value) return
-
-  if (!currentVersion.value) {
-    toast.error('发布失败', { description: '当前版本不存在' })
-    return
-  }
-
-  if (currentVersion.value.status === 'published') {
-    toast.info('提示', { description: '当前版本已发布，无需重复发布' })
-    return
-  }
-
-  isPublishing.value = true
-  try {
-    const graphData = lfInstance.value.getGraphData()
-    await workflowSnapshotApi.saveDraft(workflowId.value, graphData)
-
-    const response = await workflowApi.publish(
-      workflowId.value,
-      currentVersion.value.versionNumber,
-    )
-
-    if (response.code === 0) {
-      workflow.value = response.data
-      await loadVersions()
-      await loadSnapshotByVersion(currentVersion.value.versionNumber)
-      hasUnsavedChanges.value = false
-      toast.success('发布成功', {
-        description: `版本 v${currentVersion.value.versionNumber} 已发布`,
-      })
-    } else {
-      toast.error('发布失败', { description: response.message })
-    }
-  } catch {
-    toast.error('发布失败', { description: '网络错误，请稍后重试' })
-  } finally {
-    isPublishing.value = false
-  }
-}
-
-const handleCopyVersion = async () => {
-  if (!workflowId.value || isCopying.value) return
-
-  isCopying.value = true
-  try {
-    const response = await workflowVersionApi.copyVersion(
-      workflowId.value,
-      selectedVersionNumber.value,
-    )
-
-    if (response.code === 0 && response.data) {
-      await loadVersions()
-      await loadWorkflow()
-      selectedVersionNumber.value = response.data.versionNumber
-      await loadSnapshotByVersion(response.data.versionNumber)
-      toast.success('复制版本成功', {
-        description: `已创建新版本 v${response.data.versionNumber}`,
-      })
-    } else {
-      toast.error('复制版本失败', { description: response.message })
-    }
-  } catch {
-    toast.error('复制版本失败', { description: '网络错误，请稍后重试' })
-  } finally {
-    isCopying.value = false
-  }
-}
-
-const showConfirm = (title: string, description: string): Promise<boolean> => {
-  return new Promise((resolve) => {
-    confirmDialogConfig.value = {
-      title,
-      description,
-      onConfirm: () => resolve(true),
-    }
-    showConfirmDialog.value = true
-  })
-}
-
 const handleVersionChange = async (value: unknown) => {
   const versionNum =
     typeof value === 'string'
@@ -418,7 +148,7 @@ const handleVersionChange = async (value: unknown) => {
       '当前有未保存的更改，切换版本将丢失这些更改，是否继续？',
     )
     if (!confirmed) {
-      selectedVersionNumber.value = currentVersion.value?.versionNumber || 1
+      selectedVersionNumber.value = 1
       return
     }
   }
@@ -453,7 +183,7 @@ const handleNodeUpdate = (node: any) => {
     lfInstance.value.setProperties(node.id, node.properties)
     lfInstance.value.updateText(node.id, node.text?.value || node.id)
     flowStore.updateGraphData()
-    hasUnsavedChanges.value = true
+    markAsChanged()
   }
 }
 
@@ -467,6 +197,7 @@ const handleNodeConfigSave = async (node: any) => {
   isSaving.value = true
   try {
     const graphData = lfInstance.value.getGraphData()
+    const { workflowSnapshotApi } = await import('@/api/workflow-snapshot')
 
     const response = await workflowSnapshotApi.saveDraft(
       workflowId.value,
@@ -475,18 +206,15 @@ const handleNodeConfigSave = async (node: any) => {
     )
 
     if (response.code === 0) {
-      currentSnapshot.value = response.data
-      hasUnsavedChanges.value = false
+      markAsChanged()
       const nodeName = node?.text?.value || node?.id || '节点'
       toast.success('保存成功', {
         description: `${nodeName} 配置已保存`,
       })
     } else {
-      hasUnsavedChanges.value = true
       toast.error('保存失败', { description: response.message })
     }
   } catch (_error) {
-    hasUnsavedChanges.value = true
     toast.error('保存失败', { description: '网络错误，请稍后重试' })
   } finally {
     isSaving.value = false
@@ -494,73 +222,35 @@ const handleNodeConfigSave = async (node: any) => {
 }
 
 const handleFlowSave = () => {
-  hasUnsavedChanges.value = true
+  markAsChanged()
 }
 
-const getStartNodeInputVariables = (): InputVariable[] => {
-  if (!lfInstance.value) return []
-
-  const graphData = lfInstance.value.getGraphData() as any
-  const nodes = graphData.nodes || []
-
-  const startNode = nodes.find((node: any) => node.type === 'start-node')
-
-  if (!startNode) {
-    return []
-  }
-
-  return startNode.properties?.inputVariables || []
+const onPublishClick = async () => {
+  if (!workflow.value) return
+  await handlePublish(workflow.value, loadVersions, loadSnapshotByVersion)
 }
 
-const handleFlowRun = async () => {
-  if (!workflowId.value) {
-    toast.error('执行失败', { description: '工作流ID不存在' })
-    return
+const onCopyVersionClick = async () => {
+  if (isCopying.value) return
+  isCopying.value = true
+  try {
+    await handleCopyVersion(
+      selectedVersionNumber.value,
+      loadVersions,
+      loadWorkflow,
+    )
+    selectedVersionNumber.value = workflow.value?.currentVersion || 1
+    await loadSnapshotByVersion(selectedVersionNumber.value)
+  } finally {
+    isCopying.value = false
   }
-
-  if (!currentVersion.value) {
-    toast.error('执行失败', { description: '当前版本不存在' })
-    return
-  }
-
-  const inputVariables = getStartNodeInputVariables()
-
-  if (inputVariables.length > 0) {
-    startNodeInputVariables.value = inputVariables
-    showInputDialog.value = true
-  } else {
-    const result = await executeFlow()
-
-    if (!result.success) {
-      toast.error('执行失败', { description: result.error || '未知错误' })
-    }
-  }
-}
-
-const handleInputVariablesConfirm = async (variables: InputVariable[]) => {
-  showInputDialog.value = false
-
-  const result = await executeFlow(variables)
-
-  if (!result.success) {
-    toast.error('执行失败', { description: result.error || '未知错误' })
-  }
-}
-
-const handleInputVariablesCancel = () => {
-  showInputDialog.value = false
-}
-
-const handleStopExecution = async () => {
-  await stopExecution()
-  toast.info('执行已停止')
 }
 
 watch(
   graphData,
   () => {
     if (isInitialized.value) {
-      hasUnsavedChanges.value = true
+      markAsChanged()
     }
   },
   { deep: true },
@@ -677,7 +367,7 @@ onBeforeUnmount(() => {
           size="sm"
           :disabled="isPublishing || isLoading || isSnapshotLoading"
           class="gap-2 bg-green-600 hover:bg-green-700"
-          @click="handlePublish"
+          @click="onPublishClick"
         >
           <Loader2 v-if="isPublishing" class="h-4 w-4 animate-spin" />
           <Upload v-else class="h-4 w-4" />
@@ -690,7 +380,7 @@ onBeforeUnmount(() => {
           size="sm"
           :disabled="isCopying || isLoading"
           class="gap-2"
-          @click="handleCopyVersion"
+          @click="onCopyVersionClick"
         >
           <Loader2 v-if="isCopying" class="h-4 w-4 animate-spin" />
           <Copy v-else class="h-4 w-4" />

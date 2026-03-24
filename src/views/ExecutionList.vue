@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { workflowExecutionApi } from '@/api/workflow-execution'
-import { EXECUTION_STATUS_CONFIG } from '@/constants/executionStatus'
 import { Button } from '@/components/ui/button'
 import { DatePicker } from '@/components/ui/date-picker'
 import {
@@ -18,223 +16,43 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from '@/components/ui/tooltip'
-import type { ExecutionStatus, WorkflowExecution } from '@/types/api/index'
-import {
-  formatTimestamp17,
-  fromTimestamp17,
-  toTimestamp17,
-} from '@/utils/dateUtils'
-import { usePagination } from '@/composables/usePagination'
-import { ArrowLeft, CheckCircle2, RefreshCw, Search, X } from 'lucide-vue-next'
-import { toast } from 'vue-sonner'
-import dayjs from 'dayjs'
+import { CheckCircle2, RefreshCw, Search, X } from 'lucide-vue-next'
 import { Pagination } from '@/components/ui/pagination'
+import { useExecutionList } from '@/composables/useExecutionList'
+import ExecutionListItem from '@/components/execution/ExecutionListItem.vue'
 
 const route = useRoute()
-const router = useRouter()
 
 const workflowId = route.params.id as string
-const executions = ref<WorkflowExecution[]>([])
-const loading = ref(false)
-const statusFilter = ref<ExecutionStatus | 'all'>('all')
-const startTimeFilter = ref('')
-const endTimeFilter = ref('')
 
 const {
+  executions,
+  loading,
+  statusFilter,
+  startTimeFilter,
+  endTimeFilter,
   currentPage,
   total,
   pageSize,
   totalPages,
-  reset: resetPage,
-} = usePagination()
-
-const statusOptions: { value: ExecutionStatus | 'all'; label: string }[] = [
-  { value: 'all', label: '全部状态' },
-  { value: 'pending', label: '待执行' },
-  { value: 'running', label: '执行中' },
-  { value: 'completed', label: '已完成' },
-  { value: 'failed', label: '失败' },
-  { value: 'cancelled', label: '已取消' },
-]
-
-const hasActiveFilters = computed(() => {
-  return (
-    statusFilter.value !== 'all' || startTimeFilter.value || endTimeFilter.value
-  )
-})
-
-const validateTimeRange = (): boolean => {
-  if (startTimeFilter.value && endTimeFilter.value) {
-    const start = dayjs(startTimeFilter.value, 'YYYY-MM-DD HH:mm:ss')
-    const end = dayjs(endTimeFilter.value, 'YYYY-MM-DD HH:mm:ss')
-    if (start.isValid() && end.isValid() && start.isAfter(end)) {
-      toast.error('开始时间不能大于结束时间')
-      return false
-    }
-  }
-  return true
-}
-
-const convertToTimestamp17 = (datetime: string): string | undefined => {
-  if (!datetime) return undefined
-  const d = dayjs(datetime, 'YYYY-MM-DD HH:mm:ss')
-  if (!d.isValid()) return undefined
-  return toTimestamp17(d)
-}
-
-const syncFiltersToUrl = () => {
-  const query: Record<string, string> = {}
-  if (statusFilter.value !== 'all') {
-    query.status = statusFilter.value
-  }
-  if (startTimeFilter.value) {
-    query.startTime = startTimeFilter.value
-  }
-  if (endTimeFilter.value) {
-    query.endTime = endTimeFilter.value
-  }
-  if (currentPage.value > 1) {
-    query.page = String(currentPage.value)
-  }
-  router.replace({ query })
-}
-
-const restoreFiltersFromUrl = () => {
-  const query = route.query
-  if (query.status && typeof query.status === 'string') {
-    statusFilter.value = query.status as ExecutionStatus
-  }
-  if (query.startTime && typeof query.startTime === 'string') {
-    startTimeFilter.value = query.startTime
-  }
-  if (query.endTime && typeof query.endTime === 'string') {
-    endTimeFilter.value = query.endTime
-  }
-  if (query.page && typeof query.page === 'string') {
-    const page = parseInt(query.page, 10)
-    if (!isNaN(page) && page > 0) {
-      currentPage.value = page
-    }
-  }
-}
-
-const fetchExecutions = async () => {
-  if (!validateTimeRange()) return
-
-  loading.value = true
-  try {
-    const params: any = {
-      workflowId,
-      page: currentPage.value,
-      limit: pageSize.value,
-    }
-    if (statusFilter.value !== 'all') {
-      params.status = statusFilter.value
-    }
-    const startTimestamp = convertToTimestamp17(startTimeFilter.value)
-    const endTimestamp = convertToTimestamp17(endTimeFilter.value)
-    if (startTimestamp) {
-      params.startTime = startTimestamp
-    }
-    if (endTimestamp) {
-      params.endTime = endTimestamp
-    }
-    const response = await workflowExecutionApi.list(params)
-    if (response.code === 0) {
-      executions.value = response.data.items
-      total.value = response.data.total
-      syncFiltersToUrl()
-    } else {
-      toast.error(response.message || '获取执行列表失败')
-    }
-  } catch (error: any) {
-    toast.error(error.message || '获取执行列表失败')
-  } finally {
-    loading.value = false
-  }
-}
-
-const handleStatusChange = (value: unknown) => {
-  statusFilter.value = (value === 'all' ? 'all' : String(value)) as
-    | ExecutionStatus
-    | 'all'
-}
-
-const handleStartTimeChange = () => {}
-
-const handleEndTimeChange = () => {}
-
-const handleSearch = () => {
-  resetPage()
-  fetchExecutions()
-}
-
-const handleClearFilters = () => {
-  statusFilter.value = 'all'
-  startTimeFilter.value = ''
-  endTimeFilter.value = ''
-  resetPage()
-  fetchExecutions()
-}
-
-const handleRowClick = (execution: WorkflowExecution) => {
-  router.push({ name: 'ExecutionDetail', params: { id: execution.id } })
-}
-
-const handlePageChange = (page: number) => {
-  currentPage.value = page
-  fetchExecutions()
-}
-
-const handleBack = () => {
-  router.push({ name: 'WorkflowList' })
-}
-
-const formatExecDateTime = (timestamp: string | undefined | null) => {
-  if (!timestamp) return '-'
-  try {
-    return formatTimestamp17(timestamp)
-  } catch {
-    return '-'
-  }
-}
-
-const formatDuration = (execution: WorkflowExecution): string => {
-  if (!execution.startTime) return '-'
-  try {
-    const start = fromTimestamp17(execution.startTime).getTime()
-    const end = execution.endTime
-      ? fromTimestamp17(execution.endTime).getTime()
-      : Date.now()
-    const durationMs = end - start
-    if (durationMs < 0 || isNaN(durationMs)) return '-'
-
-    const seconds = durationMs / 1000
-    return `${seconds.toFixed(3)}s`
-  } catch {
-    return '-'
-  }
-}
-
-watch(
-  () => route.params.id,
-  (newId) => {
-    if (newId) {
-      resetPage()
-      fetchExecutions()
-    }
-  },
-)
+  statusOptions,
+  hasActiveFilters,
+  handleStatusChange,
+  handleStartTimeChange,
+  handleEndTimeChange,
+  handleSearch,
+  handleClearFilters,
+  handleRowClick,
+  handleBack,
+  handlePageChange,
+  formatExecDateTime,
+  formatDuration,
+  fetchExecutions,
+  init,
+} = useExecutionList({ workflowId })
 
 onMounted(() => {
-  restoreFiltersFromUrl()
-  fetchExecutions()
+  init()
 })
 
 defineExpose({
@@ -395,61 +213,16 @@ defineExpose({
                   </div>
                 </TableCell>
               </TableRow>
-              <TableRow
-                v-for="execution in executions"
-                v-else
-                :key="execution.id"
-                class="cursor-pointer group transition-colors hover:bg-muted/50"
-                @click="handleRowClick(execution)"
-              >
-                <TableCell>
-                  <span
-                    :class="[
-                      'inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium border',
-                      EXECUTION_STATUS_CONFIG[execution.status].class,
-                    ]"
-                  >
-                    {{ EXECUTION_STATUS_CONFIG[execution.status].label }}
-                  </span>
-                </TableCell>
-                <TableCell>
-                  <span
-                    class="inline-flex items-center px-2 py-0.5 rounded-md bg-primary/10 text-primary text-sm font-medium"
-                  >
-                    v{{ execution.versionNumber }}
-                  </span>
-                </TableCell>
-                <TableCell class="text-foreground">{{
-                  execution.executorName
-                }}</TableCell>
-                <TableCell class="text-muted-foreground text-sm">{{
-                  formatExecDateTime(execution.startTime)
-                }}</TableCell>
-                <TableCell class="text-muted-foreground text-sm">{{
-                  formatExecDateTime(execution.endTime)
-                }}</TableCell>
-                <TableCell class="text-muted-foreground text-sm font-mono">{{
-                  formatDuration(execution)
-                }}</TableCell>
-                <TableCell class="max-w-xs">
-                  <TooltipProvider>
-                    <Tooltip>
-                      <TooltipTrigger as-child>
-                        <span
-                          class="text-muted-foreground text-sm truncate block"
-                          >{{ execution.resultSummary || '-' }}</span
-                        >
-                      </TooltipTrigger>
-                      <TooltipContent
-                        v-if="execution.resultSummary"
-                        class="max-w-xs break-words"
-                      >
-                        <p>{{ execution.resultSummary }}</p>
-                      </TooltipContent>
-                    </Tooltip>
-                  </TooltipProvider>
-                </TableCell>
-              </TableRow>
+              <template v-else>
+                <ExecutionListItem
+                  v-for="execution in executions"
+                  :key="execution.id"
+                  :execution="execution"
+                  :format-date-time="formatExecDateTime"
+                  :format-duration="formatDuration"
+                  @click="handleRowClick"
+                />
+              </template>
             </TableBody>
           </Table>
         </div>
@@ -466,3 +239,11 @@ defineExpose({
     </div>
   </div>
 </template>
+
+<script lang="ts">
+import { ArrowLeft } from 'lucide-vue-next'
+
+export default {
+  name: 'ExecutionList',
+}
+</script>
