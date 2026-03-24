@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Injectable,
   InternalServerErrorException,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -90,6 +91,7 @@ interface NodeExecutionParams {
 
 @Injectable()
 export class WorkflowService {
+  private readonly logger = new Logger(WorkflowService.name);
   constructor(
     private readonly prisma: PrismaService,
     private readonly configService: ConfigService,
@@ -349,7 +351,7 @@ export class WorkflowService {
     const executor = nodeRegistry.getExecutor(nodeType);
 
     if (!executor) {
-      console.warn(`未找到节点类型 "${nodeType}" 的执行器，跳过执行`);
+      this.logger.warn(`未找到节点类型 "${nodeType}" 的执行器，跳过执行`);
       outputCache.set(nodeId, inputData);
       const nodeEndTime = toTimestamp17(new Date());
       await this.logNodeExecution(

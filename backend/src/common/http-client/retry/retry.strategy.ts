@@ -1,5 +1,8 @@
+import { Logger } from '@nestjs/common';
 import { AxiosError } from 'axios';
 import axiosRetry from 'axios-retry';
+
+const logger = new Logger('RetryStrategy');
 
 export interface RetryConfig {
   retries: number;
@@ -31,7 +34,7 @@ export const DEFAULT_RETRY_CONFIG: RetryConfig = {
     return false;
   },
   onRetry: (retryCount: number, error: AxiosError, requestConfig: any) => {
-    console.warn(
+    logger.warn(
       `[HTTP Retry] Attempt ${retryCount} for ${requestConfig.method?.toUpperCase()} ${requestConfig.url} - Error: ${error.message}`,
     );
   },

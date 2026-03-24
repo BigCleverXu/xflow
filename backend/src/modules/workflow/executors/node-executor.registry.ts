@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import type {
   NodeExecutor,
   NodeRegistryItem,
@@ -5,12 +6,13 @@ import type {
 } from '@/modules/workflow/executors/node-executor.interface';
 
 class NodeRegistryImpl implements NodeRegistry {
+  private readonly logger = new Logger(NodeRegistryImpl.name);
   private executors: Map<string, NodeExecutor> = new Map();
   private descriptions: Map<string, string> = new Map();
 
   register(item: NodeRegistryItem): void {
     if (this.executors.has(item.type)) {
-      console.warn(
+      this.logger.warn(
         `Node executor for type "${item.type}" is already registered, overwriting...`,
       );
     }

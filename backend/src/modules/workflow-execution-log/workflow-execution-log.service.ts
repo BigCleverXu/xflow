@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import {
   WorkflowExecutionLog,
   LogLevel,
@@ -13,6 +13,8 @@ import { PaginatedResult } from '@/common/interfaces/pagination.interface';
 
 @Injectable()
 export class WorkflowExecutionLogService {
+  private readonly logger = new Logger(WorkflowExecutionLogService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly paginationService: PaginationService,
@@ -25,12 +27,12 @@ export class WorkflowExecutionLogService {
     let executionTime = createDto.executionTime;
     if (executionTime !== undefined) {
       if (executionTime < 0) {
-        console.warn(
+        this.logger.warn(
           `Invalid executionTime: ${executionTime} for execution ${executionId}, setting to null`,
         );
         executionTime = undefined;
       } else if (executionTime === 0) {
-        console.warn(
+        this.logger.warn(
           `Execution time is 0 for execution ${executionId}, setting minimum value 1`,
         );
         executionTime = 1;

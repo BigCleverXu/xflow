@@ -1,5 +1,5 @@
 import { NestFactory } from '@nestjs/core';
-import { ValidationPipe } from '@nestjs/common';
+import { Logger, ValidationPipe } from '@nestjs/common';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import helmet from 'helmet';
 import { AppModule } from '@/app.module';
@@ -10,6 +10,7 @@ import { AllExceptionsFilter } from '@/common/filters/all-exceptions.filter';
 import { SanitizationService } from '@/common/services/sanitization.service';
 
 async function bootstrap() {
+  const logger = new Logger('Bootstrap');
   const app = await NestFactory.create(AppModule);
 
   app.use(helmet());
@@ -29,8 +30,11 @@ async function bootstrap() {
     }),
   );
 
+  const isProduction = process.env.NODE_ENV === 'production';
+  const allowedOrigins =
+    process.env.CORS_ALLOWED_ORIGINS?.split(',').map((o) => o.trim()) || [];
   app.enableCors({
-    origin: process.env.CORS_ORIGIN || '*',
+    origin: isProduction && allowedOrigins.length > 0 ? allowedOrigins : true,
     methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
     credentials: true,
   });
@@ -103,7 +107,7 @@ async function bootstrap() {
   SwaggerModule.setup('api', app, document);
 
   await app.listen(3000);
-  console.log('Application is running on: http://localhost:3000');
-  console.log('Swagger documentation: http://localhost:3000/api');
+  logger.log('Application is running on: http://localhost:3000');
+  logger.log('Swagger documentation: http://localhost:3000/api');
 }
 bootstrap();

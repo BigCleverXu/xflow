@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { LogLevel } from '@/modules/workflow-execution-log/entities/workflow-execution-log.entity';
 import { toTimestamp17 } from '@/common/utils/timestamp.util';
 
@@ -51,6 +52,7 @@ export interface NodeExecutionLogParams {
 }
 
 export class WorkflowExecutionLogger {
+  private readonly logger = new Logger(WorkflowExecutionLogger.name);
   private readonly context: WorkflowExecutionLoggerContext;
 
   constructor(context: WorkflowExecutionLoggerContext) {
@@ -85,7 +87,7 @@ export class WorkflowExecutionLogger {
         logTime: toTimestamp17(new Date()),
       });
     } catch (err) {
-      console.error('记录执行日志失败:', err);
+      this.logger.error('记录执行日志失败:', err);
     }
   }
 

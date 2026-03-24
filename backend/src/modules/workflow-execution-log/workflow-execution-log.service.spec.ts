@@ -113,7 +113,7 @@ describe('WorkflowExecutionLogService', () => {
     });
 
     it('should set executionTime to 1 when executionTime is 0', async () => {
-      const consoleWarnSpy = jest.spyOn(console, 'warn').mockImplementation();
+      const loggerWarnSpy = jest.spyOn(service['logger'], 'warn').mockImplementation();
       const dtoWithZeroTime = { ...createDto, executionTime: 0 };
       const expectedLog = { ...mockLog, executionTime: 1 };
 
@@ -123,16 +123,16 @@ describe('WorkflowExecutionLogService', () => {
 
       const result = await service.create(executionId, dtoWithZeroTime);
 
-      expect(consoleWarnSpy).toHaveBeenCalledWith(
+      expect(loggerWarnSpy).toHaveBeenCalledWith(
         `Execution time is 0 for execution ${executionId}, setting minimum value 1`,
       );
       expect(result.executionTime).toBe(1);
 
-      consoleWarnSpy.mockRestore();
+      loggerWarnSpy.mockRestore();
     });
 
     it('should set executionTime to null when executionTime is negative', async () => {
-      const consoleWarnSpy = jest.spyOn(console, 'warn').mockImplementation();
+      const loggerWarnSpy = jest.spyOn(service['logger'], 'warn').mockImplementation();
       const dtoWithNegativeTime = { ...createDto, executionTime: -10 };
       const expectedLog = { ...mockLog, executionTime: undefined };
 
@@ -142,11 +142,11 @@ describe('WorkflowExecutionLogService', () => {
 
       await service.create(executionId, dtoWithNegativeTime);
 
-      expect(consoleWarnSpy).toHaveBeenCalledWith(
+      expect(loggerWarnSpy).toHaveBeenCalledWith(
         `Invalid executionTime: -10 for execution ${executionId}, setting to null`,
       );
 
-      consoleWarnSpy.mockRestore();
+      loggerWarnSpy.mockRestore();
     });
 
     it('should keep normal executionTime value unchanged', async () => {
