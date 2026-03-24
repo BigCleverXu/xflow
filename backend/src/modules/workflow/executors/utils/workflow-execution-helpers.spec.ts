@@ -223,16 +223,10 @@ describe('workflow-execution-helpers', () => {
   });
 
   describe('checkNodeDependencies', () => {
-    let nodeMap: Map<string, any>;
     let nodeDependencies: Map<string, string[]>;
     let processedNodes: Set<string>;
 
     beforeEach(() => {
-      nodeMap = new Map([
-        ['node-1', { id: 'node-1', type: 'start-node' }],
-        ['node-2', { id: 'node-2', type: 'http-node' }],
-        ['node-3', { id: 'node-3', type: 'end-node' }],
-      ]);
       nodeDependencies = new Map([
         ['node-2', ['node-1']],
         ['node-3', ['node-2']],
@@ -247,7 +241,6 @@ describe('workflow-execution-helpers', () => {
         'node-2',
         nodeDependencies,
         processedNodes,
-        nodeMap,
       );
 
       expect(result).toBe(true);
@@ -260,13 +253,12 @@ describe('workflow-execution-helpers', () => {
         'node-3',
         nodeDependencies,
         processedNodes,
-        nodeMap,
       );
 
       expect(result).toBe(false);
     });
 
-    it('结束节点特殊处理：只需满足一个依赖', () => {
+    it('结束节点多前驱：所有依赖都满足才执行', () => {
       nodeDependencies.set('node-3', ['node-2', 'node-4']);
       processedNodes.add('node-2');
 
@@ -274,14 +266,26 @@ describe('workflow-execution-helpers', () => {
         'node-3',
         nodeDependencies,
         processedNodes,
-        nodeMap,
+      );
+
+      expect(result).toBe(false);
+    });
+
+    it('结束节点所有依赖满足：应返回true', () => {
+      nodeDependencies.set('node-3', ['node-2', 'node-4']);
+      processedNodes.add('node-2');
+      processedNodes.add('node-4');
+
+      const result = checkNodeDependencies(
+        'node-3',
+        nodeDependencies,
+        processedNodes,
       );
 
       expect(result).toBe(true);
     });
 
-    it('延迟节点特殊处理：只需满足一个依赖即可执行', () => {
-      nodeMap.set('delay-node', { id: 'delay-node', type: 'delay-node' });
+    it('延迟节点多前驱：部分依赖满足时应继续等待', () => {
       nodeDependencies.set('delay-node', ['http-node-1', 'http-node-2']);
       processedNodes.add('http-node-1');
 
@@ -289,14 +293,12 @@ describe('workflow-execution-helpers', () => {
         'delay-node',
         nodeDependencies,
         processedNodes,
-        nodeMap,
       );
 
-      expect(result).toBe(true);
+      expect(result).toBe(false);
     });
 
-    it('延迟节点多入口：只有部分依赖满足时应继续等待', () => {
-      nodeMap.set('delay-node', { id: 'delay-node', type: 'delay-node' });
+    it('延迟节点所有前驱完成：应返回true', () => {
       nodeDependencies.set('delay-node', ['http-node-1', 'http-node-2']);
       processedNodes.add('http-node-1');
       processedNodes.add('http-node-2');
@@ -305,21 +307,18 @@ describe('workflow-execution-helpers', () => {
         'delay-node',
         nodeDependencies,
         processedNodes,
-        nodeMap,
       );
 
       expect(result).toBe(true);
     });
 
     it('延迟节点无依赖时应该直接通过', () => {
-      nodeMap.set('delay-node', { id: 'delay-node', type: 'delay-node' });
       nodeDependencies.set('delay-node', []);
 
       const result = checkNodeDependencies(
         'delay-node',
         nodeDependencies,
         processedNodes,
-        nodeMap,
       );
 
       expect(result).toBe(true);

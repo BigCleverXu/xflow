@@ -140,24 +140,15 @@ export function buildNodeMaps(
  * @param nodeId 节点ID
  * @param nodeDependencies 节点依赖映射
  * @param processedNodes 已处理节点集合
- * @param nodeMap 节点映射
  * @returns boolean
  */
 export function checkNodeDependencies(
   nodeId: string,
   nodeDependencies: Map<string, string[]>,
   processedNodes: Set<string>,
-  nodeMap: Map<string, any>,
 ): boolean {
   const deps = nodeDependencies.get(nodeId) || [];
-  const node = nodeMap.get(nodeId);
-  const isEndNode = node?.type === 'end-node';
-  const isDelayNode = node?.type === 'delay-node';
-
-  if (isEndNode || isDelayNode) {
-    if (deps.length === 0) return true;
-    return deps.some((depId) => processedNodes.has(depId));
-  }
+  if (deps.length === 0) return true;
   return deps.every((depId) => processedNodes.has(depId));
 }
 

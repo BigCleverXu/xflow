@@ -113,7 +113,9 @@ describe('WorkflowExecutionLogService', () => {
     });
 
     it('should set executionTime to 1 when executionTime is 0', async () => {
-      const loggerWarnSpy = jest.spyOn(service['logger'], 'warn').mockImplementation();
+      const loggerWarnSpy = jest
+        .spyOn(service['logger'], 'warn')
+        .mockImplementation();
       const dtoWithZeroTime = { ...createDto, executionTime: 0 };
       const expectedLog = { ...mockLog, executionTime: 1 };
 
@@ -132,7 +134,9 @@ describe('WorkflowExecutionLogService', () => {
     });
 
     it('should set executionTime to null when executionTime is negative', async () => {
-      const loggerWarnSpy = jest.spyOn(service['logger'], 'warn').mockImplementation();
+      const loggerWarnSpy = jest
+        .spyOn(service['logger'], 'warn')
+        .mockImplementation();
       const dtoWithNegativeTime = { ...createDto, executionTime: -10 };
       const expectedLog = { ...mockLog, executionTime: undefined };
 

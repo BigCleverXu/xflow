@@ -303,7 +303,9 @@ describe('WorkflowExecutionLogger', () => {
 
   describe('错误处理', () => {
     it('createLog 失败时应该捕获错误并输出到控制台', async () => {
-      const loggerErrorSpy = jest.spyOn(logger['logger'], 'error').mockImplementation();
+      const loggerErrorSpy = jest
+        .spyOn(logger['logger'], 'error')
+        .mockImplementation();
       mockCreateLog.mockRejectedValue(new Error('数据库连接失败'));
 
       await logger.logWorkflowStart();

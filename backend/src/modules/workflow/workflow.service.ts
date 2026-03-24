@@ -316,9 +316,7 @@ export class WorkflowService {
     if (!node) return;
 
     // 使用辅助函数检查节点依赖
-    if (
-      !checkNodeDependencies(nodeId, nodeDependencies, processedNodes, nodeMap)
-    )
+    if (!checkNodeDependencies(nodeId, nodeDependencies, processedNodes))
       return;
 
     processedNodes.add(nodeId);

@@ -19,7 +19,7 @@ import {
 import { CheckCircle2, RefreshCw, Search, X } from 'lucide-vue-next'
 import { Pagination } from '@/components/ui/pagination'
 import { useExecutionList } from '@/composables/useExecutionList'
-import ExecutionListItem from '@/components/execution/ExecutionListItem.vue'
+import ExecutionListItem from './ExecutionListItem.vue'
 
 const route = useRoute()
 

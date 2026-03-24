@@ -7,7 +7,7 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip'
 import type { WorkflowExecution } from '@/types/api/index'
-
+import { TableCell, TableRow } from '@/components/ui/table'
 interface ExecutionListItemProps {
   execution: WorkflowExecution
   formatDateTime: (timestamp: string | undefined | null) => string
